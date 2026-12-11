@@ -69,6 +69,14 @@ steps:
       - all the fields of the [screenshot](term:screenshot) gestures - every zone and every gesture you set up.
 
       The Google Drive backup adds your resources with their network passwords and saved site sign-ins, your Favorites, your [scheduled operations](term:scheduled-operation) and your launcher desktop. Moving your list of places to someone else's phone is described step by step in [Sharing and backing up your resources](page:storage.sharing-and-backing-up-resources).
+    image_bookmark:
+      shot_id: general.backup-and-restore-what-travels
+      device_profile: phone
+      screen_state: general-backup-and-restore-what-travels
+      alt: "Fast Media Sorter & Organizer screen showing Know what a backup carries"
+      caption: "Know what a backup carries."
+      title: "Screenshot: Know what a backup carries"
+      desc: "App UI demonstrating Know what a backup carries (phone)."
     callout:
       type: warning
       title: Keep the backup to yourself
@@ -85,6 +93,14 @@ steps:
       - **The last folder picked on the phone, the last opened resource and an old slideshow music setting** - they point at things that no longer exist after a restore, so carrying them would only lead nowhere.
 
       Everything else comes back.
+    image_bookmark:
+      shot_id: general.backup-and-restore-what-stays
+      device_profile: phone
+      screen_state: general-backup-and-restore-what-stays
+      alt: "Fast Media Sorter & Organizer screen showing Know the few settings that stay behind - on purpose"
+      caption: "Know the few settings that stay behind - on purpose."
+      title: "Screenshot: Know the few settings that stay behind - on purpose"
+      desc: "App UI demonstrating Know the few settings that stay behind - on purpose (phone)."
   - number: 5
     id: restore-older
     title: Restore a backup made by an older version

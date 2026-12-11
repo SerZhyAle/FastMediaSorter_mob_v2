@@ -29,7 +29,7 @@
   },
   "dialog_slideshow_settings": {
     "category": "unsupported-widget",
-    "reason": "Hosts one recognized persisted toggle (cbPlayToEnd) but its primary setting (playback interval) is a Slider widget LayoutSettingsSearchSource.kindFromTag does not recognize; cataloging now would document an incomplete, misleading subset. Revisit once Slider/CheckBox widget kinds are supported."
+    "reason": "Hosts recognized persisted rows (cbPlayToEnd, rowDialogSlideshowMusic, rowDialogMusicSource - the same settings the Player tab already documents) but its primary setting (playback interval) is a Slider widget LayoutSettingsSearchSource.kindFromTag does not recognize; cataloging now would document an incomplete, misleading subset. Revisit once Slider/CheckBox widget kinds are supported."
   },
   "activity_tourist_counter": {
     "category": "session-scoped",

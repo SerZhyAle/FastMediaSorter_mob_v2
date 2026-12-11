@@ -20,6 +20,7 @@ sealed class PlayerFileOperationEvent {
     data class PermissionRequired(
         val op: PlayerFileOperation,
         val pendingIntent: PendingIntent,
+        val grantOnly: Boolean = false,
     ) : PlayerFileOperationEvent()
 
     data class AuthRequired(

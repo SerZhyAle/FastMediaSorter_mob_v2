@@ -13,24 +13,26 @@ import androidx.fragment.app.viewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorInternetBinding
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.CgnatVerdict
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanTarget
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
+import com.sza.fastmediasorter.ui.networkmonitor.NetworkMonitorSection
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ChartValueUnit
+import com.sza.fastmediasorter.ui.networkmonitor.helpers.NetworkMonitorSectionHost
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.NetworkPathNode
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.SignalChartBinder
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.formatChartValue
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import java.util.Locale
 
 /**
- * S1433: the Internet and resources subscreen - the path diagram, the traffic chart and the four manual
- * checks.
+ * S1433: the Internet and resources subscreen - the path diagram, the traffic chart, two manual checks and
+ * the shortcuts to the subnet scan (Tools) and the speed test (Resource Speed).
  *
- * Every action that spends traffic asks first and can be stopped while it runs; both are the ViewModel's
- * doing, and this class only renders the question and the stop button. The diagram carries its text
- * equivalent in `contentDescription`, because a canvas offers a screen reader nothing to walk.
+ * Revealing the external address asks first and every check can be stopped while it runs; both are the
+ * ViewModel's doing, and this class only renders the question and the stop button. The diagram carries its
+ * text equivalent in `contentDescription`, because a canvas offers a screen reader nothing to walk.
  */
 @AndroidEntryPoint
 class InternetSectionFragment : Fragment() {
@@ -44,6 +46,8 @@ class InternetSectionFragment : Fragment() {
     private var chartBinder: SignalChartBinder? = null
 
     private var confirmationDialog: AlertDialog? = null
+
+    private var promptingPinResourceId: Long? = null
 
     /** The saved resources the picker last offered, so a tap resolves to an id rather than to a name. */
     private var pickerResources: List<InternetResource> = emptyList()
@@ -74,37 +78,17 @@ class InternetSectionFragment : Fragment() {
         collectOnLifecycle(viewModel.uiState) { render(it) }
         collectOnLifecycle(viewModel.resources) { renderResources(it) }
         collectOnLifecycle(viewModel.actionState) { renderAction(it) }
-        collectOnLifecycle(viewModel.deviceSubnetRange) { prefillSubnetRange(it) }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         confirmationDialog?.dismiss()
         confirmationDialog = null
+        promptingPinResourceId = null
         chartBinder = null
         pickerResources = emptyList()
         pickerLabels = emptyList()
         _binding = null
-    }
-
-    /**
-     * S1617: shows the range an untouched scan would use.
-     *
-     * The fields already meant "this network" when left blank, but two empty boxes cannot say so - the
-     * owner read them as a range he had to type. Only an empty field is written: that guard covers the
-     * restored-on-rotation case and the mid-edit case at once, without the screen having to know which
-     * of the two put text there.
-     */
-    private fun prefillSubnetRange(range: SubnetScanTarget.AddressRange?) {
-        if (range == null) {
-            return
-        }
-        if (binding.internetRangeFirst.text.isNullOrBlank()) {
-            binding.internetRangeFirst.setText(range.firstAddress)
-        }
-        if (binding.internetRangeLast.text.isNullOrBlank()) {
-            binding.internetRangeLast.setText(range.lastAddress)
-        }
     }
 
     private fun bindActions() {
@@ -112,20 +96,16 @@ class InternetSectionFragment : Fragment() {
         binding.btnInternetCheckResource.setOnClickListener {
             viewModel.onActionRequested(InternetAction.RESOURCE_CHECK)
         }
-        binding.btnInternetScanSubnet.setOnClickListener {
-            viewModel.onSubnetRangeEntered(
-                binding.internetRangeFirst.text?.toString().orEmpty(),
-                binding.internetRangeLast.text?.toString().orEmpty(),
-            )
-            viewModel.onActionRequested(InternetAction.SUBNET_SCAN)
-        }
+        binding.btnInternetScanSubnet.setOnClickListener { openSection(NetworkMonitorSection.Tools) }
         binding.btnInternetExternalIp.setOnClickListener {
             viewModel.onActionRequested(InternetAction.EXTERNAL_IP)
         }
-        binding.btnInternetSpeedTest.setOnClickListener {
-            viewModel.onActionRequested(InternetAction.SPEED_TEST)
-        }
+        binding.btnInternetSpeedTest.setOnClickListener { openSection(NetworkMonitorSection.Speed) }
         binding.btnInternetCancel.setOnClickListener { viewModel.onCancelRequested() }
+    }
+
+    private fun openSection(section: NetworkMonitorSection) {
+        (activity as? NetworkMonitorSectionHost)?.openSection(section)
     }
 
     private fun render(state: InternetSectionUiState) {
@@ -169,9 +149,9 @@ class InternetSectionFragment : Fragment() {
                 label = getString(R.string.network_monitor_path_internet),
                 value = getString(
                     if (state.hasInternet) {
-                        R.string.network_monitor_internet_ok
+                        R.string.network_monitor_path_internet_ok
                     } else {
-                        R.string.network_monitor_internet_none
+                        R.string.network_monitor_path_internet_none
                     }
                 ),
                 reachable = state.hasInternet,
@@ -192,9 +172,10 @@ class InternetSectionFragment : Fragment() {
      */
     private fun renderResources(resources: List<InternetResource>) {
         pickerResources = resources
+        val lockedSuffix = getString(R.string.cd_resource_pin_protected)
         val labels = buildList {
             add(getString(R.string.network_monitor_target_internet))
-            addAll(resources.map { it.name })
+            addAll(resources.map { if (it.isPinProtected) "${it.name} ($lockedSuffix)" else it.name })
         }
         if (labels == pickerLabels) {
             return
@@ -217,6 +198,7 @@ class InternetSectionFragment : Fragment() {
         val resource = pickerResources.getOrNull(index - 1)
         viewModel.onResourceSelected(resource?.id)
         binding.btnInternetCheckResource.isEnabled = resource != null
+        binding.internetCheckResourceHint.isVisible = resource == null
     }
 
     private fun renderAction(state: InternetActionState) {
@@ -224,22 +206,36 @@ class InternetSectionFragment : Fragment() {
         binding.internetProgressGroup.isVisible = running != null
         if (running != null) {
             binding.internetProgressLabel.setText(running.toRunningRes())
-            val fraction = state.progressFraction
-            binding.internetProgress.isIndeterminate = fraction == null
-            if (fraction != null) {
-                binding.internetProgress.setProgressCompat((fraction * PERCENT).toInt(), true)
-            }
         }
         binding.internetResult.isVisible = state.result != null
         state.result?.let { binding.internetResult.text = resultText(it) }
         setActionsEnabled(running == null)
         renderConfirmation(state.confirmation)
+        renderPinPrompt(state.pinPromptResource)
     }
 
+    private fun renderPinPrompt(resource: MediaResource?) {
+        if (resource == null) {
+            promptingPinResourceId = null
+        } else if (promptingPinResourceId != resource.id) {
+            promptingPinResourceId = resource.id
+            ResourcePasswordManager(requireContext(), layoutInflater).checkResourcePin(
+                resource = resource,
+                onDismissedWithoutPin = {
+                    promptingPinResourceId = null
+                    viewModel.onPinDismissed()
+                },
+                onPasswordValidated = {
+                    promptingPinResourceId = null
+                    viewModel.onPinValidated(resource.id)
+                },
+            )
+        }
+    }
+
+    /** The two shortcuts stay enabled: opening another section does not compete with a running check. */
     private fun setActionsEnabled(enabled: Boolean) {
-        binding.btnInternetScanSubnet.isEnabled = enabled
         binding.btnInternetExternalIp.isEnabled = enabled
-        binding.btnInternetSpeedTest.isEnabled = enabled
         binding.btnInternetCheckResource.isEnabled = enabled && viewModel.selectedResourceId != null
     }
 
@@ -272,15 +268,6 @@ class InternetSectionFragment : Fragment() {
         )
         InternetActionResult.ExternalIpUnavailable ->
             getString(R.string.network_monitor_result_external_ip_unavailable)
-        is InternetActionResult.SubnetScan -> subnetText(result)
-        is InternetActionResult.SubnetRefused -> refusalText(result)
-        is InternetActionResult.SpeedTest -> getString(
-            R.string.network_monitor_result_speed_test,
-            megabits(result.downMbps),
-            result.upMbps?.let { megabits(it) } ?: unknown(),
-        )
-        InternetActionResult.SpeedTestFailed -> getString(R.string.network_monitor_result_speed_test_failed)
-        InternetActionResult.SpeedTestMetered -> getString(R.string.network_monitor_result_speed_test_metered)
         is InternetActionResult.ResourceReachable ->
             getString(R.string.network_monitor_result_resource_ok, result.detail)
         InternetActionResult.ResourceUnreachable ->
@@ -288,72 +275,26 @@ class InternetSectionFragment : Fragment() {
         InternetActionResult.ResourceMissing -> getString(R.string.network_monitor_result_resource_missing)
     }
 
-    private fun subnetText(result: InternetActionResult.SubnetScan): String {
-        val header = getString(
-            R.string.network_monitor_result_subnet_scan,
-            result.hostsFound,
-            result.probed,
-        )
-        if (result.hosts.isEmpty()) {
-            return header
-        }
-        val lines = result.hosts.joinToString(separator = "\n") { host ->
-            getString(
-                R.string.network_monitor_result_subnet_host,
-                host.ip,
-                host.openPorts.joinToString(),
-            )
-        }
-        return "$header\n$lines"
-    }
-
-    private fun refusalText(result: InternetActionResult.SubnetRefused): String = when (result.reason) {
-        SubnetRefusal.PERMISSION -> getString(R.string.network_monitor_result_subnet_permission)
-        SubnetRefusal.SUBNET_UNKNOWN -> getString(R.string.network_monitor_result_subnet_unknown)
-        SubnetRefusal.RANGE_TOO_LARGE ->
-            getString(R.string.network_monitor_result_subnet_too_large, result.cap ?: 0)
-        SubnetRefusal.RANGE_INVALID -> getString(R.string.network_monitor_result_subnet_invalid)
-    }
-
-    private fun megabits(value: Double): String = getString(
-        R.string.network_monitor_value_mbps_decimal,
-        String.format(Locale.getDefault(), MBPS_FORMAT, value),
-    )
-
     private fun perSecond(bytesPerSecond: Double): String =
         requireContext().formatChartValue(bytesPerSecond, ChartValueUnit.BYTES_PER_SECOND)
 
     private fun unknown(): String = getString(R.string.network_monitor_value_unknown)
-
-    private companion object {
-
-        const val MBPS_FORMAT = "%.1f"
-        const val PERCENT = 100f
-    }
 }
 
 @StringRes
 private fun InternetAction.toRunningRes(): Int = when (this) {
     InternetAction.RESOURCE_CHECK -> R.string.network_monitor_running_check_resource
-    InternetAction.SUBNET_SCAN -> R.string.network_monitor_running_scan_subnet
     InternetAction.EXTERNAL_IP -> R.string.network_monitor_running_external_ip
-    InternetAction.SPEED_TEST -> R.string.network_monitor_running_speed_test
 }
 
 @StringRes
 private fun InternetConfirmation.toTitleRes(): Int = when (this) {
-    InternetConfirmation.SPEED_TEST_TRAFFIC -> R.string.network_monitor_warn_speed_test_title
-    InternetConfirmation.SUBNET_SCAN_TRAFFIC -> R.string.network_monitor_warn_subnet_title
     InternetConfirmation.EXTERNAL_IP_DISCLOSURE -> R.string.network_monitor_warn_external_ip_title
-    InternetConfirmation.METERED_NETWORK -> R.string.network_monitor_warn_metered_title
 }
 
 @StringRes
 private fun InternetConfirmation.toMessageRes(): Int = when (this) {
-    InternetConfirmation.SPEED_TEST_TRAFFIC -> R.string.network_monitor_warn_speed_test_message
-    InternetConfirmation.SUBNET_SCAN_TRAFFIC -> R.string.network_monitor_warn_subnet_message
     InternetConfirmation.EXTERNAL_IP_DISCLOSURE -> R.string.network_monitor_warn_external_ip_message
-    InternetConfirmation.METERED_NETWORK -> R.string.network_monitor_warn_metered_message
 }
 
 @StringRes

@@ -19,6 +19,8 @@ sealed class SharePayload {
         val content: String,
         val streamUri: Uri? = null,
         val grantReadPermission: Boolean = false,
+        /** Optional subject/title forwarded as Intent.EXTRA_SUBJECT (e.g., list title for Keep, S5285). */
+        val subject: String? = null,
     ) : SharePayload()
 
     data class Image(

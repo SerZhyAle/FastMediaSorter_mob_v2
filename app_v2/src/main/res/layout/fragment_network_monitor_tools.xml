@@ -16,7 +16,7 @@
 
         <TextView
             style="@style/Widget.FastMediaSorter.NetworkMonitor.SectionHeading"
-            android:drawableStart="@drawable/ic_wifi"
+            android:drawableStart="@drawable/ic_settings"
             android:text="@string/network_monitor_section_tools" />
 
         <!-- Diagnostic Host Controls Card -->

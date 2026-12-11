@@ -42,6 +42,57 @@ class ScheduledOperationRunTest {
     private fun dayOf(ms: Long): Int =
         Calendar.getInstance().apply { timeInMillis = ms }.get(Calendar.DAY_OF_MONTH)
 
+    // --- a time zone change (S5452) ----------------------------------------------------------
+
+    private val berlin: TimeZone = TimeZone.getTimeZone("Europe/Berlin")
+
+    private fun inBerlin(day: Int, hour: Int, minute: Int): Long =
+        Calendar.getInstance(berlin).apply {
+            clear()
+            set(2026, Calendar.DECEMBER, day, hour, minute)
+        }.timeInMillis
+
+    private fun savedInBerlin(intervalHours: Int, slot: Long) =
+        createScheduledOperation(intervalHours = intervalHours, intervalMinutes = 0, nextRunAt = slot)
+            .copy(startTimeHour = 8, startTimeMinute = 41)
+
+    @Test
+    fun `a daily slot moves to the configured time of the new zone`() {
+        val op = savedInBerlin(intervalHours = 24, slot = inBerlin(10, 8, 41))
+
+        val moved = op.movedFromZone(berlin, now = at(2026, 12, 10, 1))
+
+        assertEquals(at(2026, 12, 10, 8, 41), moved.nextRunAt)
+    }
+
+    @Test
+    fun `a weekly slot keeps its calendar day in the new zone`() {
+        val op = savedInBerlin(intervalHours = 168, slot = inBerlin(14, 8, 41))
+
+        val moved = op.movedFromZone(berlin, now = at(2026, 12, 10, 12))
+
+        assertEquals(at(2026, 12, 14, 8, 41), moved.nextRunAt)
+    }
+
+    @Test
+    fun `a sub-day grid keeps its wall clock points in the new zone`() {
+        val op = savedInBerlin(intervalHours = 6, slot = inBerlin(10, 14, 41))
+
+        val moved = op.movedFromZone(berlin, now = at(2026, 12, 10, 7))
+
+        assertEquals(at(2026, 12, 10, 8, 41), moved.nextRunAt)
+    }
+
+    @Test
+    fun `a due slot is not moved by a zone change`() {
+        val slot = inBerlin(10, 8, 41)
+        val op = savedInBerlin(intervalHours = 24, slot = slot)
+
+        val moved = op.movedFromZone(berlin, now = at(2026, 12, 10, 9))
+
+        assertEquals(slot, moved.nextRunAt)
+    }
+
     // --- the marker -------------------------------------------------------------------------
 
     @Test
@@ -114,6 +165,28 @@ class ScheduledOperationRunTest {
     }
 
     @Test
+    fun `a marker later than the clock is no window start after the clock was set back`() {
+        val op = createScheduledOperation().copy(lastSuccessAt = 9_000L)
+
+        assertNull(op.sinceLastWindowStart(nowMs = 4_000L))
+    }
+
+    @Test
+    fun `a marker at or before the clock is the window start unchanged`() {
+        val op = createScheduledOperation().copy(lastSuccessAt = 4_000L)
+
+        assertEquals(4_000L, op.sinceLastWindowStart(nowMs = 4_000L))
+        assertEquals(4_000L, op.sinceLastWindowStart(nowMs = 9_000L))
+    }
+
+    @Test
+    fun `no marker means no window start at any clock reading`() {
+        val op = createScheduledOperation().copy(lastSuccessAt = null, lastRunAt = null, lastRunStatus = null)
+
+        assertNull(op.sinceLastWindowStart(nowMs = 4_000L))
+    }
+
+    @Test
     fun `status helper separates the three families`() {
         assertEquals("OK", ScheduledRunStatus.format(ScheduledRunOutcome.OK, "ignored"))
         assertTrue(ScheduledRunStatus.needsAttention("ERROR: x"))
@@ -160,6 +233,38 @@ class ScheduledOperationRunTest {
 
         assertEquals(8, dayOf(next))
         assertEquals(3, hourOf(next))
+    }
+
+    @Test
+    fun `a daily slot in a DST gap keeps its time on the following days`() {
+        val fired = at(2026, 3, 8, 3, 30) // 02:30 does not exist on the New York spring-forward night
+        val op = createScheduledOperation(
+            startTimeHour = 2,
+            startTimeMinute = 30,
+            intervalHours = 24,
+            intervalMinutes = 0,
+            nextRunAt = fired,
+        )
+
+        val next = computeNextRunAfter(op, fired + 60_000L)
+
+        assertEquals(at(2026, 3, 9, 2, 30), next)
+    }
+
+    @Test
+    fun `a clock set back across a DST gap keeps the configured time on earlier days`() {
+        val slot = at(2026, 3, 10, 2, 30)
+        val op = createScheduledOperation(
+            startTimeHour = 2,
+            startTimeMinute = 30,
+            intervalHours = 24,
+            intervalMinutes = 0,
+            nextRunAt = slot,
+        )
+
+        val realigned = op.realignedToClock(at(2026, 3, 6, 12))
+
+        assertEquals(at(2026, 3, 7, 2, 30), realigned.nextRunAt)
     }
 
     @Test
@@ -240,6 +345,79 @@ class ScheduledOperationRunTest {
 
         assertEquals(expected, computeNextRunAfter(op, now))
         assertEquals(at(2026, 10, 14, 15), expected)
+    }
+
+    @Test
+    fun `a clock set back a day brings the daily slot back with it`() {
+        val op = createScheduledOperation(
+            startTimeHour = 8,
+            startTimeMinute = 39,
+            intervalHours = 24,
+            intervalMinutes = 0,
+            nextRunAt = at(2026, 10, 15, 8, 39),
+        )
+
+        val aligned = op.realignedToClock(at(2026, 10, 14, 7, 40))
+
+        assertEquals(at(2026, 10, 14, 8, 39), aligned.nextRunAt)
+    }
+
+    @Test
+    fun `a clock set forward leaves the overdue slot to run once`() {
+        val slot = at(2026, 10, 14, 6, 34)
+        val op = createScheduledOperation(
+            startTimeHour = 6,
+            startTimeMinute = 34,
+            intervalHours = 24,
+            intervalMinutes = 0,
+            nextRunAt = slot,
+        )
+
+        assertEquals(slot, op.realignedToClock(at(2026, 10, 14, 7, 35)).nextRunAt)
+    }
+
+    @Test
+    fun `a weekly slot moved back by the clock stays on its weekday`() {
+        val op = createScheduledOperation(
+            startTimeHour = 3,
+            startTimeMinute = 0,
+            intervalHours = 168,
+            intervalMinutes = 0,
+            nextRunAt = at(2026, 10, 26, 3), // a Monday
+        )
+
+        val aligned = op.realignedToClock(at(2026, 10, 8, 12))
+
+        assertEquals(at(2026, 10, 12, 3), aligned.nextRunAt)
+    }
+
+    @Test
+    fun `a sub-day slot moved back by the clock follows the new day`() {
+        val op = createScheduledOperation(
+            startTimeHour = 3,
+            startTimeMinute = 0,
+            intervalHours = 6,
+            intervalMinutes = 0,
+            nextRunAt = at(2026, 10, 15, 9),
+        )
+
+        val aligned = op.realignedToClock(at(2026, 10, 14, 7, 40))
+
+        assertEquals(at(2026, 10, 14, 9), aligned.nextRunAt)
+    }
+
+    @Test
+    fun `an untouched clock leaves the slot where it was`() {
+        val slot = at(2026, 10, 15, 3)
+        val op = createScheduledOperation(
+            startTimeHour = 3,
+            startTimeMinute = 0,
+            intervalHours = 168,
+            intervalMinutes = 0,
+            nextRunAt = slot,
+        )
+
+        assertEquals(slot, op.realignedToClock(at(2026, 10, 9, 18)).nextRunAt)
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.notification.NotificationIcons
 import com.sza.fastmediasorter.core.notification.NotificationIds
 import com.sza.fastmediasorter.data.network.exceptions.HandledNetworkOutcomeLogger
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -64,15 +65,9 @@ class NetworkFilesSyncWorker @AssistedInject constructor(
             } else null
             
             // Exclude CLOUD: requires active OAuth tokens, not suitable for background worker.
-            // S0391: also exclude any disabled remote source (LOCAL always passes the gate). This
-            // gating flows through to the thumbnail-preload enqueue below, which derives from it.
-            val resourcesToSync = resources.filter {
-                (it.type == ResourceType.LOCAL ||
-                    it.type == ResourceType.SMB ||
-                    it.type == ResourceType.SFTP ||
-                    it.type == ResourceType.FTP) &&
-                    remoteSourceGate.isEnabled(it)
-            }
+            // S0391: also exclude any disabled remote source (LOCAL always passes the gate).
+            // SOURCE-PIN 0.1 rule 2: background sync and thumbnail preload never touch PIN-protected sources.
+            val resourcesToSync = resources.filter { it.isEligibleForBackgroundSync() }
 
             if (resourcesToSync.isEmpty()) {
                 Timber.d("NetworkFilesSyncWorker: No resources to sync")
@@ -148,6 +143,9 @@ class NetworkFilesSyncWorker @AssistedInject constructor(
         }
     }
     
+    private fun MediaResource.isEligibleForBackgroundSync(): Boolean =
+        type in SYNCABLE_TYPES && remoteSourceGate.isEnabled(this) && !isPinProtected
+
     private fun createForegroundInfo(): ForegroundInfo {
         createNotificationChannel()
         val notification = buildNotification()
@@ -185,5 +183,12 @@ class NetworkFilesSyncWorker @AssistedInject constructor(
         // S1292: was 4201, which WorkManager removed on completion - taking the S0710 permission
         // advisory (same id) with it, so the user never saw why scheduled ops kept failing.
         private const val NOTIFICATION_ID = NotificationIds.NETWORK_FILES_SYNC
+
+        private val SYNCABLE_TYPES = setOf(
+            ResourceType.LOCAL,
+            ResourceType.SMB,
+            ResourceType.SFTP,
+            ResourceType.FTP,
+        )
     }
 }

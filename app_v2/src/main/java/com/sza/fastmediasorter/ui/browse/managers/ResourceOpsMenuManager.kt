@@ -20,6 +20,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.security.SourcePinProofHost
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
@@ -138,7 +140,11 @@ class ResourceOpsMenuManager @Inject constructor(
                 R.id.action_find_duplicates -> {
                     context.startActivity(
                         Intent(context, DuplicatesActivity::class.java).apply {
-                            resource?.id?.let { putExtra(DuplicatesActivity.EXTRA_RESOURCE_ID, it) }
+                            resource?.id?.let { id ->
+                                putExtra(DuplicatesActivity.EXTRA_RESOURCE_ID, id)
+                                (context as? SourcePinProofHost)?.sourcePinProofFor(id)
+                                    ?.let { proof -> putExtra(SourcePinProofs.EXTRA_PROOF, proof) }
+                            }
                         }
                     )
                     true
@@ -146,7 +152,11 @@ class ResourceOpsMenuManager @Inject constructor(
                 R.id.action_delete_duplicates -> {
                     context.startActivity(
                         Intent(context, DuplicatesActivity::class.java).apply {
-                            resource?.id?.let { putExtra(DuplicatesActivity.EXTRA_RESOURCE_ID, it) }
+                            resource?.id?.let { id ->
+                                putExtra(DuplicatesActivity.EXTRA_RESOURCE_ID, id)
+                                (context as? SourcePinProofHost)?.sourcePinProofFor(id)
+                                    ?.let { proof -> putExtra(SourcePinProofs.EXTRA_PROOF, proof) }
+                            }
                             putExtra(DuplicatesActivity.EXTRA_AUTO_DELETE, true)
                         }
                     )

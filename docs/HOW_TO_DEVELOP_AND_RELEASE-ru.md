@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.21 13:29</sub>
+<sub class="doc-stamp">26.12.08 21:02</sub>
 
 # Разработка и релиз FastMediaSorter v2 - практическое руководство
 
@@ -206,7 +206,7 @@ git push origin release/v$NEW_VERSION
 
 Полный релиз доходит до пяти каналов:
 
-1. **Google Play** (standard AAB). До загрузки подтвердите принятую сборку для этого application id, нужные декларации FGS и готовность клиента к commit с `ERROR_IF_IN_REVIEW`. Если новой декларации нет в App content или клиент пропускает защиту, остановите публикацию. Текущий издатель FMS допускает локальный просмотр плана с `-WhatIf`. Доработку издателя ведёт S4811. [Регламент публикации в Play](../scripts/release/README.md#google-play-publishing-procedure).
+1. **Google Play** (standard AAB). До загрузки подтвердите принятую сборку для этого application id, нужные декларации FGS и готовность клиента к commit с `ERROR_IF_IN_REVIEW`. Если новой декларации нет в App content или клиент пропускает защиту, остановите публикацию. Локальный издатель FMS отправляет `ERROR_IF_IN_REVIEW` в обоих режимах commit, объединяет треки и изменения страницы приложения в один edit, поддерживает `-WhatIf` для локальной проверки и прошёл живую проверку со сверкой в Play (S4811, запрет S4809 снят). [Регламент публикации в Play](../scripts/release/README.md#google-play-publishing-procedure).
 2. **GitHub Release / Store** (`$FLAVORS`) - автоматически (`build-release-spectrum.ps1` + `publish-github-release.ps1`). Кнопки загрузки на сайте и `docs/DOWNLOADS_*` тянут assets через GitHub API. Редакция, не собранная в этом релизе, остаётся на прошлом asset'е - расширяй `$FLAVORS`, когда нужно обновить не-standard.
 3. **Google Drive** - автоматически внутри `.\a r`: standard AAB+APK + запароленный ZIP (пароль `1`) в синхронизируемую папку.
 4. **4pda** (форум, RU) - **вручную**. Накапливай «Что нового»/«Что исправлено» с момента ПОСЛЕДНЕГО поста на 4pda (не с прошлого релиза - на 4pda постят реже), три спойлера: что нового, что исправлено, noLegal. Вложения: `FastMediaSorter_standard_release.apk` + свежий `FastMediaSorter_nolegal_debug.apk` (`.\a nd`). noLegal-пункты - из `docs/FEATURES_noLegal*` / `docs/ALL_FEATURES_noLegal.jsonl`, никогда из публичных файлов.

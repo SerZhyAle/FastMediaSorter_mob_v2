@@ -32,7 +32,8 @@
     Length cap:
       Trim to <= 500 chars. If exceeded, drop trailing bullets one at a time
       until within budget; if a single bullet exceeds 500 chars, truncate at
-      word boundary and append ".." (project author style).
+      word boundary and append ".." (project author style). The truncation marker
+      and its separator are included in the budget; a remaining overflow fails.
 
 .PARAMETER VersionCode
     Required. Integer matching the project's versionCode (e.g. 260515201).
@@ -60,7 +61,7 @@
     Exit codes:
       0 - at least one locale produced a changelog file.
       1 - a locale's "Current release" block is missing or empty, or no changelog was produced
-          at all.
+          at all, or the generated text exceeds the 500-character limit.
       3 - a changelog for this versionCode already exists with different content and -Overwrite was
           not passed, so nothing was written for that locale (S3027). A published version's store
           text is not replaced by accident.
@@ -192,22 +193,25 @@ function Trim-ToBudget {
     # Drop bullets from the tail one by one.
     $kept = New-Object System.Collections.Generic.List[string]
     foreach ($ln in $Lines) { $kept.Add($ln) }
+    $droppedTail = $false
     while ($kept.Count -gt 1) {
         $kept.RemoveAt($kept.Count - 1)
+        $droppedTail = $true
         # Drop trailing empty lines that may remain.
         while ($kept.Count -gt 0 -and $kept[-1].Trim().Length -eq 0) {
             $kept.RemoveAt($kept.Count - 1)
         }
         $joined = ($kept -join "`n").TrimEnd()
-        if ($joined.Length + 2 -le $MaxChars) {  # +2 for trailing ".."
+        if ($joined.Length + 3 -le $MaxChars) {  # newline and trailing ".."
             return ($joined + "`n..")
         }
     }
 
-    # Single line still too long - truncate at word boundary.
-    $single = $Lines[0]
-    if ($single.Length -le $MaxChars - 2) { return $single }
-    $cut = $single.Substring(0, $MaxChars - 2)
+    # One remaining line needs room for the truncation marker.
+    $single = if ($kept.Count -gt 0) { $kept[0] } else { $Lines[0] }
+    if (-not $droppedTail -and $single.Length -le $MaxChars - 2) { return $single }
+    $cutLength = [Math]::Min($MaxChars - 2, $single.Length)
+    $cut = $single.Substring(0, $cutLength)
     $lastSpace = $cut.LastIndexOf(' ')
     if ($lastSpace -gt 0) { $cut = $cut.Substring(0, $lastSpace) }
     return ($cut.TrimEnd() + "..")
@@ -244,6 +248,10 @@ try {
 
         $stripped = Strip-Markdown -Lines $block
         $trimmed  = Trim-ToBudget -Lines $stripped -MaxChars 500
+        if ($trimmed.Length -gt 500) {
+            Write-Host "[gen_fastlane_changelog] FAIL ${localeDir}: generated text exceeds the 500-character limit ($($trimmed.Length) chars)"
+            exit 1
+        }
         if (-not $trimmed -or $trimmed.Trim().Length -eq 0) {
             Write-Host "[gen_fastlane_changelog] FAIL ${localeDir}: empty body after extraction"
             exit 1

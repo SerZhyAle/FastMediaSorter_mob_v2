@@ -59,6 +59,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $root 'scripts/utils/ticket-id-grammar.ps1')
 $inventoryRel = 'scripts/quality/baseline-inventory.jsonl'
 $inventoryPath = Join-Path $root $inventoryRel
 
@@ -104,7 +105,7 @@ foreach ($line in (Get-Content -LiteralPath $inventoryPath -Encoding UTF8)) {
     if ($row.verdict -eq 'exception') {
         $carrier = if ('carrier' -in $props) { [string]$row.carrier } else { '' }
         $reason = if ('reason' -in $props) { [string]$row.reason } else { '' }
-        if ($carrier -notmatch '^S\d{4}$') { Add-Finding $file "exception without a 'carrier' ticket id" }
+        if (-not (Test-TicketId -Id $carrier -RepoRoot $root)) { Add-Finding $file "exception without a 'carrier' ticket id" }
         if (-not $reason.Trim()) { Add-Finding $file "exception without a 'reason'" }
     }
     if ($row.write -eq 'wholesale' -and $row.verdict -eq 'safe') {

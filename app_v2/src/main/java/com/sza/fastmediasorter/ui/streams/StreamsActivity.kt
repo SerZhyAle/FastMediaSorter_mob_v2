@@ -10,8 +10,11 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.MenuItemCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
@@ -20,7 +23,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
+import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
+import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
 import com.sza.fastmediasorter.core.streams.FaviconAtlasSlicer
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
@@ -68,6 +73,7 @@ import com.sza.fastmediasorter.ui.streams.helpers.StreamScrollButtonManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamShortcutPinManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsCommandLabelManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsControlsPlacementManager
+import com.sza.fastmediasorter.ui.streams.helpers.StreamsEmptyStateManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsFilterDialogManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsMediaKindTriggerManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsSectionsManager
@@ -448,6 +454,20 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
     private lateinit var mediaKindTrigger: StreamsMediaKindTriggerManager
 
+    private val emptyState by lazy {
+        StreamsEmptyStateManager(
+            container = binding.emptyStateView,
+            message = binding.tvEmpty,
+            secondaryButton = binding.btnEmptyImport,
+            onImportChannelList = { viewModel.onImportCatalog() },
+            onShowAll = {
+                binding.etSearch.text?.clear()
+                viewModel.onFilter()
+                viewModel.onCollectionSelected(null)
+            },
+        )
+    }
+
     private lateinit var inlineAudio: StreamInlineAudioManager
 
     // S0587: file-browser-style scroll-navigation buttons (top / page-up / page-down / bottom).
@@ -518,7 +538,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
     override fun getMouseScrollTargetView(): View = binding.rvStreams
 
-    override fun getInitialFocusView(): View = binding.toolbar
+    override fun getInitialFocusView(): View = binding.btnFilter
 
     // S1198: setupViews was a single 190-line method (LongMethod, threshold 80). Split into the
     // cohesive wiring blocks below; order matters - sections need adapters, placement needs the
@@ -557,6 +577,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     adapter.setPlayingPaused(paused)
                     pinnedAdapter.setPlayingPaused(paused)
                 },
+                onSignalChanged = { signal ->
+                    adapter.setPlayingSignal(signal)
+                    pinnedAdapter.setPlayingSignal(signal)
+                },
                 onPlaybackStateChanged = { source, isPlaying ->
                     if (isPlaying) source?.let(::persistStreamResume) else clearStreamResume()
                 },
@@ -565,9 +589,9 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 onBroadcastStopped = { source, signal ->
                     broadcastEnd.onStopped(this, source.url, signal, broadcastEndHost)
                 },
-                onBroadcastFailed = { source, reason ->
+                onBroadcastFailed = { source, detail ->
                     if (!broadcastEnd.onFailureSurfaced(this, source.url, broadcastEndHost)) {
-                        showStreamUnavailable(source, reason)
+                        showStreamUnavailable(source, detail)
                     }
                 },
                 onSuccess = { viewModel.recordStreamPlaySuccess(it.id) },
@@ -703,6 +727,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     startHealthProbe()
                     true
                 }
+                R.id.action_stream_hidden -> {
+                    showHiddenChannelsDialog()
+                    true
+                }
                 R.id.action_stream_clear_downloaded -> {
                     confirmClearDownloaded()
                     true
@@ -718,6 +746,12 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     }
 
     private fun setupSearchAndFilters() {
+        // Park initial touch-mode focus on the non-editable root container so etSearch does not
+        // auto-focus and open the soft keyboard on launch (non-touch/TV moves focus to btnFilter).
+        binding.root.descendantFocusability = android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        binding.root.isFocusableInTouchMode = true
+        binding.root.requestFocus()
+
         binding.etSearch.doAfterTextChanged {
             cancelHealthProbe()
             viewModel.onQueryChanged(it?.toString().orEmpty())
@@ -726,11 +760,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             cancelHealthProbe()
             showFilterDialog()
         }
-        // The layout flags btnFilter touch-focusable only so the launch focus parks on it. A
-        // touch-focusable view that is not focused spends its next tap on taking focus and never
-        // clicks, so once the first layout pass has placed that focus the flag goes and every tap
-        // reaches the handler above, e.g. the first one after touching Recent or the search field.
-        binding.btnFilter.post { binding.btnFilter.isFocusableInTouchMode = false }
         binding.btnSort.setOnClickListener {
             cancelHealthProbe()
             showSortDialog()
@@ -776,6 +805,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 // applies; the state collector sets the toggle icon on that first emission.
                 val mode = appliedDisplayMode
                 if (mode != null) updateDisplayToggleIcon(mode) else tintToolbarMenuIcons()
+                updateHiddenChannelsMenuItem(viewModel.hiddenSources.value)
             },
         )
         val launchLandscape =
@@ -791,7 +821,13 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
         // S0673: empty-state actions reuse the toolbar handlers so the recovery path is one tap.
         binding.btnEmptyAddUrl.setOnClickListener { showSourceDialog(isImport = false) }
-        binding.btnEmptyImport.setOnClickListener { showImportChooser() }
+        emptyState.bind()
+
+        // The scrolling-view behaviour lets the content run under the navigation bar, over the mini player.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.streamsContent) { view, insets ->
+            view.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
+            insets
+        }
 
         // S0637: a home-screen shortcut may have launched this screen to play a specific stream.
         handlePlayIntent(intent)
@@ -975,7 +1011,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             if (state.displayMode == DisplayMode.LIST && ::scrollButtons.isInitialized) {
                 binding.rvStreams.post { scrollButtons.updateVisibility() }
             }
-            binding.emptyStateView.isVisible = state.isEmpty
+            emptyState.render(state)
             updateSectionFocusRouting()
             latestState = state
             updateFilterIndicator(state.filter)
@@ -998,6 +1034,13 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             gridAdapter.playOutcomes = outcomes
             pinnedGridAdapter.playOutcomes = outcomes
         }
+        collectOnLifecycle(viewModel.hiddenSources) { hidden ->
+            updateHiddenChannelsMenuItem(hidden)
+        }
+        observeStreamEvents()
+    }
+
+    private fun observeStreamEvents() {
         collectOnLifecycle(viewModel.events) { event ->
             when (event) {
                 is StreamsViewModel.StreamsEvent.Message ->
@@ -1255,7 +1298,14 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             // S3167: the descriptor may sit behind a slow SAF provider, so the read never runs on
             // the main thread that onCreate/onNewIntent hand us.
             lifecycleScope.launch {
-                broadcastImportManager.readDescriptorFile(uri)?.let { payload ->
+                val payload = broadcastImportManager.readDescriptorFile(uri)
+                if (payload == null) {
+                    Toast.makeText(
+                        this@StreamsActivity,
+                        R.string.broadcast_import_unreadable,
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
                     viewModel.onImportBroadcastDescriptor(payload)
                 }
             }
@@ -1466,13 +1516,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     }
 
     /**
-     * S0581: a stream that did not respond. Offer to retry the same source or remove it from the
-     * local list (every listed stream is a persisted DB row, so removal is always meaningful).
-     *
-     * S1509: removal is offered only when the device had a network - otherwise the user's own dead
-     * link, not the channel, is what failed, and the dialog says so instead of proposing a deletion.
+     * S0581 / S1509 / S5508: surface the STREAM-BANK 2.17 failure dialog with Retry, redacted Copy
+     * report, Keep, and ownership-gated Hide (catalog) or confirmed Delete (user-owned).
      */
-    private fun showStreamUnavailable(played: StreamSourceEntity, reason: StreamFailureReason? = null) {
+    private fun showStreamUnavailable(played: StreamSourceEntity, detail: StreamFailureDetail? = null) {
         // S4160: removal and retry act on the stored row; a retry of a broadcast resolves from the top again.
         val source = played.copy(url = broadcastEndpoints.storedUrl(played.id, played.url))
         // S1509: one connectivity sample drives both the recorded outcome and the dialog, so the row
@@ -1483,18 +1530,52 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         viewModel.recordStreamPlayFailure(source.id, hasNetwork)
         StreamUnavailableDialog.show(
             activity = this,
-            channelTitle = source.title,
-            offline = !hasNetwork,
-            reason = reason,
-            onRetry = {
-                if (broadcastEndpoints.needsResolution(source.broadcastEndpoints)) {
-                    playBroadcast(source)
-                } else {
-                    inlineAudio.play(source, useBackgroundService = isBackgroundAudioEnabled())
-                }
+            request = StreamUnavailableDialog.Request(
+                channelTitle = source.title,
+                url = source.url,
+                surface = StreamPlaybackSurface.INLINE_AUDIO,
+                ownership = StreamChannelOwnership.of(source.sourceOrigin),
+                offline = !hasNetwork,
+                detail = detail,
+                onRetry = {
+                    if (broadcastEndpoints.needsResolution(source.broadcastEndpoints)) {
+                        playBroadcast(source)
+                    } else {
+                        inlineAudio.play(source, useBackgroundService = isBackgroundAudioEnabled())
+                    }
+                },
+                onHide = {
+                    viewModel.onHide(source)
+                    Toast.makeText(this, R.string.streams_channel_hidden_toast, Toast.LENGTH_SHORT).show()
+                },
+                onDeleteConfirmed = { viewModel.onRemove(source) },
+                onKeep = {},
+            ),
+        )
+    }
+
+    private fun updateHiddenChannelsMenuItem(hidden: List<StreamSourceEntity>) {
+        val item = binding.toolbar.menu.findItem(R.id.action_stream_hidden) ?: return
+        item.isVisible = hidden.isNotEmpty()
+        if (hidden.isNotEmpty()) {
+            item.title = getString(R.string.streams_hidden_channels_menu, hidden.size)
+        }
+    }
+
+    private fun showHiddenChannelsDialog() {
+        val hidden = viewModel.hiddenSources.value
+        StreamHiddenChannelsDialog.show(
+            activity = this,
+            channels = hidden,
+            titleOf = { it.title },
+            onUnhide = { channel ->
+                viewModel.onUnhide(channel)
+                Toast.makeText(this, R.string.streams_channel_unhidden_toast, Toast.LENGTH_SHORT).show()
             },
-            onRemove = { viewModel.onRemove(source) },
-            onDismiss = {},
+            onUnhideAll = {
+                viewModel.onUnhideAll()
+                Toast.makeText(this, R.string.streams_channel_unhidden_toast, Toast.LENGTH_SHORT).show()
+            },
         )
     }
 
@@ -1530,7 +1611,8 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             write = viewModel::writeTrackPreference,
         )
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(if (isImport) R.string.streams_import else R.string.streams_add)
+            .fitShortScreen(this)
+            .setTitle(if (isImport) R.string.streams_import_from_url else R.string.streams_add)
             .setView(dialogBinding.root)
             .setPositiveButton(R.string.ok) { _, _ ->
                 val url = dialogBinding.etUrl.text?.toString().orEmpty().trim()
@@ -1595,34 +1677,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     }
 
     /**
-     * Two-way "Import list" chooser: one-tap curated-catalog update vs. the existing manual URL
-     * import dialog. The Activity only forwards the choice - the catalog download lives in the
-     * ViewModel/use case (Rule 3).
-     *
-     * S1473: the command row now offers both sources as direct overflow entries, so this chooser is
-     * reachable only from the empty-state button, whose behaviour the owner did not ask to change.
-     * It is not dead weight, and the toolbar must not be pointed back at it.
-     */
-    private fun showImportChooser() {
-        val items = arrayOf(
-            getString(R.string.streams_import_catalog),
-            getString(R.string.streams_import_from_url),
-        )
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.streams_import_choose_title)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> viewModel.onImportCatalog()
-                    1 -> showSourceDialog(isImport = true)
-                }
-            }
-            .create()
-        // Item-list dialog has no positive button; Escape-dismiss is the only added contract.
-        DialogKeyboardDelegate.applyTo(dialog) {}
-        dialog.showBoundToHost(this@StreamsActivity)
-    }
-
-    /**
      * Opens the category + language + country + media-kind filter dialog; the manager marshals
      * selections to the ViewModel.
      */
@@ -1630,28 +1684,21 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         filterDialogManager.show(latestState, ::onFilterDialogApplied)
     }
 
-    private fun onFilterDialogApplied(
-        collectionId: String?,
-        category: String?,
-        topic: String?,
-        language: String?,
-        country: String?,
-        mediaKind: StreamsViewModel.MediaKindFilter,
-        pinnedOnly: Boolean,
-    ) {
+    private fun onFilterDialogApplied(selection: StreamsFilterDialogManager.FilterSelection) {
         // The collection is a separate ViewModel input: it loads its membership asynchronously, so it
         // is forwarded only when it actually changed, not on every facet pick.
-        if (collectionId != latestState.filter.collectionId) {
+        if (selection.collectionId != latestState.filter.collectionId) {
             cancelHealthProbe()
-            viewModel.onCollectionSelected(collectionId)
+            viewModel.onCollectionSelected(selection.collectionId)
         }
         viewModel.onFilter(
-            category = category,
-            topic = topic,
-            language = language,
-            country = country,
-            mediaKind = mediaKind,
-            pinnedOnly = pinnedOnly,
+            category = selection.category,
+            topic = selection.topic,
+            language = selection.language,
+            country = selection.country,
+            domain = selection.domain,
+            mediaKind = selection.mediaKind,
+            pinnedOnly = selection.pinnedOnly,
         )
     }
 
@@ -1662,6 +1709,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             filter.topic != null ||
             filter.language != null ||
             filter.country != null ||
+            filter.domain != null ||
             filter.mediaKind != StreamsViewModel.MediaKindFilter.ALL ||
             filter.pinnedOnly
         binding.btnFilter.setIconResource(if (active) R.drawable.ic_filter_active else R.drawable.ic_filter)

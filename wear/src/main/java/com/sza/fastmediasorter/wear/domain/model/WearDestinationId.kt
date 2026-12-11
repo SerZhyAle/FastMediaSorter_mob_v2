@@ -50,6 +50,9 @@ enum class WearDestinationId {
     /** S2551: the paired phone's camera, watched here. Addressable as a shortcut like the rest. */
     PHONE_CAMERA,
 
+    /** S5265: battery drain and remaining-time status screen for watch and paired phone. */
+    BATTERY_STATUS,
+
     /**
      * S2511: the app's own home screen, which lists every section a shortcut grid could not fit.
      *

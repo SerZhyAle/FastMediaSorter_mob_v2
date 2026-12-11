@@ -1077,13 +1077,13 @@ function Invoke-DaSceneC07 {
 function Invoke-DaSceneC15 {
     <#
     .SYNOPSIS
-        C15: the C07 operations with exactly one injected fault from audit/faults.json.
+        C15: the C07 operations with exactly one injected fault from scripts/devtest/dynamic-audit/faults.json.
     .PARAMETER Ctx
         Scene context; Ctx.Fault names the fault.
     #>
     param([Parameter(Mandatory)][hashtable]$Ctx)
     $s = $Ctx.Serial; $p = $Ctx.Package; $f = $Ctx.Fault
-    if (-not $f) { throw 'scene C15 needs -Fault <id> from audit/faults.json' }
+    if (-not $f) { throw 'scene C15 needs -Fault <id> from scripts/devtest/dynamic-audit/faults.json' }
     $cat = Get-DaFaultCatalog
     $entry = @($cat.faults | Where-Object { $_.id -eq $f }) | Select-Object -First 1
     if (-not $entry) { throw "fault $f is not in the catalogue" }
@@ -1250,7 +1250,7 @@ function Get-DaSceneRegistry {
             actions = @('publish-fixture', 'register-resources', 'idle-sleep-wake', 'power-key-lock-unlock', 'sleep-during-copy') }
         C07 = [ordered]@{ title = 'Copy, move, rename, delete; cancel, undo, trash and restore'; runner = 'Invoke-DaSceneC07'; fixture = $true; fault = $false
             actions = @('publish-fixture', 'register-resources', 'copy-one', 'copy-repeat', 'move-one', 'rename-one', 'rename-unedited-apply', 'rename-cancel', 'delete-cancel', 'delete-confirm', 'undo-offered', 'cancel-copy-back-key') }
-        C15 = [ordered]@{ title = 'The C07 operations with one injected fault from audit/faults.json'; runner = 'Invoke-DaSceneC15'; fixture = $true; fault = $true
+        C15 = [ordered]@{ title = 'The C07 operations with one injected fault from scripts/devtest/dynamic-audit/faults.json'; runner = 'Invoke-DaSceneC15'; fixture = $true; fault = $true
             actions = @('publish-fixture', 'register-resources', 'one fault-specific operation sequence per catalogue entry') }
         C05 = [ordered]@{ title = 'Open a 1000-item folder, sort, filter, search, change the source'; runner = 'Invoke-DaCycleScene'; fixture = $true; fault = $false; cycle = 'Invoke-DaSceneCycleC05'; setup = 'Initialize-DaSceneC05'
             quiescence = 'main'; watch = $false; atomic = @('C05.open-large-folder', 'C05.sort', 'C05.filter', 'C05.search', 'C05.change-source')

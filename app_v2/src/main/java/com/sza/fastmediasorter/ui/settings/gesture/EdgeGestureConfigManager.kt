@@ -265,7 +265,7 @@ class EdgeGestureConfigManager(
         if (Settings.System.canWrite(ctx)) return
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.gesture_write_settings_title)
-            .setMessage(R.string.gesture_write_settings_message)
+            .setMessage(R.string.perm_rationale_write_settings)
             .setPositiveButton(R.string.screenshot_gesture_open_settings) { _, _ ->
                 val intent = Intent(
                     Settings.ACTION_MANAGE_WRITE_SETTINGS,

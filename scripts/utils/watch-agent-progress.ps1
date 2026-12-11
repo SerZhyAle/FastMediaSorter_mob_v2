@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     Prints a queue runner's progress to its own console, live, from the agent chat progress stream.
@@ -105,6 +105,9 @@ if ($Help) { Get-Help $PSCommandPath -Detailed; exit 0 }
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+$script:WatchTicketFragment = Get-TicketIdFragment -RepoRoot $RepoRoot
+$script:WatchTicketTokenRx = Get-TicketIdTokenRegex -RepoRoot $RepoRoot
 
 $progressDir = if ($env:FMS_AGENT_CHAT_ROOT) {
     Join-Path $env:FMS_AGENT_CHAT_ROOT 'progress'
@@ -204,7 +207,7 @@ function ConvertTo-PlainSummary {
         if (-not $text) { continue }
         # An audit-slice finding opens with "Slice NNN (Sxxxx) ..." - where it came from, not what is
         # wrong. The findings under it say what is wrong, so the lead-in is used only when alone.
-        if ($text -match '^Slice \d+ \(S\d{4,}\)') { $leadIns.Add($text); continue }
+        if ($text -match "^Slice \d+ \((?:$script:WatchTicketFragment)\)") { $leadIns.Add($text); continue }
         $kept.Add($text)
     }
     if ($kept.Count -eq 0) { $kept = $leadIns }
@@ -287,8 +290,8 @@ function Find-RunnerChildTicket {
         }
         foreach ($c in @($candidates | Sort-Object CreationDate -Descending)) {
             # The runner's own command line carries the '{id}' template, never an id, so it never matches.
-            if ([string]$c.CommandLine -notmatch '/spec-all\b.*?\b(S\d{4,})\b') { continue }
-            $id = $Matches[1]
+            if ([string]$c.CommandLine -notmatch "/spec-all\b.*?(?<![A-Za-z0-9])(?<id>$script:WatchTicketFragment)(?![0-9A-Za-z])") { continue }
+            $id = $Matches['id']
             $walk = [int]$c.ProcessId
             for ($depth = 0; $depth -lt 10 -and $parentOf.ContainsKey($walk); $depth++) {
                 $walk = $parentOf[$walk]
@@ -354,7 +357,10 @@ function Write-RecordLine {
     $ticket = [string]$Record.ticket
     # Only the record's own field moves the focus: a note may name a parked or related ticket too.
     if ($Instance) { Set-TicketFocus -Id $ticket }
-    if (-not $ticket -and $note -match '\b(S\d{4,})\b') { $ticket = $Matches[1] }
+    if (-not $ticket) {
+        $ticketMatch = $script:WatchTicketTokenRx.Match($note)
+        if ($ticketMatch.Success) { $ticket = $ticketMatch.Groups['id'].Value }
+    }
     if (-not $ticket -and $Instance) { $ticket = $script:CurrentTicket }
 
     if ($kind -ne 'lock') {

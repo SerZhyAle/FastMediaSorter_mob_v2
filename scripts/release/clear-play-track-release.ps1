@@ -67,6 +67,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
 $pyScript = Join-Path $PSScriptRoot 'clear-play-track-release.py'
 
@@ -85,7 +86,7 @@ if ($AllowNonDraft) { $pyArgs += '--allow-non-draft' }
 if ($Preflight) { $pyArgs += @('--preflight', (Resolve-Path -LiteralPath $Preflight).Path) }
 if ($Go) {
     # A plan file path is relative to the caller; the run below changes directory.
-    if ($Go -notmatch '^S\d{4}$') { $Go = [IO.Path]::GetFullPath($Go, (Get-Location).ProviderPath) }
+    if (-not (Test-TicketId -Id $Go -RepoRoot $repoRoot)) { $Go = [IO.Path]::GetFullPath($Go, (Get-Location).ProviderPath) }
     $pyArgs += @('--go', $Go)
 }
 

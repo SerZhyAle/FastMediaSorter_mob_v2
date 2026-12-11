@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -53,6 +54,7 @@ import com.sza.fastmediasorter.ui.player.helpers.btnEpubHome
 import com.sza.fastmediasorter.ui.player.helpers.btnEpubNextChapter
 import com.sza.fastmediasorter.ui.player.helpers.btnEpubPrevChapter
 import com.sza.fastmediasorter.ui.player.helpers.btnEpubToc
+import com.sza.fastmediasorter.ui.player.helpers.btnPdfEnd
 import com.sza.fastmediasorter.ui.player.helpers.btnPdfHome
 import com.sza.fastmediasorter.ui.player.helpers.btnPdfNextPage
 import com.sza.fastmediasorter.ui.player.helpers.btnPdfPrevPage
@@ -100,11 +102,11 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
     }
 
     // S0681: SAF tree picker for the «..» entry of the copy-to-resource dialog. The chosen folder
-    // receives a copy of the current file via the shared handler, also after process death.
+    // receives a copy of the file the dialog was opened for, also after process death.
     private val customPathPicker = com.sza.fastmediasorter.ui.player.standalone.StandaloneCustomPathPickManager(
         this,
         { viewModel.state },
-    ) { _, treeUri, label -> fileOperations.copyCurrentFileToPath(treeUri, label) }
+    ) { _, source, treeUri, label -> fileOperations.transferToPath(source, treeUri, label, isMove = false) }
 
     private val fileOperations: StandaloneFileOperationsHandler by lazy {
         standaloneHostFactory.createFileOperationsHandler(
@@ -116,8 +118,8 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
                 updateAudioMediaItem = { newUri -> viewManager.updateAudioMediaItem(newUri) },
                 batchDeleteLauncher = batchDeleteLauncher,
                 recoverableDeleteLauncher = recoverableDeleteLauncher,
-                onPickCustomFolderForCopy = {
-                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY)
+                onPickCustomFolderForCopy = { file ->
+                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY, file)
                 },
             ),
         )
@@ -198,10 +200,14 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
         com.sza.fastmediasorter.ui.player.helpers.PlayerLayoutModePrefs.applyControlsThemeOverlay(this)
         super.onCreate(savedInstanceState)
         lastAppliedOrientation = resources.configuration.orientation
+        orientationModeManager.consumeQuarterTurn(ContextCompat.getDisplayOrDefault(this).rotation)
     }
 
     // Player layout has its own immersive insets handling - skip global edge-to-edge
     override fun shouldEnableEdgeToEdge(): Boolean = false
+
+    // Media playback fills the TV frame edge-to-edge.
+    override val applyTvOverscanSafeArea: Boolean = false
 
     /**
      * Initial focus for a non-touch open. btnPlayPause lives in controlsOverlay, which stays
@@ -339,7 +345,7 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
                 override fun onPdfNextPage() = viewManager.showPdfNextPage()
                 override fun onPdfPreviousPage() = viewManager.showPdfPreviousPage()
                 override fun onPdfHome() = viewManager.showPdfFirstPage()
-                override fun onPdfEnd() { /* not exposed in standalone */ }
+                override fun onPdfEnd() = viewManager.showPdfLastPage()
                 override fun onEpubNextPage() = viewManager.showEpubNextChapter()
                 override fun onEpubPreviousPage() = viewManager.showEpubPreviousChapter()
                 override fun onEpubHome() = viewManager.showEpubFirstChapter()
@@ -537,6 +543,9 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
         // Standalone has no app-level orientation lock - it follows the device by manifest.
         val targetMode = orientationModeManager.resolve(
             isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE,
+            isDeviceRotation = orientationModeManager.consumeQuarterTurn(
+                ContextCompat.getDisplayOrDefault(this).rotation
+            ),
             followsDevice = true,
             isVisualMedia = isVisualMedia
         )
@@ -565,9 +574,12 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
      * bound to the discarded tree.
      */
     private fun rebindLayoutForOrientation() {
+        val panelWasVisible = binding.topCommandPanel.isVisible
         rebindContentView()
         viewManager.rebindLayoutRoot(binding.root)
         setupCloseButton()
+        // setupCloseButton() forces the panel on; a re-inflate must not change the user's mode.
+        binding.topCommandPanel.isVisible = panelWasVisible
         hidePlaylistControls()
         setupFileOperationButtons()
         setupFullscreenButton()
@@ -706,6 +718,7 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
     private fun setupPdfButtons() {
         binding.btnPdfPrevPage.setOnClickListener { viewManager.showPdfPreviousPage() }
         binding.btnPdfHome.setOnClickListener { viewManager.showPdfFirstPage() }
+        binding.btnPdfEnd?.setOnClickListener { viewManager.showPdfLastPage() }
         binding.btnPdfNextPage.setOnClickListener { viewManager.showPdfNextPage() }
         binding.btnTranslatePdfCmd.setOnClickListener { viewManager.togglePdfTranslation() }
     }

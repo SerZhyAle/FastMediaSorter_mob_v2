@@ -15,7 +15,7 @@ why: |
 
   The same page explains what happens to the sound when you leave the player, and how Fast Media Sorter & Organizer shares the stage with other apps that want to play sound.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) that plays video: Standard, noLegal, Lite, Legacy, VR or FOSS."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) that plays video: Standard, noLegal, Lite, Legacy or VR."
   - "For picture-in-picture: Android 12 or newer, and a phone or tablet whose maker allows floating windows."
   - "For the watch step: a [Wear OS](term:wear-os) [watch](term:watch) paired with the phone, and the Standard or noLegal edition."
 steps:
@@ -24,6 +24,14 @@ steps:
     title: Switch picture-in-picture on
     text: |
       Go to **Settings**, the **Player** tab, section **Player interface and commands**, and turn on **Enable Picture-in-Picture**. From now on the [video player](term:video-player) shows a **Picture in Picture** button, and pressing the Home button during a video moves it into the floating window by itself.
+    image_bookmark:
+      shot_id: player.pip-and-background-play-pip-enable
+      device_profile: phone
+      screen_state: player-pip-and-background-play-pip-enable
+      alt: "Fast Media Sorter & Organizer screen showing Switch picture-in-picture on"
+      caption: "Switch picture-in-picture on."
+      title: "Screenshot: Switch picture-in-picture on"
+      desc: "App UI demonstrating Switch picture-in-picture on (phone)."
   - number: 2
     id: pip-use
     title: Keep watching in a small window
@@ -53,11 +61,21 @@ steps:
       - **When leaving player or streams** offers **Ask every time (default)**, **Always stop** and **Always keep playing**.
 
       The details, and the controls in the notification and the Now Playing bar, are in [playback order, sleep timer and listening in the background](page:audio.playlists-and-audio-queues). The Lite edition stops the sound when you leave the player.
+    image_bookmark:
+      shot_id: player.pip-and-background-play-leave-player
+      device_profile: phone
+      screen_state: player-pip-and-background-play-leave-player
+      alt: "Fast Media Sorter & Organizer screen showing Decide what happens to the sound when you leave"
+      caption: "Decide what happens to the sound when you leave."
+      title: "Screenshot: Decide what happens to the sound when you leave"
+      desc: "App UI demonstrating Decide what happens to the sound when you leave (phone)."
   - number: 4
     id: other-apps
     title: Share the sound with other apps
     text: |
       Fast Media Sorter & Organizer behaves politely when another app needs the speaker. A navigation voice or a short notification makes it quieter for a moment; a phone call or another music app pauses it. This applies everywhere the app plays sound: the player, music during a [slideshow](term:slideshow), sounds in the file browser and streams. It also keeps playing when you use two apps side by side in split screen and close the other one - see [split-screen and foldable devices](page:general.multi-window-and-foldables).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Incoming phone call, navigation voice, or other app taking Android audio focus (OS/third-party UI)"
   - number: 5
     id: watch
     title: The phone player and your watch
@@ -66,7 +84,7 @@ steps:
 
       The [watch app](term:watch-app) also has its own player for files on the watch and on the phone:
 
-      - The controls fit the round screen and scroll into view, so none of them is cut off. **Favorite** and the screen-off button share the second row.
+      - The controls fit the round screen and scroll into view, so none of them is cut off. On larger watches **Favorite** sits on the second row beside **Back** and **more**; on compact watches **Favorite** and **Screen off** sit inside **more** (both sit on the rows in **Original layout**).
       - Turning the bezel moves through the current track; in the audio player it changes the volume with a short readout on screen, and a position bar you can drag shows where you are.
       - Shuffle is remembered after the watch restarts.
       - The screen-off button blanks the display while the sound keeps playing.
@@ -77,10 +95,10 @@ steps:
       shot_id: player.wear-player-controls
       device_profile: wear-round
       screen_state: wear-video-player-controls
-      alt: The watch player on a round screen with the playback row, the Favorite button and the screen-off button
+      alt: The watch player on a small round screen with the playback row (progress ring around Pause), Back, and More actions
       caption: "The watch player keeps every control reachable on a round screen."
       title: "Screenshot: Watch player controls"
-      desc: Wear round screen, media player with playback row and secondary row visible.
+      desc: Wear small-round screen, audio player with playback row (progress ring) and secondary row (Back and More actions) visible.
 outcome: |
   Your video keeps going in a small window while you do something else, the sound behaves the way you chose when you leave the player, other apps get a quiet moment when they need it, and your watch shows either its own player or nothing at all - your choice.
 tips:
@@ -105,6 +123,6 @@ next_recipes:
     description: Play and control music from your Wear OS watch.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.08 07:25</sub>
 
 Keep a video going in a small floating window, choose what happens to the sound when you leave the player, and decide how the phone player and your watch work together.

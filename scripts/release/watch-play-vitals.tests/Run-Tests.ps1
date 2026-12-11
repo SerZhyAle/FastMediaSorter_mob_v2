@@ -518,12 +518,13 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoRoot $stateRel) -Destination (Join-Path $sb 'docs')
     Copy-Item -LiteralPath (Join-Path $repoRoot $thresholdRel) -Destination (Join-Path $sb 'dev')
     Set-Content -LiteralPath (Join-Path $sb 'PLAN/spec-catalog.jsonl') -Value $null -NoNewline
-    foreach ($plan in @('RELEASE_QUEUE.md', 'RELEASE_READY.md')) {
+    foreach ($plan in @('RELEASE_QUEUE.md')) {
         $header = @(Get-Content -LiteralPath (Join-Path $repoRoot "PLAN/$plan") -TotalCount 8)
         Set-Content -LiteralPath (Join-Path $sb "PLAN/$plan") -Value $header -Encoding utf8NoBOM
     }
+    . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
     $probe = & $pwshExe -NoProfile -File (Join-Path $sb 'scripts/spec_catalog/next-id.ps1') 2>&1
-    if ($LASTEXITCODE -ne 0 -or ([string] ($probe | Select-Object -Last 1)).Trim() -notmatch '^S\d{4}$') {
+    if ($LASTEXITCODE -ne 0 -or -not (Test-TicketId -Id ([string] ($probe | Select-Object -Last 1)).Trim() -RepoRoot $sb)) {
         $skipReason = "the catalog forwarder refused the sandbox root ($($probe -join ' | '))"
     }
 } catch {

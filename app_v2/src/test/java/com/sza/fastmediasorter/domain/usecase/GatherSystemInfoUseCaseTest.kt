@@ -21,9 +21,12 @@ import com.sza.fastmediasorter.core.systeminfo.ExtendedDiagnosticsSection
 import com.sza.fastmediasorter.core.systeminfo.MediaAudioDiagnosticsCollector
 import com.sza.fastmediasorter.core.systeminfo.PlatformDetailsCollector
 import com.sza.fastmediasorter.core.systeminfo.REDACTED
+import com.sza.fastmediasorter.core.systeminfo.SYSTEM_INFO_UNAVAILABLE
 import com.sza.fastmediasorter.core.systeminfo.SensorsDiagnosticsCollector
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoGroup
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoReport
+import com.sza.fastmediasorter.core.systeminfo.SystemInfoSection
+import com.sza.fastmediasorter.core.systeminfo.redacted
 import com.sza.fastmediasorter.data.capture.CameraHardwareDataSource
 import com.sza.fastmediasorter.data.repository.DischargeRateBatteryRuntimeEstimator
 import io.mockk.every
@@ -37,6 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -267,6 +272,92 @@ class GatherSystemInfoUseCaseTest {
         assertFalse("full list must not name the step counter", list.contains("Step counter"))
     }
 
+    @Test
+    fun `invoke bounds a hanging base collector and degrades its section to unavailable`() {
+        val releaseHang = CountDownLatch(1)
+        val hangingMedia = mockk<MediaAudioDiagnosticsCollector>()
+        every { hangingMedia.collectSection() } answers {
+            releaseHang.await(HANG_WAIT_MS, TimeUnit.MILLISECONDS)
+            SystemInfoSection("Media", listOf("Codec" to "ok"), SystemInfoGroup.MEDIA_AUDIO)
+        }
+        val boundedUseCase = GatherSystemInfoUseCase(
+            context = context,
+            extendedDiagnosticsContributors = emptySet(),
+            cameraDiagnostics = GatherCameraDiagnosticsUseCase(context, CameraHardwareDataSource(context)),
+            batteryDetails = BatteryDetailsCollector(context, DischargeRateBatteryRuntimeEstimator()),
+            platformDetails = PlatformDetailsCollector(context),
+            sensorsDiagnostics = SensorsDiagnosticsCollector(context),
+            mediaAudioDiagnostics = hangingMedia,
+            collectorTimeoutMs = SHORT_COLLECTOR_TIMEOUT_MS,
+        )
+
+        val report = try {
+            boundedUseCase()
+        } finally {
+            releaseHang.countDown()
+        }
+
+        val mediaSection = report.sections.first { it.group == SystemInfoGroup.MEDIA_AUDIO }
+        val mediaTitle = context.getString(R.string.sysinfo_section_media_audio)
+        assertEquals(listOf(mediaTitle to SYSTEM_INFO_UNAVAILABLE), mediaSection.fields)
+        assertTrue("remaining sections must still populate", report.maskedText.contains(BuildConfig.VERSION_NAME))
+    }
+
+    @Test
+    fun `invoke bounds a hanging extended contributor without blocking other contributors`() {
+        val releaseHang = CountDownLatch(1)
+        val hangingContributor = object : ExtendedDiagnosticsContributor {
+            override fun sections(): List<ExtendedDiagnosticsSection> {
+                releaseHang.await(HANG_WAIT_MS, TimeUnit.MILLISECONDS)
+                return emptyList()
+            }
+        }
+        val fastContributor = object : ExtendedDiagnosticsContributor {
+            override fun sections(): List<ExtendedDiagnosticsSection> = listOf(
+                ExtendedDiagnosticsSection(
+                    title = "Fast Extended",
+                    fields = listOf(ExtendedDiagnosticsField(label = "Flag", value = "ok")),
+                )
+            )
+        }
+        val boundedUseCase = GatherSystemInfoUseCase(
+            context = context,
+            extendedDiagnosticsContributors = linkedSetOf(hangingContributor, fastContributor),
+            cameraDiagnostics = GatherCameraDiagnosticsUseCase(context, CameraHardwareDataSource(context)),
+            batteryDetails = BatteryDetailsCollector(context, DischargeRateBatteryRuntimeEstimator()),
+            platformDetails = PlatformDetailsCollector(context),
+            sensorsDiagnostics = SensorsDiagnosticsCollector(context),
+            mediaAudioDiagnostics = MediaAudioDiagnosticsCollector(context),
+            collectorTimeoutMs = SHORT_COLLECTOR_TIMEOUT_MS,
+        )
+
+        val report = try {
+            boundedUseCase()
+        } finally {
+            releaseHang.countDown()
+        }
+
+        val fastSection = report.sections.first { it.title == "Fast Extended" }
+        assertEquals("ok", fastSection.fields.toMap()["Flag"])
+        assertTrue(
+            "timed-out contributor must degrade to unavailable",
+            report.sections.any { section -> section.fields.any { (_, v) -> v == SYSTEM_INFO_UNAVAILABLE } },
+        )
+    }
+
+    @Test
+    fun `redacted leaves unavailable fallback values unmasked`() {
+        val section = SystemInfoSection(
+            title = "Network",
+            fields = listOf("Local IP" to SYSTEM_INFO_UNAVAILABLE),
+            group = SystemInfoGroup.NETWORK,
+        )
+
+        val redacted = section.redacted(listOf("Local IP"))
+
+        assertEquals(SYSTEM_INFO_UNAVAILABLE, redacted.fields.single().second)
+    }
+
     private fun collectSensorFields(sensorManager: SensorManager): Map<String, String> =
         SensorsDiagnosticsCollector(sensorContext(sensorManager)).collectSection().fields.toMap()
 
@@ -315,5 +406,7 @@ class GatherSystemInfoUseCaseTest {
         const val BATTERY_LEVEL = 80
         const val BATTERY_SCALE = 100
         const val BATTERY_VOLTAGE_MV = 4000
+        const val SHORT_COLLECTOR_TIMEOUT_MS = 80L
+        const val HANG_WAIT_MS = 5_000L
     }
 }

@@ -232,11 +232,12 @@ foreach ($page in $pages) {
         }
     }
 
-    foreach ($m in [regex]::Matches($html, '<link\b[^>]*href="([^"]*sza-kit\.css)"')) {
+    foreach ($m in [regex]::Matches($html, '<link\b[^>]*href="(?:\{\{\s*'')?([^"'']*sza-kit\.css)(?:''\s*\|\s*relative_url\s*\}\})?"')) {
         $kitLinked = $true
         $href = $m.Groups[1].Value
-        $kitRoot = if ($isPortal) { Split-Path -Parent $full } else { $Root }
-        $kitPath = Join-Path $kitRoot $href
+        $isRootRelative = $href.StartsWith('/')
+        $kitRoot = if ($isPortal -and -not $isRootRelative) { Split-Path -Parent $full } else { $Root }
+        $kitPath = Join-Path $kitRoot ($href.TrimStart('/'))
         if (-not (Test-Path -LiteralPath $kitPath -PathType Leaf)) {
             Add-Finding 'KIT' "${page}: links $href, which does not exist"
         }

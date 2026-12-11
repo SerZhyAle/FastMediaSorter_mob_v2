@@ -39,7 +39,6 @@ param(
     [Parameter(ParameterSetName = 'Start')]
     [string]$Arguments = '',
     [Parameter(ParameterSetName = 'Start')]
-    [ValidatePattern('^(S\d{4})?$')]
     [string]$Ticket = '',
     [Parameter(ParameterSetName = 'Start')]
     [string]$Label = 'job',
@@ -51,6 +50,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
 if ($PSCmdlet.ParameterSetName -eq 'Status') {
     $logPath = if ([System.IO.Path]::IsPathRooted($Status)) { $Status } else { Join-Path $repoRoot $Status }
@@ -69,6 +69,10 @@ if ($PSCmdlet.ParameterSetName -eq 'Status') {
 
 if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Host 'start-detached: -Command is empty.' -ForegroundColor Red
+    exit 1
+}
+if (-not [string]::IsNullOrWhiteSpace($Ticket) -and -not (Test-TicketId -Id $Ticket)) {
+    Write-Error ("start-detached: -Ticket '{0}' does not match {1}." -f $Ticket, (Get-TicketIdDisplay)) -ErrorAction Continue
     exit 1
 }
 

@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">No se puede sobrescribir este formato. Guarda una copia en PNG.</string>
     <string name="draw_close_editor_first">Cierra primero el editor de dibujo</string>
     <string name="draw_save_file_changed">El archivo en pantalla ha cambiado. Cierra el editor y vuelve a abrirlo con el archivo que necesitas.</string>
+    <string name="draw_save_full_size_unavailable">El original no se puede guardar a resolución completa. Guarda una copia en su lugar.</string>
 </resources>

@@ -9,6 +9,16 @@
       docs/flavors/flavor-matrix.json  machine-readable snapshot (gate input)
       docs/FLAVOR_MATRIX.md            the one human-readable table
 
+    S5251: besides the BuildConfig flag grid, the generator derives source-set capability
+    rows from the sourceSets block - sets mounted by a flavor block with no flag of their
+    own (src/screenCapture, src/launcherEnabled, ..). Each becomes an `SRC_<NAME>` row,
+    a second table in the markdown and a `sourceSets` key in the snapshot, so
+    all_features/add.ps1 -Gate can name a capability that ships through a source set
+    rather than a BuildConfig flag. No-op twins (sets named *Disabled / *Stub / *NoSdk)
+    carry no row: a flavor that does not mount a set mounts its twin. A conditional mount
+    (if (val) inside a flavor block) is resolved through the build property's declared
+    default and rendered `[+]?`.
+
     The build file stays the only source of truth (S1392 ADR-1). Every other
     document defers to the rendered table instead of restating the grid, and
     scripts/quality/assert-flavor-matrix-docs.ps1 enforces that deferral.
@@ -142,6 +152,103 @@ function Get-MinSdk([string[]] $Lines, [int] $Start, [int] $End) {
     return $null
 }
 
+# S5251: build-property default vals - `val <name> = (providers.gradleProperty("<prop>").orNull
+# ?: "<default>").lowercase() != "off"`. The default decides whether a conditional source-set mount
+# inside a flavor block is taken by this static rendering. Declarations span lines, so the match
+# runs over one comment-stripped text, not line by line.
+function Get-PropertyDefaultVals([string[]] $Lines) {
+    $vals = @{}
+    $text = (@($Lines | ForEach-Object { Remove-LineComment $_ }) -join ' ')
+    $pattern = 'val\s+(?<name>[A-Za-z0-9_]+)\s*=\s*\(\s*providers\.gradleProperty\("[^"]+"\)\s*\.\s*orNull\s*\?\:\s*"(?<def>[^"]*)"\s*\)\s*\.\s*lowercase\(\)\s*!=\s*"off"'
+    foreach ($m in [regex]::Matches($text, $pattern)) {
+        $vals[$m.Groups['name'].Value] = ($m.Groups['def'].Value -ne 'off')
+    }
+    return $vals
+}
+
+# S5251: a condition is identifiers joined by '&&', each a known build-property default val.
+# Anything else (negation, comparison, an unknown val) aborts: the grid refuses to guess.
+function Resolve-Condition([string] $Expr, [hashtable] $Vals, [string] $Context, [int] $LineNo) {
+    $result = $true
+    foreach ($term in ($Expr -split '&&')) {
+        $name = $term.Trim().Trim('()')
+        if ([string]::IsNullOrWhiteSpace($name) -or -not $Vals.ContainsKey($name)) {
+            Fail-Unverifiable "unresolvable condition '$($term.Trim())' at $Context line $($LineNo + 1) - only build-property default vals are supported."
+        }
+        $result = $result -and $Vals[$name]
+    }
+    return $result
+}
+
+# S5251: gate row name of a source set - camelCase to UPPER_SNAKE with the SRC_ prefix, the
+# shape every matrix reader (all_features/add.ps1, scripts/quality/lib/flavor-matrix.ps1) accepts.
+function ConvertTo-GateName([string] $SetName) {
+    $snake = ($SetName -creplace '([a-z0-9])([A-Z])', '$1_$2')
+    return 'SRC_' + $snake.ToUpperInvariant()
+}
+
+# S5251: per flavor, the source sets its sourceSets block mounts: `kotlin.directories.add("src/<set>/java")`
+# and `res.directories.add("src/<set>/res")`, with `if (val) { } else { }` resolved through the
+# property defaults. State per (flavor, set): 'mounted' or 'conditional' (taken only while a
+# property keeps its default). Only quoted getByName("<flavor>") blocks are read; the shared
+# test-set loops call getByName through a variable and are none of this grid's business.
+function Get-FlavorSourceSetMounts([string[]] $Lines, [object] $Block, [hashtable] $FlavorNames, [hashtable] $Vals) {
+    $mounts = [ordered]@{}
+    foreach ($f in $FlavorNames.Keys) { $mounts[$f] = [ordered]@{} }
+
+    $i = $Block.Start
+    while ($i -le $Block.End) {
+        $code = Remove-LineComment $Lines[$i]
+        if ($code -notmatch 'getByName\("(?<name>[A-Za-z0-9_]+)"\)\s*\{' -or -not $FlavorNames.Contains($Matches['name'])) {
+            $i++
+            continue
+        }
+        $fName = $Matches['name']
+        $context = "flavor '$fName' sourceSets"
+        $depth = Get-BraceDelta $code
+        $condStack = [System.Collections.Generic.List[bool]]::new()
+        $i++
+        while ($i -le $Block.End -and $depth -gt 0) {
+            $body = Remove-LineComment $Lines[$i]
+            $delta = Get-BraceDelta $body
+
+            if ($body -match '^\s*if\s*\((?<expr>.+)\)\s*\{\s*$' -and $delta -eq 1) {
+                $condStack.Add((Resolve-Condition $Matches['expr'] $Vals $context $i))
+            }
+            elseif ($body -match '^\s*\}\s*else\s*\{\s*$' -and $delta -eq 0 -and $condStack.Count -gt 0) {
+                $condStack[$condStack.Count - 1] = -not $condStack[$condStack.Count - 1]
+            }
+            elseif ($delta -lt 0) {
+                # A closing brace ends an if-level; nothing else opens a level inside a flavor block.
+                for ($d = 0; $d -lt -$delta; $d++) {
+                    if ($condStack.Count -gt 0) { $condStack.RemoveAt($condStack.Count - 1) }
+                }
+            }
+            elseif ($delta -gt 0) {
+                Fail-Unverifiable "unexpected nested block at $context line $($i + 1): $($body.Trim())"
+            }
+            elseif ($body -match 'directories\.add\("src/(?<set>[A-Za-z0-9_]+)/(?:java|res)"\)') {
+                $active = $true
+                $conditional = $false
+                foreach ($c in $condStack) {
+                    if (-not $c) { $active = $false } else { $conditional = $true }
+                }
+                if ($active) {
+                    $setName = $Matches['set']
+                    $state = if ($conditional) { 'conditional' } else { 'mounted' }
+                    if (-not $mounts[$fName].Contains($setName) -or $state -eq 'mounted') {
+                        $mounts[$fName][$setName] = $state
+                    }
+                }
+            }
+
+            $depth += $delta
+            $i++
+        }
+    }
+    return $mounts
+}
+
 # ---------------------------------------------------------------- parse
 
 if (-not (Test-Path -LiteralPath $GradleFile)) {
@@ -189,6 +296,13 @@ if ($flavors.Count -lt $MinFlavorCount) {
     Fail-Unverifiable "parsed only $($flavors.Count) flavor(s), expected at least $MinFlavorCount - refusing a partial grid."
 }
 
+# ------------------------------------------------------------- source sets (S5251)
+
+$propVals = Get-PropertyDefaultVals $lines
+$sourceSetsBlock = Get-BlockRange -Lines $lines -HeaderPattern '^\s*sourceSets\s*\{'
+if (-not $sourceSetsBlock) { Fail-Unverifiable 'sourceSets block not found.' }
+$setMounts = Get-FlavorSourceSetMounts -Lines $lines -Block $sourceSetsBlock -FlavorNames $flavors -Vals $propVals
+
 # Flag order: defaultConfig booleans first, then first-seen order across flavors.
 $flagOrder = [System.Collections.Generic.List[string]]::new()
 foreach ($k in $defaultFields.Keys) { if (-not $flagOrder.Contains($k)) { $flagOrder.Add($k) } }
@@ -219,6 +333,63 @@ foreach ($f in $flavors.Keys) {
     $origin[$f] = $orow
 }
 
+# --------------------------------------------- source-set rows (S5251)
+
+# A source-set row exists to make a reach nameable that no BuildConfig flag names. A reach
+# that EXACTLY ONE flag already carries is therefore skipped: that flag is the gate
+# all_features/add.ps1 accepts, and a second row would only duplicate it. Duplicating a
+# row that SEVERAL flags share is fine - a precise name there adds disambiguation instead
+# (S5242: {standard,noLegal} matches three flag rows and the real capability had none of
+# them). This also keeps assert-allfeatures-sync's ledgers stable: a unique flag row that
+# gains a twin re-buckets every ungated historical record on it from the single-flag debt
+# into the shared-row debt (130 records, measured 2026-12-04).
+$flagReachCounts = @{}
+foreach ($flag in $flagOrder) {
+    $sig = (@($flavors.Keys | Where-Object { $matrix[$_][$flag] -eq $true }) | Sort-Object) -join ','
+    if (-not $flagReachCounts.ContainsKey($sig)) { $flagReachCounts[$sig] = 0 }
+    $flagReachCounts[$sig]++
+}
+
+$setOrder = [System.Collections.Generic.List[string]]::new()
+$setRows = [ordered]@{}
+$setReach = [ordered]@{}
+foreach ($f in $flavors.Keys) {
+    foreach ($setName in $setMounts[$f].Keys) {
+        if ($setName -cmatch '(Disabled|Stub|NoSdk)$') { continue }
+        if (-not $setReach.Contains($setName)) {
+            $on = @()
+            foreach ($g in $flavors.Keys) {
+                if ($setMounts[$g].Contains($setName) -and $setMounts[$g][$setName] -ne $null) { $on += $g }
+            }
+            $sig = ($on | Sort-Object) -join ','
+            if ($flagReachCounts[$sig] -eq 1) { continue }
+            $setReach[$setName] = $sig
+            $setRows[$setName] = [ordered]@{
+                gate        = ConvertTo-GateName $setName
+                mounted     = [System.Collections.Generic.List[string]]::new()
+                conditional = [System.Collections.Generic.List[string]]::new()
+            }
+            $setOrder.Add($setName)
+        }
+        $entry = $setRows[$setName]
+        # S5251: indexers, not dot access - dot access on dictionaries returns $null inside
+        # functions and if-expression blocks on PowerShell 7.6, silently.
+        $bucket = $entry['mounted']
+        if ($setMounts[$f][$setName] -eq 'conditional') { $bucket = $entry['conditional'] }
+        if (-not $bucket.Contains($f)) { $bucket.Add($f) }
+    }
+}
+
+$sourceSetSnapshot = [ordered]@{}
+foreach ($setName in $setOrder) {
+    $entry = $setRows[$setName]
+    $sourceSetSnapshot[$setName] = [ordered]@{
+        gate        = $entry['gate']
+        mounted     = @($entry['mounted'])
+        conditional = @($entry['conditional'])
+    }
+}
+
 # ---------------------------------------------------------------- render
 
 $snapshot = [ordered]@{
@@ -232,6 +403,7 @@ $snapshot = [ordered]@{
     defaults    = $defaultFields
     matrix      = $matrix
     origin      = $origin
+    sourceSets  = $sourceSetSnapshot
 }
 $jsonText = ($snapshot | ConvertTo-Json -Depth 8)
 
@@ -249,7 +421,7 @@ $md = [System.Text.StringBuilder]::new()
 [void]$md.AppendLine('# Flavor capability matrix')
 [void]$md.AppendLine()
 [void]$md.AppendLine('This table is the canonical answer to "which capability is available in which flavor". It is')
-[void]$md.AppendLine('generated from the `productFlavors` block of `app_v2/build.gradle.kts`, which is the only source')
+[void]$md.AppendLine('generated from the `productFlavors` and `sourceSets` blocks of `app_v2/build.gradle.kts`, which is the only source')
 [void]$md.AppendLine('of truth - a capability exists exactly insofar as it is compiled in. Every other document in this')
 [void]$md.AppendLine('repository defers to this table instead of restating the grid, and')
 [void]$md.AppendLine('`scripts/quality/assert-flavor-matrix-docs.ps1` fails the build when one of them drifts.')
@@ -273,6 +445,30 @@ foreach ($flag in $flagOrder) {
     [void]$md.AppendLine('| `' + $flag + '` | ' + ($cells -join ' | ') + ' |')
 }
 [void]$md.AppendLine('| `minSdk` | ' + ((@($flavors.Keys) | ForEach-Object { $flavorMin[$_] }) -join ' | ') + ' |')
+[void]$md.AppendLine()
+[void]$md.AppendLine('## Source-set capabilities')
+[void]$md.AppendLine()
+[void]$md.AppendLine('A capability can also ship through a Gradle source set mounted by a flavor block, with no')
+[void]$md.AppendLine('BuildConfig flag of its own - `src/screenCapture` is the live case. These rows are derived from')
+[void]$md.AppendLine('the `sourceSets` block of `app_v2/build.gradle.kts`, the same source of truth as the flag rows,')
+[void]$md.AppendLine('and the `SRC_` name is what `scripts/all_features/add.ps1 -Gate` accepts for such a capability.')
+[void]$md.AppendLine()
+[void]$md.AppendLine('- `[+]` - the flavor block mounts the source set.')
+[void]$md.AppendLine('- `[-]` - the flavor mounts the no-op twin (`*Disabled`, `*Stub`, `*NoSdk`) instead.')
+[void]$md.AppendLine('- `[+]?` - mounted while the named build property keeps its declared default; the property can')
+[void]$md.AppendLine('  remove the set from that build.')
+[void]$md.AppendLine()
+[void]$md.AppendLine('| Source set | ' + (@($flavors.Keys) -join ' | ') + ' |')
+[void]$md.AppendLine('|:-----|' + ((@($flavors.Keys) | ForEach-Object { ':----:' }) -join '|') + '|')
+foreach ($setName in $setOrder) {
+    $entry = $setRows[$setName]
+    $cells = foreach ($f in $flavors.Keys) {
+        if ($entry['mounted'].Contains($f)) { '[+]' }
+        elseif ($entry['conditional'].Contains($f)) { '[+]?' }
+        else { '[-]' }
+    }
+    [void]$md.AppendLine('| `' + $entry['gate'] + '` | ' + ($cells -join ' | ') + ' |')
+}
 [void]$md.AppendLine()
 [void]$md.AppendLine('## How the app reads this')
 [void]$md.AppendLine()
@@ -392,5 +588,5 @@ try {
 }
 finally { Exit-CodeLockScope -Scope $codeScope }
 
-Write-Info "generate-flavor-matrix: $($flavors.Count) flavor(s), $($flagOrder.Count) flag(s) -> $Json, $Markdown"
+Write-Info "generate-flavor-matrix: $($flavors.Count) flavor(s), $($flagOrder.Count) flag(s), $($setOrder.Count) source-set row(s) -> $Json, $Markdown"
 exit 0

@@ -20,12 +20,11 @@ import com.sza.fastmediasorter.ui.icon.GlyphPlateDrawable
 
 /**
  * Renders the fixed 15-slot Edit-panel grid. A filled tile shows the resolved icon + label; an empty
- * slot shows the "add" placeholder. Reports a tap via [onTileClick] (fill / replace flow) and a
- * long-press via [onTileLongClick] (move / replace / remove menu).
+ * slot shows the "add" placeholder. Reports a tap or long-press via [onTileClick]; the host decides
+ * between filling an empty slot and offering the actions of a filled one.
  */
 class EditAppLaunchPanelTileAdapter(
     private val onTileClick: (AppLaunchPanelTileUi) -> Unit,
-    private val onTileLongClick: (AppLaunchPanelTileUi) -> Unit,
 ) : ListAdapter<AppLaunchPanelTileUi, EditAppLaunchPanelTileAdapter.TileViewHolder>(
     AppLaunchPanelTileDiffCallback
 ) {
@@ -82,13 +81,9 @@ class EditAppLaunchPanelTileAdapter(
                 binding.cardTile.contentDescription = "${tile.label}, ${kindLabel(context, tile)}"
             }
             binding.cardTile.setOnClickListener { onTileClick(tile) }
-            // Long-press menu only applies to a configured tile; an empty slot just opens the picker.
+            // Long press stays an alias of the tap for users who learned it.
             binding.cardTile.setOnLongClickListener {
-                if (tile.isEmpty) {
-                    onTileClick(tile)
-                } else {
-                    onTileLongClick(tile)
-                }
+                onTileClick(tile)
                 true
             }
         }

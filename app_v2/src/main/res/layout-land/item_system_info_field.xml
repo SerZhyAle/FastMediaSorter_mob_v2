@@ -25,7 +25,7 @@
         android:gravity="center_vertical"
         android:minHeight="@dimen/touch_target_min_height"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/margin_normal"
+        android:paddingHorizontal="@dimen/system_info_field_padding_horizontal"
         android:paddingVertical="@dimen/margin_tiny">
 
         <TextView

@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.data.notes
 
 import com.sza.fastmediasorter.data.security.e2e.E2eBytes
+import com.sza.fastmediasorter.domain.notes.NoteChecklistCodec
+import com.sza.fastmediasorter.domain.notes.NoteChecklistItemState
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -33,8 +35,10 @@ object NoteFileMapper {
         val lines = NotePayloadCodec.normaliseLineEnds(text).split(LF)
         val title = previous?.title?.takeIf { lines.size >= 2 && lines[0] == it && lines[1].isEmpty() }
         val bodyLines = if (title == null) lines else lines.drop(2)
+        val nonEmptyBody = bodyLines.filter(String::isNotEmpty)
         val checklist = previous?.kind == NoteKind.CHECKLIST &&
-            bodyLines.filter(String::isNotEmpty).all { it.startsWith(UNCHECKED) || it.startsWith(CHECKED) }
+            nonEmptyBody.isNotEmpty() &&
+            nonEmptyBody.all(NoteChecklistCodec::isChecklistLine)
         return NotePayload(
             title = title,
             kind = if (checklist) NoteKind.CHECKLIST else NoteKind.TEXT,
@@ -54,10 +58,11 @@ object NoteFileMapper {
     // Ids are matched by position, so an edited line keeps its id and an added line gets a fresh one.
     private fun itemsOf(lines: List<String>, previousIds: List<String>): List<NoteItem> =
         lines.filter(String::isNotEmpty).mapIndexed { position, line ->
+            val parsed = NoteChecklistCodec.parseLine(line)
             NoteItem(
                 itemId = previousIds.getOrNull(position) ?: UUID.randomUUID().toString(),
-                text = line.substring(CHECKED.length),
-                checked = line.startsWith(CHECKED),
+                text = parsed?.text ?: line,
+                checked = parsed?.state == NoteChecklistItemState.DONE,
                 position = position,
             )
         }

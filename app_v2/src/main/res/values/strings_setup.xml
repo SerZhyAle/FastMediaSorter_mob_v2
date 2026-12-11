@@ -10,7 +10,7 @@
     <string name="welcome_description_1">Your all-in-one media organizer.\nBrowse, sort, and manage files across local, network, and cloud storage - all with intuitive touch gestures.</string>
     <string name="welcome_description_1_details">Fast Media Sorter &amp; Organizer brings every kind of media into one place. Open photos, videos, GIFs and music from your device, from a network share, or from cloud storage - and sort them with quick taps instead of long-press menus.\n\nEverything you set up here can be changed later in Settings, so there is no wrong choice on this screen - just tap Next to keep going.</string>
     <string name="welcome_description_3" formatted="false">Player uses 9 touch zones (3×3 grid) for quick actions. Tap zones to navigate, copy, move, delete files, or access the command panel. See the scheme above for details.</string>
-    <string name="welcome_language_picker_hint">Select app language</string>
+    <string name="welcome_language_picker_hint">Select interface language</string>
     <string name="welcome_profile_audio_player_desc">Best for audio-only devices or MP3 players. Hides photos and videos; optimizes background audio and now-playing screen.</string>
     <string name="welcome_profile_audio_player_title">Audio player</string>
     <string name="welcome_profile_car_head_unit_desc">Best for Android car stereos. Uses extra-large buttons, locks screen on, and prioritizes media playback over file operations.</string>
@@ -129,7 +129,7 @@
     <string name="welcome_func_ocr">Text recognition (OCR)</string>
     <string name="welcome_func_translation">Translation</string>
     <!-- Welcome functionality toggle descriptions -->
-    <string name="welcome_func_file_manager_desc">Permits the All Files mode. You still turn it on per resource.</string>
+    <string name="welcome_func_file_manager_desc">Show non-media files as well - archives, installers, and other types. Turn it on per resource.</string>
     <string name="welcome_func_audio_desc">Play music and audio, sort tracks into folders.</string>
     <string name="welcome_func_video_desc">Play videos and sort clips with the built-in player.</string>
     <string name="welcome_func_documents_desc">Open PDF, text, e-books and office files.</string>
@@ -275,4 +275,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU single-thread</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU multi-thread</string>
     <string name="welcome_skip">Skip</string>
+    <string name="welcome_default_player_hint_tv">Select one of the buttons - a dialog will appear. Choose Fast Media Sorter &amp; Organizer and press <b>Always</b>.</string>
+    <string name="welcome_language_button_label">Language: %1$s</string>
+    <string name="welcome_enable_all_hint">Turns on all features, permissions and finishes setup</string>
 </resources>

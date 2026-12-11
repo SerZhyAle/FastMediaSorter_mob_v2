@@ -181,9 +181,11 @@ try {
     }
 
     Test-Case 'a second run skips every slice and creates nothing' {
+        . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+        $frag = Get-TicketIdFragment -RepoRoot $fixture
         $r = Invoke-Fanout
         Assert-Equal 0 $r.ExitCode 'exit code'
-        Assert-Equal 3 ([regex]::Matches($r.Output, '(?m)^skip: S\d{4} audit-slice-')).Count 'skip lines'
+        Assert-Equal 3 ([regex]::Matches($r.Output, "(?m)^skip: (?:$frag) audit-slice-")).Count 'skip lines'
         Assert-True ($r.Output -match 'fanout: created 0, skipped 3, of 3 slices') "summary line: $($r.Output.Trim())"
         Assert-Equal 3 @(Read-Journal).Count 'journal records unchanged'
     }

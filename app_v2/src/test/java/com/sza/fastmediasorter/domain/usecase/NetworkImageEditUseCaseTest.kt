@@ -12,6 +12,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,7 +49,8 @@ class NetworkImageEditUseCaseTest {
         cacheDir = tempFolder.newFolder("cache")
         every { context.cacheDir } returns cacheDir
         useCase = NetworkImageEditUseCase(
-            context, rotate, flip, filter, adjust, smbHandler, sftpHandler, ftpHandler, statsSink
+            context, rotate, flip, filter, adjust, smbHandler, sftpHandler, ftpHandler, statsSink,
+            Dispatchers.Unconfined,
         )
     }
 

@@ -12,9 +12,11 @@ if ($output -notmatch 'remove-ticket-probes: what-if') { throw 'What-if summary 
 $sandbox = Join-Path $repoRoot ("temp/scratch/remove-ticket-probes-test-{0}" -f [guid]::NewGuid().ToString('N'))
 try {
     $quality = Join-Path $sandbox 'scripts/quality'
+    $utilsDir = Join-Path $sandbox 'scripts/utils'
     $source = Join-Path $sandbox 'app_v2/src/main/java/p'
-    New-Item -ItemType Directory -Force -Path $quality, $source | Out-Null
+    New-Item -ItemType Directory -Force -Path $quality, $utilsDir, $source | Out-Null
     Copy-Item -LiteralPath $script -Destination $quality
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1') -Destination $utilsDir
     $lf = "package p`n`nimport q.Work`nimport timber.log.Timber`n`nclass A {`n    fun a(x: Int): Int {`n        val y = x + 1`n" +
         "        Timber.d(`"S9999: middle y=`$y`")`n        return y`n    }`n`n    fun b() {`n        work()`n" +
         "        Timber.d(`"S9999: last`")`n    }`n}`n"
@@ -47,6 +49,28 @@ try {
     $keptExpected = "package p`n`nimport androidx.compose.runtime.LaunchedEffect`nimport timber.log.Timber`n`nfun Kept(key: Int) {`n" +
         "    LaunchedEffect(key) {`n        load(key)`n    }`n    Timber.i(`"permanent`")`n}`n"
     if ($keptAfter -ne $keptExpected) { throw "An effect with remaining work was altered. Got:`n$keptAfter" }
+
+    # S4689: migrated profile grammar (FMSAND-NNNN + legacy S####).
+    $migratedProfile = @{
+        grammar = @{
+            ticketIdPattern = '^FMSAND-\d{4}$'
+            legacyTicketIdPatterns = @('^S\d{4}$')
+        }
+    } | ConvertTo-Json -Depth 4
+    [IO.File]::WriteAllText((Join-Path $sandbox '.sza-profile.json'), $migratedProfile, [Text.UTF8Encoding]::new($false))
+    $migratedKt = Join-Path $source 'D.kt'
+    $migratedSrc = "package p`n`nimport timber.log.Timber`n`nfun d() {`n    Timber.d(`"FMSAND-9999: new prefix`")`n    Timber.d(`"S9999: legacy prefix`")`n}`n"
+    [IO.File]::WriteAllText($migratedKt, $migratedSrc, [Text.UTF8Encoding]::new($false))
+    & pwsh -NoProfile -File (Join-Path $quality 'remove-ticket-probes.ps1') -Id FMSAND-9999 -Force -BackupDirectory 'bk' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Migrated FMSAND-9999 removal failed with $LASTEXITCODE" }
+    $afterNewOnly = [IO.File]::ReadAllText($migratedKt)
+    $expectedNewOnly = "package p`n`nimport timber.log.Timber`n`nfun d() {`n    Timber.d(`"S9999: legacy prefix`")`n}`n"
+    if ($afterNewOnly -ne $expectedNewOnly) { throw "FMSAND-9999 probe was not removed cleanly. Got:`n$afterNewOnly" }
+    & pwsh -NoProfile -File (Join-Path $quality 'remove-ticket-probes.ps1') -Id S9999 -Force -BackupDirectory 'bk' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Legacy S9999 removal failed with $LASTEXITCODE" }
+    $afterBoth = [IO.File]::ReadAllText($migratedKt)
+    $expectedBoth = "package p`n`nfun d() {`n}`n"
+    if ($afterBoth -ne $expectedBoth) { throw "Legacy S9999 probe was not removed cleanly under migrated grammar. Got:`n$afterBoth" }
 } finally {
     Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 }

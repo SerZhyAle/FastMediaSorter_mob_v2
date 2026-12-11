@@ -5,7 +5,6 @@
     <string name="image_and_animation_size_limit">छवि और एनिमेशन के आकार की सीमाएँ</string>
     <string name="image_color_space_label">रंग स्थान: %1$s</string>
     <string name="image_edit_adjustments">समायोजन</string>
-    <string name="image_edit_apply_adjustments">समायोजन लागू करें</string>
     <string name="image_edit_brightness">चमक</string>
     <string name="image_edit_contrast">कंट्रास्ट</string>
     <string name="image_edit_filters">फिल्टर</string>

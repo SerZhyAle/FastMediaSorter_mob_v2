@@ -31,6 +31,7 @@ import androidx.media3.ui.PlayerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
+import com.sza.fastmediasorter.core.storage.fillInsertedRow
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
 import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
@@ -72,6 +73,7 @@ import com.sza.fastmediasorter.ui.player.helpers.StillImageZoomManager
 import com.sza.fastmediasorter.ui.player.helpers.drawEditorRefusalHint
 import com.sza.fastmediasorter.ui.player.print.PrintDispatchActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
+import com.sza.fastmediasorter.util.image.savedCopyText
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.UserActionLogger
 import com.sza.fastmediasorter.utils.applyTopSystemBarInsetMargin
@@ -123,13 +125,11 @@ class PhotoVideoStandaloneActivity :
 
     // S0610: custom-path («..») destination for Copy/Move. The manager keeps the pending operation in
     // saved state, so a tree picked after process death is still copied or moved into.
-    private val customPathPicker = StandaloneCustomPathPickManager(this, { viewModel.state }) { op, treeUri, label ->
-        if (op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE) {
-            fileOperations.moveCurrentFileToPath(treeUri, label)
-        } else {
-            fileOperations.copyCurrentFileToPath(treeUri, label)
+    private val customPathPicker =
+        StandaloneCustomPathPickManager(this, { viewModel.state }) { op, source, treeUri, label ->
+            val isMove = op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
+            fileOperations.transferToPath(source, treeUri, label, isMove)
         }
-    }
 
     // Standalone opens local/content URIs far more often than network paths, so these heavy
     // collaborators stay behind dagger.Lazy until a network-only flow actually needs them.
@@ -192,7 +192,6 @@ class PhotoVideoStandaloneActivity :
             hasAccelerometer = hasAccelerometer,
             keepExportHelper = drawKeepExportHelper,
             mergeDrawOverlayUseCase = imageEditFactory.mergeDrawOverlay,
-            imageCropManager = ImageCropManager(this, lifecycleScope, standaloneHostFactory.fileOperationUseCase),
             lifecycleScope = lifecycleScope,
             getCurrentFile = { viewModel.state.value.mediaFile },
             getDisplayedBitmap = { binding.photoView.drawable?.toBitmap() },
@@ -285,6 +284,9 @@ class PhotoVideoStandaloneActivity :
 
     // S0393 U1: Picture-in-Picture, ported from legacy StandalonePlayerActivity.
     private var pipManager: com.sza.fastmediasorter.ui.player.helpers.PictureInPictureManager? = null
+
+    // Latest enablePictureInPicture value; null until the settings flow first emits.
+    private var pipSettingEnabled: Boolean? = null
 
     // S2026: the immersive-fullscreen claim held when PiP started, re-asserted when PiP ends.
     private var wasFullscreenBeforePip = false
@@ -457,11 +459,12 @@ class PhotoVideoStandaloneActivity :
             val ok = runCatching {
                 val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                     ?: return@runCatching false
-                contentResolver.openOutputStream(
-                    uri
-                )?.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+                contentResolver.fillInsertedRow(uri) {
+                    check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it)) { "encode failed" }
+                }
                 true
-            }.getOrDefault(false)
+            }.onFailure { Timber.e(it, "PhotoVideoStandaloneActivity: failed to save the video frame") }
+                .getOrDefault(false)
             // S0470: when enabled, also place the extracted frame on the system clipboard. This host has
             // the live bitmap (no encoded temp file), so copy it as a lossless PNG via the shared role.
             val settings = standaloneHostFactory.settingsRepository.getSettings().first()
@@ -566,8 +569,8 @@ class PhotoVideoStandaloneActivity :
                 updateAudioMediaItem = { /* audio is a separate lane - never handled here */ },
                 batchDeleteLauncher = batchDeleteLauncher,
                 recoverableDeleteLauncher = recoverableDeleteLauncher,
-                onPickCustomFolderForCopy = {
-                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY)
+                onPickCustomFolderForCopy = { file ->
+                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY, file)
                 },
             ),
         )
@@ -585,7 +588,7 @@ class PhotoVideoStandaloneActivity :
                 override fun onCustomPathPickerRequested(
                     operationType: com.sza.fastmediasorter.domain.model.FileOperationType
                 ) {
-                    customPathPicker.launch(operationType)
+                    customPathPicker.launch(operationType, viewModel.state.value.mediaFile)
                 }
                 override fun getCurrentResourceId(): Long = -1L
                 override fun getCurrentFilePath(): String? = viewModel.state.value.mediaFile?.path
@@ -607,6 +610,9 @@ class PhotoVideoStandaloneActivity :
 
     // This activity owns its immersive insets handling - skip global edge-to-edge.
     override fun shouldEnableEdgeToEdge(): Boolean = false
+
+    // Media playback fills the TV frame edge-to-edge.
+    override val applyTvOverscanSafeArea: Boolean = false
 
     override fun getInitialFocusView(): View = binding.btnBack
 
@@ -652,7 +658,9 @@ class PhotoVideoStandaloneActivity :
                 insets
             }
         }
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
         // S4305: this host keeps the status bar visible (S0920) and the media area runs under it once the
         // command panel is hidden, so the exit overlay needs the bar's height as extra top margin.
         btnFullscreenExit.applyTopSystemBarInsetMargin()
@@ -1097,7 +1105,7 @@ class PhotoVideoStandaloneActivity :
         collectOnLifecycle(viewModel.editableImageFile) { editFile ->
             // Crop overwrites the source in place, so it needs a writable local image. The rotation
             // toggle is decoupled (set once in setupFileOperationButtons) - it needs no file.
-            binding.btnEditCrop.isVisible = editFile != null && supportsTypeSpecificActions
+            binding.btnEditCrop.isVisible = editFile != null && supportsTypeSpecificActions && !isTvDevice()
         }
         collectOnLifecycle(viewModel.rotationSensorEnabled) { enabled ->
             if (hasAccelerometer) {
@@ -1120,8 +1128,12 @@ class PhotoVideoStandaloneActivity :
             )
         }
         // S0763: keep the 3D/VR master-toggle snapshot current for the playback control dialog.
+        // The PiP button follows the same flow here, collected once from onCreate: setupPictureInPicture()
+        // is reached from onStart() through the video rebuild, where a collector would repeat per start.
         collectOnLifecycle(standaloneHostFactory.settingsRepository.getSettings()) { settings ->
             cached3dVrEnabled = !settings.disable3dVr
+            pipSettingEnabled = settings.enablePictureInPicture
+            pipManager?.setupPipButton(settings.enablePictureInPicture, isAudio = false)
         }
     }
 
@@ -1137,11 +1149,8 @@ class PhotoVideoStandaloneActivity :
         com.sza.fastmediasorter.ui.dialog.ImageEditDialog(
             context = this,
             imagePath = file.path,
-            rotateImageUseCase = imageEditFactory.rotateImage,
-            flipImageUseCase = imageEditFactory.flipImage,
+            applyImageEditPlanUseCase = imageEditFactory.applyImageEditPlan,
             networkImageEditUseCase = imageEditFactory.networkImageEdit,
-            applyImageFilterUseCase = imageEditFactory.applyImageFilter,
-            adjustImageUseCase = imageEditFactory.adjustImage,
             onEditComplete = { viewModel.state.value.mediaFile?.let { viewManager.reloadImage(it) } },
             onCopySaved = ::onFileSavedInFolder,
         ).show()
@@ -1173,9 +1182,7 @@ class PhotoVideoStandaloneActivity :
             isVideoPlaying = { viewManager.getExoPlayer()?.isPlaying == true },
         )
         pipManager = manager
-        collectOnLifecycle(standaloneHostFactory.settingsRepository.getSettings()) { settings ->
-            manager.setupPipButton(settings.enablePictureInPicture, isAudio = false)
-        }
+        pipSettingEnabled?.let { manager.setupPipButton(it, isAudio = false) }
     }
 
     override fun onUserLeaveHint() {
@@ -1214,7 +1221,9 @@ class PhotoVideoStandaloneActivity :
     // activity is not recreated) - ported from legacy host to keep the panel clear of system bars.
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
         if (blackScreenManagerDelegate.isInitialized()) {
             blackScreenManager.onHostConfigurationChanged()
         }
@@ -1419,7 +1428,7 @@ class PhotoVideoStandaloneActivity :
 
     override fun onFileSavedInFolder(savedPath: String) {
         val fileName = savedPath.substringAfterLast('/')
-        Toast.makeText(this, getString(R.string.crop_file_created, fileName), Toast.LENGTH_LONG).show()
+        Toast.makeText(this, savedCopyText(savedPath), Toast.LENGTH_LONG).show()
         if (pendingShareAfterCrop) {
             // The source could not be overwritten, so the crop to share is the new file.
             pendingShareAfterCrop = false

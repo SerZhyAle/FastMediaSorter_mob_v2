@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.BatteryManager
 import android.text.format.DateFormat
 import com.sza.fastmediasorter.wear.domain.files.WearSendToReachability
@@ -27,7 +28,8 @@ class WearFaceSlotSystemReader @Inject constructor(
     /** The value text [item] shows; empty for the screen-only items, null when it cannot be read. */
     fun valueText(item: WearFaceSystemItem): String? = when (item) {
         WearFaceSystemItem.BATTERY -> batteryPercent()?.let { "$it%" }
-        WearFaceSystemItem.DATE -> LocalDate.now().dayOfMonth.toString()
+        // S5266: the owner fixed the format by example - day/month ("5/12" on 5 December), no padding.
+        WearFaceSystemItem.DATE -> LocalDate.now().let { "${it.dayOfMonth}/${it.monthValue}" }
         WearFaceSystemItem.NEXT_ALARM -> nextAlarmText()
         WearFaceSystemItem.ALARMS, WearFaceSystemItem.TIMER, WearFaceSystemItem.SCREEN_OFF -> ""
     }
@@ -39,9 +41,21 @@ class WearFaceSlotSystemReader @Inject constructor(
      * Samsung clock is not known to answer ACTION_SHOW_TIMERS at all (strategic section 7), so the
      * stub counts as no handler - a slot that opens a refusal is worse than an empty one.
      */
-    fun handlerIntentFor(action: String): Intent? {
-        val probe = Intent(action)
-        val activity = context.packageManager.queryIntentActivitiesCompat(probe)
+    fun handlerIntentFor(action: String): Intent? = handlerIntentFor(Intent(action), matchAll = false)
+
+    /**
+     * S5266: the watch's own calendar app, found by the main-entry category the platform defines for
+     * it. MATCH_ALL is required because a category-only filter carries no CATEGORY_DEFAULT, and the
+     * stub keeps counting as no handler - a watch without a calendar keeps the value, just no tap.
+     */
+    fun calendarHandlerIntentFor(): Intent? = handlerIntentFor(
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
+        matchAll = true
+    )
+
+    private fun handlerIntentFor(probe: Intent, matchAll: Boolean): Intent? {
+        val flags = if (matchAll) PackageManager.MATCH_ALL else 0
+        val activity = context.packageManager.queryIntentActivitiesCompat(probe, flags)
             .mapNotNull { it.activityInfo }
             .firstOrNull { it.packageName != WearSendToReachability.STUB_PACKAGE }
             ?: return null

@@ -6,14 +6,17 @@ import android.view.LayoutInflater
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogRenameMultipleBinding
 import com.sza.fastmediasorter.domain.model.FileOperationType
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.UndoOperation
+import com.sza.fastmediasorter.domain.usecase.BuildBatchRenameNamesUseCase
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
@@ -30,6 +33,14 @@ internal class BrowseRenameDialogManager(
     private val activity: AppCompatActivity,
     private val callbacks: BrowseDialogHelper.DialogCallbacks
 ) {
+    private val buildBatchRenameNames = BuildBatchRenameNamesUseCase()
+    private val restoreManager = BrowseRenameRestoreManager(activity.savedStateRegistry)
+
+    /** Reopens the dialog that was on screen when the process was killed, once its files are listed again. */
+    fun restoreRenameDialog(listedFiles: List<MediaFile>) {
+        restoreManager.restorableTargets(listedFiles)?.let(::showRenameDialog)
+    }
+
     fun showRenameDialog(selectedFiles: List<MediaFile>) {
         if (selectedFiles.isEmpty()) {
             Toast.makeText(activity, R.string.no_files_selected, Toast.LENGTH_SHORT).show()
@@ -59,7 +70,7 @@ internal class BrowseRenameDialogManager(
             inputType = InputType.TYPE_CLASS_TEXT
         }
 
-        MaterialAlertDialogBuilder(activity)
+        val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.rename)
             .setView(editText)
             .setPositiveButton(R.string.ok) { _, _ ->
@@ -70,11 +81,19 @@ internal class BrowseRenameDialogManager(
             }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(activity)
+        restoreManager.attach(
+            dialog = dialog,
+            read = { BrowseRenameDraft(listOf(file.path), listOf(editText.text.toString())) },
+            write = { draft ->
+                editText.setText(draft.names.first())
+                editText.setSelection(editText.length())
+            }
+        )
     }
 
     private fun showRenameSingleDialog(mediaFile: MediaFile) {
         val file = createDisplayFile(mediaFile.path, mediaFile.name)
-        RenameDialog(
+        val renameDialog = RenameDialog(
             context = activity,
             lifecycleOwner = callbacks.getLifecycleOwner(),
             files = listOf(file),
@@ -82,10 +101,15 @@ internal class BrowseRenameDialogManager(
             fileOperationUseCase = callbacks.getFileOperationUseCase(),
             onComplete = { oldPath, newFile ->
                 callbacks.setIgnoringFileChanges(true)
-                callbacks.updateFile(oldPath, callbacks.createMediaFileFromFile(newFile))
+                callbacks.updateFile(oldPath, mediaFile.renamedTo(newFile.absolutePath, newFile.name))
                 restoreFileObserverLater()
             }
-        ).show()
+        )
+        restoreManager.attach(
+            dialog = renameDialog.show(),
+            read = { BrowseRenameDraft(listOf(mediaFile.path), listOf(renameDialog.typedName())) },
+            write = { draft -> renameDialog.restoreTypedName(draft.names.first()) }
+        )
     }
 
     private fun showRenameMultipleDialog(mediaFiles: List<MediaFile>) {
@@ -95,6 +119,13 @@ internal class BrowseRenameDialogManager(
         dialogBinding.rvFileNames.apply {
             layoutManager = LinearLayoutManager(activity)
             this.adapter = adapter
+        }
+
+        val sources = files.mapIndexed { index, file ->
+            BuildBatchRenameNamesUseCase.Source(file.name, mediaFiles[index].isDirectory)
+        }
+        dialogBinding.etRenamePattern.doAfterTextChanged { pattern ->
+            adapter.replaceFileNames(buildBatchRenameNames(pattern?.toString().orEmpty(), sources))
         }
 
         val dialog = MaterialAlertDialogBuilder(activity)
@@ -137,10 +168,7 @@ internal class BrowseRenameDialogManager(
                                     ?: resolveRenamedPath(file, newName)
                                 undoPairs.add(newPath to originalName)
                                 callbacks.setIgnoringFileChanges(true)
-                                callbacks.updateFile(
-                                    oldPath,
-                                    callbacks.createMediaFileFromFile(createDisplayFile(newPath, newName))
-                                )
+                                callbacks.updateFile(oldPath, mediaFiles[index].renamedTo(newPath, newName))
                                 restoreFileObserverLater()
                             }
 
@@ -195,6 +223,21 @@ internal class BrowseRenameDialogManager(
 
         dialog.showBoundToHost(activity)?.let { DialogHelpEntryManager.attach(it, "dialog_rename_multiple") }
         com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper.applyInitialFocus(dialog)
+        restoreManager.attach(
+            dialog = dialog,
+            read = {
+                BrowseRenameDraft(
+                    paths = mediaFiles.map(MediaFile::path),
+                    names = adapter.getFileNames(),
+                    pattern = dialogBinding.etRenamePattern.text?.toString().orEmpty()
+                )
+            },
+            write = { draft ->
+                // The pattern goes first: its watcher rewrites every row, and the saved rows hold later hand edits.
+                dialogBinding.etRenamePattern.setText(draft.pattern)
+                adapter.replaceFileNames(draft.names)
+            }
+        )
         dialogBinding.rvFileNames.postDelayed({
             val firstViewHolder = dialogBinding.rvFileNames.findViewHolderForAdapterPosition(0)
             if (firstViewHolder is BrowseRenameFilesAdapter.ViewHolder) {
@@ -203,6 +246,21 @@ internal class BrowseRenameDialogManager(
                 imm?.showSoftInputImplicitly(firstViewHolder.binding.etFileName)
             }
         }, FILE_OBSERVER_RESUME_DELAY_MS)
+    }
+
+    // A rename changes the name and the address, never the bytes. Re-reading the row through java.io.File
+    // reports size 0 for a SAF or network address, and a row of size 0 gets no thumbnail.
+    private fun MediaFile.renamedTo(newPath: String, newName: String): MediaFile {
+        val newExtension = newName.substringAfterLast('.', "").lowercase()
+        val keepsExtension = newExtension == name.substringAfterLast('.', "").lowercase()
+        return copy(
+            name = newName,
+            path = newPath,
+            type = if (keepsExtension) type else MediaExtensions.getMediaType(newExtension),
+            // Both of these still name the old file.
+            contentUri = null,
+            cloudDisplayPath = null
+        )
     }
 
     private fun createDisplayFile(path: String, displayName: String): File {

@@ -18,7 +18,7 @@
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="?attr/actionBarSize"
+        android:minHeight="?android:attr/actionBarSize"
         android:background="?attr/colorPrimary"
         android:orientation="horizontal"
         android:gravity="center_vertical"
@@ -57,8 +57,8 @@
         android:alpha="0.7"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp" />
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp" />
 
     <View
         android:layout_width="match_parent"
@@ -94,8 +94,8 @@
         android:gravity="end"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnInstallAll"

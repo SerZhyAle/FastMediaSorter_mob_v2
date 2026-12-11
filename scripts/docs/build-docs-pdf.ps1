@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Builds the downloadable documentation PDF from the published documentation corpus (S2971).
 
@@ -356,6 +356,7 @@ if ($built -eq 0) {
     exit 1
 }
 
+$kitCss = ([Uri](Join-Path $repoRoot 'assets/sza-kit.css')).AbsoluteUri
 $siteCss = ([Uri](Join-Path $repoRoot 'styles.css')).AbsoluteUri
 $docsCss = ([Uri](Join-Path $docRoot 'assets/docs.css')).AbsoluteUri
 $builtOn = (Get-Date).ToString('yyyy-MM-dd')
@@ -372,7 +373,8 @@ $book = @"
 <head>
 <meta charset="UTF-8">
 <title>$coverTitle</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="$kitCss">
 <link rel="stylesheet" href="$siteCss">
 <link rel="stylesheet" href="$docsCss">
 <style>

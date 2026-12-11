@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.network
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
 import com.sza.fastmediasorter.data.network.model.SmbResult
@@ -277,19 +278,20 @@ class FtpFileOperationHandler @Inject constructor(
         // Use file output stream directly to avoid OOM with large files
         val connectionInfo = parseFtpPath(ftpPath) ?: return null
         return try {
-            localFile.outputStream().use { outputStream ->
-                val downloadResult = ftpClient.downloadFileWithNewConnection(
+            val downloadResult = SyncedFileOutputStream(localFile).use { outputStream ->
+                ftpClient.downloadFileWithNewConnection(
                     connectionInfo.host, connectionInfo.port,
                     connectionInfo.username, connectionInfo.password,
                     connectionInfo.remotePath, outputStream
                 )
-                if (downloadResult.isSuccess) {
-                    MediaStoreNotifier.notifyFile(context, localFile.absolutePath, "ftp-download")
-                    localFile
-                } else {
-                    localFile.delete()
-                    null
-                }
+            }
+            // Judged after close(): the sync that proves the bytes landed runs there.
+            if (downloadResult.isSuccess) {
+                MediaStoreNotifier.notifyFile(context, localFile.absolutePath, "ftp-download")
+                localFile
+            } else {
+                localFile.delete()
+                null
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()

@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.setFragmentResult
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.sza.fastmediasorter.databinding.SheetShellBinding
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
@@ -14,7 +16,8 @@ import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 /**
  * Recreation-safe bottom sheet base (S3242): inflates `sheet_shell.xml` once, hands the subclass
  * its content view via [bindContent], and wires the drag handle, bottom system-bar inset and
- * keyboard contract every sheet needs, so a subclass authors only its content.
+ * keyboard contract every sheet needs, so a subclass authors only its content. A sheet always
+ * opens expanded.
  *
  * A subclass whose dialog is not a sheet at all (an anchored panel sharing the class, S3244) sets
  * [usesShell] false and skips the shell chrome; the keyboard contract still applies.
@@ -80,7 +83,26 @@ abstract class BaseAppBottomSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        expandSheet()
         DialogKeyboardDelegate.applyToDialogFragment(dialog) { }
+    }
+
+    // S1588/S5394: left collapsed, the sheet's visible height is Material's auto-peek formula
+    // max(peekHeightMin, parentHeight - parentWidth * 9 / 16), which covers the content in portrait by
+    // accident and shows little more than the header in landscape. Expanding explicitly drops that
+    // dependency on screen geometry; skipCollapsed keeps a downward swipe from parking at the peek height.
+    private fun expandSheet() {
+        // A subclass may host a plain dialog instead of a sheet, which has no state to set.
+        val sheetDialog = dialog as? BottomSheetDialog ?: return
+        val behavior = sheetDialog.behavior
+        behavior.skipCollapsed = true
+        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        // BottomSheetDialog can restore its initial state while it completes the first layout pass.
+        // Re-applying after that pass prevents the sheet from waiting for a user drag to expand. Posted on
+        // this fragment's view: it sits inside the sheet, so it is attached and laid out in the same pass.
+        view?.post {
+            if (isAdded) behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     override fun onDestroyView() {

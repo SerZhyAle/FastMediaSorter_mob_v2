@@ -12,18 +12,21 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.usecase.MergeDrawOverlayUseCase
 import com.sza.fastmediasorter.ui.player.helpers.DrawCropCompositor
 import com.sza.fastmediasorter.ui.player.helpers.DrawImageFormat
 import com.sza.fastmediasorter.ui.player.helpers.DrawKeepExportHelper
-import com.sza.fastmediasorter.ui.player.helpers.ImageCropManager
+import com.sza.fastmediasorter.ui.player.helpers.DrawSaveCompositor
+import com.sza.fastmediasorter.ui.player.helpers.DrawSaveReplaceability
 import com.sza.fastmediasorter.ui.player.helpers.ImageDrawOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
 import com.sza.fastmediasorter.ui.player.helpers.ScreenRotationManager
 import com.sza.fastmediasorter.util.ContentUriOverwriter
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
+import com.sza.fastmediasorter.util.image.ImageSaveBlock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,6 +43,8 @@ import java.io.File
  * returns a URI a DEFAULT save (no chosen filename) overwrites that source in place instead of writing
  * a new file; an explicit "Save as.." (chosen filename) still writes a new file.
  */
+// One host wiring point: every parameter is a view or a callback only the owning activity can supply.
+@Suppress("LongParameterList")
 class StandaloneDrawSaveHelper(
     private val activity: AppCompatActivity,
     imageContainer: ViewGroup,
@@ -48,7 +53,6 @@ class StandaloneDrawSaveHelper(
     hasAccelerometer: Boolean,
     keepExportHelper: DrawKeepExportHelper,
     private val mergeDrawOverlayUseCase: MergeDrawOverlayUseCase,
-    private val imageCropManager: ImageCropManager,
     private val lifecycleScope: LifecycleCoroutineScope,
     private val getCurrentFile: () -> MediaFile?,
     private val getDisplayedBitmap: () -> Bitmap?,
@@ -66,6 +70,8 @@ class StandaloneDrawSaveHelper(
         const val URI_BACKUP_DIR = "draw_backup"
     }
 
+    private val saveCompositor = DrawSaveCompositor(activity, mergeDrawOverlayUseCase)
+
     private val manager = ImageDrawOverlayManager(
         activity = activity,
         imageContainer = imageContainer,
@@ -76,6 +82,7 @@ class StandaloneDrawSaveHelper(
 
     init {
         manager.baseBitmapProvider = getDisplayedBitmap
+        manager.saveBlockResolver = ::resolveSaveBlock
         manager.bindToolbar(toolbarRoot)
         manager.editModeCallback = { mode ->
             onDrawModeChanged(mode == com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.DRAW)
@@ -83,12 +90,14 @@ class StandaloneDrawSaveHelper(
         manager.actionCallback = object : ImageDrawOverlayManager.DrawOverlayActionCallback {
             override fun onSaveRequested(overlayBitmap: Bitmap) = save(overlayBitmap, null, close = false)
             override fun onSaveAndCloseRequested(overlayBitmap: Bitmap) = save(overlayBitmap, null, close = true)
+
             // The standalone draw toolbar has no share / save-and-share button; if ever reached, fall
             // back to a plain save so the drawing is never silently lost.
             override fun onSaveAndShareRequested(overlayBitmap: Bitmap) = save(overlayBitmap, null, close = false)
             override fun onShareRequested(overlayBitmap: Bitmap) = save(overlayBitmap, null, close = false)
             override fun onCancelRequested() {
                 manager.exitDrawMode(save = false)
+                saveCompositor.discardSource()
             }
             override fun onDeleteRequested() {
                 if (isStillOnSessionFile()) onDelete()
@@ -100,7 +109,7 @@ class StandaloneDrawSaveHelper(
                 save(overlayBitmap, filename, close = false)
         }
         // S0679 - draw-editor crop tool (mirrors the in-app PlayerDrawingSaveHelper wiring).
-        val cropCompositor = DrawCropCompositor(imageCropManager, mergeDrawOverlayUseCase)
+        val cropCompositor = DrawCropCompositor(saveCompositor, mergeDrawOverlayUseCase)
         manager.cropApplyCallback = { normalizedRect, viewW, viewH ->
             applyCrop(cropCompositor, normalizedRect, viewW, viewH)
         }
@@ -109,6 +118,16 @@ class StandaloneDrawSaveHelper(
     fun enterDrawMode() {
         manager.currentFile = getCurrentFile()
         manager.enterDrawMode()
+    }
+
+    private fun resolveSaveBlock(file: MediaFile): ImageSaveBlock? {
+        // Without an overwrite target URI, standalone Save creates a new file in Pictures and never overwrites.
+        val overwriteUri = getOverwriteTargetUri() ?: return null
+        return DrawSaveReplaceability.blockFor(
+            path = overwriteUri.toString(),
+            displayName = file.name,
+            openContentHeader = { uri -> DrawSaveReplaceability.probeContentHeader(activity.contentResolver, uri) },
+        )
     }
 
     /** True if draw mode was active and consumed the back press. */
@@ -144,21 +163,38 @@ class StandaloneDrawSaveHelper(
         val format = sourceFormat?.takeIf { overwriteUri != null } ?: target.format
         val displayRect = getImageDisplayRect()
         lifecycleScope.launch {
+            if (overwriteUri != null) {
+                val current = getCurrentFile()
+                val block = current?.let { withContext(Dispatchers.IO) { resolveSaveBlock(it) } }
+                if (block != null) {
+                    manager.applySaveBlock(block)
+                    Toast.makeText(activity, block.reason, Toast.LENGTH_LONG).show()
+                    if (block != ImageSaveBlock.MISSING) {
+                        manager.promptSaveAs { name -> save(overlay, name, close) }
+                    }
+                    return@launch
+                }
+            }
             // Wrap the whole pipeline: a crop-geometry edge case, a merge failure, or a scoped-storage
             // write denial must surface a toast, never crash the activity. Default target is MediaStore
             // Pictures (scoped-storage-correct, no storage permission needed for our own insert;
             // mirrors the host's saveCurrentFrame). S0837 overwrite writes back to the source URI.
             val saved = try {
-                val cropped = withContext(Dispatchers.Default) {
-                    cropOverlayToImage(overlay, displayRect, base.width, base.height)
-                }
                 val sourcePath = getCurrentFile()?.path.orEmpty()
-                val bytes = mergeDrawOverlayUseCase.execute(
-                    baseBitmap = base,
-                    overlayBitmap = cropped,
+                val merged = saveCompositor.compose(
+                    source = DrawSaveCompositor.Source(manager.sessionId, overwriteUri?.toString() ?: sourcePath, base),
+                    overlay = overlay,
+                    imageOnOverlay = displayRect,
                     outputFormat = format.compressFormat,
                     metadata = withContext(Dispatchers.IO) { ImageMetadataReader.read(activity, sourcePath) },
                 ).getOrThrow()
+                // Overwriting now would replace the picture with the screen-sized one.
+                if (overwriteUri != null && !merged.isFullResolution) {
+                    Toast.makeText(activity, R.string.draw_save_full_size_unavailable, Toast.LENGTH_LONG).show()
+                    manager.promptSaveAs { name -> save(overlay, name, close) }
+                    return@launch
+                }
+                val bytes = merged.bytes
                 withContext(Dispatchers.IO) {
                     if (overwriteUri != null) {
                         // Keeps the original MediaStore entry, name and path.
@@ -181,6 +217,7 @@ class StandaloneDrawSaveHelper(
             // A failed save keeps the editor and its strokes, so the user can try again.
             if (!saved) return@launch
             manager.exitDrawMode(save = false)
+            saveCompositor.discardSource()
             if (close) activity.finish()
         }
     }
@@ -204,8 +241,9 @@ class StandaloneDrawSaveHelper(
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
         var written = false
         try {
-            resolver.openOutputStream(uri)?.use {
-                it.write(bytes)
+            resolver.openSyncedOutputStream(uri, "w")?.let { output ->
+                output.use { it.write(bytes) }
+                // Only after close(): the sync that proves the bytes landed runs there.
                 written = true
             }
         } finally {
@@ -216,7 +254,7 @@ class StandaloneDrawSaveHelper(
     }
 
     // S0679 - apply the draw-editor crop: compose the cropped working image and swap it in, keeping
-    // the crop undoable (ADR-4). No resource context in standalone, so currentResource is null.
+    // the crop undoable (ADR-4).
     private fun applyCrop(
         compositor: DrawCropCompositor,
         normalizedRect: RectF,
@@ -242,14 +280,10 @@ class StandaloneDrawSaveHelper(
         lifecycleScope.launch {
             val cropped = try {
                 compositor.composeCroppedWorkingImage(
-                    baseBitmap = base,
+                    source = DrawSaveCompositor.Source(manager.sessionId, current.path, base),
                     overlayBitmap = overlay,
                     displayRect = displayRect,
                     selectionRect = selectionRect,
-                    canvasWidth = viewW,
-                    canvasHeight = viewH,
-                    currentFile = current,
-                    currentResource = null,
                 )
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Standalone draw crop failed")
@@ -271,26 +305,5 @@ class StandaloneDrawSaveHelper(
                 )
             }
         }
-    }
-
-    /**
-     * Crop the full-canvas overlay to the image display rect and scale to the base bitmap so the
-     * composite is pixel-aligned (the canvas covers the whole container; the image is offset while
-     * the draw toolbar is visible). Same mapping as the in-app PlayerDrawingSaveHelper.
-     */
-    private fun cropOverlayToImage(overlay: Bitmap, imageRect: RectF, targetW: Int, targetH: Int): Bitmap {
-        val w = overlay.width
-        val h = overlay.height
-        // Clamp so left + cropW <= w and top + cropH <= h hold for any displayRect (it can fall partly
-        // outside the canvas, or be empty before the image is laid out) - otherwise createBitmap throws.
-        val left = imageRect.left.toInt().coerceIn(0, (w - 1).coerceAtLeast(0))
-        val top = imageRect.top.toInt().coerceIn(0, (h - 1).coerceAtLeast(0))
-        val right = imageRect.right.toInt().coerceIn(left + 1, w)
-        val bottom = imageRect.bottom.toInt().coerceIn(top + 1, h)
-        val cropW = right - left
-        val cropH = bottom - top
-        val cropped = Bitmap.createBitmap(overlay, left, top, cropW, cropH)
-        return if (cropW == targetW && cropH == targetH) cropped
-        else Bitmap.createScaledBitmap(cropped, targetW, targetH, true)
     }
 }

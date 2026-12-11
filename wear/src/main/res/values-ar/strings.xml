@@ -299,7 +299,7 @@
     <string name="wear_voice_note_policy_automatic">ملاحظة: أرسل إلى الهاتف</string>
     <string name="wear_voice_note_policy_manual">ملاحظات: استمر في المراقبة</string>
     <string name="wear_voice_recorder_notification_sending_title">إرسال ملاحظة صوتية</string>
-    <string name="wear_brand_wordmark">فارز الوسائط السريع</string>
+    <string name="wear_brand_wordmark">Fast Media Sorter</string>
     <string name="wear_select_all">حدد الكل</string>
     <string name="wear_file_selected">مختارة</string>
     <string name="wear_state_back">خلف</string>
@@ -1132,4 +1132,23 @@
     <string name="phone_resource_pin_locked">مقفل برمز PIN</string>
     <string name="system_info_state_expanded">موسّع</string>
     <string name="system_info_state_collapsed">مطوي</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">البطارية: الساعة %1$s، الهاتف %2$s</string>
+    <string name="wear_battery_status_title">البطارية</string>
+    <string name="wear_battery_device_watch">الساعة</string>
+    <string name="wear_battery_device_phone">الهاتف</string>
+    <string name="wear_battery_state_charging">قيد الشحن</string>
+    <string name="wear_battery_state_discharging">قيد التفريغ</string>
+    <string name="wear_battery_state_full">ممتلئة</string>
+    <string name="wear_battery_remaining_fmt">المتبقي: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">حتى الامتلاء: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">الاستهلاك: %1$s</string>
+    <string name="wear_battery_current_fmt">التيار: %1$d مللي أمبير</string>
+    <string name="wear_battery_updated_fmt">آخر تحديث: %1$s</string>
+    <string name="wear_battery_unavailable">التقدير غير متاح</string>
+    <string name="wear_battery_phone_missing">لا يوجد تقرير من الهاتف المقترن بعد..</string>
+    <string name="wear_battery_refresh">تحديث</string>
+    <string name="wear_battery_duration_m">%1$d د</string>
+    <string name="wear_battery_just_now">الآن</string>
+    <string name="wear_image_decode_format_failed">تعذّر عرض %1$s على الساعة. افتحه على هاتفك.</string>
+    <string name="wear_image_decode_failed">تعذّر عرض هذه الصورة. افتحها على هاتفك.</string>
 </resources>

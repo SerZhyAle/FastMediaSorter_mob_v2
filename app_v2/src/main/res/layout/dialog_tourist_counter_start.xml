@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:orientation="vertical"
     android:paddingStart="@dimen/margin_large"
-    android:paddingTop="@dimen/margin_normal"
+    android:paddingTop="@dimen/margin_small"
     android:paddingEnd="@dimen/margin_large">
+
+    <TextView
+        android:id="@+id/tvStartValueMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_normal"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        tools:text="@string/tourist_counter_start_message_idle" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layoutStartValue"
@@ -17,9 +28,11 @@
             android:id="@+id/editStartValue"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:imeOptions="actionDone"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:imeOptions="actionDone|flagNoExtractUi"
             android:inputType="number"
             android:maxLength="9"
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
-</FrameLayout>
+</LinearLayout>

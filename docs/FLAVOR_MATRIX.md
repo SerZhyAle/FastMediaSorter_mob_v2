@@ -2,7 +2,7 @@
 # Flavor capability matrix
 
 This table is the canonical answer to "which capability is available in which flavor". It is
-generated from the `productFlavors` block of `app_v2/build.gradle.kts`, which is the only source
+generated from the `productFlavors` and `sourceSets` blocks of `app_v2/build.gradle.kts`, which is the only source
 of truth - a capability exists exactly insofar as it is compiled in. Every other document in this
 repository defers to this table instead of restating the grid, and
 `scripts/quality/assert-flavor-matrix-docs.ps1` fails the build when one of them drifts.
@@ -46,6 +46,33 @@ Regenerate with `pwsh -NoProfile -File scripts/docs/generate-flavor-matrix.ps1`.
 | `SUPPORT_BROADCAST_SOURCE` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
 | `VR_UI_COMPOSITION_LAYER_ENABLED` | n/a | [+] | n/a | n/a | n/a | [-] | [-] | n/a |
 | `minSdk` | 26 | 26 | 26 | 26 | 23 | 29 | 26 | 23 |
+
+## Source-set capabilities
+
+A capability can also ship through a Gradle source set mounted by a flavor block, with no
+BuildConfig flag of its own - `src/screenCapture` is the live case. These rows are derived from
+the `sourceSets` block of `app_v2/build.gradle.kts`, the same source of truth as the flag rows,
+and the `SRC_` name is what `scripts/all_features/add.ps1 -Gate` accepts for such a capability.
+
+- `[+]` - the flavor block mounts the source set.
+- `[-]` - the flavor mounts the no-op twin (`*Disabled`, `*Stub`, `*NoSdk`) instead.
+- `[+]?` - mounted while the named build property keeps its declared default; the property can
+  remove the set from that build.
+
+| Source set | standard | noLegal | lite | photos | legacy | vr | xr | foss |
+|:-----|:----:|:----:|:----:|:----:|:----:|:----:|:----:|:----:|
+| `SRC_STREAMING_ENABLED` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
+| `SRC_CLOUD_SDK` | [+] | [+] | [+] | [+] | [+] | [+] | [+] | [-] |
+| `SRC_PLAY_SERVICES_ENABLED` | [+] | [+] | [+] | [+] | [+] | [+] | [+] | [-] |
+| `SRC_WEAR_GMS` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
+| `SRC_OCR_ENABLED` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
+| `SRC_TRANSLATION_ENABLED` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
+| `SRC_TRANSLATION_ML_KIT` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
+| `SRC_SCREEN_CAPTURE` | [+]? | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
+| `SRC_LAUNCHER_ENABLED` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
+| `SRC_NETWORK_MONITOR` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
+| `SRC_VR` | [-] | [+] | [-] | [-] | [-] | [-] | [+] | [-] |
+| `SRC_VR_ONLY` | [-] | [-] | [-] | [-] | [-] | [+] | [+] | [-] |
 
 ## How the app reads this
 

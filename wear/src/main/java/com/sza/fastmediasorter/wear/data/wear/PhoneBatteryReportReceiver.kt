@@ -2,8 +2,13 @@ package com.sza.fastmediasorter.wear.data.wear
 
 import com.sza.fastmediasorter.wear.complication.WearClockStyleFaceEncoder
 import com.sza.fastmediasorter.wear.domain.model.PhoneBatteryReport
+import com.sza.fastmediasorter.wear.domain.model.WearFaceSlotOption
+import com.sza.fastmediasorter.wear.domain.model.WearFaceSlots
+import com.sza.fastmediasorter.wear.domain.model.WearFaceSystemItem
+import com.sza.fastmediasorter.wear.domain.repository.WearFaceSlotsRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPhoneBatteryRepository
 import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
+import dagger.Lazy
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import java.io.IOException
@@ -11,15 +16,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * S3764: applies one phone battery report from the phone.
- *
- * Its own class rather than a branch body in the listener service, for [WearClockStyleReceiver]'s
- * reason: the write and the face refresh must outlive that service's callback, which the platform
- * destroys shortly after it returns.
+ * S3764 / S5265: applies one phone battery report from the phone.
  */
 @Singleton
 class PhoneBatteryReportReceiver @Inject constructor(
     private val phoneBatteryRepository: WearPhoneBatteryRepository,
+    private val faceSlotsRepository: Lazy<WearFaceSlotsRepository>,
     private val requestComplicationRefresh: RequestWearComplicationRefreshUseCase
 ) {
 
@@ -39,11 +41,27 @@ class PhoneBatteryReportReceiver @Inject constructor(
             Timber.w(e, "Failed to store the phone battery report - the watch keeps the previous one")
             return
         }
-        // The style provider declares no polling, so only a request makes the face show a new band.
-        // S4940: the phone's heartbeat mostly repeats the band already drawn, and asking again only
-        // wakes the app.
-        val changed = changesFaceBand(previous, report, System.currentTimeMillis())
+        val nowMs = System.currentTimeMillis()
+        val changed = changesFaceBand(previous, report, nowMs)
         if (changed) requestComplicationRefresh.refreshPhoneBatteryBand()
+        refreshBatterySlotsIfNeeded(previous, report, nowMs)
+    }
+
+    private suspend fun refreshBatterySlotsIfNeeded(
+        previous: PhoneBatteryReport?,
+        report: PhoneBatteryReport,
+        nowMs: Long
+    ) {
+        val ageMs = previous?.let { nowMs - it.timestampMs }
+        val prevStale = ageMs == null || ageMs !in 0..WearPhoneBatteryRepository.STALE_AFTER_MS
+        if (!prevStale && previous?.percent == report.percent) return
+        val slots = faceSlotsRepository.get().slots.first()
+        val batterySlots = (1..WearFaceSlots.SLOT_COUNT).filter { slot ->
+            slots.optionFor(slot) == WearFaceSlotOption.System(WearFaceSystemItem.BATTERY)
+        }
+        if (batterySlots.isNotEmpty()) {
+            requestComplicationRefresh.refreshFaceSlots(batterySlots)
+        }
     }
 
     // A stale stored report always asks: the face may have been redrawn with the empty track since.

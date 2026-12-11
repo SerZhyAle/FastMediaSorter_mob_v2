@@ -21,6 +21,26 @@
       "titleUk": "Призначити аудіоплеєром за замовчуванням"
     },
     {
+      "key": "etAudioSizeMax",
+      "sectionId": "audio",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_audio",
+      "kind": "TEXT_INPUT",
+      "titleEn": "Audio maximum file size (MB)",
+      "titleRu": "Максимальный размер аудио (МБ)",
+      "titleUk": "Максимальний розмір аудіо (МБ)"
+    },
+    {
+      "key": "etAudioSizeMin",
+      "sectionId": "audio",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_audio",
+      "kind": "TEXT_INPUT",
+      "titleEn": "Audio minimum file size (MB)",
+      "titleRu": "Минимальный размер аудио (МБ)",
+      "titleUk": "Мінімальний розмір аудіо (МБ)"
+    },
+    {
       "key": "rowAudioEmptyStateMode",
       "sectionId": "audio",
       "destination": "MEDIA",
@@ -947,8 +967,8 @@
       "layout": "fragment_settings_destinations",
       "kind": "TOGGLE_ROW",
       "titleEn": "Download incoming links",
-      "titleRu": "При получении ссылки - предложить скачать",
-      "titleUk": "Під час отримання посилання - запропонувати завантажити"
+      "titleRu": "Скачивать входящие ссылки",
+      "titleUk": "Завантажувати вхідні посилання"
     },
     {
       "key": "rowLinkAutodownloadOpenInPlayer",
@@ -969,6 +989,26 @@
       "titleEn": "Download destination resource",
       "titleRu": "Ресурс для закачки",
       "titleUk": "Ресурс для завантаження"
+    },
+    {
+      "key": "rowLinkAutodownloadSuppressSuccessNotification",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Hide success notification",
+      "titleRu": "Не показывать уведомление об успехе",
+      "titleUk": "Не показувати сповіщення про успіх"
+    },
+    {
+      "key": "rowLinkAutodownloadWithoutAsking",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Download without asking",
+      "titleRu": "Скачивать без подтверждения",
+      "titleUk": "Завантажувати без підтвердження"
     },
     {
       "key": "rowMicRecordingAskFilename",
@@ -1429,6 +1469,16 @@
       "titleEn": "Allow",
       "titleRu": "Разрешить",
       "titleUk": "Дозволити"
+    },
+    {
+      "key": "btnExternalControlAllowAll",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "BUTTON",
+      "titleEn": "Allow all devices",
+      "titleRu": "Разрешить все устройства",
+      "titleUk": "Дозволити всі пристрої"
     },
     {
       "key": "btnExternalControlDecline",
@@ -1921,6 +1971,36 @@
       "titleUk": "Останні запити"
     },
     {
+      "key": "headerExternalControlSent",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "SECTION_HEADER",
+      "titleEn": "Sent commands",
+      "titleRu": "Отправленные команды",
+      "titleUk": "Надіслані команди"
+    },
+    {
+      "key": "headerExternalControlTargetCommands",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "SECTION_HEADER",
+      "titleEn": "Commands",
+      "titleRu": "Команды",
+      "titleUk": "Команди"
+    },
+    {
+      "key": "headerExternalControlTargets",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "SECTION_HEADER",
+      "titleEn": "Devices you can control",
+      "titleRu": "Устройства, которыми можно управлять",
+      "titleUk": "Пристрої, якими можна керувати"
+    },
+    {
       "key": "headerExternalControlThis",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -1999,6 +2079,16 @@
       "titleEn": "Share from phone",
       "titleRu": "Доступ к этому телефону",
       "titleUk": "Доступ з телефону"
+    },
+    {
+      "key": "headerStatisticsLogs",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "SECTION_HEADER",
+      "titleEn": "Statistics and debug logs",
+      "titleRu": "Статистика и логи",
+      "titleUk": "Статистика та логи"
     },
     {
       "key": "headerSystem",
@@ -2416,9 +2506,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "In cloud resources",
-      "titleRu": "В облачных ресурсах",
-      "titleUk": "У хмарних ресурсах"
+      "titleEn": "Cloud storage",
+      "titleRu": "Облачные хранилища",
+      "titleUk": "Хмарні сховища"
     },
     {
       "key": "rowSourceFtp",
@@ -2436,9 +2526,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "Local network (Ethernet) SMB",
-      "titleRu": "Локальная сеть (Ethernet) SMB",
-      "titleUk": "Локальна мережа (Ethernet) SMB"
+      "titleEn": "Local network (SMB)",
+      "titleRu": "Локальная сеть (SMB)",
+      "titleUk": "Локальна мережа (SMB)"
     },
     {
       "key": "rowThumbnailPreloadWifiOnly",
@@ -2871,6 +2961,26 @@
       "titleUk": "Призначити переглядачем зображень за замовчуванням"
     },
     {
+      "key": "etImageSizeMax",
+      "sectionId": "images",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_images",
+      "kind": "TEXT_INPUT",
+      "titleEn": "Image maximum file size (KB)",
+      "titleRu": "Максимальный размер изображения (КБ)",
+      "titleUk": "Максимальний розмір зображення (КБ)"
+    },
+    {
+      "key": "etImageSizeMin",
+      "sectionId": "images",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_images",
+      "kind": "TEXT_INPUT",
+      "titleEn": "Image minimum file size (KB)",
+      "titleRu": "Минимальный размер изображения (КБ)",
+      "titleUk": "Мінімальний розмір зображення (КБ)"
+    },
+    {
       "key": "rowCropImagesToFullscreen",
       "sectionId": "images",
       "destination": "MEDIA",
@@ -2929,26 +3039,6 @@
       "titleEn": "Load images at full resolution",
       "titleRu": "Загружать изображения полностью",
       "titleUk": "Завантажувати зображення повністю"
-    },
-    {
-      "key": "rowMusicSource",
-      "sectionId": "images",
-      "destination": "MEDIA",
-      "layout": "fragment_settings_images",
-      "kind": "SELECTION_ROW",
-      "titleEn": "Background music resource",
-      "titleRu": "Ресурс бэкграунд музыки",
-      "titleUk": "Ресурс фонової музики"
-    },
-    {
-      "key": "rowSlideshowBackgroundMusic",
-      "sectionId": "images",
-      "destination": "MEDIA",
-      "layout": "fragment_settings_images",
-      "kind": "TOGGLE_ROW",
-      "titleEn": "Play music during slideshow",
-      "titleRu": "Музыка во время слайд-шоу",
-      "titleUk": "Музика під час слайдшоу"
     },
     {
       "key": "rowSupportGifs",
@@ -3566,9 +3656,9 @@
       "destination": "MEDIA",
       "layout": "fragment_settings_other",
       "kind": "SELECTION_ROW",
-      "titleEn": "OCR & translation downloads",
-      "titleRu": "Загрузки OCR и перевода",
-      "titleUk": "Завантаження OCR та перекладу"
+      "titleEn": "Downloadable Extensions",
+      "titleRu": "Загружаемые расширения",
+      "titleUk": "Додаткові модулі"
     },
     {
       "key": "rowEnableOcr",
@@ -3596,9 +3686,9 @@
       "destination": "MEDIA",
       "layout": "fragment_settings_other",
       "kind": "SELECTION_ROW",
-      "titleEn": "OCR Font Family",
-      "titleRu": "Шрифт для OCR",
-      "titleUk": "Шрифт для OCR"
+      "titleEn": "Text and subtitle font",
+      "titleRu": "Шрифт текста и субтитров",
+      "titleUk": "Шрифт тексту та субтитрів"
     },
     {
       "key": "rowOcrFontSize",
@@ -3606,9 +3696,9 @@
       "destination": "MEDIA",
       "layout": "fragment_settings_other",
       "kind": "SELECTION_ROW",
-      "titleEn": "OCR Font Size",
-      "titleRu": "Размер шрифта для OCR",
-      "titleUk": "Розмір шрифту для OCR"
+      "titleEn": "Text and subtitle font size",
+      "titleRu": "Размер шрифта текста и субтитров",
+      "titleUk": "Розмір шрифту тексту та субтитрів"
     },
     {
       "key": "rowTranslationLensStyle",
@@ -3821,6 +3911,16 @@
       "titleUk": "Приховувати елементи ОС у повноекранному режимі"
     },
     {
+      "key": "rowMusicSource",
+      "sectionId": "playback",
+      "destination": "PLAYBACK",
+      "layout": "fragment_settings_playback",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Background music resource",
+      "titleRu": "Ресурс бэкграунд музыки",
+      "titleUk": "Ресурс фонової музики"
+    },
+    {
       "key": "rowPanelStereoSingleEye",
       "sectionId": "playback",
       "destination": "PLAYBACK",
@@ -3889,6 +3989,16 @@
       "titleEn": "Show touch zones hint on first run",
       "titleRu": "Показывать подсказку сенсорных зон при первом запуске",
       "titleUk": "Показувати підказку сенсорних зон при першому запуску"
+    },
+    {
+      "key": "rowSlideshowBackgroundMusic",
+      "sectionId": "playback",
+      "destination": "PLAYBACK",
+      "layout": "fragment_settings_playback",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Play music during slideshow",
+      "titleRu": "Музыка во время слайд-шоу",
+      "titleUk": "Музика під час слайдшоу"
     },
     {
       "key": "rowSmallControls",
@@ -3999,6 +4109,16 @@
       "titleEn": "Clear play marks",
       "titleRu": "Очистить отметки воспроизведения",
       "titleUk": "Очистити позначки відтворення"
+    },
+    {
+      "key": "btnClearStreamsDatabase",
+      "sectionId": "streams",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_streams",
+      "kind": "BUTTON",
+      "titleEn": "Clear streams database",
+      "titleRu": "Очистить базу трансляций",
+      "titleUk": "Очистити базу трансляцій"
     },
     {
       "key": "btnStreams",
@@ -4159,6 +4279,26 @@
       "titleEn": "Set as default video player",
       "titleRu": "Назначить видеоплеером по умолчанию",
       "titleUk": "Призначити відеоплеєром за замовчуванням"
+    },
+    {
+      "key": "etVideoSizeMax",
+      "sectionId": "video",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_video",
+      "kind": "TEXT_INPUT",
+      "titleEn": "Video maximum file size (KB)",
+      "titleRu": "Максимальный размер видео (КБ)",
+      "titleUk": "Максимальний розмір відео (КБ)"
+    },
+    {
+      "key": "etVideoSizeMin",
+      "sectionId": "video",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_video",
+      "kind": "TEXT_INPUT",
+      "titleEn": "Video minimum file size (KB)",
+      "titleRu": "Минимальный размер видео (КБ)",
+      "titleUk": "Мінімальний розмір відео (КБ)"
     },
     {
       "key": "rowOpenVideoInFullscreen",

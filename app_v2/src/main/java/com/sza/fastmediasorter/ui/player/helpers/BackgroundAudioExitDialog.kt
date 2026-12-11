@@ -1,8 +1,11 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
+import android.view.LayoutInflater
+import android.view.View
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.databinding.DialogBackgroundAudioExitBinding
 import com.sza.fastmediasorter.util.showBoundToHost
 
 /**
@@ -19,22 +22,20 @@ object BackgroundAudioExitDialog {
         onAlwaysStop: () -> Unit,
         onAlwaysContinue: () -> Unit,
     ) {
-        val items = arrayOf(
-            context.getString(R.string.background_audio_exit_stop),
-            context.getString(R.string.background_audio_exit_continue),
-            context.getString(R.string.background_audio_exit_always_stop),
-            context.getString(R.string.background_audio_exit_always_continue),
-        )
-        MaterialAlertDialogBuilder(context)
+        val content = DialogBackgroundAudioExitBinding.inflate(LayoutInflater.from(context))
+        val dialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.background_audio_exit_message)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> onStopThisTime()
-                    1 -> onContinueThisTime()
-                    2 -> onAlwaysStop()
-                    3 -> onAlwaysContinue()
-                }
-            }
+            .setView(content.root)
             .showBoundToHost(context)
+        fun bind(button: View, action: () -> Unit) {
+            button.setOnClickListener {
+                dialog?.dismiss()
+                action()
+            }
+        }
+        bind(content.btnExitStop, onStopThisTime)
+        bind(content.btnExitContinue, onContinueThisTime)
+        bind(content.btnExitAlwaysStop, onAlwaysStop)
+        bind(content.btnExitAlwaysContinue, onAlwaysContinue)
     }
 }

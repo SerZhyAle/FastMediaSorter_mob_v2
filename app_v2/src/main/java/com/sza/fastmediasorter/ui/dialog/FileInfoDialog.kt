@@ -134,11 +134,8 @@ class FileInfoDialog(
     }
     
     private fun isLocalFile(): Boolean {
-        return (mediaFile.path.startsWith("/storage") || 
-                mediaFile.path.matches(Regex("^/.*"))) && 
-               !mediaFile.path.startsWith("smb://") &&
-               !mediaFile.path.startsWith("sftp://") &&
-               !mediaFile.path.startsWith("ftp://")
+        // A SAF document is already on the device: offering to download it reads as a defect.
+        return mediaFile.path.startsWith("/") || mediaFile.path.startsWith("content://")
     }
 
     private fun isCloudFile(): Boolean {

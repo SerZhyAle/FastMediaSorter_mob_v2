@@ -110,9 +110,38 @@ data class DeviceExchangeEnvelope(
         /** DEVICE-EXCHANGE 1.18 item GC: a sealed command for this device, and the sealed answer to it. */
         const val TYPE_COMMAND_REQUEST = "command-request"
         const val TYPE_COMMAND_RESULT = "command-result"
+
+        // DEVICE-EXCHANGE 1.20 items GI-GO & 1.21 items GQ-GS: sealed ticket channel between phone and ticket-inbox.
+        const val TYPE_TICKET_PUT = "ticket-put"
+        const val TYPE_TICKET_READY = "ticket-ready"
+        const val TYPE_TICKET_STORED = "ticket-stored"
+        const val TYPE_TICKET_ARRIVED = "ticket-arrived"
+        const val TYPE_TICKET_LIST = "ticket-list"
+        const val TYPE_TICKET_QUEUE = "ticket-queue"
+        const val TYPE_TICKET_GET = "ticket-get"
+        const val TYPE_TICKET_DATA = "ticket-data"
+        const val TYPE_TICKET_ACK = "ticket-ack"
+        const val TYPE_TICKET_RESULT = "ticket-result"
+        const val TYPE_TICKET_STATE = "ticket-state"
+        const val TYPE_TICKET_STATES = "ticket-states"
+        const val TYPE_TICKET_PROJECTS_PUT = "ticket-projects-put"
+        const val TYPE_TICKET_PROJECTS_GET = "ticket-projects-get"
+        const val TYPE_TICKET_PROJECTS = "ticket-projects"
+        const val TYPE_TICKET_OK = "ticket-ok"
+
         const val KEY_GRANT_ID = "grantId"
         const val KEY_GUEST = "guest"
         const val KEY_KIND = "kind"
+        const val KEY_PACKET_ID = "packetId"
+        const val KEY_PACKET_IDS = "packetIds"
+        const val KEY_BOX = "box"
+        const val KEY_STAGE = "stage"
+        const val KEY_COUNT = "count"
+        const val KEY_RECORDS = "records"
+        const val KEY_MORE = "more"
+        const val KEY_SINCE = "since"
+        const val KEY_SIZE = "size"
+        const val KEY_STORED_AT = "storedAt"
 
         const val REASON_BAD_CREDENTIALS = "bad-credentials"
         const val REASON_DEVICE_REVOKED = "device-revoked"
@@ -133,6 +162,9 @@ data class DeviceExchangeEnvelope(
         const val REASON_NOT_PERMITTED = "not-permitted"
         const val REASON_LIMIT_REACHED = "limit-reached"
         const val REASON_ADMIN_DISABLED = "admin-disabled"
+        const val REASON_NO_RECEIVER = "no-receiver"
+        const val REASON_DUPLICATE = "duplicate"
+        const val REASON_NOT_FOUND = "not-found"
 
         const val KEY_REASON = "reason"
 
@@ -151,6 +183,10 @@ data class DeviceExchangeEnvelope(
             TYPE_CLIPBOARD_STATE, TYPE_CLIPBOARD_GET, TYPE_CLIPBOARD_VALUE, TYPE_CLIPBOARD_EMPTY,
             TYPE_ADMIN_AUTH, TYPE_ADMIN_AUTH_OK, TYPE_ADMIN_REQUEST, TYPE_ADMIN_REPLY,
             TYPE_COMMAND_REQUEST, TYPE_COMMAND_RESULT,
+            TYPE_TICKET_PUT, TYPE_TICKET_READY, TYPE_TICKET_STORED, TYPE_TICKET_ARRIVED,
+            TYPE_TICKET_LIST, TYPE_TICKET_QUEUE, TYPE_TICKET_GET, TYPE_TICKET_DATA,
+            TYPE_TICKET_ACK, TYPE_TICKET_RESULT, TYPE_TICKET_STATE, TYPE_TICKET_STATES,
+            TYPE_TICKET_PROJECTS_PUT, TYPE_TICKET_PROJECTS_GET, TYPE_TICKET_PROJECTS, TYPE_TICKET_OK,
         )
 
         /** An envelope of [type] whose members [build] writes, in the order it writes them. */

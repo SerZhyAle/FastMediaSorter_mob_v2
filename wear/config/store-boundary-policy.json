@@ -110,7 +110,8 @@
       "phone_resource",
       "phone_home",
       "phone_camera",
-      "clipboard"
+      "clipboard",
+      "battery_status"
     ],
     "capabilities": [
       "offersStoreSafeMiniPrograms",

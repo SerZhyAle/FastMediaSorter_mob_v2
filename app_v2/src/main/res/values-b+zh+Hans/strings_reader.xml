@@ -96,4 +96,14 @@
     <string name="text_unreadable_bytes">部分字符无法按 %1$s 读取，已显示为替换符号。</string>
     <string name="pdf_search_scanning_page">第 %1$d 页..</string>
     <string name="pdf_search_document_no_text">此文档中未找到文字</string>
+    <string name="text_editor_mode_switch_to_list">切换到列表视图</string>
+    <string name="text_editor_mode_switch_to_text">切换到文本模式</string>
+    <string name="text_editor_checklist_add_item">添加项目</string>
+    <string name="text_editor_checklist_item_hint">列表项..</string>
+    <string name="text_editor_checklist_edit_item">编辑项目</string>
+    <string name="text_editor_checklist_done_editing">完成编辑</string>
+    <string name="text_editor_checklist_delete_item">删除项目</string>
+    <string name="text_editor_checklist_state_plain">项目 %1$s，普通。点按可标记为就绪。</string>
+    <string name="text_editor_checklist_state_ready">项目 %1$s，就绪。点按可标记为已完成。</string>
+    <string name="text_editor_checklist_state_done">项目 %1$s，已完成。点按可恢复为普通。</string>
 </resources>

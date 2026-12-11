@@ -87,9 +87,4 @@ sealed interface StatisticsListItem {
     data class EmptyState(@StringRes val textRes: Int) : StatisticsListItem {
         override val id: String get() = "empty_state"
     }
-
-    /** Privacy footnote shown under the list (data stays on device; user sends the email). */
-    data class PrivacyNote(@StringRes val textRes: Int) : StatisticsListItem {
-        override val id: String get() = "privacy_note"
-    }
 }

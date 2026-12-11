@@ -12,6 +12,7 @@ import java.net.UnknownHostException
  */
 enum class OcrPackFailure {
     OFFLINE,
+    SOURCE_UNREACHABLE,
     INTERRUPTED,
     NO_SPACE,
     CORRUPT,

@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">ٹکٹ جمع کریں</string>
-    <string name="ticket_inbox_row_subtitle">صوتی نوٹ، اسکرین شاٹس اور لاگز کے ساتھ ٹاسک اپنے Google Drive پر SZA ٹکٹ ان باکس میں بھیجیں</string>
+    <string name="ticket_inbox_row_subtitle">خود کو وائس نوٹ، اسکرین شاٹس اور لاگز کے ساتھ ایک کام بھیجیں - یہ آپ کے Google Drive کے ذریعے آپ کے کمپیوٹر تک پہنچتا ہے</string>
     <string name="ticket_inbox_text_hint">کیا کرنا ہے</string>
     <string name="ticket_inbox_project_label">پروجیکٹ</string>
     <string name="ticket_inbox_project_none">کوئی پروجیکٹ نہیں - اسے PC پر ترتیب دیں</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">ریکارڈ</string>
     <string name="ticket_inbox_attach_caption">فائل</string>
     <string name="ticket_inbox_logs_caption">لاگ</string>
+    <string name="ticket_inbox_destination_exchange_direct">یہ کمپیوٹر (تبادلہ اکاؤنٹ)</string>
+    <string name="ticket_inbox_state_direct_sent">سرور پر - کمپیوٹر کا انتظار</string>
+    <string name="ticket_inbox_state_direct_received">کمپیوٹر کو مل گیا</string>
+    <string name="ticket_inbox_state_direct_waiting">کمپیوٹر کو بھیجنے کا انتظار: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">آپ کا کوئی بھی کمپیوٹر ابھی اس اکاؤنٹ کے ذریعے ٹکٹ وصول نہیں کرتا۔ کمپیوٹر پر پروگرام میں ٹکٹ وصول کرنا آن کریں۔</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">سرور یہ ٹکٹ نہیں رکھ سکتا: یہ اس کی حد سے بڑا ہے یا قطار بھری ہوئی ہے۔ بڑی فائلیں ہٹائیں یا بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="ticket_inbox_direct_reason_capacity">سرور ابھی مصروف ہے۔ ٹکٹ آپ کے فون پر رہے گا اور دوبارہ بھیجا جائے گا۔</string>
+    <string name="ticket_inbox_direct_reason_not_supported">یہ تبادلہ سرور ابھی براہ راست ٹکٹ کی حمایت نہیں کرتا۔ سرور اپ ڈیٹ کریں یا کوئی دوسری منزل چنیں۔</string>
+    <string name="ticket_inbox_direct_reason_guest">مہمان اکاؤنٹ براہ راست ٹکٹ نہیں بھیج سکتا۔ اپنے اکاؤنٹ سے سائن ان کریں یا کوئی دوسری منزل چنیں۔</string>
+    <string name="ticket_inbox_direct_reason_unavailable">تبادلہ سرور تک رسائی نہیں ہو سکی - اپنا کنکشن چیک کریں اور بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="ticket_inbox_refusal_expired">کمپیوٹر کے کھولنے سے پہلے ٹکٹ کی میعاد ختم ہو گئی - نیا بھیجنے کے لیے \"دوبارہ بھیجیں\" پر ٹیپ کریں</string>
+    <string name="ticket_inbox_intro">اپنے لیے ایک کام: یہ آپ کے کمپیوٹر تک پہنچایا جاتا ہے۔ کسی اور کو لکھنے کے لیے \"فیڈ بیک بھیجیں\" استعمال کریں۔</string>
+    <string name="ticket_inbox_account">Google اکاؤنٹ: %1$s</string>
+    <string name="ticket_inbox_account_none">ابھی کوئی Google اکاؤنٹ سائن ان نہیں ہے۔ جب تک آپ Google Drive تک رسائی کی اجازت نہیں دیتے، ٹکٹ اس فون پر انتظار کرتا ہے۔</string>
 </resources>

@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.domain.networkmonitor.NetworkMonitorContract
 import com.sza.fastmediasorter.domain.radio.RadioControlContract
 import com.sza.fastmediasorter.domain.radio.RadioKind
 import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
+import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,7 @@ class ResolveLauncherDesktopUseCase @Inject constructor(
     private val liveContactDataSource: LiveContactDataSource,
     private val settingsRepository: SettingsRepository,
     private val networkMonitorContract: NetworkMonitorContract,
+    private val resourceRepository: ResourceRepository,
 ) {
 
     /**
@@ -48,20 +50,27 @@ class ResolveLauncherDesktopUseCase @Inject constructor(
      *
      * S1745: language is combined in so system section names and actions refresh immediately on locale change.
      */
-    operator fun invoke(orientation: LauncherOrientation): Flow<List<LauncherCellUi>> =
-        combine(
+    operator fun invoke(orientation: LauncherOrientation): Flow<List<LauncherCellUi>> {
+        val settings = settingsRepository.getSettings()
+            .map { it.enableNetworkMonitor to it.language }
+            .distinctUntilChanged()
+        // A resource going away writes nothing into the desktop table, so it is an input of its own.
+        val unavailableIds = resourceRepository.getAllResources()
+            .map { resources -> resources.filterNot { it.isAvailable }.map { it.id }.toSet() }
+            .distinctUntilChanged()
+        return combine(
             desktopRepository.observeCells(orientation),
             radioControl.state(RadioKind.WIFI),
             radioControl.state(RadioKind.BLUETOOTH),
             liveContactDataSource.changes(),
-            settingsRepository.getSettings()
-                .map { it.enableNetworkMonitor to it.language }
-                .distinctUntilChanged(),
-        ) { cells, wifi, bluetooth, _, (networkMonitorEnabled, language) ->
+            combine(settings, unavailableIds, ::Pair),
+        ) { cells, wifi, bluetooth, _, (appSettings, unavailable) ->
+            val (networkMonitorEnabled, language) = appSettings
             val radioStates = RadioStates(wifi, bluetooth)
             cells.filterNot { it.hidesWithDisabledNetworkMonitor(networkMonitorEnabled) }
-                .map { it.toUi(radioStates, language) }
+                .map { it.toUi(radioStates, language, unavailable) }
         }.flowOn(Dispatchers.IO)
+    }
 
     /**
      * S1742: the caption of a section this build's catalogue does not know.
@@ -89,7 +98,11 @@ class ResolveLauncherDesktopUseCase @Inject constructor(
             (!networkMonitorContract.isAvailableInBuild || !networkMonitorEnabled)
     }
 
-    private suspend fun LauncherCell.toUi(radioStates: RadioStates, language: String): LauncherCellUi {
+    private suspend fun LauncherCell.toUi(
+        radioStates: RadioStates,
+        language: String,
+        unavailableResourceIds: Set<Long>,
+    ): LauncherCellUi {
         // A gadget carries no command, and an undecodable target has none left; both render as an
         // unavailable cell, which is what a null command produces below without a branch of its own.
         val command = if (kind == LauncherCellKind.GADGET) null else LauncherCellCommand.decode(target)
@@ -99,12 +112,14 @@ class ResolveLauncherDesktopUseCase @Inject constructor(
             labelOverride?.let { base.withLabel(it) } ?: base
         } ?: userSectionVisual(command)
         val contactTarget = (command as? LauncherCellCommand.Contact)?.target
+        val resourceCommand = command as? LauncherCellCommand.Resource
         return LauncherCellUi(
             cell = this,
             visual = visual,
-            modeBadge = (command as? LauncherCellCommand.Resource)?.mode,
+            modeBadge = resourceCommand?.mode,
             contactAction = contactTarget?.action,
             messengerPackage = contactTarget?.messagePackage?.takeIf { it.isNotBlank() },
+            targetUnavailable = resourceCommand != null && resourceCommand.resourceId in unavailableResourceIds,
         )
     }
 }

@@ -35,6 +35,12 @@
         android:title="@string/share"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/action_system_info_battery_runtime"
+        android:icon="@drawable/ic_battery"
+        android:title="@string/battery_runtime_menu_title"
+        app:showAsAction="never" />
+
     <!-- S4328: the "?" of the screen, handled by SystemInfoWindowManager.onAction. -->
     <item
         android:id="@+id/action_help"

@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.settings.ticket.helpers
 
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
+import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager.Companion.directWaitingRes
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager.Companion.reasonRes
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -65,5 +67,34 @@ class TicketRefusalTextManagerTest {
         assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes("   "))
         assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes("SomethingNew: detail"))
         assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes(": no name"))
+    }
+
+    @Test
+    fun `PacketExpired and direct waiting failures map to dedicated strings`() {
+        assertEquals(R.string.ticket_inbox_refusal_expired, reasonRes("PacketExpired: lifetime ended"))
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_no_receiver,
+            directWaitingRes(TicketDirectFailureCodes.NO_RECEIVER),
+        )
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_limit_reached,
+            directWaitingRes(TicketDirectFailureCodes.LIMIT_REACHED),
+        )
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_capacity,
+            directWaitingRes(TicketDirectFailureCodes.CAPACITY),
+        )
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_not_supported,
+            directWaitingRes(TicketDirectFailureCodes.NOT_SUPPORTED),
+        )
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_guest,
+            directWaitingRes(TicketDirectFailureCodes.GUEST),
+        )
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_unavailable,
+            directWaitingRes(null),
+        )
     }
 }

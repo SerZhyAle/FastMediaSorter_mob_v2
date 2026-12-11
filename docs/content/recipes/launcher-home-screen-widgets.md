@@ -15,7 +15,7 @@ why: |
 
   The widgets work with any home screen - the one that came with your phone, or the Fast Media Sorter & Organizer [launcher](term:launcher).
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition). Which widgets each edition has is listed in step 2 - see also [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition). Which widgets each edition has is listed in step 2 - see also [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "A home screen with a free spot."
   - "For the photo frame, the music and the folder widgets: at least one [resource](term:resource) added in the app - see [Adding folders from your phone, memory card and USB drive](page:storage.storage-sources-setup)."
 steps:
@@ -75,11 +75,27 @@ steps:
       **Random Photo Frame**, **Random Music**, **Resource Launch** and **Quick capture** need to know where to look or where to save. A setup screen opens as soon as you place one: pick the resource or folder and confirm. Until it is set up, the widget says **Tap to configure**.
 
       Each copy of a widget keeps its own choice - put two photo frames next to each other and let one show the holidays and the other the garden.
+    image_bookmark:
+      shot_id: launcher.home-screen-widgets-set-up
+      device_profile: phone
+      screen_state: launcher-home-screen-widgets-set-up
+      alt: "Fast Media Sorter & Organizer screen showing Set up a widget that needs a choice"
+      caption: "Set up a widget that needs a choice."
+      title: "Screenshot: Set up a widget that needs a choice"
+      desc: "App UI demonstrating Set up a widget that needs a choice (phone)."
   - number: 4
     id: use
     title: Use it
     text: |
       Tap a one-tap widget to do its job. On **Quick Recorder**, tap once to start and once more to stop and save. On **Audio Now Playing**, use the buttons as on a small player - see [Playing and organizing music](page:audio.playing-and-organizing-music). On **Scheduled Operations**, the buttons act on all jobs at once.
+    image_bookmark:
+      shot_id: launcher.home-screen-widgets-use
+      device_profile: phone
+      screen_state: launcher-home-screen-widgets-use
+      alt: "Fast Media Sorter & Organizer screen showing Use it"
+      caption: "Use it."
+      title: "Screenshot: Use it"
+      desc: "App UI demonstrating Use it (phone)."
 outcome: |
   The actions you use most sit on your home screen - a photo into the right folder, a random song, a new family picture, the book where you stopped - each one tap away.
 tips:

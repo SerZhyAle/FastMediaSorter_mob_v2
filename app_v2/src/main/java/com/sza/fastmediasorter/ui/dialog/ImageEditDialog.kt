@@ -6,22 +6,26 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.SeekBar
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.databinding.DialogImageEditBinding
+import com.sza.fastmediasorter.domain.model.ImageEditPlan
 import com.sza.fastmediasorter.domain.usecase.AdjustImageUseCase
-import com.sza.fastmediasorter.domain.usecase.ApplyImageFilterUseCase
+import com.sza.fastmediasorter.domain.usecase.ApplyImageEditPlanUseCase
+import com.sza.fastmediasorter.domain.usecase.ApplyImageFilterUseCase.FilterType
 import com.sza.fastmediasorter.domain.usecase.FlipImageUseCase
 import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase
 import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase.EditOperation
-import com.sza.fastmediasorter.domain.usecase.RotateImageUseCase
+import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase.EditProgress
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
+import com.sza.fastmediasorter.ui.dialog.helpers.ImageEditPreviewManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
 import com.sza.fastmediasorter.util.image.ImageSaveBlock
 import com.sza.fastmediasorter.util.image.ImageSavePlan
+import com.sza.fastmediasorter.util.image.SafImageDocumentTransport
 import com.sza.fastmediasorter.util.image.imageEditFailureText
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,33 +33,40 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
- * Dialog for image editing operations:
- * - Rotation (90°, 180°, -90°)
- * - Flip (horizontal, vertical)
- * - Filters (grayscale, sepia, negative)
- * - Adjustments (brightness, contrast, saturation)
- * 
- * Supports both local and network (SMB/S/FTP) files
+ * Dialog for image editing: rotation, flip, filters (grayscale, sepia, negative) and adjustments
+ * (brightness, contrast, saturation). Every control changes a pending plan shown on a preview; the file
+ * is written once, by Apply.
+ *
+ * Supports local files, network (SMB/S/FTP) files and document-tree files (`content://`, S5334)
  */
 class ImageEditDialog(
     context: Context,
     private val imagePath: String,
-    private val rotateImageUseCase: RotateImageUseCase,
-    private val flipImageUseCase: FlipImageUseCase,
+    private val applyImageEditPlanUseCase: ApplyImageEditPlanUseCase,
     private val networkImageEditUseCase: NetworkImageEditUseCase,
-    private val applyImageFilterUseCase: ApplyImageFilterUseCase,
-    private val adjustImageUseCase: AdjustImageUseCase,
     private val onEditComplete: () -> Unit,
     private val onCopySaved: (String) -> Unit,
+    private val initialPlan: ImageEditPlan = ImageEditPlan(),
 ) : Dialog(context) {
 
     private val isNetworkImage = PathUtils.isNetworkPath(imagePath, includeCloud = false)
 
+    // A document URI is no file path: it is staged, edited and written back like a network file.
+    private val isDocumentImage = SafHelper.isContentUri(imagePath)
+
     private lateinit var binding: DialogImageEditBinding
+    private lateinit var preview: ImageEditPreviewManager
     private var progressDialog: MaterialProgressDialog? = null
-    
+    private var plan = initialPlan
+    private var busy = false
+
+    /** The edits chosen but not yet written; the host saves them across process death. */
+    val pendingPlan: ImageEditPlan get() = plan
+    private var editsAllowed = true
+
     // Coroutine scope tied to dialog lifecycle
     private val dialogJob = Job()
     private val dialogScope = CoroutineScope(Dispatchers.Main + dialogJob)
@@ -69,60 +80,99 @@ class ImageEditDialog(
         val dialogWidth = (screenWidth * WIDTH_FRACTION_OF_SCREEN).toInt()
         window?.setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
 
+        preview = ImageEditPreviewManager(binding.ivPreview, imagePath)
         setupUI()
+        preview.load()
+        restoreControls(initialPlan)
         showSaveBlock()
+    }
+
+    /** Sliders go first: each move rewrites the plan from all three, so the whole plan is assigned last. */
+    private fun restoreControls(saved: ImageEditPlan) {
+        if (!saved.isIdentity) {
+            binding.seekBrightness.progress = saved.adjustments.brightness.roundToInt() + SLIDER_CENTER
+            binding.seekContrast.progress = (saved.adjustments.contrast * SLIDER_SCALE).roundToInt()
+            binding.seekSaturation.progress = (saved.adjustments.saturation * SLIDER_SCALE).roundToInt()
+        }
+        updatePlan(saved)
     }
 
     private fun setupUI() {
         binding.apply {
-            tvImagePath.text = imagePath
-            
-            // Rotation buttons
-            btnRotateLeft.setOnClickListener {
-                performRotation(-90f)  // Rotate counter-clockwise
-            }
-            
-            btnRotate180.setOnClickListener {
-                performRotation(180f)
-            }
-            
-            btnRotateRight.setOnClickListener {
-                performRotation(90f)  // Rotate clockwise
-            }
-            
-            // Flip buttons
+            tvImagePath.text = SafHelper.formatDisplayPath(imagePath)
+
+            btnRotateLeft.setOnClickListener { updatePlan(plan.rotatedBy(-QUARTER_TURN)) }
+            btnRotate180.setOnClickListener { updatePlan(plan.rotatedBy(HALF_TURN)) }
+            btnRotateRight.setOnClickListener { updatePlan(plan.rotatedBy(QUARTER_TURN)) }
+
             btnFlipHorizontal.setOnClickListener {
-                performFlip(FlipImageUseCase.FlipDirection.HORIZONTAL)
+                updatePlan(plan.toggledFlip(FlipImageUseCase.FlipDirection.HORIZONTAL))
             }
-            
             btnFlipVertical.setOnClickListener {
-                performFlip(FlipImageUseCase.FlipDirection.VERTICAL)
+                updatePlan(plan.toggledFlip(FlipImageUseCase.FlipDirection.VERTICAL))
             }
-            
-            // Filter buttons
-            btnGrayscale.setOnClickListener {
-                performFilter(ApplyImageFilterUseCase.FilterType.GRAYSCALE)
+
+            btnGrayscale.setOnClickListener { updatePlan(plan.withFilter(FilterType.GRAYSCALE)) }
+            btnSepia.setOnClickListener { updatePlan(plan.withFilter(FilterType.SEPIA)) }
+            btnNegative.setOnClickListener { updatePlan(plan.withFilter(FilterType.NEGATIVE)) }
+
+            val sliderListener = object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    updatePlan(plan.copy(adjustments = readAdjustments()))
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
             }
-            
-            btnSepia.setOnClickListener {
-                performFilter(ApplyImageFilterUseCase.FilterType.SEPIA)
-            }
-            
-            btnNegative.setOnClickListener {
-                performFilter(ApplyImageFilterUseCase.FilterType.NEGATIVE)
-            }
-            
-            btnApplyAdjustments.setOnClickListener {
-                performAdjustments()
-            }
-            
-            // Close button
-            btnClose.setOnClickListener {
-                dismiss()
-            }
+            seekBrightness.setOnSeekBarChangeListener(sliderListener)
+            seekContrast.setOnSeekBarChangeListener(sliderListener)
+            seekSaturation.setOnSeekBarChangeListener(sliderListener)
+
+            btnReset.setOnClickListener { resetPlan() }
+            btnApply.setOnClickListener { applyPlan() }
+            btnClose.setOnClickListener { dismiss() }
         }
     }
-    
+
+    private fun readAdjustments() = AdjustImageUseCase.Adjustments(
+        brightness = (binding.seekBrightness.progress - SLIDER_CENTER).toFloat(), // -100 to +100
+        contrast = binding.seekContrast.progress / SLIDER_SCALE, // 0.0 to 2.0
+        saturation = binding.seekSaturation.progress / SLIDER_SCALE, // 0.0 to 2.0
+    )
+
+    private fun updatePlan(newPlan: ImageEditPlan) {
+        plan = newPlan
+        preview.render(plan)
+        syncControls()
+    }
+
+    private fun resetPlan() {
+        val center = context.resources.getInteger(R.integer.seekbar_default_center)
+        binding.seekBrightness.progress = center
+        binding.seekContrast.progress = center
+        binding.seekSaturation.progress = center
+        updatePlan(ImageEditPlan())
+    }
+
+    /** Checked state mirrors the plan, so a toggle tapped twice reads as off again. */
+    private fun syncControls() {
+        binding.apply {
+            btnFlipHorizontal.isChecked = plan.flipHorizontal
+            btnFlipVertical.isChecked = plan.flipVertical
+            btnGrayscale.isChecked = plan.filter == FilterType.GRAYSCALE
+            btnSepia.isChecked = plan.filter == FilterType.SEPIA
+            btnNegative.isChecked = plan.filter == FilterType.NEGATIVE
+            val controlsEnabled = editsAllowed && !busy
+            listOf(
+                btnRotateLeft, btnRotate180, btnRotateRight, btnFlipHorizontal, btnFlipVertical,
+                btnGrayscale, btnSepia, btnNegative, seekBrightness, seekContrast, seekSaturation,
+            ).forEach { it.isEnabled = controlsEnabled }
+            btnReset.isEnabled = controlsEnabled && !plan.isIdentity
+            btnApply.isEnabled = controlsEnabled && !plan.isIdentity
+            btnClose.isEnabled = !busy
+        }
+    }
+
     /** Shows, before anything is edited, why the result cannot replace this file. */
     private fun showSaveBlock() {
         dialogScope.launch {
@@ -130,123 +180,74 @@ class ImageEditDialog(
             binding.tvSaveBlock.setText(block.reason)
             binding.tvSaveBlock.isVisible = true
             if (block == ImageSaveBlock.MISSING) {
-                setButtonsEnabled(false)
-                binding.btnClose.isEnabled = true
+                editsAllowed = false
+                syncControls()
             }
         }
     }
 
-    private fun performFilter(filterType: ApplyImageFilterUseCase.FilterType) = runEdit(
-        operation = EditOperation.Filter(filterType),
-        progress = context.getString(R.string.progress_applying_filter),
-        doneText = R.string.toast_filter_applied,
-        failedText = R.string.toast_filter_failed,
-    )
-
-    private fun performAdjustments() = runEdit(
-        operation = EditOperation.Adjust(
-            AdjustImageUseCase.Adjustments(
-                brightness = (binding.seekBrightness.progress - 100).toFloat(), // -100 to +100
-                contrast = binding.seekContrast.progress / 100f, // 0.0 to 2.0
-                saturation = binding.seekSaturation.progress / 100f, // 0.0 to 2.0
-            )
-        ),
-        progress = context.getString(R.string.progress_applying_adjustments),
-        doneText = R.string.toast_adjustments_applied,
-        failedText = R.string.toast_adjustments_failed,
-    )
-
-    private fun performRotation(angle: Float) = runEdit(
-        operation = EditOperation.Rotate(angle),
-        progress = context.getString(R.string.progress_rotating_image),
-        doneText = R.string.toast_image_rotated,
-        failedText = R.string.toast_rotate_failed,
-    )
-
-    private fun performFlip(direction: FlipImageUseCase.FlipDirection) {
-        val directionText = if (direction == FlipImageUseCase.FlipDirection.HORIZONTAL) "horizontally" else "vertically"
-        runEdit(
-            operation = EditOperation.Flip(direction),
-            progress = context.getString(R.string.progress_flipping_image, directionText),
-            doneText = R.string.toast_image_flipped,
-            failedText = R.string.toast_flip_failed,
-        )
-    }
-
-    private fun runEdit(
-        operation: EditOperation,
-        progress: String,
-        @StringRes doneText: Int,
-        @StringRes failedText: Int,
-    ) {
-        showProgress(progress)
-        setButtonsEnabled(false)
+    private fun applyPlan() {
+        val pending = plan
+        if (pending.isIdentity) return
+        showProgress(context.getString(R.string.progress_applying_image_edits))
+        busy = true
+        syncControls()
         dialogScope.launch {
             val copyPath = withContext(Dispatchers.IO) { copyPathOrNull() }
-            val result = if (isNetworkImage) {
-                networkImageEditUseCase.execute(imagePath, operation, copyName = copyPath?.substringAfterLast('/'))
+            var savedCopyPath: String? = null
+            val result = if (isNetworkImage || isDocumentImage) {
+                networkImageEditUseCase.execute(
+                    imagePath,
+                    EditOperation.Plan(pending),
+                    progressCallback = { if (it is EditProgress.CopySaved) savedCopyPath = it.path },
+                    copyName = copyPath?.substringAfterLast('/'),
+                )
             } else {
-                editLocally(operation, copyPath)
+                applyImageEditPlanUseCase.execute(imagePath, pending, outputPath = copyPath)
             }
             hideProgress()
-            setButtonsEnabled(true)
+            busy = false
+            syncControls()
             result.fold(
                 onSuccess = {
-                    Toast.makeText(context, doneText, Toast.LENGTH_SHORT).show()
-                    if (copyPath == null) onEditComplete() else onCopySaved(copyPath)
+                    // A copy leaves the shown image unchanged, so "applied" would mislead; the host names the new file.
+                    if (copyPath == null) {
+                        Toast.makeText(context, R.string.toast_image_edits_applied, Toast.LENGTH_SHORT).show()
+                        onEditComplete()
+                    } else {
+                        onCopySaved(savedCopyPath ?: copyPath)
+                    }
                     dismiss()
                 },
                 onFailure = { error ->
                     Timber.e(error, "Image edit failed")
-                    Toast.makeText(context, error.imageEditFailureText(context, failedText), Toast.LENGTH_LONG).show()
+                    val text = error.imageEditFailureText(context, R.string.toast_image_edits_failed)
+                    Toast.makeText(context, text, Toast.LENGTH_LONG).show()
                 }
             )
         }
     }
 
-    private suspend fun editLocally(operation: EditOperation, copyPath: String?): Result<Unit> = when (operation) {
-        is EditOperation.Rotate ->
-            rotateImageUseCase.execute(imagePath, operation.angle, outputPath = copyPath)
-
-        is EditOperation.Flip ->
-            flipImageUseCase.execute(imagePath, operation.direction, outputPath = copyPath)
-
-        is EditOperation.Filter ->
-            applyImageFilterUseCase.execute(imagePath, operation.filterType, outputPath = copyPath)
-
-        is EditOperation.Adjust ->
-            adjustImageUseCase.execute(imagePath, operation.adjustments, outputPath = copyPath)
-    }
-
-    /** Where the result goes when this file may not be overwritten; null edits it in place. */
+    /**
+     * Where the result goes when this file may not be overwritten; null edits it in place. A document
+     * image has no path to name: the bare name is returned and the use case reports the written URI.
+     */
     private fun copyPathOrNull(): String? {
         if (ImageSavePlan.blockFor(imagePath) == null) return null
+        val sourceName = if (isDocumentImage) {
+            SafImageDocumentTransport(context).displayName(imagePath)
+        } else {
+            imagePath.substringAfterLast('/')
+        }
         val name = ImageEditorFileNamer.buildName(
-            baseName = imagePath.substringAfterLast('/').substringBeforeLast('.'),
+            baseName = sourceName.substringBeforeLast('.'),
             ext = ImageSavePlan.copyExtension(imagePath),
             operation = ImageEditorFileNamer.EDIT,
         )
-        return if (isNetworkImage) {
-            "${imagePath.substringBeforeLast('/')}/$name"
-        } else {
-            ImageSavePlan.copyTarget(File(imagePath), name).path
-        }
-    }
-    private fun setButtonsEnabled(enabled: Boolean) {
-        binding.apply {
-            btnRotateLeft.isEnabled = enabled
-            btnRotate180.isEnabled = enabled
-            btnRotateRight.isEnabled = enabled
-            btnFlipHorizontal.isEnabled = enabled
-            btnFlipVertical.isEnabled = enabled
-            btnGrayscale.isEnabled = enabled
-            btnSepia.isEnabled = enabled
-            btnNegative.isEnabled = enabled
-            btnApplyAdjustments.isEnabled = enabled
-            seekBrightness.isEnabled = enabled
-            seekContrast.isEnabled = enabled
-            seekSaturation.isEnabled = enabled
-            btnClose.isEnabled = enabled
+        return when {
+            isDocumentImage -> name
+            isNetworkImage -> "${imagePath.substringBeforeLast('/')}/$name"
+            else -> ImageSavePlan.copyTarget(File(imagePath), name).path
         }
     }
 
@@ -258,7 +259,7 @@ class ImageEditDialog(
         progressDialog?.dismiss()
         progressDialog = null
     }
-    
+
     override fun onStart() {
         super.onStart()
         DialogHelpEntryManager.attach(this, "dialog_image_edit")
@@ -267,11 +268,16 @@ class ImageEditDialog(
         super.onDetachedFromWindow()
         dialogJob.cancel() // Cancel all running coroutines
         hideProgress()
+        if (::preview.isInitialized) preview.release()
     }
 
     private companion object {
         // A plain Dialog with no explicit window width falls back to the narrow platform dialog width,
         // which clipped the button labels.
         const val WIDTH_FRACTION_OF_SCREEN = 0.9
+        const val QUARTER_TURN = 90
+        const val HALF_TURN = 180
+        const val SLIDER_CENTER = 100
+        const val SLIDER_SCALE = 100f
     }
 }

@@ -34,7 +34,8 @@ class SyncNetworkResourcesUseCase @Inject constructor(
             val resources = resourceRepository.getAllResourcesSync()
             val networkResources = resources.filter {
                 (it.type == ResourceType.SMB || it.type == ResourceType.SFTP || it.type == ResourceType.FTP) &&
-                    remoteSourceGate.isEnabled(it) // S0391: never sync a disabled source
+                    remoteSourceGate.isEnabled(it) &&
+                    !it.isPinProtected
             }
             
             if (networkResources.isEmpty()) {

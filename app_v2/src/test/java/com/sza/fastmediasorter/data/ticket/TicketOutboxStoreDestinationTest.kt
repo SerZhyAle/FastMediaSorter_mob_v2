@@ -232,4 +232,39 @@ class TicketOutboxStoreDestinationTest {
         assertTrue(threw)
         assertTrue(staged.folder.exists())
     }
+
+    @Test
+    fun `staging a voice-only draft omits text file and manifest text and restores cleanly`() = runTest {
+        val audio = temp.newFile("voice-note-1.m4a").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
+        val voice = TicketAttachmentSource(
+            uri = audio.toURI().toString(),
+            displayName = "voice-note-1.m4a",
+            mimeType = "audio/mp4",
+            role = TicketAttachmentRole.VOICE
+        )
+        val staged = store.stage(
+            TicketDraft(
+                text = "   ",
+                project = "fms-a",
+                attachments = listOf(voice),
+                destination = TicketDestination.Drive,
+                origin = TicketOrigin.TICKET
+            )
+        )
+
+        assertFalse(File(staged.folder, "text.md").exists())
+        assertNull(staged.manifest.text)
+        val manifestJson = JSONObject(File(staged.folder, "manifest.json").readText())
+        assertFalse(manifestJson.has("text"))
+        assertEquals(1, staged.manifest.files.size)
+        assertEquals(TicketAttachmentRole.VOICE, staged.manifest.files.single().role)
+        assertEquals("voice-note-1.m4a", staged.entry.title)
+
+        val restored = store.readDraft(staged.manifest.packetId)
+        assertNotNull(restored)
+        assertEquals("", restored!!.text)
+        assertEquals(1, restored.attachments.size)
+        assertEquals(TicketAttachmentRole.VOICE, restored.attachments.single().role)
+        assertEquals("voice-note-1.m4a", restored.attachments.single().displayName)
+    }
 }

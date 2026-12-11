@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.broadcast.helpers
 
 import android.view.LayoutInflater
+import android.view.WindowManager
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
@@ -52,6 +53,9 @@ class BroadcastLinkPasswordDialogManager @Inject constructor(
             .setOnDismissListener { view.etLinkPassword.text = null }
             .setView(view.root)
             .showBoundTo(activity) ?: return
+        // A panned window would push Apply under the keyboard; a resized one shrinks the scrolling choices.
+        @Suppress("DEPRECATION") // The replacement does not resize a floating dialog window.
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         DialogHelpEntryManager.attach(dialog, "dialog_broadcast_link_password")
         view.groupLinkPasswordMode.check(radioFor(mode))
         view.groupLinkPasswordMode.setOnCheckedChangeListener { _, _ -> renderMode(activity, view, isLive) }

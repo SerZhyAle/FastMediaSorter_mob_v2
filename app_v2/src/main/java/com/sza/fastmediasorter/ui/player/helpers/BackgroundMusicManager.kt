@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -24,6 +25,7 @@ import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,6 +54,7 @@ class BackgroundMusicManager @Inject constructor(
     private val downloadCloudFileToCacheUseCase: Lazy<DownloadCloudFileToCacheUseCase>,
     private val fileCache: UnifiedFileCache,
     private val mediaCapabilities: MediaCapabilities,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private var musicPlayer: ExoPlayer? = null
 
@@ -232,7 +235,7 @@ class BackgroundMusicManager @Inject constructor(
 
     // Scanners surface IO, authentication and protocol failures of every transport; all mean "unavailable".
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun scanSource(resourceId: Long): List<MediaFile>? = withContext(Dispatchers.IO) {
+    private suspend fun scanSource(resourceId: Long): List<MediaFile>? = withContext(ioDispatcher) {
         try {
             val resource = resourceRepository.getResourceById(resourceId)
             if (resource == null) {
@@ -254,7 +257,7 @@ class BackgroundMusicManager @Inject constructor(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun prepareMediaItem(file: MediaFile): MediaItem? = withContext(Dispatchers.IO) {
+    private suspend fun prepareMediaItem(file: MediaFile): MediaItem? = withContext(ioDispatcher) {
         try {
             playableUri(file)?.let { MediaItem.fromUri(it) }
         } catch (e: Exception) {
@@ -272,7 +275,6 @@ class BackgroundMusicManager @Inject constructor(
     }
 
     private suspend fun cachedCloudCopy(file: MediaFile): Uri? {
-        Timber.d("S5096: BackgroundMusicManager cachedCloudCopy path=${file.path}")
         val cached = downloadCloudFileToCacheUseCase.get().execute(
             cloudPath = file.path,
             fileSize = file.size,

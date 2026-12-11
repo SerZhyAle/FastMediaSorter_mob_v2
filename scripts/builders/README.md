@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.29 03:12</sub>
+<sub class="doc-stamp">26.12.08 21:50</sub>
 
 # Build Scripts
 
@@ -77,37 +77,33 @@ Activity never reaches FOCUSED and immersive entry cannot be judged; launch from
 
 ## Native decoder extensions (media3)
 
-Two media3 decoder extensions are built from source and shipped as local AARs. Neither can be
-fetched instead: `androidx.media3` publishes no decoder extension artifact on Google Maven at any
+Three media3 decoder extensions are built from source and shipped as local AARs. None can be
+fetched from Maven: `androidx.media3` publishes no decoder extension artifact on Google Maven at any
 version - its group index lists `media3-decoder` and nothing else.
 
-Both are pinned to the media3 version the app links against. **Raising the media3 pin invalidates
-both AARs** - they must be rebuilt from the matching source tree, or the renderer ABI diverges.
+All three match the media3 version the app links against (`1.11.1`). Each pair of scripts compiles
+the Java half on Windows (JDK + Android SDK, since the WSL guest has neither) and builds the native
+`.so` slices plus packaged `proguard.txt` in WSL2 at API 23 across all four ABIs:
 
 ```powershell
-.\scripts\builders\build-ffmpeg-dts-wsl.ps1               # FFmpeg audio: DTS, APE, WMA, WavPack, TTA, DSD
-pwsh -NoProfile -File .\scripts\builders\compile-vp9-classes.ps1   # VP9 step 1: the Java half
+pwsh -NoProfile -File .\scripts\builders\build-ffmpeg-dts-wsl.ps1   # FFmpeg audio (runs compile-ffmpeg-classes.ps1 + build-ffmpeg-dts.sh)
+pwsh -NoProfile -File .\scripts\builders\compile-vp9-classes.ps1      # VP9 step 1: the Java half
 wsl bash scripts/builders/build-libvpx-vp9.sh /mnt/<drive>/<path to checkout>   # VP9 step 2: native + AAR
-pwsh -NoProfile -File .\scripts\builders\compile-av1-classes.ps1   # AV1 step 1: the Java half
+pwsh -NoProfile -File .\scripts\builders\compile-av1-classes.ps1      # AV1 step 1: the Java half
 MSYS_NO_PATHCONV=1 wsl bash scripts/builders/build-dav1d-av1.sh /mnt/<drive>/<path to checkout> # AV1 step 2: native + AAR
 ```
 
 | | FFmpeg DTS | libvpx VP9 | dav1d AV1 |
 |---|---|---|---|
 | Artifact | `app_v2/libs/fms-ffmpeg-dts.aar` | `app_v2/libs/fms-vpx.aar` | `app_v2/libs/fms-av1.aar` |
-| Source pin | media3 1.2.1 | media3 1.2.1 + libvpx `v1.8.0` | media3 1.11.0 + dav1d `1.5.1` |
-| Builder | `build-ffmpeg-dts.sh` | `build-libvpx-vp9.sh` | `build-dav1d-av1.sh` |
+| Source pin | media3 1.11.1 + FFmpeg `n9.1` | media3 1.11.1 + libvpx `v1.17.0` | media3 1.11.1 + dav1d `1.5.5` |
+| Builder | `compile-ffmpeg-classes.ps1` + `build-ffmpeg-dts.sh` | `compile-vp9-classes.ps1` + `build-libvpx-vp9.sh` | `compile-av1-classes.ps1` + `build-dav1d-av1.sh` |
 | ABIs | four | four | four |
-| Ticket | `PLAN/spec_ffmpeg-custom-build-dts.md` | S1126 | S1059 |
+| Ticket | `PLAN/spec_ffmpeg-custom-build-dts.md`, S5247 | S1126, S5247 | S1059, S5247 |
 
-Why VP9 takes two commands and DTS takes one: the DTS builder lifts `classes.jar` out of the
-prebuilt `media3-decoder-ffmpeg` AAR sitting in the Gradle cache, and no such artifact exists for
-VP9, so its five Java sources are compiled here. That compile runs on the Windows side because the
-WSL guest has neither a JDK nor a Linux Android SDK.
-
-Both builders verify 16 KB LOAD-segment alignment (`-Wl,-z,max-page-size=16384`) inside the build
-and fail rather than emit a slice Play would reject. The AAR is wired per flavor in
-`app_v2/build.gradle.kts`; `lite` and `photos` receive neither, since they ship no video path.
+All three builders verify 16 KB LOAD-segment alignment (`-Wl,-z,max-page-size=16384`) inside the
+build and fail rather than emit a slice Play would reject. The AARs are wired per flavor in
+`app_v2/build.gradle.kts`; `lite`, `photos` and `foss` receive none.
 
 ## Device Deployment
 

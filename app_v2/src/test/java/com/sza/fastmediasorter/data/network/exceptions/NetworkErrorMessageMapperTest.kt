@@ -58,13 +58,42 @@ class NetworkErrorMessageMapperTest {
         assertEquals(REPAIR, contextAware(NetworkAccessDeniedException("530 login"), ResourceType.FTP))
     }
 
-    private fun contextAware(exception: NetworkException, type: ResourceType): String {
+    @Test
+    fun `plain SFTP connection loss keeps the generic message and does not name the companion app`() {
+        val exception = NetworkConnectionLostException("gone")
+        assertEquals(CONNECTION_LOST, contextAware(exception, ResourceType.SFTP, networkUp = true))
+    }
+
+    @Test
+    fun `companion SFTP connection loss names the companion app`() {
+        val exception = NetworkConnectionLostException("gone")
+        val companion = contextAware(exception, ResourceType.SFTP, companionOrigin = true, networkUp = true)
+        assertEquals(COMPANION_UNREACHABLE, companion)
+    }
+
+    private fun contextAware(
+        exception: NetworkException,
+        type: ResourceType,
+        companionOrigin: Boolean = false,
+        networkUp: Boolean = false,
+    ): String {
         val context = mockk<Context> {
             every { getString(R.string.error_companion_repair_needed) } returns REPAIR
             every { getString(R.string.error_network_access_denied) } returns ACCESS_DENIED
+            every { getString(R.string.error_companion_unreachable) } returns COMPANION_UNREACHABLE
+            every { getString(R.string.error_network_connection_lost) } returns CONNECTION_LOST
         }
-        val analyzer = mockk<NetworkContextAnalyzer>(relaxed = true)
-        return NetworkErrorMessageMapper.toContextAwareMessage(context, exception, type, "sftp://h:22/", analyzer)
+        val analyzer = mockk<NetworkContextAnalyzer>(relaxed = true) {
+            every { hasAnyNetwork() } returns networkUp
+        }
+        return NetworkErrorMessageMapper.toContextAwareMessage(
+            context = context,
+            exception = exception,
+            resourceType = type,
+            resourcePath = "sftp://h:22/",
+            contextAnalyzer = analyzer,
+            companionOrigin = companionOrigin,
+        )
     }
 
     @Test
@@ -78,5 +107,7 @@ class NetworkErrorMessageMapperTest {
     private companion object {
         const val REPAIR = "repair"
         const val ACCESS_DENIED = "access-denied"
+        const val COMPANION_UNREACHABLE = "companion-unreachable"
+        const val CONNECTION_LOST = "connection-lost"
     }
 }

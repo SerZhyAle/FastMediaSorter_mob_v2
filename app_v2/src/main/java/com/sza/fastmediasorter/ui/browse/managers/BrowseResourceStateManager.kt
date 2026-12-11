@@ -73,6 +73,12 @@ class BrowseResourceStateManager(
         scope.launch(ioDispatcher + exceptionHandler) {
             try {
                 favoritesUseCase.toggleFavorite(file, resource.id)
+                val msgRes = if (newFavoriteState) {
+                    R.string.browse_added_to_favorites
+                } else {
+                    R.string.browse_removed_from_favorites
+                }
+                sendEvent(BrowseEvent.ShowMessage(context.getString(msgRes)))
             } catch (e: Exception) {
                 Timber.e(e, "BrowseResourceStateManager.toggleFavorite: failed for ${file.path}")
                 updateState { current ->

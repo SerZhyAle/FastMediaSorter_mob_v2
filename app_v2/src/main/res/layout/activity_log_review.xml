@@ -47,6 +47,23 @@
             android:text="@string/log_review_privacy_notice"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_normal"
+            android:hint="@string/log_review_description_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etLogReviewDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="4"
+                android:minLines="2" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <TextView
             android:id="@+id/tvLogReviewFilesHeader"
             android:layout_width="match_parent"
@@ -123,9 +140,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogReviewCancel"
             style="@style/Widget.FastMediaSorter.Button.DialogCancel"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
             android:layout_marginTop="@dimen/margin_normal"
             android:text="@string/cancel" />
     </LinearLayout>

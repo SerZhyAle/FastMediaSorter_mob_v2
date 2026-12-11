@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import com.sza.fastmediasorter.data.transfer.trash.SafTrashManager
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
+import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +24,8 @@ class CleanupTrashFoldersUseCaseTest {
     @get:Rule
     val temp: TemporaryFolder = TemporaryFolder()
 
-    private val useCase = CleanupTrashFoldersUseCase()
+    private val safTrashManager: SafTrashManager = mockk()
+    private val useCase = CleanupTrashFoldersUseCase(safTrashManager)
 
     private fun File.mkdirsOrFail() {
         require(this.mkdirs() || this.isDirectory) { "Failed to create directory $this" }
@@ -142,5 +146,20 @@ class CleanupTrashFoldersUseCaseTest {
 
         assertEquals(1, deleted)
         assertFalse(snapshot.exists())
+    }
+
+    @Test
+    fun `local path goes through the File walk, not the document-tree cleaner`() = runTest {
+        val root = temp.newFolder("byPath")
+        val oldTs = System.currentTimeMillis() - 10 * 60 * 1000L
+        val snapshot = File(TrashFolderContract.buildSnapshotPath(root.absolutePath, oldTs))
+        snapshot.mkdirsOrFail()
+        writeFile(snapshot, "a.jpg")
+
+        val deleted = useCase.cleanup(root.absolutePath)
+
+        assertEquals(1, deleted)
+        assertFalse(snapshot.exists())
+        coVerify(exactly = 0) { safTrashManager.cleanup(any(), any()) }
     }
 }

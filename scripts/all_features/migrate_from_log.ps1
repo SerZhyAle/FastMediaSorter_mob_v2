@@ -29,6 +29,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $scriptDir)
 if (-not $repoRoot -or -not (Test-Path (Join-Path $repoRoot "settings.gradle.kts"))) {
     $repoRoot = (Get-Location).Path
 }
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 $logFile = Join-Path (Join-Path $repoRoot "dev") "FUNCTIONALITY.log"
 $addScript = Join-Path $scriptDir "add.ps1"
 if (-not (Test-Path $logFile)) { Write-Error "Log not found: $logFile"; exit 1 }
@@ -116,7 +117,7 @@ foreach ($raw in (Get-Content -LiteralPath $logFile -Encoding UTF8)) {
     if ($op -eq "DELETE") { $deleted[$baseId] = $true; continue }
     if ($op -ne "ADD" -and $op -ne "CHANGE") { continue }
 
-    $spec = if ($idSlot -match '^S\d{4}$') { $idSlot } else { "" }
+    $spec = if (Test-TicketId -Id $idSlot -RepoRoot $repoRoot) { $idSlot } else { "" }
     $flavors = Get-Flavors $desc
     $records[$baseId] = [ordered]@{ id = $baseId; area = $area; name = $name; desc = $desc; flavors = $flavors; spec = $spec }
 }

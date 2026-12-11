@@ -37,7 +37,7 @@ class StatisticsViewModelTest {
         assertTrue(state.isEmpty)
         assertEquals(listOf("use_launches", "use_first_launch", "use_install_version"), rowIds(viewModel))
         assertTrue(state.items.first() is StatisticsListItem.EmptyState)
-        assertTrue(state.items.last() is StatisticsListItem.PrivacyNote)
+        assertTrue(state.items.none { it is StatisticsListItem.SummaryCard })
     }
 
     @Test

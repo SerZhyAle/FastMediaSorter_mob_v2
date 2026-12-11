@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.weather
 
+import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
 import com.sza.fastmediasorter.domain.model.weather.WeatherCondition
 import com.sza.fastmediasorter.domain.model.weather.WeatherDetails
 import com.sza.fastmediasorter.domain.model.weather.WeatherLocation
@@ -68,7 +69,11 @@ class OpenMeteoWeatherProvider @Inject constructor(
             }
         }
     } catch (e: IOException) {
-        Timber.i(e, "Open-Meteo %s unreachable", what)
+        if (e.isExpectedOfflineIo()) {
+            Timber.i("Open-Meteo %s unreachable (%s: %s)", what, e.javaClass.simpleName, e.message)
+        } else {
+            Timber.i(e, "Open-Meteo %s unreachable", what)
+        }
         null
     }
 

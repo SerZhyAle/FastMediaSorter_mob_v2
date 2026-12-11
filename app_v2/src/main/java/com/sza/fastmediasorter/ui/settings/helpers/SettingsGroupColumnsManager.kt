@@ -41,8 +41,14 @@ object SettingsGroupColumnsManager {
             )
             // Animates the surrounding cards into their new slots while a body expands, so the
             // re-flow and the collapse animation read as one motion instead of two jumps.
+            // The transition must not climb to the parents: the tab sits in a ViewPager2 page, and a
+            // search-result jump expands a section while the pager smooth-scrolls, so a parent-level
+            // change animation shifts the page and ViewPager2 throws from ScrollEventAdapter.
             layoutTransition = if (AnimationPolicy.isAnimationAllowed) {
-                LayoutTransition().apply { enableTransitionType(LayoutTransition.CHANGING) }
+                LayoutTransition().apply {
+                    enableTransitionType(LayoutTransition.CHANGING)
+                    setAnimateParentHierarchy(false)
+                }
             } else {
                 null
             }

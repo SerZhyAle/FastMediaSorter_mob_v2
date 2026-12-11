@@ -102,7 +102,10 @@ internal class LegacyFileMediaScanner {
         file: File,
         supportedTypes: Set<MediaType>,
         sizeFilter: SizeFilter?
-    ): MediaType? = MediaTypeUtils.getMediaType(file.name)
+    ): MediaType? = MediaTypeUtils.getMediaTypeForAllFiles(
+        file.name,
+        MediaTypeUtils.isAllFilesTypeSet(supportedTypes)
+    )
         ?.takeIf { it in supportedTypes }
         ?.takeIf { sizeFilter == null || MediaTypeUtils.isFileSizeInRange(file.length(), it, sizeFilter) }
 

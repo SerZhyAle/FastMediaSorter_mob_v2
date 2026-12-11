@@ -109,14 +109,10 @@ class LauncherPrimaryWindowManagerTest {
     }
 
     @Test
-    fun `recommendedFor maps smartphone tablet tv and car to HOME_SCREEN`() {
+    fun `recommendedFor maps smartphone tv and car to HOME_SCREEN`() {
         assertEquals(
             LauncherPrimaryWindow.HOME_SCREEN,
             LauncherPrimaryWindow.recommendedFor(DeviceProfileType.PERSONAL_SMARTPHONE)
-        )
-        assertEquals(
-            LauncherPrimaryWindow.HOME_SCREEN,
-            LauncherPrimaryWindow.recommendedFor(DeviceProfileType.HOME_TABLET)
         )
         assertEquals(
             LauncherPrimaryWindow.HOME_SCREEN,

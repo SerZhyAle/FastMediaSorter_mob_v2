@@ -6,6 +6,7 @@
     style="@style/Widget.FastMediaSorter.Item.Row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:descendantFocusability="blocksDescendants"
     android:padding="@dimen/item_media_file_grid_unknown_padding">
 
     <!-- S3247: transparent card, so the row root's state-list paints the selection and the focus ring
@@ -86,8 +87,8 @@
                 <!-- Favorite button: top-right of thumbnail -->
                 <ImageButton
                     android:id="@+id/btnFavorite"
-                    android:layout_width="@dimen/item_icon_size_small"
-                    android:layout_height="@dimen/item_icon_size_small"
+                    android:layout_width="@dimen/browse_grid_favorite_button_size"
+                    android:layout_height="@dimen/browse_grid_favorite_button_size"
                     android:layout_gravity="top|end"
                     android:layout_margin="0dp"
                     android:clickable="true"
@@ -96,7 +97,7 @@
                     android:contentDescription="@string/favorite"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_star_outline"
-                    android:padding="0dp" />
+                    android:padding="14dp" />
 
                 <!-- Operation buttons: bottom-right of thumbnail -->
                 <ViewStub
@@ -110,10 +111,10 @@
                 <!-- Overflow menu button: bottom-right, shown instead of stubOperations when fileOpsInOverflowMenu=true -->
                 <ImageButton
                     android:id="@+id/btnOverflowMenu"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="@dimen/browse_grid_overflow_button_size"
+                    android:layout_height="@dimen/browse_grid_overflow_button_size"
                     android:layout_gravity="bottom|end"
-                    android:padding="6dp"
+                    android:padding="12dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/overflow_menu"
                     android:scaleType="fitCenter"
@@ -135,6 +136,17 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 tools:text="IMG_20231106_123456.jpg" />
+
+            <TextView
+                android:id="@+id/tvFileMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="7.8 MB • 2026-12-09" />
 
         </LinearLayout>
 

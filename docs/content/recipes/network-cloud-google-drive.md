@@ -7,13 +7,13 @@ category: Network & Cloud
 category_slug: network
 ticket: S2950
 availability: SUPPORT_CLOUD
-availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite, not FOSS. Needs a Google account.
+availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite. Needs a Google account.
 recipe_number: "05"
 canonical_url: documentation/network/cloud-google-drive.html
 why: |
   Half your photo library already lives in Google Drive, and you would rather browse it from the same app you use for everything else instead of switching to a separate Drive app. Sign in once, and Drive folders open next to your local ones - and the same sign-in quietly does more than open folders: it backs up your settings and lets your phone and your tablet swap files through your own private corner of Drive.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite, not FOSS. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "A Google account, and a browser installed that can handle the sign-in window (any everyday browser does)."
 steps:
   - number: 1
@@ -49,6 +49,14 @@ steps:
     title: Back up your settings to the same account
     text: |
       Once you are signed in, the same **Settings**, **General** tab gains **Backup settings to Google Drive** and **Restore settings from Google Drive**, in the **Backups, restore and settings export** card - a full copy of your settings, resources and Favorites, kept in your own Drive and restorable on any device signed in to that account. The full walk-through, including what exactly gets backed up, is in [Backing up your settings and keeping devices in sync](page:settings.backup-and-device-sync).
+    image_bookmark:
+      shot_id: network.cloud-google-drive-drive-backup
+      device_profile: phone
+      screen_state: network-cloud-google-drive-drive-backup
+      alt: "Fast Media Sorter & Organizer screen showing Back up your settings to the same account"
+      caption: "Back up your settings to the same account."
+      title: "Screenshot: Back up your settings to the same account"
+      desc: "App UI demonstrating Back up your settings to the same account (phone)."
   - number: 4
     id: cross-device-transfer
     title: Send files and settings to your other devices

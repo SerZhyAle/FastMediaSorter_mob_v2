@@ -33,6 +33,7 @@ _Generated from the app. Do not edit by hand._
 | Export resources to file | Saves all configured resources (folders, network connections) to an export file. |
 | Export All Settings to File | Saves all app settings to a file so you can restore or transfer them later. |
 | Allow | Allows the current request. |
+| Allow all devices | Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
 | Open exchange settings | Opens exchange settings or opens sign-in again, depending on what the connection needs. |
@@ -82,6 +83,9 @@ _Generated from the app. Do not edit by hand._
 | Commands this program accepts | Lists the commands this app accepts and their kinds. |
 | Who can control this device | Lists account devices and the kinds of commands each can send. |
 | Recent requests | Shows the latest 20 requests on this phone. |
+| Sent commands | Shows the commands this phone sent and how each one ended. |
+| Commands | Lists the commands you can send to the device chosen above. |
+| Devices you can control | Lists the other devices of your account that this phone can send commands to. |
 | This device | Shows whether this phone is ready to listen. |
 | Waiting for your answer | Shows the request that needs your answer. |
 | File browser interface | Settings that control the layout and behavior of the file browser. |
@@ -90,6 +94,7 @@ _Generated from the app. Do not edit by hand._
 | Remote resources (SMB/(S)FTP/Cloud) | Settings for connecting to remote file sources: SMB network shares, FTP/SFTP servers, and cloud storage. |
 | Access from anywhere | Groups the ways a phone share is reached from outside the home network: through Google Drive and through an exchange server. |
 | Share from phone | Groups the embedded SFTP server: share folders picked on this phone with other devices on the network. |
+| Statistics and debug logs | Usage statistics kept on the device, and sharing or saving the debug logs. |
 | Background sync, network and cache | Settings for background sync, network connection limits, and local cache management. |
 | Allow All Files mode | Grants access to all files on the device, including system folders (requires All Files permission). |
 | Allow new windows | Allows opening additional app windows in multi-window or split-screen mode. |
@@ -131,11 +136,11 @@ _Generated from the app. Do not edit by hand._
 | Programs panel | Shows a horizontal panel of programs and scenarios above the resource list, mirroring the programs menu. |
 | Show streams panel in the resource list | Shows a horizontal panel of pinned stream channels above the resource list, with a shortcut to the Streams section. |
 | Show subfolders separately | Lists subfolders as individual items in the file browser instead of navigating into them directly. |
-| In cloud resources | Enables adding cloud storage (Google Drive, etc.) as remote resources. |
+| Cloud storage | Enables adding cloud storage (Google Drive, etc.) as remote resources. |
 | Computer on the internet (S)FTP | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
-| Local network (Ethernet) SMB | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
+| Local network (SMB) | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
 | Wi-Fi only preload | Restricts thumbnail preloading to Wi-Fi connections only, saving mobile data. |
-| File a ticket | Sends a task with a voice note, screenshots and logs to the SZA ticket inbox on your Google Drive. |
+| File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive. |
 | Unit system | Chooses the measurement system the desktop weather and dew-point gadgets read: metric shows degrees Celsius, US shows degrees Fahrenheit. Metric by default; changing it refreshes the reading rather than converting the one already shown. |
 | My devices | Opens My devices: your exchange servers, the devices of each account, revoking a lost device and issuing a pairing code. |
 | Saved authorizations | Opens the list of saved sign-ins to remote sources so you can review or remove them. |
@@ -148,14 +153,14 @@ _Available in: Standard, Lite, Photos, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Set as default image viewer | Registers this app as the default handler for image files on the device. |
+| Image maximum file size (KB) | Sets the maximum image file size in KB included when scanning and listing resources. |
+| Image minimum file size (KB) | Sets the minimum image file size in KB required when scanning and listing resources. |
 | Crop images to fill screen | Crops images to fill the entire screen when viewing in fullscreen, removing letterboxing. |
 | Dynamic Background Extension | Extends the image edges into a blurred background to fill the screen without cropping. |
 | Halo around the bars | Softly fades the extended bars into the background around a photo. Needs the dynamic background. |
 | Grow the halo on a new photo | When a new photo opens, the halo spreads out from its edge instead of appearing at once. |
 | Halo growth speed | How fast the halo grows: slow, medium or fast. |
 | Load images at full resolution | Loads images at their original resolution instead of downsampling them for display. |
-| Background music resource | Selects the folder or resource used as the music source during slideshow playback. |
-| Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Support GIF animation | Enables animated GIF playback in the image viewer. |
 | Support static images | Enables support for static image formats (JPEG, PNG, WebP, etc.) in the file browser and viewer. |
 
@@ -166,6 +171,8 @@ _Available in: Standard, Lite, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Set as default video player | Registers this app as the default handler for video files on the device. |
+| Video maximum file size (KB) | Sets the maximum video file size in KB included when scanning and listing resources. |
+| Video minimum file size (KB) | Sets the minimum video file size in KB required when scanning and listing resources. |
 | Open video files in fullscreen mode | Launches video playback straight into fullscreen mode when a video is opened from Browse. |
 | Show FPS over player | Displays the current frames-per-second counter over the video while it is playing. |
 | Show video thumbnails | Generates and displays thumbnail previews for video files in the file browser. |
@@ -181,6 +188,8 @@ _Available in: Standard, Legacy, VR, FOSS_
 |---|---|
 | Select Photos Source | Chooses the folder or resource used as the photo source during audio playback. |
 | Set as default audio player | Registers this app as the default handler for audio files on the device. |
+| Audio maximum file size (MB) | Sets the maximum audio file size in MB included when scanning and listing resources. |
+| Audio minimum file size (MB) | Sets the minimum audio file size in MB required when scanning and listing resources. |
 | Visualizer when no cover art | Chooses what is shown in place of missing album cover art during audio playback. |
 | Show random photos during audio playback | Displays random photos from the selected source while audio is playing. |
 | Save downloaded media data locally | Caches downloaded track metadata and cover art on the device to avoid re-fetching. |
@@ -207,6 +216,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Clear play marks | Clears the green and red play marks on all channels. The channels themselves stay. |
+| Clear streams database | Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps. |
 | Streams | Opens the Streams screen for internet audio, video and RTSP sources, where you can add or import streams and play them. |
 | Play casts at once | When another of your devices casts a broadcast to this phone through your exchange server, accepts it without the Accept question; the notification then only opens the player. Off by default. |
 | Updating the channel list | Chooses when the app refreshes the channel list - only when you ask, by offering an update when you open Streams, or automatically on Wi-Fi. |
@@ -225,11 +235,11 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Retry | Retries initializing the translation engine if the previous attempt failed. |
-| OCR & translation downloads | Manages downloadable OCR and translation components. |
+| Downloadable Extensions | Manages downloadable OCR and translation components. |
 | Enable text recognition | Enables on-device text recognition (OCR) so you can extract text from images. |
 | Enable Translation | Enables on-device text translation of recognized text. |
-| OCR Font Family | Sets the font family for recognized OCR text, video subtitles, EPUB books and song lyrics. Available even when OCR is off or not supported by the device. |
-| OCR Font Size | Sets the font size for recognized OCR text, video subtitles, EPUB books and song lyrics. Available even when OCR is off or not supported by the device. |
+| Text and subtitle font | Sets the font family for recognized OCR text, video subtitles, EPUB books and song lyrics. Available even when OCR is off or not supported by the device. |
+| Text and subtitle font size | Sets the font size for recognized OCR text, video subtitles, EPUB books and song lyrics. Available even when OCR is off or not supported by the device. |
 | Translation result in blocks | Displays translation results in overlay blocks on top of the image instead of a separate panel. |
 | Original Language | Chooses the source language that recognized text is translated from. |
 | Translate To | Chooses the target language that recognized text is translated into. |
@@ -256,6 +266,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Enable Picture-in-Picture | Enables Picture-in-Picture mode so the video continues in a floating window when you leave the player. |
 | Rotate player screen with OS auto-rotate | Rotates the player screen with the device auto-rotate setting, independently of the program-wide toggle. |
 | Hide OS UI in fullscreen | Hides the status bar and navigation bar when the player is in fullscreen mode. |
+| Background music resource | Selects the folder or resource used as the music source during slideshow playback. |
 | Show 3D content from one eye | Renders 3D side-by-side content using only one eye's perspective for regular (non-VR) viewing. |
 | Play video/audio in slideshow to end | Waits for video or audio to finish playing before advancing to the next slide in a slideshow. |
 | Player panel auto-hide duration (s) | Sets the embedded player's control-panel auto-hide delay during playback. For video, the top buttons hide with the bottom controls; tap the picture to restore them. Type a value or choose one from the list. |
@@ -263,6 +274,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Show command panel by default | Keeps the player command panel visible by default instead of hiding it after a timeout. |
 | Show now-playing panel | Shows a persistent now-playing panel at the bottom of the file browser. |
 | Show touch zones hint on first run | Shows an overlay hint explaining the touch zones the first time the player opens. |
+| Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Compact player buttons | Uses smaller, more compact player control buttons to save screen space. |
 | Default sort mode | Sets the default order in which files are sorted when a folder opens. |
 
@@ -298,7 +310,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Operating system interaction | Settings that control how the app integrates with the Android operating system. |
 | Video recording | Settings for recording video with the in-app camera and choosing where recordings are saved. |
 | Wear Companion | Groups everything about a Wear OS watch: the master switch for the companion, a short explanation, the install guide and the button that opens the companion window. |
-| Ask for each photo name | Prompts you to enter a name for each photo immediately after it is captured. |
+| Ask for each photo name | Prompts you to enter a name for a photo taken from the file browser or the camera widget. The camera on the main screen names photos automatically. |
 | Save photos to clipboard | Automatically copies each captured photo to the clipboard after saving. |
 | Geotag photos | Saves GPS coordinates in the EXIF of photos taken with the built-in camera; they travel with a photo when you share it. The newest position the device has is used, so it may be old or only approximate. If it cannot be added, the photo is kept and the app says so. Needs location permission and is off by default. |
 | Only OCR (no translation) | Runs OCR on the captured photo but skips translation, showing only the recognized text. |
@@ -333,10 +345,12 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Gesture overlay | Enables the left-edge gesture overlay, allowing swipe shortcuts to trigger file operations. |
 | Go to next file after copying | Automatically advances to the next file in the list after a copy operation completes. |
 | Keep screen on while player is active | Prevents the screen from turning off while the media player is active. |
-| Download incoming links | Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination. |
+| Download incoming links | Downloads the file behind an http(s) link shared into the app. Each download is confirmed first, with a choice of destination, unless Download without asking is on. Turning this off also turns off Download without asking. |
 | Open downloaded file in player | Opens the downloaded file in the player immediately after the auto-download finishes. |
 | Download destination resource | Chooses the destination resource where files from incoming links are downloaded automatically. |
-| Ask for filename | Prompts you to enter a filename before each microphone recording starts. |
+| Hide success notification | Hides the completion notification and success toast when a download from a received link finishes without errors. Errors, partial batch failures, and sign-in prompts are still shown. |
+| Download without asking | Downloads a link shared from another app at once into the chosen destination, with no confirmation window. Enabling it also turns on Download incoming links. A link that arrives with other text is still confirmed. Off by default, because any app can then make the phone fetch its link. |
+| Ask for filename | Prompts you to enter a filename before saving a recording made in the file browser. Quick recording and the widget name files automatically. |
 | Microphone recordings destination | Selects the destination resource where microphone recordings are saved. |
 | Enable microphone recording | Enables the built-in microphone recording feature. |
 | Mirror | Adds the mirror to the programs list: the front camera inside a bright field that lights the face. |

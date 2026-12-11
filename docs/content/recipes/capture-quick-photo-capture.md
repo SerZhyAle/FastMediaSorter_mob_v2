@@ -121,7 +121,7 @@ steps:
 
       The sliders icon on the top bar opens **Adjust camera**: self-timer, grid, aspect ratio, resolution, exposure, white balance, manual ISO and shutter, and HDR - only the rows your phone's hardware actually supports. The full tour of that dialog, plus lenses and shooting profiles, is in [Lenses, Zoom, Shooting Profiles and Camera Settings](page:capture.camera-lenses-zoom-and-profiles).
 
-      One more toggle lives in **Settings**, the **Management** tab, under **Photography**: **Geotag photos** - "Save GPS location in photos taken with the in-app camera. Needs location permission; off by default." It never holds up the shutter waiting for a GPS fix - if none is available yet, the photo just saves without one.
+      One more toggle lives in **Settings**, the **Management** tab, under **Photography**: **Geotag photos** saves GPS coordinates in photos taken with the in-app camera when location permission is granted (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). It never holds up the shutter waiting for a GPS fix - if none is available yet, the photo just saves without one.
     image_bookmark:
       shot_id: capture.camera-send-to-settings
       device_profile: phone

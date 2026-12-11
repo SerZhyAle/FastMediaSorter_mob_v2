@@ -20,6 +20,7 @@ class StreamsFilterTest {
     private fun source(
         id: String,
         title: String = id,
+        url: String = "http://example/$id",
         category: String? = null,
         language: String? = null,
         country: String? = null,
@@ -30,7 +31,7 @@ class StreamsFilterTest {
         lastPlayedAt: Long? = null,
     ) = StreamSourceEntity(
         id = id,
-        url = "http://example/$id",
+        url = url,
         title = title,
         mediaKind = mediaKind,
         sourceOrigin = sourceOrigin,
@@ -172,7 +173,7 @@ class StreamsFilterTest {
     }
 
     @Test
-    fun `manual channels belong only to own category`() {
+    fun `manual channels show under their media kind and under own`() {
         val sources = listOf(
             source("catalogAudio", mediaKind = "AUDIO"),
             source("importedVideo", mediaKind = "VIDEO", sourceOrigin = "IMPORTED"),
@@ -181,11 +182,11 @@ class StreamsFilterTest {
         )
 
         assertEquals(
-            setOf("catalogAudio"),
+            setOf("catalogAudio", "manualAudio"),
             ids(StreamsViewModel.applyFilter(sources, StreamsFilter(mediaKind = MediaKindFilter.AUDIO))),
         )
         assertEquals(
-            setOf("importedVideo"),
+            setOf("importedVideo", "manualVideo"),
             ids(StreamsViewModel.applyFilter(sources, StreamsFilter(mediaKind = MediaKindFilter.VIDEO))),
         )
         assertEquals(
@@ -216,7 +217,7 @@ class StreamsFilterTest {
             ids(StreamsViewModel.applyFilter(sources, StreamsFilter(mediaKind = MediaKindFilter.AUDIO))),
         )
         assertEquals(
-            emptySet<String>(),
+            setOf("manualVideo"),
             ids(StreamsViewModel.applyFilter(sources, StreamsFilter(mediaKind = MediaKindFilter.VIDEO))),
         )
         assertEquals(
@@ -454,6 +455,47 @@ class StreamsFilterTest {
         val revealed = StreamsViewModel.revealFilterFor(added, filter)
 
         assertEquals(StreamsFilter(query = "m", mediaKind = MediaKindFilter.OWN), revealed)
+    }
+
+    @Test
+    fun `ukrainian language filter includes blank-language UA video and dot-ua streams`() {
+        val sources = listOf(
+            source("uaTv", url = "https://cdn.example.com/1plus1.m3u8", mediaKind = "VIDEO", country = "UA"),
+            source("uaDomain", url = "http://online.nasheradio.ua/live", mediaKind = "AUDIO"),
+            source("uaEnglish", url = "https://metal.example.ua/stream", language = "english", country = "UA"),
+            source("unknown", url = "http://example.com/unknown", mediaKind = "VIDEO"),
+        )
+
+        assertEquals(
+            setOf("uaTv", "uaDomain"),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(language = "ukrainian"))),
+        )
+        assertEquals(
+            setOf("uaTv"),
+            ids(
+                StreamsViewModel.applyFilter(
+                    sources,
+                    StreamsFilter(language = "ukrainian", mediaKind = MediaKindFilter.VIDEO),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `domain filter isolates matching TLD and facetsOf lists distinct sorted domains`() {
+        val sources = listOf(
+            source("ua1", url = "https://online-radio.nv.ua/radionv.mp3"),
+            source("ua2", url = "http://sportradio.com.ua:8000/stream"),
+            source("de1", url = "https://stream.radio.de/live"),
+            source("ip1", url = "http://192.168.1.5:8000/live"),
+        )
+
+        val facets = StreamsViewModel.facetsOf(sources)
+        assertEquals(listOf(".de", ".ua"), facets.domains)
+        assertEquals(
+            setOf("ua1", "ua2"),
+            ids(StreamsViewModel.applyFilter(sources, StreamsFilter(domain = ".ua"))),
+        )
     }
 
     private companion object {

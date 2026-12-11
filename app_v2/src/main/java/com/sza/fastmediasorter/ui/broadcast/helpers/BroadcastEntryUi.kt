@@ -63,6 +63,15 @@ object BroadcastEntryUi {
     fun showsListenerCount(state: BroadcastState): Boolean = state is BroadcastState.Live
 
     /**
+     * S5264: the mode and the lens rows configure a camera session this screen starts itself. A file or
+     * screen session (S4234, S4233) is started from its own entry and has no lens and no mode a pick
+     * could change: a mode picked here would replace the source broadcast with a camera one, so both
+     * rows leave the screen while it runs.
+     */
+    fun showsSelectionRows(state: BroadcastState): Boolean =
+        state !is BroadcastState.Live || state.source == null
+
+    /**
      * S4281: the low-light row (bright frame, and the flashlight where the lens has a flash) belongs to a
      * session with a camera of its own. A file or screen session serves a picture the phone's camera does
      * not make, and audio only has no picture to light.

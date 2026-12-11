@@ -7,7 +7,7 @@ category: Sources, Destinations & File Operations
 category_slug: storage
 ticket: S2949
 availability: SUPPORT_LOCAL_NETWORK, SUPPORT_CLOUD
-availability_note: Network folders - all except Lite; cloud storage - all except Lite and FOSS
+availability_note: Network folders - all except Lite; cloud storage - all except Lite
 recipe_number: "02"
 canonical_url: documentation/storage/network-and-cloud-sources.html
 why: |
@@ -15,7 +15,7 @@ why: |
 
   This page is the overview: what kinds of places you can add and what the app does to keep them quick. The step-by-step setup for each kind of server has its own page, linked below.
 ingredients:
-  - "Network folders and FTP or SFTP servers: every [edition](term:edition) except Lite. Cloud storage: Standard, noLegal, Photos, Legacy and VR - not Lite and not FOSS. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Network folders and FTP or SFTP servers: every [edition](term:edition) except Lite. Cloud storage: Standard, noLegal, Photos, Legacy and VR - not Lite. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "For a [network folder](term:network-folder): the phone and the computer or NAS on the same Wi-Fi or network, and the user name and password of the shared folder."
   - "For an FTP or SFTP server: its address, and a user name with a password or an SSH key."
   - "For [cloud storage](term:cloud-storage): a Google, Dropbox or Microsoft account."
@@ -46,6 +46,14 @@ steps:
       Tap **Add**, then **SFTP / FTP**. On the **Add S/FTP Resource** screen choose **SFTP** or **FTP** at the top; the port fills in by itself (22 for SFTP, 21 for FTP). Enter the **Host**, the **Username** and the folder path, for example `/home/user/media` or just `/`.
 
       For SFTP you can sign in with a **Password** or with an **SSH Key**: paste the key or tap **Load File**, and add the key's passphrase if it has one. Tap **Test Connection**, then **Add Resource**. More in [Connecting SFTP and FTP servers](page:network.sftp-ftp-servers).
+    image_bookmark:
+      shot_id: storage.network-and-cloud-sources-ftp-sftp
+      device_profile: phone
+      screen_state: storage-network-and-cloud-sources-ftp-sftp
+      alt: "Fast Media Sorter & Organizer screen showing Add a folder on an FTP or SFTP server"
+      caption: "Add a folder on an FTP or SFTP server."
+      title: "Screenshot: Add a folder on an FTP or SFTP server"
+      desc: "App UI demonstrating Add a folder on an FTP or SFTP server (phone)."
   - number: 3
     id: cloud
     title: Add a Google Drive, Dropbox or OneDrive folder
@@ -89,6 +97,14 @@ steps:
       - **It remembers the file list.** When you open a network folder again, you see its files at once, while the app quietly checks the server for changes in the background.
       - **It keeps small previews.** Thumbnails of network and cloud files are saved on the phone, so the tiles do not have to be downloaded again every time. For a folder with more than 10,000 files the app switches previews off by itself and shows file-type icons instead; you can change this with **Disable thumbnails** in the resource's settings.
       - **It keeps a playback copy when streaming is not possible.** Some servers cannot send a video piece by piece. Then the app downloads it into a streaming cache first, so it plays smoothly and can resume after a lost connection.
+    image_bookmark:
+      shot_id: storage.network-and-cloud-sources-speed
+      device_profile: phone
+      screen_state: storage-network-and-cloud-sources-speed
+      alt: "Fast Media Sorter & Organizer screen showing Why network folders open quickly the second time"
+      caption: "Why network folders open quickly the second time."
+      title: "Screenshot: Why network folders open quickly the second time"
+      desc: "App UI demonstrating Why network folders open quickly the second time (phone)."
   - number: 6
     id: streaming-cache
     title: Decide how long the streaming cache is kept
@@ -98,6 +114,14 @@ steps:
       - **Streaming cache TTL** - how long a cached file is kept after you last played it: **Off**, **1 day**, **3 days**, **7 days** or **30 days**. Older copies are removed by themselves.
       - **Streaming cache cleanup** - what happens when you leave the player: **Ask each time**, **Auto-delete** or **Auto-keep**.
       - **Clear streaming cache** - removes all cached copies now. The confirmation shows how much space you get back. When there is nothing to clear, the app says "Streaming cache is empty. Nothing cached, nothing wasted."
+    image_bookmark:
+      shot_id: storage.network-and-cloud-sources-streaming-cache
+      device_profile: phone
+      screen_state: storage-network-and-cloud-sources-streaming-cache
+      alt: "Fast Media Sorter & Organizer screen showing Decide how long the streaming cache is kept"
+      caption: "Decide how long the streaming cache is kept."
+      title: "Screenshot: Decide how long the streaming cache is kept"
+      desc: "App UI demonstrating Decide how long the streaming cache is kept (phone)."
   - number: 7
     id: new-phone
     title: Moving to a new phone
@@ -105,6 +129,8 @@ steps:
       When you move to a new phone with Android's own "copy apps and data" transfer, your Google Drive and Dropbox sign-ins come along. On the first start on the new phone these cloud resources simply open - there is no message and nothing to tap.
 
       OneDrive keeps its sign-in in a place the app cannot copy, so on the new phone you sign in to OneDrive once more. If you signed out of a provider on the old phone before the move, that provider is not carried over either.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android Copy apps and data device-to-device setup transfer (third-party OS setup UI)"
 outcome: |
   The computer in the living room, the NAS and your cloud folders sit in the resource list next to the phone's own folders. Lists open instantly, previews appear without waiting, and you decide how much space the streaming cache may take.
 tips:

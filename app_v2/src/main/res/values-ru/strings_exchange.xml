@@ -401,4 +401,14 @@
     <string name="remote_control_log_verb_unknown">неизвестная команда</string>
     <string name="remote_control_outcome_refused">отказано</string>
     <string name="exchange_failure_settings_not_addressed">Это устройство добавили после сохранения стандартных настроек, поэтому оно не может их открыть. Сохраните стандартные настройки заново с устройства, на котором они уже есть.</string>
+    <string name="exchange_failure_unavailable_command">Другое устройство сейчас недоступно. Программу можно попросить, только пока она запущена и в сети.</string>
+    <string name="exchange_failure_unsupported_command">Эта программа не принимает команды с других устройств.</string>
+    <string name="exchange_failure_not_permitted_command">Эта программа не принимает эту команду с этого устройства. Включите приём команд и разрешите это устройство в настройках той программы.</string>
+    <string name="exchange_failure_declined_command">Другое устройство не приняло эту команду.</string>
+    <string name="exchange_failure_expired_command">Команда пришла слишком поздно и не выполнена. Проверьте часы на обоих устройствах и отправьте её снова.</string>
+    <string name="exchange_failure_timeout_command">Другое устройство не ответило вовремя. Если оно ждёт подтверждения, подтвердите на том устройстве.</string>
+    <string name="remote_command_verb_playback_play_pause">Приостановить или продолжить звук, который играет</string>
+    <string name="remote_command_verb_playback_next">Перейти к следующему элементу играемого списка</string>
+    <string name="remote_command_verb_playback_previous">Вернуться к предыдущему элементу играемого списка</string>
+    <string name="remote_command_verb_playback_start">Включить в этом приложении: %1$s</string>
 </resources>

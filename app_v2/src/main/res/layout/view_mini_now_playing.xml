@@ -46,6 +46,21 @@
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="@color/white"
         app:layout_constraintStart_toEndOf="@id/miniArtwork"
+        app:layout_constraintEnd_toStartOf="@id/miniStop"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- S5311: shown by hosts outside the player (Browse); a gone view collapses so the player's bar keeps its look. -->
+    <ImageButton
+        android:id="@+id/miniStop"
+        android:layout_width="@dimen/token_touch_target_min"
+        android:layout_height="@dimen/token_touch_target_min"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/now_playing_stop_desc"
+        android:focusable="true"
+        android:src="@drawable/ic_stop"
+        android:visibility="gone"
+        app:tint="@color/white"
         app:layout_constraintEnd_toStartOf="@id/miniPlayPause"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
@@ -53,8 +68,8 @@
     <!-- Play/Pause button -->
     <ImageButton
         android:id="@+id/miniPlayPause"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/token_touch_target_min"
+        android:layout_height="@dimen/token_touch_target_min"
         android:layout_marginEnd="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/now_playing_play_pause_desc"

@@ -125,7 +125,8 @@ class StreamBroadcastEndManager @Inject constructor(
     fun onFailureSurfaced(owner: AppCompatActivity, playedUrl: String, host: Host): Boolean {
         val session = BroadcastPlaybackSessions.forUrl(playedUrl) ?: return false
         pending?.cancel()
-        if (hold.atFailure()) {
+        val removed = hold.atFailure()
+        if (removed) {
             Timber.i("StreamBroadcastEndManager: broadcast failed after the directory removed it - ended")
             pending = owner.lifecycleScope.launch { showEnded(owner, session, host) }
         } else {

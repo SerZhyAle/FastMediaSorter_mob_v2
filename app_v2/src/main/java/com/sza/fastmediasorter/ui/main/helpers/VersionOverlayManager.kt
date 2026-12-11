@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.main.helpers
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.util.TypedValue
@@ -15,23 +16,28 @@ import androidx.core.view.doOnAttach
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.utils.tvOverscanInsets
 import java.io.IOException
 
 object VersionOverlayManager {
 
-    private const val VERSION_TEXT_SIZE_SP = 8F
+    private const val VERSION_TEXT_SIZE_SP = 10F
     private const val VERSION_TEXT_ALPHA = 0.75F
+    private const val VERSION_END_MARGIN_DP = 6F
 
     // Written by GenerateBuildStampTask into a stable debug build only: that build keeps the checked-in
     // BuildConfig version on purpose, so the packaging minute travels in this asset instead.
     private const val BUILD_STAMP_ASSET = "build_stamp.txt"
+
+    fun resolveDisplayVersionName(context: Context): String =
+        readBuildStamp(context) ?: BuildConfig.VERSION_NAME
 
     fun attachIfEnabled(activity: Activity) {
         if (!activity.resources.getBoolean(R.bool.debug_version_overlay_enabled)) return
 
         val contentRoot = activity.findViewById<FrameLayout>(android.R.id.content)
         val versionView = TextView(activity).apply {
-            text = "v${readBuildStamp(activity) ?: BuildConfig.VERSION_NAME}"
+            text = "v${resolveDisplayVersionName(activity)}"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, VERSION_TEXT_SIZE_SP)
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
             alpha = VERSION_TEXT_ALPHA
@@ -55,17 +61,27 @@ object VersionOverlayManager {
         }
         versionView.doOnAttach { view ->
             ViewCompat.getRootWindowInsets(view)?.let { applyEndInset(view, it) }
+                ?: ViewCompat.requestApplyInsets(view)
         }
     }
 
     private fun applyEndInset(view: View, insets: WindowInsetsCompat) {
         val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val overscan = view.context.tvOverscanInsets()
         val isRtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val barInset = if (isRtl) safe.left else safe.right
-        val endInset = maxOf(barInset, bottomEndCornerRadius(insets, isRtl))
+        val overscanEnd = if (isRtl) overscan.left else overscan.right
+        val baseMarginPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            VERSION_END_MARGIN_DP,
+            view.resources.displayMetrics,
+        ).toInt()
+        val endInset = maxOf(barInset, bottomEndCornerRadius(insets, isRtl), overscanEnd) + baseMarginPx
+        val bottomInset = overscan.bottom
         val params = view.layoutParams as? FrameLayout.LayoutParams ?: return
-        if (params.marginEnd == endInset) return
+        if (params.marginEnd == endInset && params.bottomMargin == bottomInset) return
         params.marginEnd = endInset
+        params.bottomMargin = bottomInset
         view.layoutParams = params
     }
 
@@ -79,9 +95,9 @@ object VersionOverlayManager {
 
     // An absent asset is the normal case for a stamped build, where BuildConfig already carries the
     // build minute, so the fallback is the answer there and not a failure worth a log line.
-    private fun readBuildStamp(activity: Activity): String? =
+    private fun readBuildStamp(context: Context): String? =
         try {
-            activity.assets.open(BUILD_STAMP_ASSET).bufferedReader().use { it.readText().trim() }
+            context.assets.open(BUILD_STAMP_ASSET).bufferedReader().use { it.readText().trim() }
                 .takeIf { it.isNotEmpty() }
         } catch (expected: IOException) {
             null

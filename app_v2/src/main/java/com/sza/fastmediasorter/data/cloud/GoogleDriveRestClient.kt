@@ -48,11 +48,16 @@ class GoogleDriveRestClient @Inject constructor(
 
     private val auth = GoogleDriveAuthCoordinator(context, httpClient, identityRepository, browserAuthManager)
 
+    @Volatile private var restoreBackedOff: Boolean = false
+
     override fun isAuthenticated(): Boolean = auth.isAuthenticated()
 
     fun getAccountEmail(): String? = auth.accountEmail
 
-    fun setGmsOnlyMode(enabled: Boolean): Boolean = auth.setGmsOnlyMode(enabled)
+    fun setGmsOnlyMode(enabled: Boolean): Boolean {
+        restoreBackedOff = false
+        return auth.setGmsOnlyMode(enabled)
+    }
 
     private fun googleDriveReauthRequiredMessage(): String =
         context.getString(R.string.cloud_auth_required, context.getString(R.string.google_drive))
@@ -74,28 +79,31 @@ class GoogleDriveRestClient @Inject constructor(
     /** Try to restore client from stored credentials Attempts silent sign-in first, then falls back to stored credentials */
     /** S0195: trigger network lifecycle bootstrap on first Google Drive use. */
     suspend fun tryRestoreFromStorage(): Boolean {
-        if (isAuthenticated()) return true
+        if (isAuthenticated()) {
+            restoreBackedOff = false
+            return true
+        }
+        if (restoreBackedOff && auth.isSilentSignInBackedOff()) {
+            Timber.d("Google Drive auth restore skipped: signed-out backoff active")
+            return false
+        }
         lifecycleBootstrapper.get().ensureInitialized()
         reachabilityGate.requireAnyNetwork("Cloud-GDrive")
 
         // Try silent sign-in first so an active identity-domain account or a stored browser
         // credential blob can both recover without the caller having to know which backend owns it.
-        val silentResult = silentSignIn()
-        if (silentResult is AuthResult.Success) {
-            return true
+        val restored = if (silentSignIn() is AuthResult.Success) {
+            true
+        } else {
+            credentialsManager.loadStoredCredentials()?.let { initialize(it) } == true
         }
-
-        // Fallback to stored credentials
-        val stored = credentialsManager.loadStoredCredentials()
-        if (stored != null) {
-            val result = initialize(stored)
-            if (result) {
-                return true
-            }
+        if (restored) {
+            restoreBackedOff = false
+        } else {
+            restoreBackedOff = auth.isSilentSignInBackedOff()
+            Timber.w("Failed to restore Google Drive authentication")
         }
-
-        Timber.w("Failed to restore Google Drive authentication")
-        return false
+        return restored
     }
 
     /**
@@ -122,15 +130,20 @@ class GoogleDriveRestClient @Inject constructor(
         return tryRestoreFromStorage()
     }
 
-    override suspend fun authenticate(): AuthResult = auth.authenticate(R.string.google_web_client_id)
+    override suspend fun authenticate(): AuthResult {
+        restoreBackedOff = false
+        return auth.authenticate(R.string.google_web_client_id)
+    }
 
     private suspend fun silentSignIn(): AuthResult = auth.silentSignIn(R.string.google_web_client_id)
 
     /** Fresh Drive access token sourced from the active Google Drive auth backend. */
     private suspend fun currentAccessToken(): String? = auth.fetchAccessToken()
 
-    override suspend fun initialize(credentialsJson: String): Boolean =
-        auth.initializeFromStored(credentialsJson, R.string.google_web_client_id)
+    override suspend fun initialize(credentialsJson: String): Boolean {
+        restoreBackedOff = false
+        return auth.initializeFromStored(credentialsJson, R.string.google_web_client_id)
+    }
 
     override suspend fun testConnection(): CloudResult<Boolean> {
         return withContext(Dispatchers.IO) {
@@ -598,7 +611,6 @@ class GoogleDriveRestClient @Inject constructor(
                 }
 
                 val url = URL("$DRIVE_API_BASE/files/$actualFileId")
-                Timber.d("S5091: drive delete permanent=$permanent id=$actualFileId")
                 val response = if (permanent) {
                     makeAuthenticatedRequest(url, "DELETE", token)
                 } else {
@@ -1015,6 +1027,7 @@ class GoogleDriveRestClient @Inject constructor(
         try {
             identityRepository.signOutPrimary()
             auth.clearAuth()
+            restoreBackedOff = false
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Failed to sign out")

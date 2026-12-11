@@ -3,7 +3,7 @@ layout: doc
 title: "Conecta tu Smartwatch a Recursos Compartidos de NAS y PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-watch-network-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.05 19:18</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
@@ -11,7 +11,7 @@ permalink: /docs/howto/scenario-watch-network-es.html
 
 > **Nivel:** Intermedio &bull; **Tiempo:** ~10 minutos &bull; **Dispositivo:** Smartwatch Wear OS
 
-> **Solo versión completa** - esta guía no está implementada en la versión distribuida a través de Google Play. Aplica a la versión completa, una descarga directa de APK desde [Descargas](../DOWNLOADS.md).
+> **Google Play y versión completa.** Explorar y reproducir archivos de recursos compartidos de red en el reloj también funciona en la versión de Google Play cuando agregas la conexión en la app del teléfono y la sincronizas con el reloj (Paso 1). Escribir el usuario y la contraseña de una nueva conexión directamente en el reloj (Paso 2) está disponible solo en la versión completa de instalación directa del APK desde [Descargas](../DOWNLOADS.md).
 
 Fast Media Sorter & Organizer en Wear OS se conecta directamente al almacenamiento de tu red de casa (NAS, carpetas compartidas del PC, servidores FTP o SFTP) por Wi-Fi. Puedes explorar archivos remotos, transmitir música a audífonos Bluetooth, y sincronizar tus carpetas favoritas sin necesitar tu teléfono.
 
@@ -41,6 +41,8 @@ Fast Media Sorter & Organizer en Wear OS se conecta directamente al almacenamien
 ---
 
 ## Paso 2 - Agrega una Fuente de Red
+
+> **Solo versión completa (sideload).** Escribir usuario y contraseña directamente en el reloj está disponible en la versión completa; en Google Play, agrega el recurso en el teléfono y usa **Sincronizar desde el Teléfono** (Paso 1).
 
 1. En la pantalla de Recursos, toca **Agregar recurso**.
 2. Selecciona tu protocolo de red:

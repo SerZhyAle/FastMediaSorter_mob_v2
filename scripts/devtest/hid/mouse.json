@@ -1,0 +1,13 @@
+{
+  "id": 1,
+  "command": "register",
+  "name": "FMS Test Mouse",
+  "vid": 1133,
+  "pid": 49271,
+  "bus": "usb",
+  "configuration": [
+    { "type": 100, "data": [1, 2] },
+    { "type": 101, "data": [272, 273, 274, 275, 276] },
+    { "type": 102, "data": [0, 1, 6, 8] }
+  ]
+}

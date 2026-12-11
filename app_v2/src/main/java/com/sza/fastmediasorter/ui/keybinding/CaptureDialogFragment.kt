@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.keybinding
 
+import android.content.DialogInterface
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.InputDevice
@@ -72,6 +73,19 @@ class CaptureDialogFragment : DialogFragment() {
 
         setupInputListeners()
         startCountdown()
+        savedInstanceState?.getString(KEY_TRIGGER)?.let { onTriggerCaptured(InputTrigger.deserialize(it)) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        capturedTrigger?.let { outState.putString(KEY_TRIGGER, it.serialize()) }
+    }
+
+    // Back dismisses without either button; the pending request must go too, or the next state
+    // emission reopens the dialog.
+    override fun onCancel(dialog: DialogInterface) {
+        viewModel.onCaptureCancelled()
+        super.onCancel(dialog)
     }
 
     override fun onDestroyView() {
@@ -106,10 +120,7 @@ class CaptureDialogFragment : DialogFragment() {
                 onTriggerCaptured(InputTrigger.MouseButton(event.actionButton))
                 return@setOnGenericMotionListener true
             }
-            val source = event.source
-            if (source and InputDevice.SOURCE_JOYSTICK != 0 ||
-                source and InputDevice.SOURCE_GAMEPAD != 0
-            ) {
+            if (isGamepadSource(event.source)) {
                 captureAxisFrom(event)
                 return@setOnGenericMotionListener true
             }
@@ -138,28 +149,31 @@ class CaptureDialogFragment : DialogFragment() {
         capturedTrigger = trigger
         binding.tvCaptured.text = getString(R.string.keybinding_capture_current, formatter.format(trigger))
 
+        // A captured input waits for Set or Cancel; the timeout only closes a dialog that received nothing.
+        countDownTimer?.cancel()
+        binding.tvCountdown.visibility = View.INVISIBLE
+
         // Conflict check - block policy: disable commit if trigger already used by another command.
-        val pendingCapture = viewModel.state.value.pendingCapture
-        val conflictMap = viewModel.state.value.conflicts
-        val conflictingCommands = conflictMap[trigger]
-            ?.filter { it != pendingCapture?.commandId }
-            ?: emptyList()
+        val conflictingCommands = viewModel.commandsAlreadyUsing(trigger)
 
         if (conflictingCommands.isNotEmpty()) {
             val conflictLabel = conflictingCommands.joinToString(", ") { formatter.resolveCommandLabel(it) }
             binding.tvConflict.text = getString(R.string.keybinding_capture_conflict, conflictLabel)
-            binding.tvConflict.visibility = android.view.View.VISIBLE
+            binding.tvConflict.visibility = View.VISIBLE
             binding.btnCaptureCommit.isEnabled = false
         } else {
-            binding.tvConflict.visibility = android.view.View.GONE
+            binding.tvConflict.visibility = View.GONE
             binding.btnCaptureCommit.isEnabled = true
         }
 
         Timber.d("CaptureDialog: captured trigger=%s conflict=%s", trigger.serialize(), conflictingCommands)
     }
 
+    // Every bit must match: keyboard and D-pad sources share the button-class bit with SOURCE_GAMEPAD,
+    // so a non-zero test records a keyboard key as a gamepad button that never resolves at runtime.
     private fun isGamepadSource(source: Int): Boolean =
-        source and InputDevice.SOURCE_GAMEPAD != 0
+        source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
+            source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
 
     // ----- countdown -----
 

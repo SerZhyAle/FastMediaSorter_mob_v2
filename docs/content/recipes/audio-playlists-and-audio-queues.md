@@ -15,8 +15,8 @@ why: |
 
   There is no separate playlist to build. The [queue](term:queue) is simply the audio files of the folder you opened, in the order the folder is sorted. To change what plays, open a different folder or sort this one differently.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy, VR or FOSS [edition](term:edition). The Photos edition does not play audio."
-  - "Listening in the background, the notification controls and the Quick Settings tile: Standard, noLegal, Legacy, VR and FOSS. In the Lite edition the music stops when you leave the player."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play audio."
+  - "Listening in the background, the notification controls and the Quick Settings tile: Standard, noLegal, Legacy and VR. In the Lite edition the music stops when you leave the player."
   - "A folder with a few tracks, opened in the [audio player](term:audio-player) as described in [Playing and organizing music files](page:audio.playing-and-organizing-music)."
 steps:
   - number: 1
@@ -91,6 +91,8 @@ steps:
     title: Calls and other apps
     text: |
       When a call comes in or another app starts playing sound, Fast Media Sorter & Organizer pauses the music at once. It does not start again by itself when the call ends - press play when you are ready. If another music app takes over for good, the player stops.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android telephony and third-party media app audio-focus handoff (OS/third-party UI)"
   - number: 6
     id: watch
     title: On a Wear OS watch

@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.main.helpers.mediaTypeLabelRes
 import com.sza.fastmediasorter.util.LimitedStorageReach
 import com.sza.fastmediasorter.util.VirtualPathUtils
+import com.sza.fastmediasorter.utils.SafHelper
 
 /**
  * Utility functions for BrowseActivity UI string formatting.
@@ -107,14 +108,15 @@ class BrowseUtilityManager(
     private fun buildRootPathDisplay(resourcePath: String, resourceName: String, isCloudResource: Boolean): String {
         if (isCloudResource || VirtualPathUtils.isVirtualPath(resourcePath)) return ""
 
-        val normalizedPath = resourcePath.trimEnd('/', '\\')
+        val displayPath = SafHelper.formatDisplayPath(resourcePath)
+        val normalizedPath = displayPath.trimEnd('/', '\\')
         val lastSegment = normalizedPath.substringAfterLast('/').substringAfterLast('\\')
         val parentPath = normalizedPath.substringBeforeLast('/', "").substringBeforeLast('\\', "")
         return when {
-            normalizedPath.isEmpty() -> resourcePath
-            !lastSegment.equals(resourceName, ignoreCase = true) -> resourcePath
+            normalizedPath.isEmpty() -> displayPath
+            !lastSegment.equals(resourceName, ignoreCase = true) -> displayPath
             parentPath.isNotBlank() -> parentPath
-            else -> resourcePath
+            else -> displayPath
         }
     }
 

@@ -162,11 +162,7 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
         // authoritative embedded-json slides when they exist, otherwise request-sniffed preview
         // assets inflate the visible total without producing additional saved files.
         val batchCandidates = CandidateSelectionPolicy.batchPool(preferred)
-        if (shouldReturnBatch(batchCandidates)) {
-            return OpenResult.Batch(
-                items = batchCandidates.take(MAX_BATCH_ITEMS).map { SiteBatchItem(url = it.url) },
-            )
-        }
+        resolveBatchOrNull(url, nonImageCandidates.isEmpty(), batchCandidates)?.let { return it }
 
         val chosen = CandidateSelectionPolicy.choose(preferred)
             ?: return OpenResult.NotFound("dynamic_no_media")
@@ -261,6 +257,28 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
         }
     }
 
+    private fun resolveBatchOrNull(
+        url: String,
+        imagesOnly: Boolean,
+        batchCandidates: List<HtmlMediaCandidate>,
+    ): OpenResult.Batch? = when {
+        shouldReturnBatch(batchCandidates) -> OpenResult.Batch(
+            items = batchCandidates.take(MAX_BATCH_ITEMS).map { SiteBatchItem(url = it.url) },
+        )
+        imagesOnly && shouldInspectEmbeddedJson(url) -> {
+            val carouselFallback = selectMetaCarouselFallbackBatch(batchCandidates)
+            if (carouselFallback.size >= 2) {
+                Timber.d("S5530: meta carousel image batch count=%d", carouselFallback.size)
+                OpenResult.Batch(
+                    items = carouselFallback.take(MAX_BATCH_ITEMS).map { SiteBatchItem(url = it.url) },
+                )
+            } else {
+                null
+            }
+        }
+        else -> null
+    }
+
     private fun shouldReturnBatch(candidates: List<HtmlMediaCandidate>): Boolean {
         if (candidates.size < 2) return false
         // S0197: an EMBEDDED_JSON candidate is authoritative (e.g. a Threads/IG carousel slide
@@ -273,6 +291,30 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
         }
         return substantial >= 2
     }
+
+    // Threads/IG carousel photos are typically 100-400 KiB, well below MIN_BATCH_BYTES (1 MiB).
+    // When data-sjs yields 0 assets (e.g. SPA redirect from /share/...), deduplicate probed
+    // post images by Meta asset key so each carousel slide is kept once at highest resolution.
+    private fun selectMetaCarouselFallbackBatch(
+        candidates: List<HtmlMediaCandidate>,
+    ): List<HtmlMediaCandidate> {
+        val eligible = candidates.filter { candidate ->
+            !isMetaAvatarUrl(candidate.url) &&
+                (candidate.tentativeSizeBytes ?: 0L) >= MIN_CAROUSEL_IMAGE_BYTES
+        }
+        val bestByAsset = LinkedHashMap<String, HtmlMediaCandidate>()
+        for (candidate in eligible) {
+            val key = structuredMediaSniffer.extractMetaAssetKey(candidate.url)
+            val existing = bestByAsset[key]
+            if (existing == null || (candidate.tentativeSizeBytes ?: 0L) > (existing.tentativeSizeBytes ?: 0L)) {
+                bestByAsset[key] = candidate
+            }
+        }
+        return bestByAsset.values.toList()
+    }
+
+    private fun isMetaAvatarUrl(url: String): Boolean =
+        url.contains(META_AVATAR_PATH_MARKER, ignoreCase = true)
 
     private fun deriveStreamingFileName(url: String): String {
         val lastSegment = url.toHttpUrlOrNull()?.pathSegments?.lastOrNull { it.isNotBlank() }
@@ -447,20 +489,20 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
                         val target = view ?: return@postDelayed finish(emptyList())
                         runCatching {
                             target.evaluateJavascript(DOM_DISCOVERY_SCRIPT) { raw ->
-                                val pageUrl = currentPageUrl.get()
-                                val domCandidates = parseDomCandidates(raw, pageUrl)
-                                if (shouldInspectEmbeddedJson(pageUrl)) {
+                                val resolvedPageUrl = currentPageUrl.get()
+                                val domCandidates = parseDomCandidates(raw, resolvedPageUrl)
+                                if (shouldInspectEmbeddedJson(resolvedPageUrl)) {
                                     inspectEmbeddedJson(
                                         target = target,
                                         domCandidates = domCandidates,
-                                        baseUri = pageUrl ?: url,
+                                        requestedUrl = pageUrl,
                                         currentPageUrl = currentPageUrl,
                                         mainHandler = mainHandler,
                                         sniffScope = sniffScope,
                                         finish = finish
                                     )
                                 } else {
-                                    finishWithOptionalDebugDump(target, domCandidates, pageUrl, finish)
+                                    finishWithOptionalDebugDump(target, domCandidates, resolvedPageUrl, finish)
                                 }
                             }
                         }.onFailure {
@@ -479,12 +521,13 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
     private fun inspectEmbeddedJson(
         target: WebView,
         domCandidates: List<HtmlMediaCandidate>,
-        baseUri: String?,
+        requestedUrl: String?,
         currentPageUrl: AtomicReference<String>,
         mainHandler: Handler,
         sniffScope: CoroutineScope,
         finish: (List<HtmlMediaCandidate>) -> Unit
     ) {
+        val baseUri = currentPageUrl.get() ?: requestedUrl
         runCatching {
             target.evaluateJavascript("document.documentElement.outerHTML") { html ->
                 val decodedHtml = decodeEvaluatedHtml(html)
@@ -493,7 +536,7 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
                     // prefer that over noisy preview assets captured via request sniffing.
                     // A failed parse (an OutOfMemoryError on a huge page included) still finishes
                     // with the DOM candidates instead of leaving the render to the hard stop.
-                    val embeddedCandidates = runCatching {
+                    val domEmbedded = runCatching {
                         if (decodedHtml == null || baseUri.isNullOrBlank()) {
                             emptyList()
                         } else {
@@ -504,6 +547,19 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
                             "dynamic-extractor embedded-json-sniff failed reason=${error::class.simpleName}",
                         )
                         emptyList()
+                    }
+                    // Threads /share/... links navigate via SPA to /@user/post/... without SSR
+                    // data-sjs post payloads in the live DOM; re-fetch the resolved post URL once.
+                    val embeddedCandidates = if (
+                        domEmbedded.isEmpty() &&
+                        !baseUri.isNullOrBlank() &&
+                        baseUri != requestedUrl
+                    ) {
+                        val ssrCandidates = fetchSsrEmbeddedCandidates(baseUri)
+                        Timber.d("S5530: ssr embedded-json refetch count=%d", ssrCandidates.size)
+                        ssrCandidates
+                    } else {
+                        domEmbedded
                     }
                     mainHandler.post {
                         if (BuildConfig.DEBUG) {
@@ -520,6 +576,25 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
             finishWithOptionalDebugDump(target, domCandidates, currentPageUrl.get(), finish)
         }
     }
+
+    private fun fetchSsrEmbeddedCandidates(postUrl: String): List<HtmlMediaCandidate> =
+        runCatching {
+            val request = Request.Builder()
+                .url(postUrl)
+                .header("User-Agent", DESKTOP_CHROME_UA)
+                .get()
+                .build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use emptyList()
+                val html = response.peekBody(MAX_SSR_HTML_BYTES).string()
+                structuredMediaSniffer.sniffEmbeddedJson(html, postUrl)
+            }
+        }.getOrElse { error ->
+            LinkDownloadTrace.verbose(
+                "dynamic-extractor ssr-refetch failed reason=${error::class.simpleName}",
+            )
+            emptyList()
+        }
 
     // Session context first, then the encrypted store; runs off the main thread (see open()).
     private fun resolveSavedCookies(host: String): List<SavedCookie> {
@@ -730,6 +805,9 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
         const val MAX_PROBED_CANDIDATES = 12
         const val MAX_BATCH_ITEMS = 12
         const val MIN_BATCH_BYTES = 1_048_576L
+        const val MIN_CAROUSEL_IMAGE_BYTES = 32_768L
+        const val MAX_SSR_HTML_BYTES = 2_097_152L
+        const val META_AVATAR_PATH_MARKER = "/t51.2885-19/"
         const val DEBUG_DUMP_PREFIX = "link_debug_"
         const val MAX_DEBUG_DUMP_CHARS = 512 * 1024
         const val MAX_DEBUG_DUMP_FILES = 20

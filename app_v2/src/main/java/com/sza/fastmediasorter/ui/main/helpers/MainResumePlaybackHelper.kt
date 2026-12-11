@@ -59,6 +59,10 @@ class MainResumePlaybackHelper(
     fun shouldAttemptResume(intent: Intent?): Boolean {
         // Only for standard launcher icon start (ACTION_MAIN)
         if (intent?.action != Intent.ACTION_MAIN) return false
+        if (intent.getBooleanExtra(EXTRA_SKIP_RESUME, false)) {
+            Timber.d("MainResumePlaybackHelper: Skipping resume - explicit skip extra set")
+            return false
+        }
         // Skip DB-based resume if AudioPlaybackService is still running (process wasn't killed).
         // The redirect to PlayerActivity is handled in MainActivity.onCreate above this call.
         if (AudioPlaybackService.isRunning) {
@@ -241,5 +245,10 @@ class MainResumePlaybackHelper(
             if (animate) R.anim.slide_in_right else 0,
             if (animate) R.anim.slide_out_left else 0
         )
+    }
+
+    companion object {
+        /** Suppresses automatic playback resume on launches such as crash-report restart. */
+        const val EXTRA_SKIP_RESUME = "com.sza.fastmediasorter.EXTRA_SKIP_RESUME"
     }
 }

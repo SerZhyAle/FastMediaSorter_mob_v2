@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.LocaleList
 import android.os.SystemClock
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -45,30 +46,19 @@ class LocaleHelperExternalLocaleChangeTest {
     }
 
     // S4512: the per-emission memo must coalesce the collectors of ONE snapshot and nothing else, or it
-    // would undo the S3092 guarantee above for the settings flow.
-    @Test
-    fun `getLanguageForSnapshot shares one read between callers of the same snapshot`() {
-        val context = RuntimeEnvironment.getApplication()
-        val snapshot = Any()
-
-        setApplicationLocale(context, LANGUAGE_RU)
-        assertEquals(LANGUAGE_RU, LocaleHelper.getLanguageForSnapshot(snapshot, context))
-
-        setApplicationLocale(context, LANGUAGE_UK)
-
-        assertEquals(LANGUAGE_RU, LocaleHelper.getLanguageForSnapshot(snapshot, context))
-    }
-
+    // would undo the S3092 guarantee above for the settings flow. Only the "nothing else" half is asserted
+    // here: the booted app's settings collectors share the global slot and may evict it between two calls,
+    // so a hit can't be required in this sandbox; SnapshotLanguageMemoTest proves the coalescing.
     @Test
     fun `getLanguageForSnapshot reads again for a new snapshot`() {
         val context = RuntimeEnvironment.getApplication()
 
         setApplicationLocale(context, LANGUAGE_RU)
-        assertEquals(LANGUAGE_RU, LocaleHelper.getLanguageForSnapshot(Any(), context))
+        assertEquals(LANGUAGE_RU, languageForSnapshot(Any(), context))
 
         setApplicationLocale(context, LANGUAGE_UK)
 
-        assertEquals(LANGUAGE_UK, LocaleHelper.getLanguageForSnapshot(Any(), context))
+        assertEquals(LANGUAGE_UK, languageForSnapshot(Any(), context))
     }
 
     @Test
@@ -77,12 +67,12 @@ class LocaleHelperExternalLocaleChangeTest {
         val snapshot = Any()
 
         setApplicationLocale(context, LANGUAGE_RU)
-        assertEquals(LANGUAGE_RU, LocaleHelper.getLanguageForSnapshot(snapshot, context))
+        assertEquals(LANGUAGE_RU, languageForSnapshot(snapshot, context))
 
         setApplicationLocale(context, LANGUAGE_UK)
         SystemClock.sleep(MEMO_EXPIRY_MS)
 
-        assertEquals(LANGUAGE_UK, LocaleHelper.getLanguageForSnapshot(snapshot, context))
+        assertEquals(LANGUAGE_UK, languageForSnapshot(snapshot, context))
     }
 
     @Test
@@ -91,12 +81,15 @@ class LocaleHelperExternalLocaleChangeTest {
         val snapshot = Any()
 
         setApplicationLocale(context, LANGUAGE_RU)
-        assertEquals(LANGUAGE_RU, LocaleHelper.getLanguageForSnapshot(snapshot, context))
+        assertEquals(LANGUAGE_RU, languageForSnapshot(snapshot, context))
 
         LocaleHelper.saveLanguage(context, LANGUAGE_UK)
 
-        assertEquals(LANGUAGE_UK, LocaleHelper.getLanguageForSnapshot(snapshot, context))
+        assertEquals(LANGUAGE_UK, languageForSnapshot(snapshot, context))
     }
+
+    private fun languageForSnapshot(snapshot: Any, context: Context): String =
+        runBlocking { LocaleHelper.getLanguageForSnapshot(snapshot, context) }
 
     private fun setApplicationLocale(context: Context, languageTag: String) {
         context.getSystemService(LocaleManager::class.java).applicationLocales =

@@ -620,42 +620,61 @@
                 android:paddingEnd="@dimen/margin_small"
                 android:paddingBottom="@dimen/margin_small">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/rowLauncherOpenHomeSettings"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
+                <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - the body holds only commands of the whole group, one wrapping row. -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="@string/launcher_settings_open_home_chooser_title"
-                    android:textAllCaps="false" />
+                    android:layout_marginTop="@dimen/margin_small">
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowLauncherSystemCommands"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:constraint_referenced_ids="rowLauncherOpenHomeSettings,btnImportSystemShortcuts,btnResetLauncher"
+                        app:flow_wrapMode="chain"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_horizontalBias="0"
+                        app:flow_verticalAlign="top"
+                        app:flow_horizontalGap="@dimen/token_spacing_8"
+                        app:flow_verticalGap="@dimen/token_spacing_8"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent" />
 
-                <!-- S1761: import system desktop shortcuts button in System group -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnImportSystemShortcuts"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="@string/launcher_settings_import_system_shortcuts_title"
-                    android:textAllCaps="false"
-                    app:icon="@drawable/ic_import" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/rowLauncherOpenHomeSettings"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:text="@string/launcher_settings_open_home_chooser_title"
+                        android:textAllCaps="false" />
 
-                <!-- S1738: reset sits in the System group as a labeled button -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnResetLauncher"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Destructive"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="@string/launcher_settings_reset_title"
-                    android:textAllCaps="false"
-                    app:icon="@drawable/ic_restore_defaults" />
+                    <!-- S1761: import system desktop shortcuts button in System group -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnImportSystemShortcuts"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:text="@string/launcher_settings_import_system_shortcuts_title"
+                        android:textAllCaps="false"
+                        app:icon="@drawable/ic_import" />
+
+                    <!-- S1738: reset sits in the System group as a labeled button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResetLauncher"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Destructive"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:text="@string/launcher_settings_reset_title"
+                        android:textAllCaps="false"
+                        app:icon="@drawable/ic_restore_defaults" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
             </LinearLayout>
 

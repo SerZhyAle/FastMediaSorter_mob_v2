@@ -3,7 +3,7 @@ layout: doc
 title: "将智能手表连接到 NAS 和电脑共享 - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-watch-network-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.05 19:18</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
@@ -11,7 +11,7 @@ permalink: /docs/howto/scenario-watch-network-zh-hans.html
 
 > **难度：** 进阶 &bull; **用时：** 约 10 分钟 &bull; **设备：** Wear OS 智能手表
 
-> **仅限完整版** - 本指南不适用于通过 Google Play 分发的版本，而是适用于从[下载页面](../DOWNLOADS.md)直接下载 APK 的完整版本。
+> **Google Play 版与完整版。** 如果您在手机应用中先添加连接再同步到手表（第 1 步），Google Play 版手表同样可以浏览并播放网络共享文件。仅在手表上直接输入新连接的用户名和密码（第 2 步）需要从[下载页面](../DOWNLOADS.md)直接安装 APK 的完整侧载版。
 
 Wear OS 上的 Fast Media Sorter & Organizer 可以通过 Wi-Fi 直接连接到您的家庭网络存储（NAS、电脑共享文件夹、FTP 或 SFTP 服务器）。您可以浏览远程文件、向蓝牙耳机串流音乐，并同步您喜欢的文件夹，而无需借助手机。
 
@@ -41,6 +41,8 @@ Wear OS 上的 Fast Media Sorter & Organizer 可以通过 Wi-Fi 直接连接到�
 ---
 
 ## 第 2 步 - 添加网络来源
+
+> **仅限完整侧载版。** 直接在手表上输入新连接的用户名和密码仅在完整侧载版中提供；Google Play 用户请在手机上添加共享并使用**从手机同步**（第 1 步）。
 
 1. 在资源界面上，点击**添加资源**。
 2. 选择您的网络协议：

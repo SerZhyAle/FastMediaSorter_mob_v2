@@ -66,12 +66,7 @@ object LocaleHelper {
 
     @Volatile private var lastLoggedReadLanguage: String? = null
 
-    // S4512: single-slot memo behind [getLanguageForSnapshot]; every field is guarded by snapshotMemoLock.
-    private val snapshotMemoLock = Any()
-    private var memoSnapshot: Any? = null
-    private var memoRevision = 0
-    private var memoReadAtMs = 0L
-    private var memoLanguage: String? = null
+    private val snapshotLanguageMemo = SnapshotLanguageMemo(SNAPSHOT_MEMO_TTL_MS, SystemClock::elapsedRealtime)
 
     private val languageRevisionState = MutableStateFlow(0)
 
@@ -271,25 +266,11 @@ object LocaleHelper {
      * must be seen at once) and expires after [SNAPSHOT_MEMO_TTL_MS], which is what keeps the S3092
      * guarantee for a caller holding an unchanged snapshot: [getLanguage] itself is untouched and
      * remains an unconditional fresh read.
+     *
+     * S5486: suspending, so collectors waiting for the first reader's answer release their thread.
      */
-    fun getLanguageForSnapshot(snapshot: Any, context: Context): String {
-        val revision = languageRevisionState.value
-        synchronized(snapshotMemoLock) {
-            val now = SystemClock.elapsedRealtime()
-            memoizedLanguageOrNull(snapshot, revision, now)?.let { return it }
-            val language = getLanguage(context)
-            memoSnapshot = snapshot
-            memoRevision = revision
-            memoReadAtMs = now
-            memoLanguage = language
-            return language
-        }
-    }
-
-    /** The caller holds [snapshotMemoLock]. */
-    private fun memoizedLanguageOrNull(snapshot: Any, revision: Int, now: Long): String? = memoLanguage.takeIf {
-        memoSnapshot === snapshot && memoRevision == revision && now - memoReadAtMs < SNAPSHOT_MEMO_TTL_MS
-    }
+    suspend fun getLanguageForSnapshot(snapshot: Any, context: Context): String =
+        snapshotLanguageMemo.getOrRead(snapshot, languageRevisionState.value) { getLanguage(context) }
 
     private fun logLanguageRead(source: String, languageCode: String) {
         if (source == lastLoggedReadSource && languageCode == lastLoggedReadLanguage) return

@@ -5,7 +5,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.sza.fastmediasorter.data.network.lifecycle.ConnectionDiagnostics
 import com.sza.fastmediasorter.data.network.lifecycle.ConnectionGateRegistry
-import com.sza.fastmediasorter.data.network.lifecycle.ConsumerType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,8 +19,8 @@ import javax.inject.Singleton
  * Application-wide lifecycle observer for the protocol-neutral connection gates. S0067 Phase 06.
  *
  * On `ProcessLifecycleOwner.ON_STOP`:
- *  - iterates every gate in [ConnectionGateRegistry] and calls `closeFor(UI_*)` for each
- *    UI consumer type. `BACKGROUND_WORKER` is never closed by this observer.
+ *  - iterates every gate in [ConnectionGateRegistry] and calls `closeAllUi()` once per gate.
+ *    `BACKGROUND_WORKER` is never closed by this observer.
  *
  * Independently subscribes to [ConnectionDiagnostics.events] and logs each
  * [ConnectionDiagnostics.InstabilityWarning] as a throttled WARN line (one per
@@ -52,12 +51,10 @@ class NetworkLifecycleObserver @Inject constructor(
         Timber.i("[scope=lifecycle event=ON_STOP gates=${gates.size}] closing UI consumer types")
         for (gate in gates) {
             try {
-                gate.closeFor(ConsumerType.UI_SCANNER)
-                gate.closeFor(ConsumerType.UI_PLAYER)
-                gate.closeFor(ConsumerType.UI_OPERATION)
+                gate.closeAllUi()
                 // BACKGROUND_WORKER intentionally not invoked.
             } catch (e: Exception) {
-                Timber.w(e, "NetworkLifecycleObserver: closeFor failed for ${gate.protocol}")
+                Timber.w(e, "NetworkLifecycleObserver: closeAllUi failed for ${gate.protocol}")
             }
         }
     }

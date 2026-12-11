@@ -1,13 +1,19 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.VisibleForTesting
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * S4863: the text font size a user chose by swipe, remembered per file path so a note re-opens at the
  * size it was last read or edited at.
  *
- * Its own SharedPreferences file, read synchronously from the View layer like [DrawEditorPrefs]; Room is
- * deliberately not used because a per-file size is not worth a schema change.
+ * Its own SharedPreferences file, backed by a process-wide in-memory cache populated once on IO so
+ * UI callers never trigger main-thread DiskReadViolation; Room is deliberately not used because a
+ * per-file size is not worth a schema change.
  *
  * Keys are the [com.sza.fastmediasorter.domain.model.MediaFile.path] the viewer was opened with, values
  * are the size in sp. An absent entry means "never resized" and leaves the present auto-fit logic alone.
@@ -16,15 +22,49 @@ object TextFontScalePrefs {
 
     private const val FILE_NAME = "text_font_scale"
 
-    fun get(ctx: Context, path: String): Float? {
-        if (path.isBlank()) return null
-        val prefs = prefs(ctx)
-        return if (prefs.contains(path)) prefs.getFloat(path, 0f) else null
+    private val cache = ConcurrentHashMap<String, Float>()
+    private val loadLock = Any()
+
+    @Volatile
+    private var loaded = false
+
+    @Volatile
+    private var cachedPrefs: SharedPreferences? = null
+
+    fun isLoaded(): Boolean = loaded
+
+    /** Non-blocking in-memory lookup; returns null when the file has no cached entry or prefs are not loaded yet. */
+    fun getCached(path: String): Float? = if (path.isBlank()) null else cache[path]
+
+    /** Updates the in-memory cache synchronously before an async [set] reaches disk. */
+    fun setInMemory(path: String, sizeSp: Float) {
+        if (path.isNotBlank()) cache[path] = sizeSp
     }
 
-    fun set(ctx: Context, path: String, sizeSp: Float) {
+    suspend fun get(
+        ctx: Context,
+        path: String,
+        ioDispatcher: CoroutineDispatcher,
+    ): Float? = when {
+        path.isBlank() -> null
+        loaded -> cache[path]
+        else -> withContext(ioDispatcher) {
+            ensureLoadedOnIo(ctx)
+            cache[path]
+        }
+    }
+
+    suspend fun set(
+        ctx: Context,
+        path: String,
+        sizeSp: Float,
+        ioDispatcher: CoroutineDispatcher,
+    ) {
         if (path.isBlank()) return
-        prefs(ctx).edit().putFloat(path, sizeSp).apply()
+        cache[path] = sizeSp
+        withContext(ioDispatcher) {
+            ensureLoadedOnIo(ctx).edit().putFloat(path, sizeSp).apply()
+        }
     }
 
     /**
@@ -32,12 +72,41 @@ object TextFontScalePrefs {
      * under a staging path and only gets its real one on Save, so without this the size chosen while
      * typing would be lost at the first save.
      */
-    fun move(ctx: Context, fromPath: String, toPath: String) {
+    suspend fun move(
+        ctx: Context,
+        fromPath: String,
+        toPath: String,
+        ioDispatcher: CoroutineDispatcher,
+    ) {
         if (fromPath.isBlank() || toPath.isBlank() || fromPath == toPath) return
-        val size = get(ctx, fromPath) ?: return
-        prefs(ctx).edit().remove(fromPath).putFloat(toPath, size).apply()
+        withContext(ioDispatcher) {
+            val prefs = ensureLoadedOnIo(ctx)
+            val size = cache.remove(fromPath) ?: return@withContext
+            cache[toPath] = size
+            prefs.edit().remove(fromPath).putFloat(toPath, size).apply()
+        }
     }
 
-    private fun prefs(ctx: Context) =
-        ctx.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    private fun ensureLoadedOnIo(ctx: Context): SharedPreferences {
+        cachedPrefs?.takeIf { loaded }?.let { return it }
+        return synchronized(loadLock) {
+            cachedPrefs?.takeIf { loaded }?.let { return@synchronized it }
+            val prefs = ctx.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+            for ((key, value) in prefs.all) {
+                if (value is Float) cache.putIfAbsent(key, value)
+            }
+            cachedPrefs = prefs
+            loaded = true
+            prefs
+        }
+    }
+
+    @VisibleForTesting
+    internal fun resetForTests() {
+        synchronized(loadLock) {
+            cache.clear()
+            cachedPrefs = null
+            loaded = false
+        }
+    }
 }

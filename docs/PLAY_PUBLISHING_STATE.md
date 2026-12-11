@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 23:30</sub>
+<sub class="doc-stamp">26.12.10 01:30</sub>
 
 # Play publishing state
 
@@ -36,7 +36,7 @@ version again, the reader reads it with no change and the cell shows it.
 
 | Served version | Store `Updated on` | Updated at (UTC) | Detected by | Measured (UTC) |
 |----------------|--------------------|------------------|-------------|----------------|
-| not on the page | Nov 12, 2026 | `2026-11-12T17:53:51Z` | none - the listing page carries no version | 2026-11-24 |
+| `2.61.1250.223` | Nov 25, 2026 | `2026-11-25T10:45:23Z` | data-callback key 141 | 2026-12-08 |
 
 Reader exit code: 0.
 
@@ -65,13 +65,13 @@ first release was rendered, which dropped the live release of any track that als
 
 | Track | versionName | versionCode | Status | Measured (UTC) |
 |-------|-------------|-------------|--------|----------------|
-| `production` | `2.61.1121.756` | `261112175` | completed | 2026-11-24 |
-| `beta` | - | - | no release | 2026-11-24 |
-| `alpha` | - | - | no release | 2026-11-24 |
-| `internal` | `2.61.1121.756` | `261112175` | draft | 2026-11-24 |
-| `wear:beta` | - | - | no release | 2026-11-24 |
-| `wear:internal` | - | - | no release | 2026-11-24 |
-| `wear:production` | `2.61.1121.733` | `261112178` | completed | 2026-11-24 |
+| `production` | `2.61.2040.130` | `261204013` | completed | 2026-12-08 |
+| `beta` | - | - | no release | 2026-12-08 |
+| `alpha` | - | - | no release | 2026-12-08 |
+| `internal` | `2.61.1121.756` | `261112175` | completed | 2026-12-08 |
+| `wear:beta` | - | - | no release | 2026-12-08 |
+| `wear:internal` | - | - | no release | 2026-12-08 |
+| `wear:production` | `2.61.2040.130` | `261204018` | completed | 2026-12-08 |
 
 Reader exit code: 0.
 
@@ -246,15 +246,31 @@ to internal testers`, with `Pause track` and `Create new release` offered.
 
 <!-- s4030:transcribed:contacts-declaration -->
 
-**State:** filed
-**Date:** 2026-12-03
+**State:** rejected
+**Date:** 2026-12-09
 **Extension requested:** -
 
-Filed 2026-12-03 (S5222): saved in `App content -> Contacts permission`, with the ticked feature and the
-text recorded in the source file. Managed publishing is on, so the declaration is not in review yet. It
-waits in `Publishing overview` under `Changes not yet submitted for review` as "App content: 'Contacts
-permissions' declaration updated", and goes to Google with the next `Send for review`. The console shows the
-compliance deadline as Jan 28, 2027.
+Read in the Console on 2026-12-10 by the agent (S5364), view only:
+
+- `App content -> Need attention -> Contacts permission`: "Dec 9: Issue found - We found an issue with your
+  declaration". Compliance deadline Jan 28, 2027; after it app updates are blocked until the issue is resolved.
+  `Edit declaration` and `Request additional time` are offered; neither was used.
+- `Policy status`: one warning, `Contacts Permission policy: Switch to Contact Picker`, `Fix by Jan 28`,
+  notified Dec 9. `Issue details` and the verdict letter say "Starting March 15, 2027, subsequent updates will
+  require" removing `READ_CONTACTS` from all version codes (production and testing tracks) or updating the
+  declaration. Plan to the earlier date. The target-API-36 row of 2026-11-24 is no longer listed.
+- Affected bundle: `261204013` (`2.61.2040.130`, Production, target SDK 37), the only one listed.
+- `Publishing overview` (managed publishing on): 34 changes under `Changes ready to publish` (the
+  `2.61.2040.130` phone and watch releases and the listing changes), not published; last published
+  2026-12-03, and the store page still serves `2.61.1250.223`. One change is not yet submitted for review:
+  the Health apps declaration.
+
+Action taken: `fms.readContacts=off` in `gradle.properties`, so the next `standard` build carries no
+`READ_CONTACTS`. The `internal` release `261112175` still carries it and has to be replaced by that upload too.
+Resubmitting the declaration or appealing stays the owner's choice.
+
+History: filed 2026-12-03 (S5222) in `App content -> Contacts permission` with the ticked feature and the
+text recorded in the source file.
 
 Allowed states: `not filed`, `filed`, `approved`, `rejected`, `extension requested`. The owner writes
 the state and its date here right after submitting the form and after reading each Play verdict; the
@@ -283,6 +299,8 @@ the [Play publishing procedure](../scripts/release/README.md#google-play-publish
 
 | Read (UTC) | Track | versionCode | Flag | Symbol and what it is in the shipped bundle | Verdict |
 |------------|-------|-------------|------|---------------------------------------------|---------|
+| 2026-12-04 09:54 | `production` | 261204013 | not shown on the release page | - | no flag |
+| 2026-12-04 09:54 | `wear:production` | 261204018 | not shown on the release page | - | no flag |
 
 Allowed verdicts: `no flag`, `real path` (with its ticket), `R8 merge only`, `not in mapping`. A flag seen once
 is cleared only by a row of a later upload that reads `no flag`. No row means the page was not read.
@@ -354,7 +372,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-12-03 (UTC), window 2026-11-04..2026-12-01 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-11 (UTC), window 2026-11-12..2026-12-09 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -365,8 +383,8 @@ the only writer of this block and the only script that reads that API.
 
 Google anomalies in the window: none.
 
-Top error issues by distinct users (9):
-- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 4 users, 11 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
+Top error issues by distinct users (7):
+- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 3 users, 12 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -376,7 +394,7 @@ Top error issues by distinct users (9):
   - `at android.os.Looper.loop (Looper.java:288)`
   - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
   - `at java.lang.reflect.Method.invoke`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 4 users, 53 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 3 users, 55 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -396,16 +414,6 @@ Top error issues by distinct users (9):
   - `at android.os.Handler.dispatchMessage (Handler.java:108)`
   - `at android.os.Looper.loopOnce (Looper.java:304)`
   - `at android.os.Looper.loop (Looper.java:430)`
-- `APPLICATION_NOT_RESPONDING` java.util.ArrayList.get at `Input dispatching timed out` - 1 users, 1 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/261fa3053a3de847012a114b34686684/details)
-  - `"main" tid=1 Runnable`
-  - `at java.util.ArrayList.get (ArrayList.java:434)`
-  - `at androidx.recyclerview.widget.AdapterHelper.findPositionOffset (AdapterHelper.java:474)`
-  - `at androidx.recyclerview.widget.AdapterHelper.canFindInPreLayout (AdapterHelper.java:422)`
-  - `at androidx.recyclerview.widget.AdapterHelper.applyUpdate (AdapterHelper.java:194)`
-  - `at androidx.recyclerview.widget.AdapterHelper.preProcess (AdapterHelper.java:105)`
-  - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
-  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
-  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
 - `APPLICATION_NOT_RESPONDING` androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder at `Input dispatching timed out` - 1 users, 6 reports, last versionCode 261112175 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/4973f43d832111cb3ab08b3f52aa3823/details)
   - `"main" tid=1 Runnable`
   - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:214)`
@@ -416,6 +424,16 @@ Top error issues by distinct users (9):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
   - `at android.view.View.layout (View.java:25856)`
+- `APPLICATION_NOT_RESPONDING` java.util.ArrayList.get at `Input dispatching timed out` - 1 users, 1 reports, last versionCode 261112175 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/67b37ff95f56fca91f654d69bc6d7c9f/details)
+  - `"main" tid=1 Runnable`
+  - `at java.util.ArrayList.get (ArrayList.java:434)`
+  - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:215)`
+  - `at androidx.recyclerview.widget.OpReorderer.reorderOps (OpReorderer.java:33)`
+  - `at androidx.recyclerview.widget.AdapterHelper.preProcess (AdapterHelper.java:93)`
+  - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
+  - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
 - `APPLICATION_NOT_RESPONDING` com.sza.fastmediasorter.core.util.GmsAvailabilityProbe.evaluate at `Executing service com.sza.fastmediasorter/androidx.work.impl.background.systemjob.SystemJobService` - 1 users, 1 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/ade2a10382cade9f63b2d5810f0c364b/details)
   - `"main" tid=1 Runnable`
   - `#00  pc 0x00000000003716ed  /apex/com.android.art/lib/libart.so (art::DumpNativeStack(std::__1::basic_ostream<char, std::__1::char_traits<char> >&, int, BacktraceMap*, char const*, art::ArtMethod*, void*, bool)+76)`
@@ -426,16 +444,6 @@ Top error issues by distinct users (9):
   - `at java.lang.Class.getPublicFieldRecursive (Native method)`
   - `at java.lang.Class.getField (Class.java:1633)`
   - `at android.os.Parcel.readParcelableCreator (Parcel.java:3419)`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 34 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/b617f727a74914b7d454d84e7ba86fcd/details)
-  - `Exception java.lang.RuntimeException:`
-  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4945)`
-  - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
-  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2316)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
-  - `at android.os.Looper.loopOnce (Looper.java:211)`
-  - `at android.os.Looper.loop (Looper.java:300)`
-  - `at android.app.ActivityThread.main (ActivityThread.java:8348)`
-  - `at java.lang.reflect.Method.invoke`
 - `CRASH` qb/115066909 0a177c1de5a73eab8fa56f9e1b073b2be652f2e6f0716c8331c21d42b37c3368 - com.att.iqi.lib.Metric$$ExternalSyntheticBUOutline0.m at `android.os.RemoteException` - 1 users, 2 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/e588f4ab06f5fc3a43a88e10cf4ab3f6/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.net.Uri$$ExternalSyntheticBUOutline0.m (D8$$SyntheticClass)`
@@ -446,16 +454,6 @@ Top error issues by distinct users (9):
   - `at android.os.Handler.dispatchMessage (Handler.java:125)`
   - `at android.os.Looper.loopOnce (Looper.java:321)`
   - `at android.os.Looper.loop (Looper.java:422)`
-- `APPLICATION_NOT_RESPONDING` com.sza.fastmediasorter.databinding.ActivityMainBinding.inflate at `Input dispatching timed out (No focused window)` - 1 users, 1 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/f1df801772d8e45cfa6044690ae76918/details)
-  - `"main" tid=1 Runnable`
-  - `at java.nio.ByteBuffer.get (ByteBuffer.java:602)`
-  - `at android.icu.impl.ICUBinary.getBytes (ICUBinary.java:672)`
-  - `at android.icu.util.CodePointTrie.fromBinary (CodePointTrie.java:248)`
-  - `at android.icu.impl.RBBIDataWrapper.get (RBBIDataWrapper.java:373)`
-  - `at android.icu.text.RuleBasedBreakIterator.getInstanceFromCompiledRules (RuleBasedBreakIterator.java:132)`
-  - `at android.icu.text.RuleBasedBreakIterator.getInstanceFromCompiledRules (RuleBasedBreakIterator.java:108)`
-  - `at android.icu.text.BreakIteratorFactory.createBreakInstance (BreakIteratorFactory.java:165)`
-  - `at android.icu.text.BreakIteratorFactory.createBreakIterator (BreakIteratorFactory.java:73)`
 
 <!-- s2272:measured:vitals:end -->
 
@@ -844,6 +842,8 @@ arrives; the verdict letters themselves stay in block 3.
 | 2026-11-25 | `com.sza.fastmediasorter` | submission 128, source API, sent 10:55; canceled 11:45 by the next commit | 5 | not recorded | `261125022` | not recorded | same |
 | 2026-11-25 | `com.sza.fastmediasorter` | submission 129 (phone, watch app, listing), source API, sent 11:45; `In review` on 2026-11-26 | 6 | not recorded | `261125022`, `261125027` | not recorded | same; `releases.list` reads `IN_REVIEW` for both tracks |
 | 2026-11-25 | `com.sza.fastmediasorter.watchface` | submission 17, source API, sent 11:26; `Ready to publish` since 2026-11-26 17:20, not published at the read | 1 | not recorded | `261125027` | not recorded | same page of the watch face app; `releases.list` reads `APPROVED_NOT_PUBLISHED` |
+| 2026-12-04 | `com.sza.fastmediasorter` | guarded API commit (edit `17334446944018064226`, `automatic`, `held=0`, `ERROR_IF_IN_REVIEW`), phone + watch + 13-locale listing in one edit; `releases.list` read `RELEASE_LIFECYCLE_STATE_IN_REVIEW` on 2026-12-08 (previous `261125022`/`261125027` `RELEASE_LIFECYCLE_STATE_PUBLISHED`, public serve `2.61.1250.223`) | `production`, `wear:production`, 13-locale listing | not recorded | `261204013`, `261204018` | S5227, S4811 | `temp/S5227/publish_app.log`, committed receipt `52440e21..`, `read-play-tracks.ps1` and `releases.list` on 2026-12-08 |
+| 2026-12-04 | `com.sza.fastmediasorter.watchface` | guarded API commit (edit `17674965407186459075`, `automatic`, `held=0`, `ERROR_IF_IN_REVIEW`), watch face + 3-locale listing in one edit; `releases.list` read `RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED` on 2026-12-08 (previous `261125027` `RELEASE_LIFECYCLE_STATE_PUBLISHED`) | `wear:production`, 3-locale listing | not recorded | `261204018` | S5227, S4811 | `temp/S5227/publish_face.log`, committed receipt `d661dcbd..`, `read-play-tracks.ps1` and `releases.list` on 2026-12-08 |
 
 Console times above are the Console's local time (UTC+1). A batch's review state is also readable through the
 Developer API without opening an edit: `applications.tracks.releases.list` returns `releaseLifecycleState`
@@ -857,6 +857,8 @@ as `completed`. Managed publishing was on for both apps on 2026-11-26, so an app
   in the log above).
 - **Read 2026-11-26:** submission 129 of `com.sza.fastmediasorter` is in review, so `GOOGLE-PLAY` rule 29 applies
   until `Publishing overview` shows it resolved.
+- **Read 2026-12-08 (S4811):** release 49 (`2.61.1250.223`, `261125022`/`261125027`) reads `RELEASE_LIFECYCLE_STATE_PUBLISHED` across all three tracks and is publicly served; release 50 (`2.61.2040.130`, `261204013`/`261204018`) reads `RELEASE_LIFECYCLE_STATE_IN_REVIEW` on `com.sza.fastmediasorter` (`RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED` on `com.sza.fastmediasorter.watchface`), so `GOOGLE-PLAY` rule 29 holds for `com.sza.fastmediasorter` until `Publishing overview` clears.
+- **Owner report 2026-12-10:** release 50 (`2.61.2040.130`, `261204013`/`261204018`) passed review and is published on Google Play; no submission of `com.sza.fastmediasorter` is in review, so the rule 29 hold is closed until the release 51 submission.
 - **Rule while a hold is open:** upload and send nothing for this app; each new submission resets the review
   turnaround, which is counted from the most recent change.
 - **Where the status is read:** Play Console, `Publishing overview` (`Changes in review`) and the app's

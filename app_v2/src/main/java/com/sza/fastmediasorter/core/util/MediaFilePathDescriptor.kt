@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.core.util
 
 import com.sza.fastmediasorter.utils.FtpPathUtils
+import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.SftpPathUtils
 import com.sza.fastmediasorter.utils.SmbPathUtils
 import timber.log.Timber
@@ -28,7 +29,7 @@ object MediaFilePathDescriptor {
                 path.startsWith("cloud://", ignoreCase = true) || path.startsWith("cloud:/") ->
                     degenerate("cloud", path, displayPath = cloudDisplayPath ?: path)
                 path.startsWith("content://", ignoreCase = true) ->
-                    degenerate("content", path, displayPath = path)
+                    decomposeContentPath(path)
                 else -> decomposeLocalPath(path)
             }
         } catch (e: Exception) {
@@ -96,6 +97,25 @@ object MediaFilePathDescriptor {
             filename = filename,
             extension = extension,
             displayPath = buildNetworkDisplayPath(info.host, info.port, null, remotePath),
+            canonicalPath = path
+        )
+    }
+
+    private fun decomposeContentPath(path: String): Decomposition {
+        val displayPath = SafHelper.formatDisplayPath(path)
+        val normalized = displayPath.trimEnd('/')
+        val filename = normalized.substringAfterLast('/').ifEmpty { displayPath }
+        val directory = normalized.substringBeforeLast('/', "").ifEmpty { null }
+        val extension = filename.substringAfterLast('.', "").lowercase().ifEmpty { null }
+        return Decomposition(
+            scheme = "content",
+            host = null,
+            port = null,
+            share = null,
+            directory = directory,
+            filename = filename,
+            extension = extension,
+            displayPath = displayPath,
             canonicalPath = path
         )
     }

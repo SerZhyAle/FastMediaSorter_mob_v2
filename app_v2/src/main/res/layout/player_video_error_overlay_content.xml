@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/videoErrorOverlayContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black"
+    android:clickable="false"
+    android:elevation="@dimen/elevation_player_overlay"
+    android:focusable="false"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <ScrollView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="@dimen/margin_large"
+        android:fillViewport="false"
+        android:overScrollMode="ifContentScrolls">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_rounded_dark"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="@dimen/padding_large">
+
+            <ImageView
+                android:id="@+id/ivVideoErrorIcon"
+                android:layout_width="@dimen/player_video_error_icon_size"
+                android:layout_height="@dimen/player_video_error_icon_size"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_error_outline"
+                app:tint="@color/error_color" />
+
+            <TextView
+                android:id="@+id/tvVideoErrorTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_medium"
+                android:gravity="center"
+                android:maxWidth="@dimen/player_video_error_text_max_width"
+                android:text="@string/player_video_error_title"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Player.ErrorTitle"
+                android:textColor="@color/white" />
+
+            <TextView
+                android:id="@+id/tvVideoErrorMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:alpha="0.88"
+                android:gravity="center"
+                android:maxWidth="@dimen/player_video_error_text_max_width"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+                android:textColor="@color/white"
+                tools:text="This file format isn't supported on this device. Open it in another player or skip to the next file." />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_large"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVideoErrorOpenExternal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/focus_button_background"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusRight="@id/btnVideoErrorNext"
+                    android:text="@string/open_in_external_player" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVideoErrorNext"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/margin_medium"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/focus_button_background"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusLeft="@id/btnVideoErrorOpenExternal"
+                    android:text="@string/next_file"
+                    android:textColor="@color/white"
+                    app:strokeColor="@color/white_50_alpha" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

@@ -1197,17 +1197,40 @@
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
                     <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
-                    <PartImage x="25" y="13" width="37" height="37">
-                        <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
-                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    </PartImage>
-                    <PartText x="6" y="48" width="75" height="27">
-                        <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </Text>
-                    </PartText>
+                    <Group name="slot_single_line" x="0" y="0" width="87" height="87" alpha="255">
+                        <Transform target="alpha" value="255 * (1 - clamp(textLength([COMPLICATION.TITLE]), 0, 1))" />
+                        <PartImage x="25" y="13" width="37" height="37">
+                            <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="6" y="48" width="75" height="27">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
+                    <Group name="slot_dual_line" x="0" y="0" width="87" height="87" alpha="0">
+                        <Transform target="alpha" value="255 * clamp(textLength([COMPLICATION.TITLE]), 0, 1)" />
+                        <PartImage x="34" y="6" width="19" height="19">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="12" y="26" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="12" y="49" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
                 </Group>
             </Complication>
             <Complication type="MONOCHROMATIC_IMAGE">
@@ -1239,17 +1262,40 @@
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
                     <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
-                    <PartImage x="25" y="13" width="37" height="37">
-                        <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
-                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    </PartImage>
-                    <PartText x="6" y="48" width="75" height="27">
-                        <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </Text>
-                    </PartText>
+                    <Group name="slot_single_line" x="0" y="0" width="87" height="87" alpha="255">
+                        <Transform target="alpha" value="255 * (1 - clamp(textLength([COMPLICATION.TITLE]), 0, 1))" />
+                        <PartImage x="25" y="13" width="37" height="37">
+                            <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="6" y="48" width="75" height="27">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
+                    <Group name="slot_dual_line" x="0" y="0" width="87" height="87" alpha="0">
+                        <Transform target="alpha" value="255 * clamp(textLength([COMPLICATION.TITLE]), 0, 1)" />
+                        <PartImage x="34" y="6" width="19" height="19">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="12" y="26" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="12" y="49" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
                 </Group>
             </Complication>
         </ComplicationSlot>
@@ -1267,17 +1313,40 @@
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
                     <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
-                    <PartImage x="25" y="13" width="37" height="37">
-                        <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
-                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    </PartImage>
-                    <PartText x="6" y="48" width="75" height="27">
-                        <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </Text>
-                    </PartText>
+                    <Group name="slot_single_line" x="0" y="0" width="87" height="87" alpha="255">
+                        <Transform target="alpha" value="255 * (1 - clamp(textLength([COMPLICATION.TITLE]), 0, 1))" />
+                        <PartImage x="25" y="13" width="37" height="37">
+                            <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="6" y="48" width="75" height="27">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
+                    <Group name="slot_dual_line" x="0" y="0" width="87" height="87" alpha="0">
+                        <Transform target="alpha" value="255 * clamp(textLength([COMPLICATION.TITLE]), 0, 1)" />
+                        <PartImage x="34" y="6" width="19" height="19">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="12" y="26" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="12" y="49" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
                 </Group>
             </Complication>
         </ComplicationSlot>
@@ -1319,17 +1388,40 @@
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
                     <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
-                    <PartImage x="25" y="13" width="37" height="37">
-                        <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
-                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    </PartImage>
-                    <PartText x="6" y="48" width="75" height="27">
-                        <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </Text>
-                    </PartText>
+                    <Group name="slot_single_line" x="0" y="0" width="87" height="87" alpha="255">
+                        <Transform target="alpha" value="255 * (1 - clamp(textLength([COMPLICATION.TITLE]), 0, 1))" />
+                        <PartImage x="25" y="13" width="37" height="37">
+                            <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="6" y="48" width="75" height="27">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
+                    <Group name="slot_dual_line" x="0" y="0" width="87" height="87" alpha="0">
+                        <Transform target="alpha" value="255 * clamp(textLength([COMPLICATION.TITLE]), 0, 1)" />
+                        <PartImage x="34" y="6" width="19" height="19">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="12" y="26" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="12" y="49" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
                 </Group>
             </Complication>
         </ComplicationSlot>
@@ -1352,17 +1444,40 @@
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
                     <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
-                    <PartImage x="25" y="13" width="37" height="37">
-                        <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
-                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    </PartImage>
-                    <PartText x="6" y="48" width="75" height="27">
-                        <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </Text>
-                    </PartText>
+                    <Group name="slot_single_line" x="0" y="0" width="87" height="87" alpha="255">
+                        <Transform target="alpha" value="255 * (1 - clamp(textLength([COMPLICATION.TITLE]), 0, 1))" />
+                        <PartImage x="25" y="13" width="37" height="37">
+                            <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="6" y="48" width="75" height="27">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
+                    <Group name="slot_dual_line" x="0" y="0" width="87" height="87" alpha="0">
+                        <Transform target="alpha" value="255 * clamp(textLength([COMPLICATION.TITLE]), 0, 1)" />
+                        <PartImage x="34" y="6" width="19" height="19">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="12" y="26" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="12" y="49" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
                 </Group>
             </Complication>
             <Complication type="MONOCHROMATIC_IMAGE">
@@ -1397,17 +1512,40 @@
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
                     <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
-                    <PartImage x="25" y="13" width="37" height="37">
-                        <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
-                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    </PartImage>
-                    <PartText x="6" y="48" width="75" height="27">
-                        <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </Text>
-                    </PartText>
+                    <Group name="slot_single_line" x="0" y="0" width="87" height="87" alpha="255">
+                        <Transform target="alpha" value="255 * (1 - clamp(textLength([COMPLICATION.TITLE]), 0, 1))" />
+                        <PartImage x="25" y="13" width="37" height="37">
+                            <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="6" y="48" width="75" height="27">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="21" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
+                    <Group name="slot_dual_line" x="0" y="0" width="87" height="87" alpha="0">
+                        <Transform target="alpha" value="255 * clamp(textLength([COMPLICATION.TITLE]), 0, 1)" />
+                        <PartImage x="34" y="6" width="19" height="19">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="12" y="26" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="12" y="49" width="63" height="22">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="SYNC_TO_DEVICE" size="19" weight="MEDIUM" slant="NORMAL" color="#ffffffff">
+                                    <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Group>
                 </Group>
             </Complication>
             <Complication type="MONOCHROMATIC_IMAGE">

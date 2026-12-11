@@ -132,7 +132,7 @@ steps:
 
       Tick **Remember password** before you open it, and from then on the watch tries that password first - a container sealed with it opens straight into the viewer. If the remembered password doesn't fit a container, the watch forgets it and says **The saved password did not fit and was forgotten. Enter the password.** The password is kept only on the watch, in its protected storage; it is never shared with the phone and never written to any log.
 
-      To seal or unseal files on the watch itself, switch on **FileDO encryption** in the watch settings (it is off by default). A single file's menu then gains **Encrypt FileDO** and **Decrypt FileDO**. Encrypting asks for the password twice, keeps your original and reports **Encrypted. The original is still here.** An empty password is allowed, but the watch warns that it protects nothing.
+      To seal or unseal files on the watch itself, switch on **FileDO encryption** in the watch settings (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). A single file's menu then gains **Encrypt FileDO** and **Decrypt FileDO**. Encrypting asks for the password twice, keeps your original and reports **Encrypted. The original is still here.** An empty password is allowed, but the watch warns that it protects nothing.
 
       *noLegal version only:* a container on a network resource opens the same way, from both the flat list and a folder walk. The watch fetches it over [SMB](term:smb), [FTP](term:ftp) or [SFTP](term:sftp), asks for the password, opens what's inside and deletes the fetched copy right afterwards.
     image_bookmark:

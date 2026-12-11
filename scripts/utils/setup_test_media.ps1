@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Prepares the Android device with a structured test media layout for pre-release manual testing.
 
@@ -24,11 +24,18 @@
 
     When multiple devices are connected the full setup runs on every device.
 
+.PARAMETER DeviceId
+    Optional ADB serial to seed. Without it every attached online device is seeded.
+
 .NOTES
     File Name      : setup_test_media.ps1
     Author         : Antigravity
     Prerequisite   : ADB must be installed and in the PATH.
                      Connect device(s) with USB debugging enabled before running.
+
+    Exit codes:
+      0 - test media corpus pushed to target device(s).
+      1 - invalid arguments, missing ADB/device, or missing test_media source directory.
 #>
 
 [CmdletBinding()]
@@ -93,12 +100,80 @@ if (-not (Test-Path $LocalMediaDir)) {
 }
 
 $script:PushedFiles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$script:FolderHashes = @{}
+
+function New-MissingSyntheticFixtures {
+    param([string]$TargetDir)
+    $specs = @(
+        @{ Name = 'test_image_02_green.png';  Color = '#2E7D32'; Label = 'GREEN 02' },
+        @{ Name = 'test_image_03_blue.png';   Color = '#1565C0'; Label = 'BLUE 03' },
+        @{ Name = 'test_image_04_orange.png'; Color = '#EF6C00'; Label = 'ORANGE 04' },
+        @{ Name = 'test_image_05_purple.png'; Color = '#6A1B9A'; Label = 'PURPLE 05' },
+        @{ Name = 'test_image_06_teal.png';   Color = '#00695C'; Label = 'TEAL 06' },
+        @{ Name = 'test_image_07_yellow.png'; Color = '#F9A825'; Label = 'YELLOW 07' },
+        @{ Name = 'test_image_08_pink.png';   Color = '#AD1457'; Label = 'PINK 08' },
+        @{ Name = 'test_image_09_gray.png';   Color = '#455A64'; Label = 'GRAY 09' },
+        @{ Name = 'test_image_10_black.png';  Color = '#212121'; Label = 'BLACK 10' }
+    )
+    $needPngs = @($specs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TargetDir $_.Name)) })
+    $panoPath = Join-Path $TargetDir 'image1.jpg'
+    $needPano = -not (Test-Path -LiteralPath $panoPath)
+    if ($needPngs.Count -eq 0 -and -not $needPano) { return }
+
+    Add-Type -AssemblyName System.Drawing
+    foreach ($sp in $needPngs) {
+        $out = Join-Path $TargetDir $sp.Name
+        $bmp = New-Object System.Drawing.Bitmap 512, 512
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        try {
+            $bg = [System.Drawing.ColorTranslator]::FromHtml($sp.Color)
+            $g.Clear($bg)
+            $g.FillRectangle([System.Drawing.Brushes]::Red, 0, 0, 48, 48)
+            $g.FillRectangle([System.Drawing.Brushes]::Lime, 464, 0, 48, 48)
+            $g.FillRectangle([System.Drawing.Brushes]::Blue, 0, 464, 48, 48)
+            $g.FillRectangle([System.Drawing.Brushes]::Yellow, 464, 464, 48, 48)
+            $fmt = New-Object System.Drawing.StringFormat
+            $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
+            $font = New-Object System.Drawing.Font 'Arial', 42, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+            $g.DrawString($sp.Label, $font, [System.Drawing.Brushes]::White, 256, 256, $fmt)
+            $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+            Write-Host "  [synth] generated $($sp.Name)" -ForegroundColor DarkGray
+        } finally {
+            $g.Dispose(); $bmp.Dispose()
+        }
+    }
+    if ($needPano) {
+        $bmp = New-Object System.Drawing.Bitmap 3600, 900
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        try {
+            $rect = New-Object System.Drawing.Rectangle 0, 0, 3600, 900
+            $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, ([System.Drawing.Color]::DarkSlateBlue), ([System.Drawing.Color]::Teal), 0.0
+            $g.FillRectangle($brush, $rect)
+            $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(90, 255, 255, 255)), 4
+            for ($gx = 300; $gx -lt 3600; $gx += 300) { $g.DrawLine($pen, $gx, 0, $gx, 900) }
+            $g.FillRectangle([System.Drawing.Brushes]::Red, 0, 0, 80, 80)
+            $g.FillRectangle([System.Drawing.Brushes]::Lime, 3520, 0, 80, 80)
+            $g.FillRectangle([System.Drawing.Brushes]::Blue, 0, 820, 80, 80)
+            $g.FillRectangle([System.Drawing.Brushes]::Yellow, 3520, 820, 80, 80)
+            $fmt = New-Object System.Drawing.StringFormat
+            $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
+            $font = New-Object System.Drawing.Font 'Arial', 96, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+            $g.DrawString('PANORAMA 3600x900', $font, [System.Drawing.Brushes]::White, 1800, 450, $fmt)
+            $bmp.Save($panoPath, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            Write-Host '  [synth] generated image1.jpg (3600x900 panorama)' -ForegroundColor DarkGray
+        } finally {
+            $g.Dispose(); $bmp.Dispose()
+        }
+    }
+}
+
+New-MissingSyntheticFixtures -TargetDir $LocalMediaDir
 
 # ── Per-device helpers ────────────────────────────────────────────────────────
 # $script:CurrentSerial is set at the top of the per-device loop below.
 
 function Push-File {
-    param([string[]]$Local, [string]$Remote, [string]$Label)
+    param([string[]]$Local, [string]$Remote, [string]$Label, [switch]$AllowDuplicate)
     $found = $null
     foreach ($cand in $Local) {
         $src = Join-Path $LocalMediaDir $cand
@@ -110,17 +185,31 @@ function Push-File {
     if (-not $found -and $Local.Count -gt 0) {
         $ext = [System.IO.Path]::GetExtension($Local[0])
         if ($ext) {
-            $matched = Get-ChildItem -Path $LocalMediaDir -Filter "*$ext" -ErrorAction SilentlyContinue | Select-Object -First 1
+            $matched = Get-ChildItem -Path $LocalMediaDir -Filter "*$ext" -ErrorAction SilentlyContinue |
+                Where-Object { $AllowDuplicate -or -not $script:PushedFiles.Contains($_.Name) } |
+                Select-Object -First 1
             if ($matched) {
                 $found = $matched.Name
             }
         }
     }
     if (-not $found) {
-        Write-Warning "  SKIP (not found): $($Local -join ' | ')"
+        Write-Warning "  SKIP (no distinct local match): $($Local -join ' | ')"
         return
     }
     $srcPath = Join-Path $LocalMediaDir $found
+    $md5 = (Get-FileHash -LiteralPath $srcPath -Algorithm MD5).Hash.ToLowerInvariant()
+    foreach ($folder in @('DCIM', 'Audio', 'Docs')) {
+        $prefix = "$DeviceDestDir/$folder/"
+        if ($Remote.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+            if (-not $script:FolderHashes.ContainsKey($folder)) { $script:FolderHashes[$folder] = @{} }
+            if ($script:FolderHashes[$folder].ContainsKey($md5)) {
+                Write-Warning "  WARN duplicate MD5 in ${folder}: $Remote matches $($script:FolderHashes[$folder][$md5]) ($md5)"
+            } else {
+                $script:FolderHashes[$folder][$md5] = $Remote
+            }
+        }
+    }
     Write-Host "  [$Label] $found -> $Remote" -ForegroundColor DarkGray
     & $AdbExe -s $script:CurrentSerial push $srcPath $Remote | Out-Null
     [void]$script:PushedFiles.Add($found)
@@ -209,9 +298,9 @@ printf '[00:00.00]My Way - Frank Sinatra\n[00:06.00]And now, the end is near\n[0
     # ── 5. Docs - Block 2.8 (PDF, EPUB, TXT) ─────────────────────────────────
     Write-Host "[5/11] Pushing document files..." -ForegroundColor Yellow
 
-    Push-File "romcom.pdf"                     "$DeviceDestDir/Docs/test_doc_romcom.pdf"  "PDF"
+    Push-File @("romcom.pdf", "Zhyhunenko.pdf") "$DeviceDestDir/Docs/test_doc_romcom.pdf"  "PDF"
     Push-File "Scanned_20221101-2106.pdf"      "$DeviceDestDir/Docs/test_doc_scanned.pdf" "PDF scanned"
-    Push-File "easy-a.epub"                    "$DeviceDestDir/Docs/test_book.epub"        "EPUB"
+    Push-File @("easy-a.epub", "Пелевин_В_Круть_Трансгуманизм_4_2024.epub") "$DeviceDestDir/Docs/test_book.epub" "EPUB"
 
     # TXT file created inline on device
     & $AdbExe -s $serial shell @"
@@ -237,8 +326,8 @@ printf 'FastMediaSorter Pre-Release Manual Test\n===============================
     Push-File "test_image_08_pink.png"   "$DeviceDestDir/Ops/src/ops_delete_soft.png"   "ops delete"
     Push-File "test_image_09_gray.png"   "$DeviceDestDir/Ops/src/ops_undo_me.png"       "ops undo"
     Push-File "test_image_10_black.png"  "$DeviceDestDir/Ops/src/ops_overwrite_A.png"   "ops overwrite"
-    Push-File "test_image_02_green.png"  "$DeviceDestDir/Ops/src/ops_overwrite_B.png"   "ops overwrite"
-    Push-File "test_image_02_green.png"  "$DeviceDestDir/Ops/dst/ops_overwrite_A.png"   "dst pre-seed"
+    Push-File "test_image_02_green.png"  "$DeviceDestDir/Ops/src/ops_overwrite_B.png"   "ops overwrite" -AllowDuplicate
+    Push-File "test_image_03_blue.png"   "$DeviceDestDir/Ops/dst/ops_overwrite_A.png"   "dst pre-seed" -AllowDuplicate
 
     # ── 8. Edge cases - Block 15 ──────────────────────────────────────────────
     Write-Host "[8/11] Setting up edge-case files..." -ForegroundColor Yellow

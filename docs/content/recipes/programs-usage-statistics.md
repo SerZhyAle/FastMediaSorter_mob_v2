@@ -15,7 +15,7 @@ why: |
 
   The numbers never leave the device by themselves. If you want to help the author understand how the app is used, you send the summary yourself, from your own email app, and you see every line of it before it goes.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Some time spent in the app - a new install shows **No activity yet. Your stats will fill in as you sort, view and capture files.**"
   - "For **Send to author**: an email app on the phone. For **Export**: any app that can save or send a file."
 steps:
@@ -23,7 +23,7 @@ steps:
     id: switch-on
     title: Check that statistics are collected
     text: |
-      Open **[Settings](term:settings)**, the **General** tab, and find **Statistics collection** in **Background sync, network and cache**. It is on after installation, with the note **Collected on your device. Nothing is sent automatically.** You can also turn it on or off on the first-run setup page - see [Welcome and first setup](page:getting-started.welcome-and-setup).
+      Open **[Settings](term:settings)**, the **General** tab, and find **Statistics collection** in **Statistics and debug logs**. It is on after installation, with the note **Collected on your device. Nothing is sent automatically.** You can also turn it on or off on the first-run setup page - see [Welcome and first setup](page:getting-started.welcome-and-setup).
 
       Turning the switch off erases the detailed counters at once. Three facts are always kept, even with the switch off: how many times the app was launched, the date of the first launch and the version you first installed.
     image_bookmark:
@@ -33,7 +33,7 @@ steps:
       alt: The General tab of Settings with the Statistics collection switch turned on and the Statistics row below it
       caption: "Statistics collection and the Statistics row."
       title: "Screenshot: Statistics switch"
-      desc: Settings, General tab, Background sync, network and cache group, Statistics collection on, Statistics row visible, portrait.
+      desc: Settings, General tab, Statistics and debug logs group, Statistics collection on, Statistics row visible, portrait.
   - number: 2
     id: open
     title: Open the Statistics screen
@@ -61,6 +61,14 @@ steps:
     title: See which kinds of files you work with - By type
     text: |
       Under the cards the **By type** bar splits the files you worked with into **Images**, **Video**, **Audio**, **Documents** and **Other**, each with its share in percent and its count. The bar appears only once there is something to show.
+    image_bookmark:
+      shot_id: programs.usage-statistics-by-type
+      device_profile: phone
+      screen_state: programs-usage-statistics-by-type
+      alt: "Fast Media Sorter & Organizer screen showing See which kinds of files you work with - By type"
+      caption: "See which kinds of files you work with - By type."
+      title: "Screenshot: See which kinds of files you work with - By type"
+      desc: "App UI demonstrating See which kinds of files you work with - By type (phone)."
   - number: 4
     id: sections
     title: Open the sections for the details
@@ -91,6 +99,14 @@ steps:
 
       - **Send to author** opens your email app with the author's address, the subject **Fast Media Sorter & Organizer statistics** and the report attached. Read it, and send it only if you want to. If no app can send it, the app says **No app can send this - install a mail or sharing app and try again.**
       - **Export** opens the Android share menu with the same report as a text file, so you can save it to a folder or send it anywhere.
+    image_bookmark:
+      shot_id: programs.usage-statistics-send-or-export
+      device_profile: phone
+      screen_state: programs-usage-statistics-send-or-export
+      alt: "Fast Media Sorter & Organizer screen showing Save the summary or send it to the author"
+      caption: "Save the summary or send it to the author."
+      title: "Screenshot: Save the summary or send it to the author"
+      desc: "App UI demonstrating Save the summary or send it to the author (phone)."
 outcome: |
   You know how much work the app has done for you - files sorted, space freed, hours played - and you decide yourself whether anyone else ever sees those numbers.
 tips:
@@ -116,6 +132,6 @@ next_recipes:
     description: Switch on the lights, the mirror, the SOS signal and the other programs.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.10 06:51</sub>
 
 Fast Media Sorter & Organizer keeps a private tally of what you do with it: files sorted and deleted, photos taken, videos watched, documents read. This page shows where to switch the tally on or off, how to read the Statistics screen, and how to save the summary or send it to the author yourself.

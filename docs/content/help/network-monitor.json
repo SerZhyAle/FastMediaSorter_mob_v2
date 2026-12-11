@@ -200,7 +200,7 @@
           "details": "Incoming now and Outgoing now, with a graph beneath. It counts everything the phone moves, not only this app. Tap the graph to restart it."
         },
         "internet-target": {
-          "summary": "Chooses what the checks below look at: the internet or one of your resources.",
+          "summary": "Chooses which of your resources the resource check looks at.",
           "details": "The list starts with The internet and continues with the resources you added. Check the selected resource is available only when a resource is chosen."
         },
         "internet-check-resource": {
@@ -208,16 +208,16 @@
           "details": "It tries to reach the resource with its saved address and credentials and says The resource answered, or that it did not, so you check the address and credentials. If the resource was deleted meanwhile, the result says so."
         },
         "internet-scan": {
-          "summary": "Looks for devices on your local network and the ports they have open.",
-          "details": "Fill in the From and To addresses, or keep the range filled in for your own network. The result tells how many of the probed addresses answered and lists them with their open ports. A range that is too large or not a pair of addresses is refused with a hint. On newer Android versions the scan needs the local-network permission; if it is missing, the result tells you to grant it in the system settings and try again.\n\nThe scan contacts addresses on your network. Some office and campus networks treat that as unwanted, so the app shows a notice the first time in a session."
+          "summary": "Opens Tools, where you can scan your local network.",
+          "details": "A shortcut: the scan itself runs in the Tools section, where the address range of your network is already filled in."
         },
         "internet-external-ip": {
           "summary": "Asks a public service for the address the internet sees.",
           "details": "The result shows the address and a note on whether it is your own or the operator translates it between its customers. If the router does not answer, the note says it can tell nothing either way. If no service answers, it says so and suggests trying again. The first time in a session a notice explains that the service sees the address it answers to."
         },
         "internet-speed": {
-          "summary": "Measures download and upload speed to the internet or to the chosen resource.",
-          "details": "The test downloads and uploads about 20 MB in total, so a notice appears first. On a network the phone knows as metered the notice appears every time, and without your approval nothing is measured. The result shows both speeds in Mbps. If the test cannot finish, the result asks you to check the connection."
+          "summary": "Opens Resource Speed, where you can measure download and upload speed.",
+          "details": "A shortcut: the measurement itself runs in the Resource Speed section. Choose the internet or a resource there and start it; the choice made on this screen is not carried over."
         },
         "internet-stop": {
           "summary": "Stops the check that is running.",
@@ -236,8 +236,8 @@
           "details": "Each hop that answers is listed with its time. The trace ends when the host is reached or after the maximum number of hops. Use it to see where a connection slows down or stops."
         },
         "tools-scan": {
-          "summary": "Looks for devices that answer in an address range.",
-          "details": "It works like the scan in Internet, with the same From and To fields, and writes the answering addresses into the console. Use it only on networks that are yours."
+          "summary": "Looks for devices on your local network and the ports they have open.",
+          "details": "Fill in the From and To addresses, or keep the range filled in for your own network. The console lists the addresses that answered with their open ports. A range that is too large or not a pair of addresses is refused with a hint. On newer Android versions the scan needs the local-network permission; if it is missing, the console tells you to grant it in the system settings and try again.\n\nUse it only on networks that are yours. Some office and campus networks treat a scan as unwanted."
         },
         "tools-console": {
           "summary": "Shows the results of ping, traceroute and the scan as text.",
@@ -441,7 +441,7 @@
           "details": "«Входящий сейчас» и «Исходящий сейчас» и график под ними. Считается всё, что передаёт телефон, а не только это приложение. Нажмите график, чтобы перезапустить его."
         },
         "internet-target": {
-          "summary": "Выбирает, что смотрят проверки ниже: интернет или один из ваших ресурсов.",
+          "summary": "Выбирает, какой из ваших ресурсов смотрит проверка ресурса.",
           "details": "Список начинается с пункта «Интернет» и продолжается добавленными вами ресурсами. Кнопка «Проверить выбранный ресурс» доступна, только когда выбран ресурс."
         },
         "internet-check-resource": {
@@ -449,16 +449,16 @@
           "details": "Приложение пытается связаться с ресурсом по сохранённому адресу и данным входа и сообщает, что ресурс ответил или не ответил, - тогда проверьте адрес и данные. Если ресурс тем временем удалён, результат так и скажет."
         },
         "internet-scan": {
-          "summary": "Ищет устройства в вашей локальной сети и открытые у них порты.",
-          "details": "Заполните адреса «От» и «До» или оставьте диапазон, подставленный для вашей сети. Результат сообщает, сколько из опрошенных адресов ответило, и перечисляет их с открытыми портами. Слишком большой диапазон или не пара адресов отклоняются с подсказкой. На новых версиях Android сканированию нужно разрешение на доступ к локальной сети; если его нет, результат просит выдать его в настройках системы и повторить.\n\nСканирование обращается к адресам вашей сети. Некоторые офисные и кампусные сети считают это нежелательным, поэтому в первый раз за сессию приложение показывает уведомление."
+          "summary": "Открывает раздел «Инструменты», где можно просканировать локальную сеть.",
+          "details": "Это переход: само сканирование выполняется в разделе «Инструменты», где диапазон адресов вашей сети уже подставлен."
         },
         "internet-external-ip": {
           "summary": "Спрашивает у публичного сервиса адрес, под которым вас видит интернет.",
           "details": "Результат показывает адрес и пометку, собственный он у вас или оператор подменяет его для своих клиентов. Если роутер не ответил, пометка говорит, что ничего определённого сказать нельзя. Если сервис не ответил, результат так и скажет и предложит повторить. В первый раз за сессию уведомление объясняет, что сервис видит адрес, с которого получил запрос."
         },
         "internet-speed": {
-          "summary": "Измеряет скорость скачивания и отправки до интернета или до выбранного ресурса.",
-          "details": "Тест скачивает и отправляет примерно 20 МБ, поэтому сначала появляется уведомление. В сети, которую телефон считает тарифицируемой, уведомление появляется каждый раз, и без вашего согласия ничего не измеряется. Результат показывает обе скорости в Мбит/с. Если тест не завершился, результат просит проверить подключение."
+          "summary": "Открывает раздел «Скорость до ресурса», где можно измерить скорость скачивания и отправки.",
+          "details": "Это переход: само измерение выполняется в разделе «Скорость до ресурса». Выберите там интернет или ресурс и запустите измерение; выбор, сделанный на этом экране, туда не переносится."
         },
         "internet-stop": {
           "summary": "Останавливает идущую проверку.",
@@ -477,8 +477,8 @@
           "details": "Каждый отвечающий переход указан со своим временем. Трассировка заканчивается, когда узел достигнут или исчерпан максимум переходов. Пригодится, чтобы увидеть, где соединение замедляется или обрывается."
         },
         "tools-scan": {
-          "summary": "Ищет устройства, отвечающие в диапазоне адресов.",
-          "details": "Работает как сканирование в разделе «Интернет», с теми же полями «От» и «До», и пишет отвечающие адреса в консоль. Используйте только в своих сетях."
+          "summary": "Ищет устройства в вашей локальной сети и открытые у них порты.",
+          "details": "Заполните адреса «От» и «До» или оставьте диапазон, подставленный для вашей сети. В консоли перечисляются ответившие адреса с открытыми портами. Слишком большой диапазон или не пара адресов отклоняются с подсказкой. На новых версиях Android сканированию нужно разрешение на доступ к локальной сети; если его нет, консоль просит выдать его в настройках системы и повторить.\n\nИспользуйте только в своих сетях. Некоторые офисные и кампусные сети считают сканирование нежелательным."
         },
         "tools-console": {
           "summary": "Показывает результаты пинга, трассировки и сканирования в виде текста.",
@@ -682,7 +682,7 @@
           "details": "«Вхідний зараз» і «Вихідний зараз» та графік під ними. Рахується все, що передає телефон, а не лише цей застосунок. Натисніть графік, щоб перезапустити його."
         },
         "internet-target": {
-          "summary": "Вибирає, на що дивляться перевірки нижче: інтернет чи один із ваших ресурсів.",
+          "summary": "Вибирає, на який із ваших ресурсів дивиться перевірка ресурсу.",
           "details": "Список починається з пункту «Інтернет» і продовжується доданими вами ресурсами. Кнопка «Перевірити вибраний ресурс» доступна, лише коли вибрано ресурс."
         },
         "internet-check-resource": {
@@ -690,16 +690,16 @@
           "details": "Застосунок намагається зв’язатися з ресурсом за збереженою адресою та даними входу й повідомляє, що ресурс відповів чи не відповів, - тоді перевірте адресу й дані. Якщо ресурс тим часом видалено, результат так і скаже."
         },
         "internet-scan": {
-          "summary": "Шукає пристрої у вашій локальній мережі та відкриті в них порти.",
-          "details": "Заповніть адреси «Від» і «До» або залиште діапазон, підставлений для вашої мережі. Результат повідомляє, скільки з опитаних адрес відповіло, і перелічує їх із відкритими портами. Надто великий діапазон чи не пара адрес відхиляються з підказкою. На нових версіях Android скануванню потрібен дозвіл на доступ до локальної мережі; якщо його немає, результат просить надати його в налаштуваннях системи й повторити.\n\nСканування звертається до адрес вашої мережі. Деякі офісні та кампусні мережі вважають це небажаним, тому першого разу за сеанс застосунок показує сповіщення."
+          "summary": "Відкриває розділ «Інструменти», де можна просканувати локальну мережу.",
+          "details": "Це перехід: саме сканування виконується в розділі «Інструменти», де діапазон адрес вашої мережі вже підставлено."
         },
         "internet-external-ip": {
           "summary": "Питає в публічного сервісу адресу, під якою вас бачить інтернет.",
           "details": "Результат показує адресу та примітку, чи вона власна у вас, чи оператор підміняє її для своїх клієнтів. Якщо роутер не відповів, примітка каже, що нічого певного сказати не можна. Якщо сервіс не відповів, результат так і скаже й запропонує повторити. Першого разу за сеанс сповіщення пояснює, що сервіс бачить адресу, з якої отримав запит."
         },
         "internet-speed": {
-          "summary": "Вимірює швидкість завантаження й надсилання до інтернету чи до вибраного ресурсу.",
-          "details": "Тест завантажує й надсилає приблизно 20 МБ, тому спершу з’являється сповіщення. У мережі, яку телефон вважає тарифікованою, сповіщення з’являється щоразу, і без вашої згоди нічого не вимірюється. Результат показує обидві швидкості в Мбіт/с. Якщо тест не завершився, результат просить перевірити підключення."
+          "summary": "Відкриває розділ «Швидкість до ресурсу», де можна виміряти швидкість завантаження й надсилання.",
+          "details": "Це перехід: саме вимірювання виконується в розділі «Швидкість до ресурсу». Виберіть там інтернет або ресурс і запустіть вимірювання; вибір, зроблений на цьому екрані, туди не переноситься."
         },
         "internet-stop": {
           "summary": "Зупиняє перевірку, що йде.",
@@ -718,8 +718,8 @@
           "details": "Кожен перехід, що відповідає, указано зі своїм часом. Трасування закінчується, коли вузол досягнуто або вичерпано максимум переходів. Знадобиться, щоб побачити, де з’єднання сповільнюється чи обривається."
         },
         "tools-scan": {
-          "summary": "Шукає пристрої, що відповідають у діапазоні адрес.",
-          "details": "Працює як сканування в розділі «Інтернет», з тими самими полями «Від» і «До», і пише адреси, що відповіли, в консоль. Користуйтеся лише у своїх мережах."
+          "summary": "Шукає пристрої у вашій локальній мережі та відкриті в них порти.",
+          "details": "Заповніть адреси «Від» і «До» або залиште діапазон, підставлений для вашої мережі. У консолі перелічено адреси, що відповіли, з відкритими портами. Надто великий діапазон чи не пара адрес відхиляються з підказкою. На нових версіях Android скануванню потрібен дозвіл на доступ до локальної мережі; якщо його немає, консоль просить надати його в налаштуваннях системи й повторити.\n\nКористуйтеся лише у своїх мережах. Деякі офісні та кампусні мережі вважають сканування небажаним."
         },
         "tools-console": {
           "summary": "Показує результати пінґа, трасування та сканування у вигляді тексту.",

@@ -48,17 +48,7 @@
     <string name="player_credentials_missing">已保存的凭据缺失。请更新凭据并重试。</string>
     <string name="player_file_moved">文件已移动。</string>
     <string name="player_file_not_found_message">文件“%1$s”无法播放-它已被删除或移动。</string>
-    <string name="player_health_default_block">详细信息：额外错误代码 %1$d。\n\n文件可能已损坏、不完整或格式不受支持。</string>
-    <string name="player_health_dialog_header">备用播放器无法播放此文件</string>
-    <string name="player_health_error_type_code">错误类型：代码 %1$d</string>
-    <string name="player_health_error_type_server_died">错误类型：媒体服务器已停止</string>
-    <string name="player_health_error_type_unknown">错误类型：未知</string>
-    <string name="player_health_file_label">文件：%1$s</string>
-    <string name="player_health_io_block">发生了什么：I/O 错误 - 文件可能已损坏、不完整或无法访问。\n\n你可以尝试：\n• 确认文件已完全下载\n• 检查文件是否已损坏\n• 对于网络文件，请检查连接</string>
-    <string name="player_health_malformed_block">发生了什么：文件格式错误或已损坏。\n\n文件结构与媒体规范不匹配。\n\n你可以尝试：\n• 文件可能已损坏或不完整\n• 重新下载或重新编码文件\n• 确认文件传输正确</string>
     <string name="player_health_switching_to_fallback">音频播放出现问题-已切换到备用播放器。</string>
-    <string name="player_health_timeout_block">发生了什么：操作已超时。\n\n你可以尝试：\n• 检查网络连接\n• 确认服务器有响应\n• 稍后重试</string>
-    <string name="player_health_unsupported_block">发生了什么：不支持此格式。\n\n备用播放器无法处理此格式或编解码器。\n\n你可以尝试：\n• 使用外部媒体播放器打开该文件\n• 将其转换为标准格式（MP4、H.264）</string>
     <string name="player_media_files_load_failed">文件列表加载失败，请重试。</string>
     <string name="player_open_link_failed">链接打不开。</string>
     <string name="player_page_not_ready">该页面尚未加载完毕，请稍后再试。</string>
@@ -105,5 +95,10 @@
     <string name="playback_control_low_speed_mute_title">慢速播放</string>
     <string name="playback_control_low_speed_mute_message">低于 0.5x 的音频很难听清。要静音吗？</string>
     <string name="playback_control_low_speed_mute_cancel">保留音频</string>
-    <string name="player_health_fallback_failed">无法使用备用播放器播放此文件。%1$s</string>
+    <string name="player_video_error_title">无法播放此文件</string>
+    <string name="player_video_error_decoder">此设备的视频解码器无法播放此文件。请用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_unsupported">此设备不支持该文件格式。请用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_corrupt">此文件似乎已损坏，或格式无法识别。请用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_network_unsupported">此处不支持该文件格式。请将其复制到本地文件夹后用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_generic">此设备无法播放此文件。请用其他播放器打开，或跳到下一个文件。</string>
 </resources>

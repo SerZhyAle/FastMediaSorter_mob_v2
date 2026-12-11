@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.ui.applaunchpanel
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -25,7 +24,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Large quick-launch grid shown over the foreground app. Tapping a filled tile launches its target
- * and closes the host; an empty slot or the Edit affordance opens [EditAppLaunchPanelActivity].
+ * and closes the host; the Edit affordance opens [EditAppLaunchPanelActivity], and an empty slot
+ * opens it with the add chooser for that slot.
  * Mirrors DeviceProfilePickerDialogFragment (programmatic window sizing in [onStart]). No business
  * logic here - launch / route decisions come from [AppLaunchPanelViewModel] (Rule 3).
  */
@@ -98,7 +98,7 @@ class AppLaunchPanelDialogFragment : DialogFragment() {
     private fun onTileClicked(tile: AppLaunchPanelTileUi) {
         when (viewModel.onTileSelected(tile)) {
             PanelResult.LAUNCH -> launchAndCloseHost(tile)
-            PanelResult.EDIT -> openEditPanel()
+            PanelResult.EDIT -> openEditPanel(addToSlot = tile.slotIndex)
         }
     }
 
@@ -120,8 +120,8 @@ class AppLaunchPanelDialogFragment : DialogFragment() {
         }
     }
 
-    private fun openEditPanel() {
-        startActivity(Intent(requireContext(), EditAppLaunchPanelActivity::class.java))
+    private fun openEditPanel(addToSlot: Int? = null) {
+        startActivity(EditAppLaunchPanelActivity.createIntent(requireContext(), addToSlot))
     }
 
     companion object {

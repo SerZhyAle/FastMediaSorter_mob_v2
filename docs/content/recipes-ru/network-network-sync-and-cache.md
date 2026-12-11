@@ -6,13 +6,13 @@ description: Включение периодической фоновой син
 category: Сеть и облачные хранилища
 category_slug: network
 ticket: S2950
-availability_note: Фоновая синхронизация - Standard, noLegal, Photos, Legacy и VR (кроме Lite и FOSS). Приоритет воспроизведения видео для миниатюр - только Standard.
+availability_note: Фоновая синхронизация - Standard, noLegal, Photos, Legacy и VR (кроме Lite). Приоритет воспроизведения видео для миниатюр - только Standard.
 recipe_number: "07"
 canonical_url: documentation/network/network-sync-and-cache-ru.html
 why: |
   В общую папку на домашнем NAS постоянно добавляются новые фотографии, и гораздо приятнее видеть актуальный список файлов сразу при открытии, чем вручную тянуть экран для обновления каждый раз. Fast Media Sorter & Organizer умеет автоматически проверять сетевые и облачные [ресурсы](term:resource) по заданному расписанию и заранее готовить миниатюры в фоне - поэтому открытие любой папки происходит мгновенно.
 ingredients:
-  - "Fast Media Sorter & Organizer в [редакции](term:edition) Standard, noLegal, Photos, Legacy или VR для фоновой синхронизации (кроме Lite и FOSS). См. [Обзор и сравнение семи редакций](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в [редакции](term:edition) Standard, noLegal, Photos, Legacy или VR для фоновой синхронизации (кроме Lite). См. [Обзор и сравнение шести редакций](page:flavors.overview-and-comparison)."
   - "Как минимум одна добавленная [сетевая папка](term:network-folder) или [облачное хранилище](term:cloud-storage) - см. [Добавление сетевых папок и облачных хранилищ](page:storage.network-and-cloud-sources)."
 steps:
   - number: 1

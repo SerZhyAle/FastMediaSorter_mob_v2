@@ -53,10 +53,14 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
         data class Files(val resourceName: String, val files: List<MediaFile>) : Result
     }
 
+    /**
+     * Loads and orders cached/local gadget files. Passing `sortMode = null` uses the resource's
+     * own configured `sortMode` so gadget previews match opening the resource directly.
+     */
     suspend operator fun invoke(
         resourceId: Long,
         limit: Int,
-        sortMode: SortMode = SortMode.DATE_DESC,
+        sortMode: SortMode? = SortMode.DATE_DESC,
     ): Result = withContext(Dispatchers.IO) {
         val resource = getResources.getById(resourceId) ?: return@withContext Result.Unavailable
         if (resource.isPinProtected) return@withContext Result.Locked
@@ -66,7 +70,7 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
         if (usable.isEmpty()) {
             Result.Unavailable
         } else {
-            Result.Files(resource.name, order(usable, sortMode).take(limit))
+            Result.Files(resource.name, order(usable, sortMode ?: resource.sortMode).take(limit))
         }
     }
 

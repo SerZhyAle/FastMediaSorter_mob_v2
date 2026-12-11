@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.data.permissions
 
+import android.Manifest
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.PermissionGrantKind
 import com.sza.fastmediasorter.domain.model.PermissionGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -199,9 +201,41 @@ class PermissionRegistryRepositoryImplTest {
             android.Manifest.permission.MANAGE_MEDIA to R.string.perm_rationale_manage_media,
             android.Manifest.permission.SYSTEM_ALERT_WINDOW to R.string.perm_rationale_system_alert_window,
             android.Manifest.permission.REQUEST_INSTALL_PACKAGES to R.string.perm_rationale_request_install_packages,
+            android.Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE to
+                R.string.perm_rationale_notification_listener,
         )
         expected.forEach { (permission, paragraph) ->
             assertEquals(permission, paragraph, repo.getRationale(permission)?.detailRes)
         }
+    }
+
+    @Test
+    fun `registers write_settings and access_notification_policy as optional system-screen rows`() {
+        val entries = repo.getEntries().associateBy { it.id }
+        val welcomeIds = repo.getWelcomeEntries().map { it.id }.toSet()
+
+        val writeSettings = entries["write_settings"]
+        assertNotNull("write_settings must be registered", writeSettings)
+        assertEquals(Manifest.permission.WRITE_SETTINGS, writeSettings!!.manifestName)
+        assertEquals(PermissionGroup.SYSTEM, writeSettings.group)
+        assertTrue(writeSettings.optional)
+        assertEquals(PermissionGrantKind.SYSTEM_SCREEN, writeSettings.grantKind)
+        assertEquals(
+            R.string.perm_rationale_write_settings,
+            repo.getRationale(Manifest.permission.WRITE_SETTINGS)?.detailRes,
+        )
+        assertTrue("write_settings" in welcomeIds)
+
+        val dnd = entries["access_notification_policy"]
+        assertNotNull("access_notification_policy must be registered", dnd)
+        assertEquals(Manifest.permission.ACCESS_NOTIFICATION_POLICY, dnd!!.manifestName)
+        assertEquals(PermissionGroup.SYSTEM, dnd.group)
+        assertTrue(dnd.optional)
+        assertEquals(PermissionGrantKind.SYSTEM_SCREEN, dnd.grantKind)
+        assertEquals(
+            R.string.perm_rationale_access_notification_policy,
+            repo.getRationale(Manifest.permission.ACCESS_NOTIFICATION_POLICY)?.detailRes,
+        )
+        assertTrue("access_notification_policy" in welcomeIds)
     }
 }

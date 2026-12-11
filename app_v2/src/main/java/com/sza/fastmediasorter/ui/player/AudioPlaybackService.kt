@@ -23,6 +23,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
@@ -48,6 +49,7 @@ import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
 import com.sza.fastmediasorter.core.playback.WearCompanionPackages
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedOutcome
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedRule
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.core.playback.resilience.StreamServiceRetryDecision
 import com.sza.fastmediasorter.core.playback.resilience.StreamServiceRetryPolicy
@@ -350,6 +352,12 @@ class AudioPlaybackService : MediaSessionService() {
         @Volatile
         var isRunning: Boolean = false
 
+        // A bound controller keeps the service alive after Stop emptied the player, so [isRunning] alone
+        // does not mean anything is playing or paused.
+        @Volatile
+        var hasQueuedMedia: Boolean = false
+            private set
+
         /**
          * S2810 / S2941: the Wear OS companion packages that bridge the phone's active MediaSession
          * to the watch's system "now playing" surface. Refused in
@@ -384,6 +392,13 @@ class AudioPlaybackService : MediaSessionService() {
          *  Empty string = local file (position handled by VideoPlayerManager). */
         @Volatile
         var currentOriginalPath: String = ""
+
+        /** Clears in-memory session context so relaunch checks never target a stopped session. */
+        fun clearSessionContext() {
+            currentResourceId = -1L
+            currentInitialIndex = 0
+            currentOriginalPath = ""
+        }
     }
 
     override fun onCreate() {
@@ -507,6 +522,10 @@ class AudioPlaybackService : MediaSessionService() {
                         }
                     }
                 }
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                hasQueuedMedia = !timeline.isEmpty
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -673,10 +692,10 @@ class AudioPlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val currentPlayer = mediaSession?.player
-        if (currentPlayer == null || !currentPlayer.playWhenReady
-            || currentPlayer.mediaItemCount == 0
-            || currentPlayer.playbackState == Player.STATE_ENDED
-        ) {
+        val noMedia = currentPlayer == null || !currentPlayer.playWhenReady || currentPlayer.mediaItemCount == 0
+        val stoppedState = currentPlayer?.playbackState == Player.STATE_ENDED ||
+            currentPlayer?.playbackState == Player.STATE_IDLE
+        if (noMedia || stoppedState) {
             Timber.d("AudioPlaybackService: task removed, no active playback - stopping")
             stopSelf()
         }
@@ -687,6 +706,7 @@ class AudioPlaybackService : MediaSessionService() {
         LoggingHelper.recordAudioServicePlayback(false)
         Timber.d("AudioPlaybackService: onDestroy")
         isRunning = false
+        hasQueuedMedia = false
         stopListenClock()
         autoStopHandler.removeCallbacks(autoStopRunnable)
         autoStopHandler.removeCallbacks(streamRetryRunnable)
@@ -715,6 +735,7 @@ class AudioPlaybackService : MediaSessionService() {
         }
         serviceScope.cancel()
         AudioNowPlayingSnapshotStore.clear(this)
+        clearSessionContext()
 
         (getSystemService(AUDIO_SERVICE) as? AudioManager)
             ?.unregisterAudioDeviceCallback(audioDeviceCallback)
@@ -832,6 +853,7 @@ class AudioPlaybackService : MediaSessionService() {
             ).show()
         }
         val reason = failure.toReason()
+        val code = StreamFailureCode.fromFailure(failure)
         if (reason == StreamFailureReason.UNTRUSTED_CERTIFICATE) {
             // Classified and shown to the user as its own dialog: an expected outcome, not a defect, so no stack.
             Timber.w(
@@ -841,7 +863,7 @@ class AudioPlaybackService : MediaSessionService() {
         } else {
             Timber.e(error, "AudioPlaybackService: fatal playback error - stopping service")
         }
-        forwardStreamFailure(reason, failedUrl)
+        forwardStreamFailure(reason, failedUrl, code)
         endFailedPlayback(notify = broadcastFailover.isLeftToService(failedUrl))
     }
 
@@ -852,9 +874,13 @@ class AudioPlaybackService : MediaSessionService() {
      * service's words, instead of waiting for its tolerance timer. Sent before the queue is cleared so the
      * controller can still match the url to its station.
      */
-    private fun forwardStreamFailure(reason: StreamFailureReason, failedUrl: String?) {
+    private fun forwardStreamFailure(
+        reason: StreamFailureReason,
+        failedUrl: String?,
+        code: StreamFailureCode? = null,
+    ) {
         val url = failedUrl ?: return
-        mediaSession?.broadcastCustomCommand(StreamFailureSignal.command, StreamFailureSignal.args(reason, url))
+        mediaSession?.broadcastCustomCommand(StreamFailureSignal.command, StreamFailureSignal.args(reason, url, code))
     }
 
     /**
@@ -1026,7 +1052,11 @@ class AudioPlaybackService : MediaSessionService() {
             }
             streamRetryPolicy.onRetryDue(SystemClock.elapsedRealtime()) is StreamServiceRetryDecision.GiveUp -> {
                 Timber.w("AudioPlaybackService: stream unreachable - stopping service instead of retrying")
-                forwardStreamFailure(StreamFailureReason.UNREACHABLE, currentStreamUrl())
+                forwardStreamFailure(
+                    StreamFailureReason.UNREACHABLE,
+                    currentStreamUrl(),
+                    StreamFailureCode.UNREACHABLE,
+                )
                 endFailedPlayback(notify = broadcastFailover.isLeftToService(currentStreamUrl()))
             }
             broadcastFailover.isLeftToService(currentStreamUrl()) -> {

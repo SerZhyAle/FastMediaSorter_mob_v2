@@ -49,18 +49,7 @@
     <string name="player_credentials_missing">Збережені облікові дані не знайдено. Оновіть їх і спробуйте ще раз.</string>
     <string name="player_file_moved">Файл переміщено.</string>
     <string name="player_file_not_found_message">Файл \u00ab%1$s\u00bb неможливо відтворити \u2014 його було видалено або переміщено.</string>
-    <string name="player_health_default_block">Деталі: додатковий код помилки %1$d.\n\nФайл може бути пошкоджений, неповний або у форматі, що не підтримується.</string>
-    <string name="player_health_dialog_header">Резервний плеєр не зміг відтворити файл</string>
-    <string name="player_health_error_type_code">Тип помилки: код %1$d</string>
-    <string name="player_health_error_type_server_died">Тип помилки: медіа-сервер зупинено</string>
-    <string name="player_health_error_type_unknown">Тип помилки: невідома</string>
-    <string name="player_health_fallback_failed">Резервний плеєр теж не впорався. %1$s</string>
-    <string name="player_health_file_label">Файл: %1$s</string>
-    <string name="player_health_io_block">Що трапилося: помилка вводу-виводу - файл може бути пошкоджений, неповний або недоступний.\n\nЩо можна спробувати:\n• Переконатися, що файл завантажено повністю\n• Перевірити, чи не пошкоджений файл\n• Для мережевих файлів - перевірити з\'єднання</string>
-    <string name="player_health_malformed_block">Що трапилося: формат файлу пошкоджений або зібраний некоректно.\n\nСтруктура файлу не відповідає медіа-специфікації.\n\nЩо можна спробувати:\n• Файл може бути пошкоджений або неповний\n• Перезавантажити чи перекодувати файл\n• Перевірити, чи коректно файл було передано</string>
     <string name="player_health_switching_to_fallback">Зі звуком щось не так - перемикаюся на резервний плеєр..</string>
-    <string name="player_health_timeout_block">Що трапилося: операція перевищила ліміт очікування.\n\nЩо можна спробувати:\n• Перевірити мережеве з\'єднання\n• Переконатися, що сервер відповідає\n• Повторити спробу пізніше</string>
-    <string name="player_health_unsupported_block">Що трапилося: формат не підтримується.\n\nРезервний плеєр не дає ради цьому формату або кодеку.\n\nЩо можна спробувати:\n• Відкрити у зовнішньому плеєрі\n• Сконвертувати у стандартний формат (MP4, H.264)</string>
     <string name="player_media_files_load_failed">Не вдалося завантажити список файлів. Спробуйте ще раз.</string>
     <string name="player_next_symbol">▶</string>
     <string name="player_open_link_failed">Не вдалося відкрити це посилання.</string>
@@ -120,4 +109,10 @@
     <string name="playback_control_low_speed_mute_title">Повільне відтворення</string>
     <string name="playback_control_low_speed_mute_message">На швидкості нижче 0.5x звук спотворюється. Вимкнути звук?</string>
     <string name="playback_control_low_speed_mute_cancel">Залишити звук</string>
+    <string name="player_video_error_title">Не вдається відтворити файл</string>
+    <string name="player_video_error_decoder">Декодер пристрою не зміг відтворити цей файл. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_unsupported">Формат цього файлу не підтримується на пристрої. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_corrupt">Файл пошкоджено або його формат не розпізнано. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_network_unsupported">Формат цього файлу тут не підтримується. Скопіюйте його до локальної папки, щоб відкрити в іншому плеєрі, або перейдіть до наступного файлу.</string>
+    <string name="player_video_error_generic">Не вдалося відтворити цей файл на пристрої. Відкрийте його в іншому плеєрі або перейдіть до наступного файлу.</string>
 </resources>

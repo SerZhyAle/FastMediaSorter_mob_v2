@@ -10,8 +10,8 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/resource_table_row_min_height"
     android:orientation="horizontal"
-    android:paddingTop="@dimen/margin_small"
-    android:paddingBottom="@dimen/margin_small">
+    android:paddingTop="@dimen/resource_table_row_padding_vertical"
+    android:paddingBottom="@dimen/resource_table_row_padding_vertical">
 
     <FrameLayout
         android:layout_width="@dimen/resource_table_icon_column_width"

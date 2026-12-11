@@ -114,7 +114,10 @@
     { "field": "mirrorHorizontallyFlipped", "reason": "whether the mirror image is flipped is a personal preference toggled inside the screen, not something a device class implies (S1924)" },
     { "field": "mirrorBacklightOn", "reason": "the glow field is switched off and on inside the mirror itself and remembered; no device class wants a different starting answer (S1924)" },
     { "field": "broadcastSourceDeviceId", "reason": "identifier of the audio input this install enumerated - a profile names a class of devices, so an id valid on one member names a different input or none at all on the rest; its siblings broadcastPort, broadcastBitRateBps and broadcastSampleRateHz are non-presettable for the same reason (S2687)" },
-    { "field": "feedbackInboxResourceId", "reason": "pointer to a resource row that exists only on this install - the folder the computer published through the exchange server (S4573)" }
+    { "field": "feedbackInboxResourceId", "reason": "pointer to a resource row that exists only on this install - the folder the computer published through the exchange server (S4573)" },
+    { "field": "feedbackDirectChannel", "reason": "follows feedbackInboxResourceId - whether feedback goes over the sealed exchange channel this install paired with, which no other device shares (S4806)" },
+    { "field": "linkDownloadWithoutAsking", "reason": "deliberate opt-in - standing consent to fetch any link another app sends with no confirmation, a recorded departure from SYSTEM-SHARING rule 4, so only the person may turn it on, never a device profile (S5241)" },
+    { "field": "linkDownloadSuppressSuccessNotification", "reason": "personal notification preference - whether to hide link-download completion notifications is a user-specific choice, not a device-class default (S5504)" }
   ],
 
   "reviewed": [

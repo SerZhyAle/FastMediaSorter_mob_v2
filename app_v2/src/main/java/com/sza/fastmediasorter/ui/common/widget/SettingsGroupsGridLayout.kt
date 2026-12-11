@@ -10,11 +10,15 @@ import androidx.core.view.GravityCompat
 import com.sza.fastmediasorter.R
 
 /**
- * Lays settings group cards out in [R.integer.settings_group_columns] columns (S1161).
+ * Lays settings group cards out in columns (S1161, S5255).
  *
- * A collapsed group card takes one column; an expanded one - or any child that is not a group card -
- * spans the whole row. The span is read from the live view tree during measure instead of being
- * pushed in by a listener, so this layout never competes for
+ * The count starts from [R.integer.settings_group_columns] - 1 in portrait, 2 in landscape - and
+ * grows with the content width up to [R.integer.settings_group_max_columns], so a wide VR or
+ * desktop window gets narrow group cards whose label and value pairs stay readable with one head
+ * movement. A collapsed group card takes one column; an expanded one - or any child that is not a
+ * group card - spans the whole row, and [SettingsGroupRowPolicy] keeps every tile in its column
+ * (S5359). A card whose header is hidden takes no slot. The span is read from the live view tree during measure
+ * instead of being pushed in by a listener, so this layout never competes for
  * [CollapsibleSectionHeader.setOnExpandedChangeListener], which holds a single listener already
  * owned by `CollapsibleSectionsManager`.
  *
@@ -33,34 +37,45 @@ class SettingsGroupsGridLayout @JvmOverloads constructor(
 
     private val visibleChildren = ArrayList<View>()
 
+    private val hiddenCards = ArrayList<View>()
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val widthSize = MeasureSpec.getSize(widthMeasureSpec)
         val contentWidth = (widthSize - paddingLeft - paddingRight).coerceAtLeast(0)
         val columns = resolveColumns(contentWidth)
         val columnWidths = splitWidth(contentWidth, columns)
 
+        val rowGap = resources.getDimensionPixelSize(R.dimen.settings_margin_standard)
+
         placements.clear()
         collectVisibleChildren()
 
         var bottom = paddingTop
+        var previousWasGroupCard = false
         var index = 0
         while (index < visibleChildren.size) {
             val child = visibleChildren[index]
-            if (columns == 1 || isFullSpan(child)) {
+            val groupCard = findGroupHeader(child) != null
+            if (columns == 1 || !groupCard) {
+                if (previousWasGroupCard && groupCard) bottom += rowGap
                 bottom = placeFullSpan(child, bottom, contentWidth)
+                previousWasGroupCard = groupCard
                 index++
             } else {
+                if (previousWasGroupCard) bottom += rowGap
                 val runEnd = findRunEnd(index)
-                bottom = placeRun(index, runEnd, bottom, columnWidths)
+                bottom = placeRun(visibleChildren.subList(index, runEnd), bottom, columnWidths, rowGap)
+                previousWasGroupCard = true
                 index = runEnd
             }
         }
-
         val height = resolveSize(bottom + paddingBottom, heightMeasureSpec)
         setMeasuredDimension(resolveSize(widthSize, widthMeasureSpec), height)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        // A card hidden after it was laid out would otherwise keep drawing at its old bounds.
+        hiddenCards.forEach { it.layout(0, 0, 0, 0) }
         placements.forEach { placement ->
             placement.child.layout(
                 placement.left,
@@ -73,22 +88,31 @@ class SettingsGroupsGridLayout @JvmOverloads constructor(
 
     private fun collectVisibleChildren() {
         visibleChildren.clear()
+        hiddenCards.clear()
         for (i in 0 until childCount) {
             val child = getChildAt(i)
-            if (child.visibility != GONE) visibleChildren.add(child)
+            if (child.visibility == GONE) continue
+            // A tab drops a section by hiding its header, which leaves the empty card around it.
+            if (findGroupHeader(child)?.visibility == GONE) hiddenCards.add(child) else visibleChildren.add(child)
         }
     }
 
     /**
-     * Requested column count, vetoed by width: a column narrower than
-     * [R.dimen.settings_group_min_column_width] cannot hold a settings card's own rows, and letting
-     * the measured width decide beats enumerating which small landscape phones are safe.
+     * Column count for the content width, delegated to [SettingsGroupColumnPolicy] (S5255).
+     *
+     * The resource integer states what the orientation asks for - 1 in portrait, 2 in landscape
+     * (S1161) - and the policy grows the count with the window up to
+     * [R.integer.settings_group_max_columns] so a wide VR or desktop window gets narrow group
+     * cards instead of two huge ones. A count whose columns would be narrower than
+     * [R.dimen.settings_group_min_column_width] degrades one step at a time, down to 1, instead of
+     * collapsing straight to a single column the way the old all-or-nothing veto did.
      */
     private fun resolveColumns(contentWidth: Int): Int {
         val requested = resources.getInteger(R.integer.settings_group_columns).coerceAtLeast(1)
-        if (requested == 1 || contentWidth == 0) return 1
+        val maxColumns = resources.getInteger(R.integer.settings_group_max_columns).coerceAtLeast(1)
         val minColumnWidth = resources.getDimensionPixelSize(R.dimen.settings_group_min_column_width)
-        return if (contentWidth / requested < minColumnWidth) 1 else requested
+        val columns = SettingsGroupColumnPolicy.resolveColumns(contentWidth, minColumnWidth, requested, maxColumns)
+        return columns
     }
 
     /** Splits [contentWidth] evenly, handing the rounding remainder to the last column. */
@@ -99,10 +123,10 @@ class SettingsGroupsGridLayout @JvmOverloads constructor(
         }
     }
 
-    /** Index one past the last consecutive single-span child starting at [start]. */
+    /** Index one past the last consecutive group card starting at [start]. */
     private fun findRunEnd(start: Int): Int {
         var end = start
-        while (end < visibleChildren.size && !isFullSpan(visibleChildren[end])) end++
+        while (end < visibleChildren.size && findGroupHeader(visibleChildren[end]) != null) end++
         return end
     }
 
@@ -115,55 +139,49 @@ class SettingsGroupsGridLayout @JvmOverloads constructor(
         return top + params.topMargin + child.measuredHeight + params.bottomMargin
     }
 
-    /**
-     * Places `visibleChildren[start until end]` column-major: reading straight down the left column
-     * follows the original order, and the left column is the longer one when the count is odd - the
-     * same balanced split the multi-column row layout inside a group already uses.
-     */
-    private fun placeRun(start: Int, end: Int, top: Int, columnWidths: IntArray): Int {
-        val columns = columnWidths.size
-        val columnSizes = balancedColumnSizes(end - start, columns)
-        val columnStarts = IntArray(columns)
-        var offset = start
-        for (column in 0 until columns) {
-            columnStarts[column] = offset
-            offset += columnSizes[column]
-        }
-
+    /** Places a run of group cards in the rows [SettingsGroupRowPolicy] arranges them into. */
+    private fun placeRun(cards: List<View>, top: Int, columnWidths: IntArray, rowGap: Int): Int {
+        val expanded = cards.map { findGroupHeader(it)?.isExpanded() == true }
         var rowTop = top
-        val rowCount = columnSizes.max()
-        for (row in 0 until rowCount) {
-            var rowHeight = 0
-            var left = paddingLeft
-            for (column in 0 until columns) {
-                if (row < columnSizes[column]) {
-                    val child = visibleChildren[columnStarts[column] + row]
-                    val params = child.layoutParams as MarginLayoutParams
-                    val available = columnWidths[column] - params.leftMargin - params.rightMargin
-                    measureChildToWidth(child, available)
-                    val childLeft = left + params.leftMargin + horizontalOffset(child, params, available)
-                    placements.add(Placement(child, childLeft, rowTop + params.topMargin))
-                    val outerHeight = params.topMargin + child.measuredHeight + params.bottomMargin
-                    if (outerHeight > rowHeight) rowHeight = outerHeight
-                }
-                left += columnWidths[column]
+        SettingsGroupRowPolicy.arrange(expanded, columnWidths.size).forEachIndexed { row, cells ->
+            if (row > 0) rowTop += rowGap
+            val first = cells.first()
+            rowTop = if (first.column == SettingsGroupRowPolicy.FULL_WIDTH) {
+                val contentWidth = columnWidths.sum()
+                placeFullSpan(cards[first.index], rowTop, contentWidth)
+            } else {
+                rowTop + placeCells(cards, cells, rowTop, columnWidths)
             }
-            rowTop += rowHeight
         }
         return rowTop
     }
 
-    /** Column sizes for [count] items over [columns] columns, front-loaded so column 0 is longest. */
-    private fun balancedColumnSizes(count: Int, columns: Int): IntArray {
-        val sizes = IntArray(columns)
-        var remaining = count
-        for (column in 0 until columns) {
-            val columnsLeft = columns - column
-            val take = (remaining + columnsLeft - 1) / columnsLeft
-            sizes[column] = take
-            remaining -= take
+    /**
+     * Places one row of collapsed cards and returns its height, top margin included.
+     *
+     * The whole row shares one top line set by its largest top margin. A card with its own margin
+     * (the Images card) would otherwise sit lower than the headers beside it.
+     */
+    private fun placeCells(
+        cards: List<View>,
+        cells: List<SettingsGroupRowPolicy.Cell>,
+        rowTop: Int,
+        columnWidths: IntArray,
+    ): Int {
+        val topMargin = cells.maxOf { (cards[it.index].layoutParams as MarginLayoutParams).topMargin }
+        val lineTop = rowTop + topMargin
+        var rowHeight = 0
+        cells.forEach { cell ->
+            val child = cards[cell.index]
+            val params = child.layoutParams as MarginLayoutParams
+            val available = columnWidths[cell.column] - params.leftMargin - params.rightMargin
+            measureChildToWidth(child, available)
+            val columnLeft = paddingLeft + columnWidths.take(cell.column).sum()
+            val childLeft = columnLeft + params.leftMargin + horizontalOffset(child, params, available)
+            placements.add(Placement(child, childLeft, lineTop))
+            rowHeight = maxOf(rowHeight, child.measuredHeight + params.bottomMargin)
         }
-        return sizes
+        return topMargin + rowHeight
     }
 
     /**
@@ -199,12 +217,6 @@ class SettingsGroupsGridLayout @JvmOverloads constructor(
             Gravity.RIGHT -> slack
             else -> 0
         }
-    }
-
-    /** A child spans every column unless it is a group card whose header is collapsed. */
-    private fun isFullSpan(child: View): Boolean {
-        val header = findGroupHeader(child) ?: return true
-        return header.isExpanded()
     }
 
     override fun generateDefaultLayoutParams(): LayoutParams =

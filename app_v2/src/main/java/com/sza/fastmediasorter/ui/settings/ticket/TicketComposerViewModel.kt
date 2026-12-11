@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUse
 import com.sza.fastmediasorter.domain.usecase.ticket.FileTicketUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GetTicketProjectsUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCase
+import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,12 +65,14 @@ data class TicketComposerUiState(
     val logArchiveUri: String? = null,
     val notice: TicketComposerNotice? = null,
     val sentCount: Int = 0,
-    /** S4663: the chosen destination's resource; null is Google Drive, the default on every open. */
-    val destinationId: Long? = null,
+    /** S4663: the chosen destination; Google Drive is the default on every open. */
+    val destination: TicketDestination = TicketDestination.Drive,
     /** S4765: a Drive packet waits only for the consent no worker can ask for. */
     val driveAccessNeeded: Boolean = false,
     /** S5090: one-shot text and project restored from an outbox row. */
-    val restoredForm: RestoredComposerForm? = null
+    val restoredForm: RestoredComposerForm? = null,
+    /** S5361: the Google account behind the Drive destination; null while none is signed in. */
+    val driveAccount: String? = null
 )
 
 @HiltViewModel
@@ -79,7 +82,8 @@ class TicketComposerViewModel @Inject constructor(
     private val observeOutbox: ObserveTicketOutboxUseCase,
     private val grantAccess: GrantTicketDriveAccessUseCase,
     private val attachFeedbackLogs: AttachFeedbackLogsUseCase,
-    observeFolders: ObserveFeedbackFoldersUseCase
+    observeFolders: ObserveFeedbackFoldersUseCase,
+    observeDriveAccount: ObserveTicketDriveAccountUseCase
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(TicketComposerUiState())
@@ -98,6 +102,9 @@ class TicketComposerViewModel @Inject constructor(
     init {
         viewModelScope.launch { loadProjects() }
         viewModelScope.launch {
+            observeDriveAccount().collect { email -> mutableState.update { it.copy(driveAccount = email) } }
+        }
+        viewModelScope.launch {
             outbox.collect { rows ->
                 val needed = rows.any(TicketOutboxEntry::needsDriveAccess)
                 mutableState.update { it.copy(driveAccessNeeded = needed) }
@@ -106,9 +113,15 @@ class TicketComposerViewModel @Inject constructor(
         refresh()
     }
 
-    private suspend fun loadProjects() {
-        val projects = getProjects()
-        mutableState.update { it.copy(projects = projects, projectsLoaded = true) }
+    private suspend fun loadProjects(destination: TicketDestination = mutableState.value.destination) {
+        val projects = getProjects(destination)
+        mutableState.update { state ->
+            if (state.destination == destination) {
+                state.copy(projects = projects, projectsLoaded = true)
+            } else {
+                state
+            }
+        }
     }
 
     fun addAttachments(sources: List<TicketAttachmentSource>) {
@@ -177,7 +190,7 @@ class TicketComposerViewModel @Inject constructor(
                 text = text,
                 project = project,
                 attachments = current.attachments,
-                destination = current.destinationId?.let(TicketDestination::Folder) ?: TicketDestination.Drive,
+                destination = current.destination,
                 origin = TicketOrigin.TICKET
             )
             val staged = fileTicket(draft)
@@ -201,8 +214,10 @@ class TicketComposerViewModel @Inject constructor(
         }
     }
 
-    fun chooseDestination(resourceId: Long?) {
-        mutableState.update { it.copy(destinationId = resourceId) }
+    fun chooseDestination(destination: TicketDestination) {
+        if (mutableState.value.destination == destination) return
+        mutableState.update { it.copy(destination = destination, projectsLoaded = false) }
+        viewModelScope.launch { loadProjects(destination) }
     }
 
     /** S4765: shows the Drive consent screen; a grant reloads the project list and asks for a delivery pass. */
@@ -212,7 +227,6 @@ class TicketComposerViewModel @Inject constructor(
         viewModelScope.launch {
             val result = grantAccess(activity)
             Timber.i("Ticket Drive access grant: ${result.javaClass.simpleName}")
-            Timber.d("S4909: Drive grant finished, a success starts an immediate delivery pass")
             if (result is IdentitySignInResult.Success) {
                 loadProjects()
                 refresh()
@@ -261,15 +275,18 @@ class TicketComposerViewModel @Inject constructor(
             mutableState.update { state ->
                 result.fold(
                     onSuccess = { draft ->
-                        val destId = (draft.destination as? TicketDestination.Folder)?.resourceId
+                        val reloadProjects = mutableState.value.destination != draft.destination
                         state.copy(
                             busy = false,
                             attachments = draft.attachments,
                             logArchiveUri = null,
-                            destinationId = destId,
+                            destination = draft.destination,
+                            projectsLoaded = if (reloadProjects) false else state.projectsLoaded,
                             restoredForm = RestoredComposerForm(++restoreCounter, draft.text, draft.project),
                             notice = TicketComposerNotice.Restored
-                        )
+                        ).also {
+                            if (reloadProjects) launch { loadProjects(draft.destination) }
+                        }
                     },
                     onFailure = { error ->
                         val reason = error.message ?: error.javaClass.simpleName

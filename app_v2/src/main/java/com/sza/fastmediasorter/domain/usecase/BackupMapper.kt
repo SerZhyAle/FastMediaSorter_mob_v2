@@ -374,6 +374,8 @@ object BackupMapper {
             linkAutoDownloadEnabled = settings.linkAutoDownloadEnabled,
             linkAutoDownloadResourceId = settings.linkAutoDownloadResourceId,
             linkAutoDownloadOpenInPlayer = settings.linkAutoDownloadOpenInPlayer,
+            linkDownloadWithoutAsking = settings.linkDownloadWithoutAsking,
+            linkDownloadSuppressSuccessNotification = settings.linkDownloadSuppressSuccessNotification,
             linkDownloadMaxResolution = settings.linkDownloadMaxResolution,
             linkDownloadAudioOnly = settings.linkDownloadAudioOnly,
             linkDownloadLoginWallHeuristicEnabled = settings.linkDownloadLoginWallHeuristicEnabled,
@@ -594,20 +596,23 @@ object BackupMapper {
             videoSnapshotResourceId = backup.videoSnapshotResourceId,
             videoSnapshotFormat = backup.videoSnapshotFormat,
             videoFrameCopyToClipboard = backup.videoFrameCopyToClipboard,
-            // S0003: null in older backups → keep current setting (don't reset master toggle)
-            linkAutoDownloadEnabled = backup.linkAutoDownloadEnabled ?: current.linkAutoDownloadEnabled,
+            // S0003: null in older backups -> keep current setting (don't reset master toggle)
+            linkAutoDownloadEnabled = backup.linkAutoDownloadEnabled.orCurrent(current.linkAutoDownloadEnabled),
             linkAutoDownloadResourceId = backup.linkAutoDownloadResourceId,
+            linkDownloadWithoutAsking = backup.linkDownloadWithoutAsking.orCurrent(current.linkDownloadWithoutAsking),
+            linkDownloadSuppressSuccessNotification = backup.linkDownloadSuppressSuccessNotification
+                .orCurrent(current.linkDownloadSuppressSuccessNotification),
             // S1346: see resolveOpenInPlayer KDoc - pre-v6 backups cannot be trusted here.
             linkAutoDownloadOpenInPlayer = resolveOpenInPlayer(
                 backup.linkAutoDownloadOpenInPlayer,
                 current.linkAutoDownloadOpenInPlayer,
                 payloadVersion
             ),
-            // S0116: null in older backups → preserve current setting
-            linkDownloadMaxResolution = backup.linkDownloadMaxResolution ?: current.linkDownloadMaxResolution,
-            linkDownloadAudioOnly = backup.linkDownloadAudioOnly ?: current.linkDownloadAudioOnly,
+            // S0116: null in older backups -> preserve current setting
+            linkDownloadMaxResolution = backup.linkDownloadMaxResolution.orCurrent(current.linkDownloadMaxResolution),
+            linkDownloadAudioOnly = backup.linkDownloadAudioOnly.orCurrent(current.linkDownloadAudioOnly),
             linkDownloadLoginWallHeuristicEnabled = backup.linkDownloadLoginWallHeuristicEnabled
-                ?: current.linkDownloadLoginWallHeuristicEnabled,
+                .orCurrent(current.linkDownloadLoginWallHeuristicEnabled),
             vrRenderingMode = backup.vrRenderingMode.gsonSafe(current.vrRenderingMode),
             // null in older backup files → preserve current setting
             vrAutoImmersive = backup.vrAutoImmersive ?: current.vrAutoImmersive,
@@ -733,6 +738,7 @@ object BackupMapper {
     // Using `as?` triggers a null-returning cast rather than a Kotlin smart-cast no-op.
     private fun String.gsonSafe(fallback: String): String = (this as? String) ?: fallback
     private fun <T> List<T>.gsonSafeList(): List<T> = (this as? List<T>) ?: emptyList()
+    private fun <T> T?.orCurrent(current: T): T = this ?: current
 
     // Safe enum parsers - fall back to defaults for forward compatibility
     private fun safeParseSortMode(value: String): com.sza.fastmediasorter.domain.model.SortMode {

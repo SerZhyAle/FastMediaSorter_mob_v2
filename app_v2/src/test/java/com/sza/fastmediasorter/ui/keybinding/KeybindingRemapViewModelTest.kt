@@ -85,7 +85,7 @@ class KeybindingRemapViewModelTest {
         )
         val viewModel = buildViewModel(vrAvailable = false, bindings = conflicting)
 
-        assertFalse(viewModel.state.value.conflicts.containsKey(InputTrigger.VrEvent(0)))
+        assertFalse(viewModel.state.value.bindings.any { it.trigger == InputTrigger.VrEvent(0) })
 
         viewModel.onFilterChanged("vr")
         assertTrue(viewModel.state.value.rows.none { it.commandId == "playback.pause_play" })

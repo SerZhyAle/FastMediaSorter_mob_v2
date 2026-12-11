@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
 
@@ -10,6 +12,22 @@ import timber.log.Timber
  * per-file CFG complexity for the Kotlin compiler (avoids GC overhead during parallel
  * flavor compilation of the original 1 700-line VideoPlayerManager.kt).
  */
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Timeline state
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * True only for a dynamic window reported by the source itself. Until a source is prepared Media3
+ * serves a placeholder window that is also flagged dynamic, so `isCurrentMediaItemDynamic` read right
+ * after `prepare()` is true for every file and would suppress both position restore and auto-save.
+ */
+internal fun Player.hasPreparedDynamicWindow(): Boolean {
+    val timeline = currentTimeline
+    if (timeline.isEmpty) return false
+    val window = timeline.getWindow(currentMediaItemIndex, Timeline.Window())
+    return window.isDynamic && !window.isPlaceholder
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Auto-save lifecycle

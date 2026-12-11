@@ -92,7 +92,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_contact.svg" alt="ic_contact" width="24" height="24"> | Авторизація й акаунти |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Фонове відтворення аудіо |
 | <img src="icons/svg/ic_behavior.svg" alt="ic_behavior" width="24" height="24"> | Поведінка й правила програми |
-| <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Мовлення |
+| <img src="icons/svg/ic_live_broadcast.svg" alt="ic_live_broadcast" width="24" height="24"> | Мовлення |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Фотографування |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Копіювання, переміщення й перезапис |
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Журнали налагодження й тестові інструменти |
@@ -115,6 +115,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Доступ звідусіль |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Доступ з телефону |
 | <img src="icons/svg/ic_sort.svg" alt="ic_sort" width="24" height="24"> | Сортування, слайд-шоу й порядок запуску |
+| <img src="icons/svg/ic_series_chart.svg" alt="ic_series_chart" width="24" height="24"> | Статистика та логи |
 | <img src="icons/svg/ic_stream.svg" alt="ic_stream" width="24" height="24"> | Трансляції |
 | <img src="icons/svg/ic_refresh.svg" alt="ic_refresh" width="24" height="24"> | Фонова синхронізація, мережа й кеш |
 | <img src="icons/svg/ic_android.svg" alt="ic_android" width="24" height="24"> | Взаємодія з операційною системою |
@@ -127,7 +128,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 
 | Значок | Значення |
 |---|---|
-| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Завантаження OCR та перекладу |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Додаткові модулі |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | Дозволити видалення |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Дозволити перейменування |
 | <img src="icons/svg/ic_open_in_browse.svg" alt="ic_open_in_browse" width="24" height="24"> | Дозволити нові вікна |
@@ -179,17 +180,18 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_language.svg" alt="ic_language" width="24" height="24"> | Language/Язык/Мова |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Ореол навколо смуг |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Вирощувати ореол на новому фото |
-| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Під час отримання посилання - запропонувати завантажити |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Завантажувати вхідні посилання |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Відкривати завантажене у плеєрі |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для завантаження |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Не показувати сповіщення про успіх |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Завантажувати без підтвердження |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Завантажувати зображення повністю |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Запитувати ім'я файлу |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записів з мікрофона |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Увімкнути запис із мікрофона |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Дзеркало |
-| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс фонової музики |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Шрифт для OCR |
-| <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Розмір шрифту для OCR |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Шрифт тексту та субтитрів |
+| <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Розмір шрифту тексту та субтитрів |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Статистика |
 | <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Налаштування секундоміра |
 | <img src="icons/svg/ic_fullscreen.svg" alt="ic_fullscreen" width="24" height="24"> | Відкривати відеофайли в повноекранному режимі |
@@ -209,13 +211,12 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Показувати панель команд за замовчуванням |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Показувати панель плеєра |
 | <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Показувати мініатюри відеофайлів |
-| <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Музика під час слайдшоу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактні кнопки плеєра |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Надрозумна буферизація трансляцій |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для збереження кадрів |
-| <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | У хмарних ресурсах |
+| <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | Хмарні сховища |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Комп'ютер в інтернеті (S)FTP |
-| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальна мережа (Ethernet) SMB |
+| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальна мережа (SMB) |
 | <img src="icons/svg/ic_picture_in_picture.svg" alt="ic_picture_in_picture" width="24" height="24"> | Увімкнути картинку в картинці |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Підтримка аудіо |
 | <img src="icons/svg/ic_gif.svg" alt="ic_gif" width="24" height="24"> | Підтримка GIF анімації |

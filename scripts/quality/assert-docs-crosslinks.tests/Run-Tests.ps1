@@ -119,6 +119,10 @@ $landingOk = $clean.Clone()
 $landingOk['index.html'] = New-Page $null '<a href="documentation/sec/page.html">ok</a> <a href="documentation/">docs</a>'
 Test-Case 'a root landing page with live hrefs passes' $landingOk @() 0 'PASS'
 
+$deepLink = $clean.Clone()
+$deepLink['index.html'] = New-Page $null '<a href="obtainium://add/https://github.com/example/app">Add to Obtainium</a>'
+Test-Case 'an obtainium app deep link is not looked up as a site address' $deepLink @() 0 'PASS'
+
 $fragmentOk = @{ 'documentation/index.html' = New-Page '/documentation/' '<h2 id="one">One</h2><a href="#one">one</a>' }
 Test-Case 'an existing same-page fragment passes' $fragmentOk @() 0 'PASS' $true
 $fragmentBad = @{ 'documentation/index.html' = New-Page '/documentation/' '<a href="#missing">missing</a>' }

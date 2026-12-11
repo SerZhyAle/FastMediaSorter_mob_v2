@@ -353,6 +353,30 @@
         <item name="android:textSize">@dimen/welcome_button_text_size</item>
     </style>
 
+    <!-- S3255: roles for text whose size the scale above does not carry, so taking android:textSize out of
+         the layout keeps each surface at the size it already had. The bold ones parent a regular-weight
+         token: bold over the medium-weight family of the Title and Label tokens renders heavier than the
+         bold these layouts drew. InlineTitle = a dialog title drawn inside the dialog's own content
+         layout at the section-header size, not the dialog shell's HeadlineSmall title. -->
+    <style name="TextAppearance.FastMediaSorter.Dialog.InlineTitle" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Mark = the destination arrow on a resource grid tile. It follows the per-bucket detail size; the
+         numbered badge beside it is sized at bind time instead. -->
+    <style name="TextAppearance.FastMediaSorter.Item.Badge.Mark" parent="TextAppearance.FastMediaSorter.Item.Badge">
+        <item name="android:textSize">@dimen/item_detail_text_size</item>
+    </style>
+
+    <style name="TextAppearance.FastMediaSorter.Flashlight.ExitHint" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">@dimen/text_size_large</item>
+    </style>
+
+    <style name="TextAppearance.FastMediaSorter.Player.ErrorTitle" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">@dimen/player_video_error_title_text_size</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <!-- S0536: canonical on/off switch look. Parent-only (Material3 default) - the app theme binds this
          via materialSwitchStyle so any bare MaterialSwitch matches the one inside SettingsToggleRow. -->
     <style name="Widget.FastMediaSorter.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
@@ -796,6 +820,7 @@
         <item name="navigationIconTint">?attr/colorOnPrimary</item>
         <item name="titleTextColor">?attr/colorOnPrimary</item>
         <item name="stbTitleIconTint">?attr/colorOnPrimary</item>
+        <item name="stbPrimarySurface">true</item>
     </style>
 
     <style name="Widget.FastMediaSorter.Toolbar.Flat">
@@ -865,7 +890,8 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_columnWeight">1</item>
-        <item name="android:layout_gravity">fill_horizontal</item>
+        <!-- fill, not fill_horizontal: tiles of one row share the height of the tallest one. -->
+        <item name="android:layout_gravity">fill</item>
         <item name="android:layout_margin">@dimen/margin_small</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -988,7 +1014,7 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:textSize">@dimen/text_size_normal</item>
+        <item name="android:textSize">@dimen/text_size_small</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 

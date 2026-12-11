@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.sftp.server.SftpServerIdentityStore
 import com.sza.fastmediasorter.data.repository.settings.SftpRendezvousIdentityStore
 import com.sza.fastmediasorter.data.repository.settings.SftpServerSettingsStore
+import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import io.mockk.coEvery
 import io.mockk.every
@@ -12,10 +14,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -26,6 +31,7 @@ import org.junit.Test
 class SftpDriveRendezvousPublisherTest {
 
     private val persisted = mutableListOf<String>()
+    private val written = mutableListOf<SftpRendezvousDevice>()
     private val offlineGate = CompletableDeferred<Unit>()
 
     private val store = mockk<GoogleDriveSftpRendezvousDataSource> {
@@ -33,6 +39,7 @@ class SftpDriveRendezvousPublisherTest {
             val device = firstArg<SftpRendezvousDevice>()
             if (device.presence == SftpRendezvousDevice.PRESENCE_OFFLINE) offlineGate.await()
             persisted += device.presence
+            written += device
             Result.success(Unit)
         }
         coEvery { writeResource(any()) } returns Result.success(Unit)
@@ -54,7 +61,7 @@ class SftpDriveRendezvousPublisherTest {
         val dispatcher = StandardTestDispatcher()
         runTest(dispatcher) {
             val appScope = TestScope(dispatcher)
-            val publisher = SftpDriveRendezvousPublisher(store, identityStore, settings, ids, appScope, dispatcher)
+            val publisher = publisher(appScope, dispatcher, keylessComposer())
 
             publisher.start(PORT) { emptyList() }
             runCurrent()
@@ -76,7 +83,7 @@ class SftpDriveRendezvousPublisherTest {
         val dispatcher = StandardTestDispatcher()
         runTest(dispatcher) {
             val appScope = TestScope(dispatcher)
-            val publisher = SftpDriveRendezvousPublisher(store, identityStore, settings, ids, appScope, dispatcher)
+            val publisher = publisher(appScope, dispatcher, keylessComposer())
             offlineGate.complete(Unit)
 
             publisher.start(PORT) { emptyList() }
@@ -92,6 +99,52 @@ class SftpDriveRendezvousPublisherTest {
             appScope.cancelScope()
         }
     }
+
+    @Test
+    fun `the written record carries key and both capabilities only when a key exists`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val keyedScope = TestScope(dispatcher)
+            val key = E2eDeviceKey.generate()
+            val publisher = publisher(keyedScope, dispatcher, DriveDeviceRecordComposer(keyStoreOf(key)))
+
+            publisher.start(PORT) { emptyList() }
+            runCurrent()
+
+            val device = written.single()
+            assertEquals(key.kem, device.e2eKem)
+            assertTrue(
+                device.capabilities.containsAll(
+                    listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1, SftpRendezvousDevice.CAPABILITY_COMMAND_V1)
+                )
+            )
+            publisher.stop()
+            keyedScope.cancelScope()
+
+            val keylessScope = TestScope(dispatcher)
+            written.clear()
+            val keyless = publisher(keylessScope, dispatcher, keylessComposer())
+            keyless.start(PORT) { emptyList() }
+            runCurrent()
+
+            val bare = written.single()
+            assertNull(bare.e2eKem)
+            assertTrue(bare.capabilities.isEmpty())
+            keyless.stop()
+            keylessScope.cancelScope()
+        }
+    }
+
+    private fun publisher(
+        appScope: TestScope,
+        dispatcher: TestDispatcher,
+        composer: DriveDeviceRecordComposer
+    ) = SftpDriveRendezvousPublisher(store, identityStore, settings, ids, composer, appScope, dispatcher)
+
+    private fun keylessComposer(): DriveDeviceRecordComposer = DriveDeviceRecordComposer(keyStoreOf(null))
+
+    private fun keyStoreOf(key: E2eDeviceKey?): DeviceExchangeE2eKeyStore =
+        mockk { coEvery { keyFor(any()) } returns key }
 
     private fun TestScope.cancelScope() = coroutineContext[kotlinx.coroutines.Job]?.cancel()
 

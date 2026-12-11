@@ -31,11 +31,11 @@ object DeliverableDescriptorCatalog {
     /** ABIs we host payloads for, in descriptor preference order. */
     private val SUPPORTED_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 
-    // S1971: exact byte counts of the arm64 payload as published, read off the AAR by
-    // scripts/builders/publish-libvlc-so.ps1. Not tunable - the script refuses to upload a file whose
-    // size or hash differs from what is pinned here.
-    private const val VLC_SO_SIZE = 46_087_168L
-    private const val VLCJNI_SO_SIZE = 94_440L
+    // S1971/S5246: exact byte counts of the arm64 payload (libvlc-all 3.7.8, rev v2), read off
+    // the AAR by scripts/builders/publish-libvlc-so.ps1. Not tunable - the script refuses to
+    // upload a file whose size or hash differs from what is pinned here.
+    private const val VLC_SO_SIZE = 45_875_392L
+    private const val VLCJNI_SO_SIZE = 101_104L
 
     /**
      * Set B - Tesseract OCR stack (loaded in dependency order: jpeg/pngx → leptonica → tesseract).
@@ -89,13 +89,15 @@ object DeliverableDescriptorCatalog {
         "arm64-v8a" to listOf(
             NativeLib(
                 "libvlc.so",
-                "5ab99a7cb793a0df95d60551f04f254c6d8314dc26d4b0ef5b4feac5a2f3615f",
-                VLC_SO_SIZE
+                "ff467e3014a794bd97e59bf0088180588014b76bad8e40cc08aa32df22fe9d45",
+                VLC_SO_SIZE,
+                rev = "v2"
             ),
             NativeLib(
                 "libvlcjni.so",
-                "b2137913ed5ec1dd2a2cc07565534c854ec4d32445b1d28f2544d0de252116f2",
-                VLCJNI_SO_SIZE
+                "956cc34ec81f798accb84fce707267d0247821a29af64ab20e129ff320f90c4c",
+                VLCJNI_SO_SIZE,
+                rev = "v2"
             )
         )
     )

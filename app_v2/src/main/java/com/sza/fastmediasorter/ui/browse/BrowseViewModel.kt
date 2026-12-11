@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.exceptions.BrowseFriendlyErrorResolver
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.FileFilter
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
@@ -28,8 +29,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,9 +73,13 @@ class BrowseViewModel @Inject constructor(
         private const val PREF_REACH_NOTICE_SHOWN = "reach_limited_notice_shown"
     }
 
-    private val resourceId: Long = savedStateHandle.get<Long>("resourceId")
-        ?: savedStateHandle.get<String>("resourceId")?.toLongOrNull()
-        ?: 0L
+    // Read untyped: a typed get<Long> checkcasts before any fallback runs, so an extra delivered
+    // as String by an external intent crashed here instead of reaching the toLongOrNull branch.
+    private val resourceId: Long = when (val raw = savedStateHandle.get<Any?>("resourceId")) {
+        is Long -> raw
+        is String -> raw.toLongOrNull() ?: 0L
+        else -> 0L
+    }
 
     /** The PIN gate of the source this screen shows. */
     val sourcePinSession = SourcePinSession(resourceId, savedStateHandle.get<String>(SourcePinProofs.EXTRA_PROOF))
@@ -101,12 +109,14 @@ class BrowseViewModel @Inject constructor(
     private val resumeIsPlaying: Boolean? = savedStateHandle.get<Boolean>("resumeIsPlaying")
     
     // Selection management
-    private val selectionManager = com.sza.fastmediasorter.ui.browse.selection.BrowseSelectionManager()
-    
+    private val selectionManager =
+        com.sza.fastmediasorter.ui.browse.selection.BrowseSelectionManager(savedStateHandle)
+
     // Undo management
     private val undoManager = com.sza.fastmediasorter.ui.browse.undo.BrowseUndoManager(
         context = context,
         statsSink = persistedState.statsSink,
+        fileOperationUseCase = contentAuthoringUseCases.fileOperationUseCase,
         callbacks = object : com.sza.fastmediasorter.ui.browse.undo.BrowseUndoManager.UndoCallbacks {
             override suspend fun addFilesToList(files: List<MediaFile>) {
                 addFiles(files)
@@ -279,7 +289,7 @@ class BrowseViewModel @Inject constructor(
         windowIdProvider = windowIdProvider,
         scope = viewModelScope,
         stateFlow = state,
-        onNavigateToFolder = { path -> navigateToFolder(path) }
+        onNavigateToFolder = { path -> enterFolder(path) }
     )
     val inlinePlayerState: StateFlow<InlinePlayerState> = audioManager.inlinePlayerState
 
@@ -312,7 +322,8 @@ class BrowseViewModel @Inject constructor(
         clearSelection = { clearSelection() },
         removeFiles = { paths -> removeFiles(paths) },
         reloadFiles = { reloadFiles() },
-        loadResource = { loadResource() }
+        loadResource = { loadResource() },
+        refreshResourceCounts = { id -> cleanupUseCases.refreshResourceFileCountsUseCase(listOf(id)) }
     )
 
     // --- Directory operations (delegated to BrowseDirectoryOpsManager) ---
@@ -495,6 +506,7 @@ class BrowseViewModel @Inject constructor(
                             resource = current.copy(
                                 fileCount = persisted.fileCount,
                                 subfolderCount = persisted.subfolderCount,
+                                isAvailable = persisted.isAvailable,
                                 lastBrowseDate = persisted.lastBrowseDate,
                                 lastSyncDate = persisted.lastSyncDate
                             )
@@ -606,11 +618,21 @@ class BrowseViewModel @Inject constructor(
     override fun handleError(throwable: Throwable) {
         setError(getFriendlyBrowseErrorMessage(throwable))
         setLoading(false)
+        // The listed files went with the folder; keeping them would hide the error state and its Retry.
+        if (throwable is FolderUnavailableException) {
+            updateState { it.copy(mediaFiles = emptyList(), totalFileCount = 0) }
+        }
     }
 
     init {
         lifecycleSetupManager.initialize()
         loadResource()
+        viewModelScope.launch {
+            // Only a finished load is judged: an earlier batch could miss a saved file and drop it.
+            selectionManager.restoreSavedSelection(
+                combine(state, loading) { current, busy -> if (busy) emptyList() else current.mediaFiles }
+            )
+        }
 
         // Resume inline playback if launched from resume logic
         if (resumeInitialFilePath != null) {
@@ -726,6 +748,7 @@ class BrowseViewModel @Inject constructor(
     fun renameDirectory(path: String, newName: String) = directoryOpsManager.renameDirectory(path, newName)
 
     fun reloadFiles(clearList: Boolean = false, syncMediaStore: Boolean = true) {
+        clearError()
         reloadFilesJob?.cancel()
         reloadFilesJob = refreshManager.launchReload(clearList, syncMediaStore)
     }
@@ -776,11 +799,23 @@ class BrowseViewModel @Inject constructor(
     }
 
     fun navigateToFolder(folderPath: String) {
+        // The owner of the set is selectionManager; the navigation manager resets only the screen copy.
+        selectionManager.clearSelection()
+        enterFolder(folderPath)
+    }
+
+    /** Resume restores a saved subfolder together with its saved selection, so it must not clear. */
+    private fun enterFolder(folderPath: String) {
         // S0120: track folder-enter events for BRW-sort endurance analysis
         MemoryEnduranceTracker.checkpoint("FOLDER_ENTER", "BRW-sort")
         navigationManager.navigateToFolder(folderPath)
     }
-    fun navigateBack(): Boolean = navigationManager.navigateBack()
+
+    fun navigateBack(): Boolean {
+        val moved = navigationManager.navigateBack()
+        if (moved) selectionManager.clearSelection()
+        return moved
+    }
     fun getCurrentBreadcrumb(): String = navigationManager.getCurrentBreadcrumb()
     fun enableSubfolderMode() = navigationManager.enableSubfolderMode()
     fun disableSubfolderMode() = navigationManager.disableSubfolderMode()
@@ -825,7 +860,20 @@ class BrowseViewModel @Inject constructor(
     fun clearSelection() {
         selectionManager.clearSelection()
     }
-    
+
+    /** Spends a Back press inside Browse: drops a live selection, else steps up. False means leave the screen. */
+    fun consumeBack(): Boolean = when {
+        currentSelectedPaths().isNotEmpty() -> {
+            clearSelection()
+            true
+        }
+        !canNavigateUp() -> false
+        else -> {
+            if (state.value.resource?.isAudioOnly() != true) inlineStop()
+            navigateUp()
+        }
+    }
+
     fun selectAll() {
         val mediaFiles = state.value.mediaFiles
         selectionManager.selectAll(mediaFiles)
@@ -839,6 +887,9 @@ class BrowseViewModel @Inject constructor(
      */
     fun deleteSelectedFiles(overridePaths: Set<String>? = null) =
         deleteManager.deleteSelectedFiles(overridePaths)
+
+    fun onConsentRequested(operationType: com.sza.fastmediasorter.domain.model.FileOperationType, grantOnly: Boolean) =
+        deleteManager.onConsentRequested(operationType, grantOnly)
 
     fun onDeletePermissionGranted() = deleteManager.onDeletePermissionGranted()
 
@@ -942,20 +993,39 @@ class BrowseViewModel @Inject constructor(
     
     fun setIgnoringFileChanges(ignoring: Boolean) = fileObserverManager.setIgnoringFileChanges(ignoring)
     fun isIgnoringFileChanges(): Boolean = fileObserverManager.ignoringFileChanges
+
+    // S5258: while a background transfer is active, each source delete fires the MediaStore
+    // observer and would re-read the whole list once per file; the terminal event's consolidated
+    // reload produces the same final state. Eager so the value is warm for the synchronous
+    // observer callback that reads it (S1398: reuses the same transfer flow, raises no rate).
+    val backgroundTransferActive: StateFlow<Boolean> =
+        cleanupUseCases.browseTransferCoordinator.activeTransferFlow()
+            .map { it.isActive }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     
     suspend fun isSubfolderModeEnabled(): Boolean = navigationManager.isSubfolderModeEnabled()
     fun navigateToFolder(folder: MediaFile) {
         // S0120: track folder-enter events for BRW-sort endurance analysis
         MemoryEnduranceTracker.checkpoint("FOLDER_ENTER", "BRW-sort")
+        if (folder.isDirectory) selectionManager.clearSelection()
         navigationManager.navigateToFolder(folder)
     }
     fun canNavigateUp(): Boolean = navigationManager.canNavigateUp()
-    fun navigateUp(): Boolean = navigationManager.navigateUp()
+    fun navigateUp(): Boolean {
+        val moved = navigationManager.navigateUp()
+        if (moved) selectionManager.clearSelection()
+        return moved
+    }
     fun resetToRoot() = navigationManager.resetToRoot()
     fun getCurrentFolderName(): String? = navigationManager.getCurrentFolderName()
     fun getBreadcrumbPath(): String = navigationManager.getBreadcrumbPath()
     fun getBreadcrumbParts(): Pair<String, List<String>> = navigationManager.getBreadcrumbParts()
-    fun navigateToDepth(depth: Int) = navigationManager.navigateToDepth(depth)
+    fun navigateToDepth(depth: Int): Boolean {
+        val moved = navigationManager.navigateToDepth(depth)
+        if (moved) selectionManager.clearSelection()
+        return moved
+    }
 
     // Delete - delegated to BrowseDeleteManager
     fun deleteBySize(minSizeMb: Float?, maxSizeMb: Float?) = deleteManager.deleteBySize(minSizeMb, maxSizeMb)

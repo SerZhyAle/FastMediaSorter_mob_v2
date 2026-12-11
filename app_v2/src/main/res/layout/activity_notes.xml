@@ -23,9 +23,71 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/colorSurfaceVariant"
-            android:nextFocusDown="@id/notesRecyclerView"
+            android:nextFocusDown="@id/notesDraftCard"
             app:iconifiedByDefault="false"
             app:queryHint="@string/notes_search_hint" />
+
+        <com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView
+            android:id="@+id/notesDraftCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_large"
+            android:layout_marginTop="@dimen/margin_small"
+            android:layout_marginEnd="@dimen/margin_large"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusDown="@id/notesRecyclerView"
+            android:nextFocusUp="@id/notesSearchView"
+            android:visibility="gone"
+            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+            app:cardElevation="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/margin_large"
+                android:paddingTop="@dimen/margin_medium"
+                android:paddingEnd="@dimen/margin_small"
+                android:paddingBottom="@dimen/margin_medium">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/notesDraftLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/notes_unsaved_draft_title"
+                        android:textAppearance="?attr/textAppearanceLabelMedium"
+                        android:textColor="?attr/colorOnSecondaryContainer" />
+
+                    <TextView
+                        android:id="@+id/notesDraftPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSecondaryContainer" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/notesDraftDiscard"
+                    android:layout_width="@dimen/token_touch_target_min"
+                    android:layout_height="@dimen/token_touch_target_min"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/notes_unsaved_draft_discard"
+                    android:focusable="true"
+                    android:src="@drawable/ic_delete"
+                    app:tint="?attr/colorOnSecondaryContainer" />
+            </LinearLayout>
+        </com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>
 
         <FrameLayout
             android:layout_width="match_parent"

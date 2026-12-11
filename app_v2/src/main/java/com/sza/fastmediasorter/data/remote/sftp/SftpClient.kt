@@ -126,10 +126,13 @@ class SftpClient @Inject constructor(
         // path decides whether the operation lies under a protected root and so needs its own proven session.
         val info = proveLocalRoot(proofRegistry.withProof(pinRegistry.withPin(callerInfo), remotePath), remotePath)
         val transportKey = rememberTransportKey(info)
-        idleDisconnectPolicy.touch(transportKey)
+        if (!pool.hasRecentFailureWithoutLiveSession(info)) {
+            idleDisconnectPolicy.touch(transportKey)
+        }
         // S0219 Pillar C: rearm the idle timer on every completion path (success or failure), not
         // only success. A failed op still leaves a transport that should stay under idle-policy
         // supervision; only CancellationException (user-initiated cancel, S0205) skips rearm.
+        // Skip touch/arm when the pool has no live session and already caches a recent connect failure.
         var cancelled = false
         // A producer online on Drive that answered on no address gets its own verdict (ANYWHERE-ACCESS 7).
         return try {
@@ -141,7 +144,9 @@ class SftpClient @Inject constructor(
         } catch (e: IOException) {
             throw rendezvousVerdicts.annotate(info.host, info.port, e)
         } finally {
-            if (!cancelled && trackedTransportKeys.contains(transportKey)) {
+            if (!cancelled && trackedTransportKeys.contains(transportKey) &&
+                !pool.hasRecentFailureWithoutLiveSession(info)
+            ) {
                 armTransport(info)
             }
         }
@@ -729,6 +734,10 @@ class SftpClient @Inject constructor(
     suspend fun disconnectAll() {
         disarmAllTrackedTransports()
         pool.disconnectAll()
+    }
+
+    internal fun recordConnectFailureForTest(info: SftpConnectionInfo, failure: Throwable?) {
+        pool.applyHandshakeOutcomeForTest(info, failure)
     }
 
     suspend fun testConnection(

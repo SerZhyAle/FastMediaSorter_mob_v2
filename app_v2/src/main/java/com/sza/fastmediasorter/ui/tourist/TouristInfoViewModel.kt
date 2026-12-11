@@ -143,11 +143,6 @@ class TouristInfoViewModel @Inject constructor(
         observeTouristDashboardUseCase.resetSteps()
     }
 
-    /** Steps keep their own counter; every other tile belongs to the trip, which resets as a whole. */
-    fun resetFor(tile: TouristTileType) {
-        if (tile == TouristTileType.STEPS) resetSteps() else resetTrip()
-    }
-
     /** S4202: start when stopped, freeze when running - one toggle button on the STOPWATCH tile. */
     fun toggleStopwatch() {
         if (stopwatchRunning.value) {

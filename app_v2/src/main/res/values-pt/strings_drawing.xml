@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">Não é possível salvar por cima deste formato. Salve uma cópia em PNG.</string>
     <string name="draw_close_editor_first">Feche primeiro o editor de desenho</string>
     <string name="draw_save_file_changed">O arquivo na tela mudou. Feche o editor e abra-o novamente no arquivo desejado.</string>
+    <string name="draw_save_full_size_unavailable">O original não pode ser salvo em resolução total. Salve uma cópia.</string>
 </resources>

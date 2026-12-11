@@ -16,7 +16,7 @@ why: |
 
   This page covers the ground floor: which edition and which headset you need, turning immersive mode on, how the app tells a real headset from an ordinary phone, and the handful of screens - VR Cinema, the file browser's VR badge, the in-headset browser, the controls legend - you will meet before you ever press play. Playback itself and the floating control panel are their own recipes, linked at the bottom.
 ingredients:
-  - "Fast Media Sorter & Organizer in the [noLegal edition](term:nolegal-edition) or the [VR edition](term:vr-edition) - immersive mode does not exist in Standard, Lite, Photos, Legacy or FOSS."
+  - "Fast Media Sorter & Organizer in the [noLegal edition](term:nolegal-edition) or the [VR edition](term:vr-edition) - immersive mode does not exist in Standard, Lite, Photos or Legacy."
   - "A [VR headset](term:vr-headset) such as a Meta Quest, or another Android XR / OpenXR-compatible headset. A phone-in-a-box viewer does not qualify - see the disambiguation on that term."
   - "For the noLegal edition: the APK installed on the headset the same way you would install it on a phone. The VR edition installs like any other headset app."
 steps:
@@ -24,9 +24,17 @@ steps:
     id: which-editions-which-headsets
     title: Which edition, which headset
     text: |
-      Immersive mode is a headset feature, so it lives in the two editions that run on one: the [noLegal edition](term:nolegal-edition), the general-purpose sideload build that happens to work on a headset too, and the [VR edition](term:vr-edition), built specifically for one. Every other edition - Standard, Lite, Photos, Legacy, FOSS - never shows a VR button anywhere, because the capability is not compiled in. See the full grid in the [edition](term:edition) comparison if you are choosing between them.
+      Immersive mode is a headset feature, so it lives in the two editions that run on one: the [noLegal edition](term:nolegal-edition), the general-purpose sideload build that happens to work on a headset too, and the [VR edition](term:vr-edition), built specifically for one. Every other edition - Standard, Lite, Photos, Legacy - never shows a VR button anywhere, because the capability is not compiled in. See the full grid in the [edition](term:edition) comparison if you are choosing between them.
 
       On the headset itself, Fast Media Sorter & Organizer checks what it is running on before it shows anything immersive: a real [Meta Quest](term:meta-quest), a non-Quest Android XR headset, or a device with no XR support at all. Nothing here is a manual setting - plug in a supported headset and the VR controls simply appear; leave the app on an ordinary phone and they simply do not.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-which-editions-which-headsets
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-which-editions-which-headsets
+      alt: "Fast Media Sorter & Organizer screen showing Which edition, which headset"
+      caption: "Which edition, which headset."
+      title: "Screenshot: Which edition, which headset"
+      desc: "App UI demonstrating Which edition, which headset (phone)."
   - number: 2
     id: installing
     title: Installing on the headset
@@ -34,6 +42,8 @@ steps:
       The VR edition installs the way any headset app does - from wherever your headset gets its apps. The noLegal edition is a sideload build, so on the headset it goes on the same way it would on a phone: copy the APK across and open it from the headset's own file manager, or use a sideloading tool if you already have one set up.
 
       Either way, the very first thing worth doing after install is the [welcome wizard](term:welcome-wizard): pick the **VR headset** device profile and Fast Media Sorter & Organizer pre-enables 3D/360° layouts and immersive controls for you, so you are not hunting through Settings before your first film.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "VR headset store and sideload installation interface (headset OS/store UI)"
   - number: 3
     id: master-toggle
     title: Turn immersive mode on
@@ -54,6 +64,14 @@ steps:
     title: What is actually running the show
     text: |
       Under that switch sits [OpenXR](https://www.khronos.org/openxr/), the open standard most VR and mixed-reality headsets speak - it is what lets Fast Media Sorter & Organizer talk to a Meta Quest and to other Android XR headsets through the same code instead of one app build per brand. When you step into an immersive session, Fast Media Sorter & Organizer hands off to a dedicated screen of its own with a steady frame loop built for a headset display, so the picture stays smooth while everything else - your file list, your settings - waits for you on the other side, unchanged, for when you step back out.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-what-runs-it
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-what-runs-it
+      alt: "Fast Media Sorter & Organizer screen showing What is actually running the show"
+      caption: "What is actually running the show."
+      title: "Screenshot: What is actually running the show"
+      desc: "App UI demonstrating What is actually running the show (phone)."
   - number: 5
     id: vr-cinema-entry-points
     title: Launch VR Cinema from wherever you are
@@ -67,6 +85,14 @@ steps:
       - From inside the flat [video player](term:video-player), it is a badge and an overflow entry - covered in [spatial 3D/360 cinema and video playback](page:vr.spatial-cinema-playback).
 
       If the headset is busy or not reachable at the moment, Fast Media Sorter & Organizer says so plainly - **VR Cinema is unavailable right now** - rather than leaving you staring at nothing.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-vr-cinema-entry-points
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-vr-cinema-entry-points
+      alt: "Fast Media Sorter & Organizer screen showing Launch VR Cinema from wherever you are"
+      caption: "Launch VR Cinema from wherever you are."
+      title: "Screenshot: Launch VR Cinema from wherever you are"
+      desc: "App UI demonstrating Launch VR Cinema from wherever you are (phone)."
   - number: 6
     id: apk-vr-badge
     title: Spot a VR app before you install it
@@ -100,11 +126,27 @@ steps:
     title: Learn the controls, right inside the headset
     text: |
       The first time you go immersive after installing, Fast Media Sorter & Organizer shows a legend of every controller binding: touch controllers (Quest 2, 3 and Pro), hand tracking with controllers set aside, a Bluetooth keyboard and a Bluetooth mouse, each in its own section. Any press closes it - you are not stuck reading it - and a **HELP** button on the HUD strip brings it straight back whenever you want a refresher, or long-press the Y button (or F1 on a keyboard) to reopen it yourself.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-controls-legend
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-controls-legend
+      alt: "Fast Media Sorter & Organizer screen showing Learn the controls, right inside the headset"
+      caption: "Learn the controls, right inside the headset."
+      title: "Screenshot: Learn the controls, right inside the headset"
+      desc: "App UI demonstrating Learn the controls, right inside the headset (phone)."
   - number: 9
     id: leaving-immersive
     title: Leaving immersive mode
     text: |
       However you got in, one input reliably takes you back out: the B button on a touch controller, a key press on a Bluetooth keyboard, or the matching hand-tracking gesture - Fast Media Sorter & Organizer treats them all as the same "please exit" signal. There is a short grace period right after the first frame appears, so a stray button press while the picture is still loading will not throw you straight back out again.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-leaving-immersive
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-leaving-immersive
+      alt: "Fast Media Sorter & Organizer screen showing Leaving immersive mode"
+      caption: "Leaving immersive mode."
+      title: "Screenshot: Leaving immersive mode"
+      desc: "App UI demonstrating Leaving immersive mode (phone)."
   - number: 10
     id: self-test-and-fallback
     title: Something not showing up? Test it and see
@@ -114,6 +156,14 @@ steps:
       The same **3D-VR playback and controls** section in Settings has a **Test Immersive** button: it opens a sample 360° image in immersive mode on the spot, so you can confirm the headset and the app are talking to each other without hunting down a real 360° file first. If the session cannot start, Fast Media Sorter & Organizer says so directly - **Cannot start VR. Check that your headset is connected.** - and if it drops mid-session, **VR session ended unexpectedly.**
 
       The self-test's decoder is built to survive a low-memory device rather than crash it, and if your own device has no sample media handy, Fast Media Sorter & Organizer ships one anyway: a royalty-free 360° image bundled with the app, used as the fallback whenever the diagnostic needs something to show.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-self-test-and-fallback
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-self-test-and-fallback
+      alt: "Fast Media Sorter & Organizer screen showing Something not showing up? Test it and see"
+      caption: "Something not showing up? Test it and see."
+      title: "Screenshot: Something not showing up? Test it and see"
+      desc: "App UI demonstrating Something not showing up? Test it and see (phone)."
 outcome: |
   Immersive mode is on, the app knows your headset and your edition, and you know the handful of doors into it - VR Cinema from a file, a resource or the player, the VR badge on APK tiles, and the immersive browser for finding the next thing to watch without ever taking the headset off.
 tips:

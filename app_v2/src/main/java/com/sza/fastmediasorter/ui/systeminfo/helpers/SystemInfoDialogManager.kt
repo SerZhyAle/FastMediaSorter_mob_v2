@@ -13,7 +13,7 @@ import com.sza.fastmediasorter.domain.usecase.GatherSystemInfoUseCase
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLensSelectionReporter
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -32,7 +32,7 @@ class SystemInfoDialogManager @Inject constructor(
     /** Collects the report off the main thread. The use case reads disk and binders and never throws. */
     suspend fun gather(context: Context): SystemInfoReport {
         val appContext = context.applicationContext
-        return withContext(Dispatchers.IO) {
+        return runInterruptible(Dispatchers.IO) {
             gatherSystemInfoUseCase(buildCameraAppView(appContext))
         }
     }

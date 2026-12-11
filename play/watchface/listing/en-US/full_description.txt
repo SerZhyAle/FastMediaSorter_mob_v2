@@ -7,7 +7,7 @@ A calm watch face in the FastMediaSorter style.
 - A quiet always-on mode: a thinner time, the date and one still wave line.
 - Tap the time to open the FastMediaSorter watch app.
 
-The buttons show data from any app or system source you pick in the watch face editor. FastMediaSorter shortcuts and the phone battery bar appear when the sideload edition of the FastMediaSorter watch app, installed outside Google Play, is on the watch. Until you pick a source the buttons stay hidden, and the face shows the time, the date, the watch battery, the waves and the particles.
+The buttons show data from any app or system source you pick in the watch face editor, among them the watch battery, the date and the next alarm. FastMediaSorter shortcuts and the phone battery bar appear when the sideload edition of the FastMediaSorter watch app, installed outside Google Play, is on the watch. Until you pick a source the buttons stay hidden, and the face shows the time, the date, the watch battery, the waves and the particles.
 
 Needs Wear OS 6 or newer. The face is built with Watch Face Format, so no app code runs on your watch to draw it.
 

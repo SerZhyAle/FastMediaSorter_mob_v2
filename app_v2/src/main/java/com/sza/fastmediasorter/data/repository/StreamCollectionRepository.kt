@@ -54,4 +54,10 @@ class StreamCollectionRepository @Inject constructor(
         }
         dao.replaceAll(collections, members)
     }
+
+    /** Removes all curated stream collections and their membership rows. */
+    suspend fun clearAll() {
+        dao.deleteAllMembers()
+        dao.deleteAllCollections()
+    }
 }

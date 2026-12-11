@@ -68,13 +68,11 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
 
     // S0612: custom-path («..») destination for Copy/Move. The manager keeps the pending operation in
     // saved state, so a tree picked after process death is still copied or moved into.
-    private val customPathPicker = StandaloneCustomPathPickManager(this, { viewModel.state }) { op, treeUri, label ->
-        if (op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE) {
-            fileOperations.moveCurrentFileToPath(treeUri, label)
-        } else {
-            fileOperations.copyCurrentFileToPath(treeUri, label)
+    private val customPathPicker =
+        StandaloneCustomPathPickManager(this, { viewModel.state }) { op, source, treeUri, label ->
+            val isMove = op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
+            fileOperations.transferToPath(source, treeUri, label, isMove)
         }
-    }
 
     // S1329: the repositories, use cases and network collaborators this host used to field-inject now live
     // behind the factory, which builds each manager itself (Rule 3).
@@ -104,8 +102,8 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
                 updateAudioMediaItem = { /* no audio in text activity */ },
                 batchDeleteLauncher = batchDeleteLauncher,
                 recoverableDeleteLauncher = recoverableDeleteLauncher,
-                onPickCustomFolderForCopy = {
-                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY)
+                onPickCustomFolderForCopy = { file ->
+                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY, file)
                 },
             ),
         )
@@ -124,7 +122,7 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
                 override fun onCustomPathPickerRequested(
                     operationType: com.sza.fastmediasorter.domain.model.FileOperationType
                 ) {
-                    customPathPicker.launch(operationType)
+                    customPathPicker.launch(operationType, viewModel.state.value.mediaFile)
                 }
                 override fun getCurrentResourceId(): Long = -1L
                 override fun getCurrentFilePath(): String? = viewModel.state.value.mediaFile?.path
@@ -350,7 +348,9 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
     // S0393: reapply window insets after rotation (configChanges -> no recreate), ported from legacy.
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
     }
 
     private fun setupWindowAndInsets() {
@@ -381,7 +381,9 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
                 insets
             }
         }
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
     }
 
     private fun setupCloseButton() {
@@ -546,6 +548,11 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
 
     private fun showToastError(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onPause() {
+        if (textViewerManagerDelegate.isInitialized()) textViewerManager.flushUnsavedDraft()
+        super.onPause()
     }
 
     override fun onDestroy() {

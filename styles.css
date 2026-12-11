@@ -1,55 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
-
 /* ============================================================
-   SZA Web Kit - "Pine + Gold" palette (green primary, gold secondary).
-   Kit tokens are the source of truth; the legacy variable names used
-   throughout this file are aliased onto them so existing rules keep
-   working. Edition accents: Standard = green, Standard/VR = gold,
-   VR = cyan (the single retained extra hue for a distinct edition).
+   FastMediaSorter Product Stylesheet (product layer over assets/sza-kit.css).
+   Kit tokens, reset, typography, sticky header, buttons, footer, and
+   forced-colors live in the byte-identical vendored assets/sza-kit.css
+   (PAGE-STYLE 3.15 section 0 step 1). This file carries product-specific
+   tokens, legacy aliases, landing components, and the Feature Explorer.
+   Edition accents: Standard = green, Standard/VR = gold, VR = cyan.
    ============================================================ */
 :root {
-    /* kit surfaces */
-    --bg: #0a0f0a;
-    --bg-2: #0f1610;
-    --bg-3: #131c14;
-    --card: rgba(255, 255, 255, 0.035);
-    --card-hover: rgba(255, 255, 255, 0.06);
-    --border: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(63, 185, 80, 0.35);
-    /* kit text */
-    --text: #f1f5ee;
-    --text-2: #c3ccbc;
-    --muted: #94a08c;
-    /* kit accents */
-    --acc: #3fb950;
-    --acc-strong: #56d364;
-    --acc-ink: #04130c;
-    --gold: #e3b341;
-    --gold-strong: #f0c862;
-    --gold-ink: #1c1403;
-    /* kit code (stays dark in both themes) */
-    --code-bg: #070f08;
-    --code-ink: #d6e2cf;
-    /* kit semantic */
-    --ok: #3fb950;
-    --warn: #e3b341;
-    --danger: #e5534b;
-    /* kit effects */
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --glow: 0 0 26px rgba(63, 185, 80, 0.28);
     /* hero text plate over the WAVE-PARTICLES backdrop: --bg at partial opacity */
     --hero-plate: rgba(10, 15, 10, 0.62);
     --hero-plate-border: rgba(255, 255, 255, 0.07);
-    /* kit type */
-    --font-heading: 'Outfit', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, Menlo, monospace;
-    /* kit metrics */
-    --wide: 100%;
-    --gutter: clamp(16px, 3vw, 40px);
-    --radius: 16px;
-    --radius-sm: 10px;
-    --radius-pill: 30px;
     /* ICON-SET nav.expand / nav.collapse, drawn as a mask so the marker takes the text colour */
     --glyph-nav-expand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
     --glyph-nav-collapse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z'/%3E%3C/svg%3E");
@@ -78,42 +38,18 @@
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ---------- TOKENS : LIGHT ---------- */
+/* ---------- PRODUCT TOKENS : LIGHT ---------- */
 html[data-theme="light"] {
-    --bg: #eef3ea;
-    --bg-2: #ffffff;
-    --bg-3: #e4ecdf;
-    --card: rgba(255, 255, 255, 0.70);
-    --card-hover: rgba(255, 255, 255, 0.92);
-    --border: rgba(16, 40, 20, 0.12);
-    --border-hover: rgba(47, 143, 58, 0.40);
-    --text: #16210f;
-    --text-2: #384534;
-    --muted: #5f6b54;
-    --acc: #267a30;
-    --acc-strong: #267a30;
-    --acc-ink: #ffffff;
-    --gold: #9a6a13;
-    --gold-strong: #7e560f;
-    --gold-ink: #ffffff;
-    --code-bg: #0e1411;
-    --code-ink: #d6e2cf;
-    --shadow: 0 6px 24px rgba(20, 40, 20, 0.10);
-    --glow: 0 0 26px rgba(47, 143, 58, 0.18);
     --hero-plate: rgba(238, 243, 234, 0.74);
     --hero-plate-border: rgba(16, 40, 20, 0.10);
 
-    /* legacy aliases that carry literal values need a light override */
+    /* legacy aliases and product accents that carry literal values need a light override */
     --text-highlight: #0b1408;
     --bg-gradient: radial-gradient(circle at 50% -20%, #dfead9 0%, var(--bg) 70%);
     --color-standard-glow: rgba(47, 143, 58, 0.20);
     --color-common-glow: rgba(154, 106, 19, 0.20);
-}
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+    --color-nolegal: #b81d38;
+    --color-nolegal-glow: rgba(184, 29, 56, 0.18);
 }
 
 body {
@@ -1087,12 +1023,13 @@ h1 img {
 }
 
 .card-footer {
-    color: var(--color-standard);
+    color: var(--acc-strong);
     font-weight: 600;
     font-size: 0.9rem;
     letter-spacing: 0;
     display: flex;
     align-items: center;
+    min-height: 28px;
     gap: 0.4rem;
     transition: var(--transition-smooth);
 }
@@ -1411,7 +1348,7 @@ footer p {
     margin-right: 0.5rem;
     border-radius: 50%;
     background: var(--color-nolegal);
-    color: #0a0f0a;
+    color: var(--acc-ink);
     font-size: 0.9rem;
     font-weight: 700;
 }
@@ -1451,7 +1388,7 @@ footer p {
     border-radius: 12px;
     font-size: 0.9em;
     line-height: 1.55;
-    color: var(--text-muted);
+    color: var(--text-2);
 }
 
 .gpl-source-notice strong {
@@ -1459,6 +1396,9 @@ footer p {
 }
 
 .gpl-source-notice a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
     color: var(--color-nolegal);
     text-decoration: underline;
 }
@@ -2095,7 +2035,10 @@ footer p {
 }
 
 .apk-fallback {
-    color: var(--color-standard);
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    color: var(--acc-strong);
     text-decoration: none;
     font-weight: 600;
 }
@@ -2106,37 +2049,17 @@ footer p {
     outline: none;
 }
 /* ============================================================
-   SZA Web Kit components - sticky header, theme/lang controls,
-   distribution "Get it" block, and tools-grid footer.
+   Product extensions over vendored assets/sza-kit.css.
+   Base .site-header, .brand, .seg, .theme-btn, .btn, .site-footer,
+   .tools-grid, .footer-bottom, forced-colors and reduced-motion live
+   in assets/sza-kit.css; only product-specific additions sit here.
    ============================================================ */
 
-/* ---------- STICKY GLASS HEADER ---------- */
-.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    margin: 14px var(--gutter);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--bg-2) 78%, transparent);
-    backdrop-filter: saturate(140%) blur(10px);
-}
-
 .brand {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: 0.2px;
-    margin-right: auto;
-    color: var(--text);
     display: inline-flex;
     align-items: center;
+    min-height: 28px;
     gap: 0.4rem;
-    text-decoration: none;
 }
 
 .brand img {
@@ -2144,139 +2067,73 @@ footer p {
     width: auto;
 }
 
-.brand .dot {
-    color: var(--acc);
-}
-
-/* language switcher (RU EN UA - no flags) + theme toggle share .seg look */
-.seg {
-    display: flex;
-    gap: 2px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 3px;
-}
-
-html[data-theme="light"] .seg {
-    background: rgba(16, 40, 20, 0.05);
-}
-
-.seg a,
-.seg button {
-    font-family: var(--font-heading);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 5px 10px;
-    border: none;
-    border-radius: 14px;
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-    text-decoration: none;
-    line-height: 1.4;
-}
-
-.seg a:hover,
-.seg button:hover {
-    color: var(--text);
-}
-
-.seg a.on,
-.seg button[aria-pressed="true"],
-.seg button.on {
-    background: var(--acc);
-    color: var(--acc-ink);
-}
-
-.theme-btn {
-    min-width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
+/* Landing pages switch locales with <a> links inside .seg; mirror kit .seg button geometry and states. */
+.seg a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    min-height: var(--ui-target);
+    min-width: var(--ui-target);
+    padding: calc(4px * var(--ui-scale)) var(--ui-pad-x);
+    font-family: var(--font-heading);
+    font-size: var(--ui-font);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-decoration: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.seg a + a {
+    border-inline-start: 1px solid var(--ctl-border);
+}
+
+.seg a:first-child {
+    border-start-start-radius: calc(var(--ui-radius) - 1px);
+    border-end-start-radius: calc(var(--ui-radius) - 1px);
+}
+
+.seg a:last-child {
+    border-start-end-radius: calc(var(--ui-radius) - 1px);
+    border-end-end-radius: calc(var(--ui-radius) - 1px);
+}
+
+.seg a:hover {
+    color: var(--text);
+    background: var(--ctl-face-hover);
+}
+
+.seg a:active {
+    background: var(--ctl-face-press);
+}
+
+.seg a:focus-visible {
+    border-radius: var(--ui-radius);
+    outline-offset: -3px;
+}
+
+.seg a.on {
+    background: var(--sel-face);
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+}
+
+.seg a.on:hover {
+    background: var(--sel-face-hover);
 }
 
 .theme-btn svg {
-    width: 16px;
-    height: 16px;
     flex: none;
     fill: currentColor;
-}
-
-.theme-btn:hover {
-    color: var(--text);
-    border-color: var(--border-hover);
-}
-
-/* ---------- BUTTONS ---------- */
-.btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.92rem;
-    padding: 0.7rem 1.3rem;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    cursor: pointer;
-    text-decoration: none;
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s, background 0.25s, border-color 0.25s;
-}
-
-.btn:hover {
-    transform: translateY(-2px);
-}
-
-.btn-primary {
-    background: var(--acc);
-    color: var(--acc-ink);
-    box-shadow: var(--glow);
-}
-
-.btn-primary:hover {
-    background: var(--acc-strong);
-    color: var(--acc-ink);
-}
-
-.btn-gold {
-    background: var(--gold);
-    color: var(--gold-ink);
-}
-
-.btn-gold:hover {
-    background: var(--gold-strong);
-    color: var(--gold-ink);
-}
-
-.btn-ghost {
-    background: rgba(255, 255, 255, 0.03);
-    color: var(--text);
-    border-color: var(--border);
-}
-
-html[data-theme="light"] .btn-ghost {
-    background: rgba(16, 40, 20, 0.03);
-}
-
-.btn-ghost:hover {
-    border-color: var(--border-hover);
-    color: var(--text);
-}
-
-.btn-sm {
-    padding: 0.5rem 1rem;
-    font-size: 0.8rem;
-    border-radius: var(--radius-sm);
 }
 
 /* ---------- HERO DISTRIBUTION CONTENT (description / quick-start / links) ---------- */
@@ -2296,66 +2153,19 @@ html[data-theme="light"] .btn-ghost {
     margin-top: 0.2rem;
 }
 
-
-/* ---------- FOOTER : "MORE TOOLS BY SZA" + CONTACT ---------- */
+/* ---------- FOOTER PRODUCT EXTENSIONS ---------- */
 .site-footer {
-    border-top: 1px solid var(--border);
-    margin-top: 3rem;
-    padding: 2.5rem 0;
     background: var(--bg-2);
 }
 
-.tools-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.6rem;
-    margin-bottom: 1.5rem;
-}
-
-@media (min-width: 760px) {
-    .tools-grid {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-.tools-grid a {
-    display: block;
-    padding: 0.7rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    color: var(--text);
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-
-.tools-grid a:hover {
-    border-color: var(--border-hover);
-    background: var(--card-hover);
-}
-
-.tools-grid a b {
-    font-family: var(--font-heading);
-}
-
-.tools-grid a span {
-    display: block;
-    color: var(--muted);
-    font-size: 0.74rem;
-    margin-top: 0.15rem;
-}
-
 .footer-bottom {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    align-items: center;
-    color: var(--muted);
-    font-size: 0.82rem;
     text-align: center;
 }
 
 .footer-bottom a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
     color: var(--acc-strong);
     text-decoration: none;
     font-weight: 500;
@@ -2368,8 +2178,6 @@ html[data-theme="light"] .btn-ghost {
 
 @media (min-width: 640px) {
     .footer-bottom {
-        flex-direction: row;
-        justify-content: space-between;
         text-align: left;
     }
 }
@@ -2449,30 +2257,77 @@ html[data-theme="light"] .btn-ghost {
 
 /* ---------- RESPONSIVE / A11Y ---------- */
 @media (max-width: 480px) {
-    .site-header .btn:not(.btn-ghost) {
+    .site-header .btn.btn-ghost {
+        display: inline-flex;
+    }
+    body > .doc-stamp {
         display: none;
     }
-}
-
-@media (pointer: coarse) {
-    .btn,
-    .seg a,
-    .seg button,
-    .theme-btn {
-        min-height: 44px;
+    .site-header {
+        flex-wrap: nowrap;
+        margin: 6px max(4px, calc(var(--gutter) - 1px - 6px)) 4px;
+        padding: 6px 10px;
+        gap: 6px;
+    }
+    .brand {
+        flex: 0 1 auto;
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
+    .lang-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        gap: 0.2rem;
+        margin: 0 var(--gutter) 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .lang-row::-webkit-scrollbar {
+        display: none;
+    }
+    header.hero {
+        padding: 0.75rem var(--gutter) 1.25rem;
+    }
+    .hero-inner {
+        gap: 0.55rem;
+    }
+    .hero-inner > .identity {
+        flex-wrap: nowrap;
+        gap: 0.65rem;
+        padding: 0.45rem 0.75rem;
+    }
+    .product-icon {
+        width: 44px;
+    }
+    .product-name {
+        font-size: 1.15rem;
+    }
+    .identity .kicker {
+        margin-top: 0.15rem;
+        font-size: 0.65rem;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    * {
-        animation: none !important;
-        transition: none !important;
-        scroll-behavior: auto !important;
+@media (forced-colors: active) {
+    .seg a.on,
+    .seg a.on:hover {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+        border-color: ButtonText;
+        outline-color: Highlight;
     }
 }
 
 /* Landing fixes: retain card styling while exposing real keyboard controls. */
 .scenario-select {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
     font: inherit;
     color: inherit;
     text-align: inherit;
@@ -2480,6 +2335,14 @@ html[data-theme="light"] .btn-ghost {
     border: 0;
     padding: 0;
     cursor: pointer;
+}
+.feature-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+}
+.card-details summary {
+    min-height: 28px;
 }
 .dashboard-v2-item {
     width: 100%;
@@ -2502,22 +2365,18 @@ html[data-theme="light"] .btn-ghost {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 [id] { scroll-margin-top: 100px; }
-@media (max-width: 480px) {
-    .site-header { flex-wrap: wrap; gap: 8px; }
-    .brand { flex: 1 1 100%; }
-}
 .explorer-tabs { flex-wrap: wrap; min-width: 0; }
 .explorer-controls > *, .explorer-v1-content, .dashboard-v2-col, .tools-grid > a {
     min-width: 0;
 }
 .section-title, h1, .tools-grid a { overflow-wrap: anywhere; }
-/* Keep the existing green palette; the darker kit accent meets small-text contrast. */
-html[data-theme="light"] .btn-primary,
-html[data-theme="light"] .seg a.on,
-html[data-theme="light"] .seg button.on,
-html[data-theme="light"] .seg button[aria-pressed="true"],
+/* Light-theme skip link and brand dot use the darker kit accent so contrast exceeds 4.5 : 1 over light surfaces. */
 html[data-theme="light"] .skip-link {
     background: var(--acc-strong);
+    color: var(--acc-ink);
+}
+html[data-theme="light"] .brand .dot {
+    color: var(--acc-strong);
 }
 /* Light-theme text accents that stay under 4.5 : 1 on the page and card surfaces with the dark-theme hues. */
 html[data-theme="light"] .feature-badge.badge-vr,
@@ -2551,6 +2410,7 @@ html[data-theme="light"] .feature-badge.badge-common {
 .edition-build { font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .edition-card-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .edition-card-actions a { overflow-wrap: anywhere; }
+.ad-slot { margin: 1.5rem auto; min-height: 90px; overflow: hidden; }
 
 /* Last-edited stamp written by scripts/docs/lib/doc-stamp.ps1 (S4099: no style attribute) */
 .doc-stamp {
@@ -2563,23 +2423,24 @@ html[data-theme="light"] .feature-badge.badge-common {
     text-align: right;
 }
 
-/* SITE-EXPERIENCE rule 17 and ICON-RENDER rule 5: on a touch screen the brand, every glyph-only control and footer links are at least 44 px. */
+/* SITE-EXPERIENCE rule 17 and ICON-RENDER rule 5: on a touch screen the brand, card actions, glyph controls and footer links are at least 44 px. */
 @media (pointer: coarse) {
-    .brand {
+    .brand,
+    .card-details summary,
+    .card-footer,
+    .scenario-select,
+    .feature-link,
+    .apk-fallback,
+    .gpl-source-notice a,
+    .variant-btn,
+    .tab-btn,
+    .search-input,
+    .footer-bottom a {
         min-height: 44px;
-    }
-    .theme-btn {
-        min-width: 44px;
-        height: 44px;
     }
     .filter-pill-active .clear-filter-btn,
     .detail-drawer-close {
         min-width: 44px;
-        min-height: 44px;
-    }
-    .footer-bottom a {
-        display: inline-flex;
-        align-items: center;
         min-height: 44px;
     }
 }

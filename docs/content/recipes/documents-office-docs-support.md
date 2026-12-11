@@ -14,11 +14,11 @@ why: |
 
   For Office files the app picks the best way your [edition](term:edition) offers: it either shows the document itself or passes it to an office app you already have.
 ingredients:
-  - "Fast Media Sorter & Organizer in an edition with the reader: Standard, noLegal, Legacy, VR or FOSS. The Lite and Photos editions do not open documents."
+  - "Fast Media Sorter & Organizer in an edition with the reader: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not open documents."
   - "An EPUB book without copy protection. Books locked by a shop's copy protection (DRM) open only in that shop's app."
   - "**Support EPUB e-books** and **Support Office documents** switched on in **Settings**, the **Media** tab, **Documents**."
   - "For Office files in Standard, Legacy and VR: an office app installed on the phone."
-  - "For translation: an edition with translation (all of the above except FOSS) and **Enable Translation** switched on in **Settings**."
+  - "For translation: an edition with translation (all of the above) and **Enable Translation** switched on in **Settings**."
 steps:
   - number: 1
     id: open-book
@@ -85,6 +85,14 @@ steps:
       - **In the whole book** - open the three-dots menu and tap **Search All Chapters**. Type a word; after "Searching.." you see how many results were found and in how many chapters, each with a short piece of the text around it. Tap a result to open that chapter with the word highlighted.
 
       A search in the whole book lists up to 500 results - for a very common word, add a second word to narrow it down.
+    image_bookmark:
+      shot_id: documents.office-docs-support-search
+      device_profile: phone
+      screen_state: documents-office-docs-support-search
+      alt: "Fast Media Sorter & Organizer screen showing Search the chapter or the whole book"
+      caption: "Search the chapter or the whole book."
+      title: "Screenshot: Search the chapter or the whole book"
+      desc: "App UI demonstrating Search the chapter or the whole book (phone)."
   - number: 5
     id: select-listen-translate
     title: Select text, listen to a chapter, or translate it
@@ -94,6 +102,14 @@ steps:
       To listen to the whole chapter, open the three-dots menu and tap **Read Aloud**; your phone's own speech voice reads the chapter. Tap **Read Aloud** again to stop.
 
       To read a chapter in your language, tap **Translate** in the three-dots menu. The translation appears in a panel over the text and is made on the phone itself, without the internet. The panel has its own text size, separate from the book's. See [translating text on screen](page:tools.inline-translation) for languages and options.
+    image_bookmark:
+      shot_id: documents.office-docs-support-select-listen-translate
+      device_profile: phone
+      screen_state: documents-office-docs-support-select-listen-translate
+      alt: "Fast Media Sorter & Organizer screen showing Select text, listen to a chapter, or translate it"
+      caption: "Select text, listen to a chapter, or translate it."
+      title: "Screenshot: Select text, listen to a chapter, or translate it"
+      desc: "App UI demonstrating Select text, listen to a chapter, or translate it (phone)."
   - number: 6
     id: office
     title: Open a Word, Excel or PowerPoint file
@@ -102,7 +118,6 @@ steps:
 
       - **Standard, Legacy and VR** - Word and text-document files (`.doc`, `.docx`, `.rtf`, `.odt`) are recognized as documents. Tap one and Fast Media Sorter & Organizer passes it to an office app on your phone, such as Word or Google Docs. If no such app is installed, you see "No app available to open this file" - install any office app from the Play Store and try again.
       - **noLegal** - available only in the sideload version (see [the noLegal edition](term:nolegal-edition)). It also recognizes Excel and PowerPoint files and their OpenDocument cousins (`.xlsx`, `.xls`, `.pptx`, `.ppt`, `.ods`, `.odp`), and it shows `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp` and `.rtf` files right inside the app as a read-only preview. The preview shows the text, tables and slides in a simple form - it is for reading, not for exact print layout. Older `.doc`, `.xls` and `.ppt` files open the window **This document can't be shown here**: choose **Open in another app** or **Share**.
-      - **FOSS** - Office files are not recognized; open them from another file manager.
 
       While a document is open in the reader, **Text Settings** in the three-dots menu opens the options for text recognition and translation, the same as for PDFs and books.
     image_bookmark:

@@ -72,10 +72,9 @@ $destructiveStyle = '@style/Widget.FastMediaSorter.Button.DialogDestructive'
 $rxDefaultFocus = [regex]'android:focusedByDefault\s*=\s*"true"'
 
 # Surfaces deliberately exempt from the dialog action pair (S0538 "Known-exempt" + S0567 selection pickers):
-# icon-only filter dialogs, the generic Clear/Cancel selection picker, and the network-discovery scan control.
+# icon-only resource filter dialog, the generic Clear/Cancel selection picker, and the network-discovery scan control.
 # These are not OK/Cancel pairs, so the pink tonal cancel slot does not apply.
 $exemptFiles = @(
-    'dialog_filter.xml',
     'dialog_filter_resource.xml',
     'dialog_list_selection.xml',
     'dialog_network_discovery.xml'

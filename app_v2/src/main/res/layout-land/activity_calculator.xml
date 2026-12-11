@@ -28,19 +28,20 @@
             android:baselineAligned="false"
             android:orientation="horizontal">
 
+            <!-- Vertical stack: the history ends in the pending line and its live preview, which then
+                 reads as the line directly above the number being typed instead of a corner far below it. -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginEnd="@dimen/margin_medium"
                 android:layout_weight="1"
-                android:gravity="top"
-                android:orientation="horizontal"
+                android:orientation="vertical"
                 android:padding="@dimen/margin_small">
 
                 <ScrollView
                     android:id="@+id/calculatorHistoryScroll"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
                     android:layout_weight="1"
                     android:fillViewport="true"
                     android:scrollbars="vertical"
@@ -52,10 +53,12 @@
                         android:textIsSelectable="true"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="bottom|start"
+                        android:gravity="bottom|end"
+                        android:hint="@string/calculator_history_long_press_hint"
                         android:text=""
-                        android:textAlignment="viewStart"
+                        android:textAlignment="viewEnd"
                         android:textColor="@color/text_color_secondary"
+                        android:textColorHint="@color/text_color_secondary"
                         android:textSize="@dimen/calculator_history_text_size" />
                 </ScrollView>
 
@@ -66,11 +69,10 @@
                     android:foreground="@drawable/focus_button_background"
                     android:background="?attr/selectableItemBackground"
                     android:contentDescription="@string/calculator_display_content_description"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="@dimen/margin_medium"
-                    android:layout_weight="1"
-                    android:gravity="top|end"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/calculator_display_min_height"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:gravity="center_vertical|end"
                     android:maxLines="1"
                     android:text="0"
                     android:textAlignment="viewEnd"
@@ -113,7 +115,10 @@
                         android:clickable="true"
                         android:contentDescription="@string/calculator_action_memory_toggle"
                         android:focusable="true"
-                        android:minWidth="48dp"
+                        android:insetTop="@dimen/token_spacing_12"
+                        android:insetBottom="@dimen/token_spacing_12"
+                        android:minWidth="@dimen/touch_target_min_height"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:text="M" />
                 </LinearLayout>
 

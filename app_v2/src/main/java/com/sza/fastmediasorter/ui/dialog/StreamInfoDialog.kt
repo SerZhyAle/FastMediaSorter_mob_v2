@@ -80,6 +80,8 @@ class StreamInfoDialog(
         super.onCreate(savedInstanceState)
         binding = DialogStreamInfoBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // A bare Dialog draws the platform's square window; the rest of the app's dialogs are rounded.
+        window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
         renderStoredGroups()
         binding.streamInfoCopy.setOnClickListener { copyReadout() }
         binding.streamInfoClose.setOnClickListener { dismiss() }

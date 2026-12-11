@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S1939: run the RELEASE-SCOPE quality gates in ONE process over the whole tree.
@@ -31,6 +31,7 @@
     Gates (in order):
       - assert-gate-timing-claims      (S2453 documented run times vs the gate telemetry journal)
       - assert-play-listing-locales    (S2340 Play listing locales vs locales_config.xml)
+      - assert-wear-listing-surfaces   (S5472 listing descriptions vs the watch bundle's Wear surfaces)
       - assert-play-listing-graphics   (S2597 declared single images have a source and one artwork)
       - assert-play-listing-screenshot-geometry (S2602 caption band under 20%, one shape per
                                         carousel; S2764 no transparency, no wear device frame)
@@ -220,6 +221,12 @@ $gates = [ordered]@{
     # missing locales is one batch either way. Deliberately NOT passed -Quiet - that switch suppresses
     # the per-violation lines, and "which locale" is the whole content of this gate's report.
     'assert-play-listing-locales.ps1'  = @()
+    # S5472. GOOGLE-PLAY rule 32: every listing language names each Wear OS surface the watch bundle
+    # declares and claims none it does not ship. Release scope: the listing reaches a reader only when
+    # the owner publishes it, and its subject is the whole listing tree against the watch manifest.
+    # Left out of $gateInputGroups: the checker lives in the canon, so its verdict can move without
+    # any file here changing.
+    'assert-wear-listing-surfaces.ps1' = @()
     # S3364. Three store pre-publication checks added as one block because they share one subject
     # (Rule 33): the shipped artifact a release publishes, not any one changed file. The identity
     # gate reads the phone and wear build configurations (WO-G7), the ABI gate reads the built wear
@@ -240,6 +247,7 @@ $gates = [ordered]@{
     # earlier master a finding (rule 10).
     'assert-product-identity.ps1'           = @('-Release')
     'assert-help-identity.ps1'              = @()
+    'assert-help-captures-fresh.ps1'        = @('-AllowNoCaptures')   # S5519 - CONTEXT-HELP rung 2 inputsHash + 0.8 carry-forward
     'assert-exchange-mark-pages.ps1'        = @()   # S4896 - EXCHANGE-MARK rung 4 over the help pages of rules 10-11
     # S3371. The numeric performance budgets in scripts/quality/perf-budgets.json, the first of them
     # the Wear cold start S3368 won. Rule 33 puts it here on all four criteria: a cold start

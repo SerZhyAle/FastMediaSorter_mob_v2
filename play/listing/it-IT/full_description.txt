@@ -26,8 +26,8 @@ Poiché bisogna vedere un file prima di decidere, visualizzatori e player sono i
 • Lettore PDF ed EPUB - sintesi vocale, temi, ricerca e traduzione nel testo.
 • Editor di testo - rilevamento automatico della codifica, resa Markdown, evidenziazione della sintassi.
 • Presentazione - musica di sottofondo, intervallo per elemento, video fino alla fine, transizioni configurabili.
-• Fotocamera integrata - obiettivi, zoom e dimensioni foto adatti al dispositivo, scattando dritto nella cartella scelta.
-• Radio e TV in streaming - un catalogo di canali pubblici in chiaro, più i tuoi link, con ricerca, filtri per tema, preferiti fissati, grafica delle stazioni e brano in onda.
+• Fotocamera integrata - obiettivi, zoom e dimensioni foto del dispositivo, scattando nella cartella scelta.
+• Radio e TV in streaming - un catalogo di canali pubblici in chiaro, più i tuoi link, con ricerca, filtri per tema, preferiti fissati e brano in onda.
 
 Per ogni schermo e ogni tipo di comando:
 
@@ -37,10 +37,10 @@ Per ogni schermo e ogni tipo di comando:
 
 Sul tuo orologio:
 
-• App - Calcolatrice, Cronometro e Mini-gioco.
-• Riquadro Programmi - aggiungilo al tuo carosello di riquadri per aprirne uno qualsiasi con un solo tocco.
+• Riquadri: Programmi (calcolatrice, cronometro, mini-gioco), Risorsa, Stream, Preferiti e Sezioni (scorciatoie Home).
+• Complicazioni: Ultima risorsa, Preferiti, Riproduzione in corso, Stile orologio del telefono, Sfondo dell'orologio, Schermo spento e sei pulsanti del quadrante.
 
-Libero, aperto e privato - il codice sorgente è pubblicato con licenza Apache License 2.0, e la navigazione locale, SMB, FTP e SFTP, insieme ai visualizzatori di immagini, video, audio, PDF ed EPUB, funzionano del tutto offline, senza alcun account.
+Libero, aperto e privato - il codice sorgente è con licenza Apache License 2.0, e la navigazione locale, SMB, FTP e SFTP, insieme ai visualizzatori di immagini, video, audio, PDF ed EPUB, funzionano offline, senza account.
 
 Source and issues: https://github.com/SerZhyAle/FastMediaSorter_mob_v2
 User guide: https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/

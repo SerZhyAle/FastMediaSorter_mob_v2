@@ -22,12 +22,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.systeminfo.SystemInfoGroup
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoReport
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoSection
 import com.sza.fastmediasorter.core.systeminfo.renderSystemInfo
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.databinding.ActivitySystemInfoBinding
 import com.sza.fastmediasorter.domain.repository.SystemInfoGroupStateRepository
+import com.sza.fastmediasorter.ui.battery.BatteryRuntimeDialogFragment
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.systeminfo.adapter.SystemInfoAdapter
 import com.sza.fastmediasorter.ui.systeminfo.model.SystemInfoListItem
@@ -88,6 +90,7 @@ class SystemInfoWindowManager @Inject constructor(
             onToggleSection = { stateKey -> onToggleSection(binding, stateKey) },
             onCopySection = { stateKey -> onCopySection(stateKey) },
             onCopyField = { label, value -> onCopyField(label, value) },
+            onOpenBatteryRuntime = { BatteryRuntimeDialogFragment.show(activity.supportFragmentManager) },
         )
 
         // Titles are unknown until the report is rendered; render() lowers the count once they are measured.
@@ -153,6 +156,8 @@ class SystemInfoWindowManager @Inject constructor(
             R.id.action_system_info_save -> report?.let { activity.lifecycleScope.launch { saveReport(it) } }
             R.id.action_system_info_share -> report?.let { share(activity, it.maskedText) }
             R.id.action_system_info_expand_collapse -> toggleExpandCollapseAll(binding)
+            R.id.action_system_info_battery_runtime ->
+                BatteryRuntimeDialogFragment.show(activity.supportFragmentManager)
             // S4328: the "?" of the screen's own toolbar menu; the map decides through the host's id.
             R.id.action_help -> HelpOpenManager.open(activity, activity::class.java.simpleName, null)
             else -> return false
@@ -259,9 +264,7 @@ class SystemInfoWindowManager @Inject constructor(
         report.sections.filter { it.fields.isNotEmpty() }.forEach { section ->
             val matchingFields = if (isSearch) {
                 section.fields.filter { (label, value) ->
-                    label.contains(trimmedQuery, ignoreCase = true) ||
-                        value.contains(trimmedQuery, ignoreCase = true) ||
-                        section.title.contains(trimmedQuery, ignoreCase = true)
+                    SystemInfoSearchMatcher.matches(trimmedQuery, label, value, section.title)
                 }
             } else {
                 section.fields
@@ -292,6 +295,7 @@ class SystemInfoWindowManager @Inject constructor(
                                 label = label,
                                 value = value,
                                 isShaded = index % 2 == 1,
+                                opensBatteryRuntime = opensBatteryRuntime(section, label),
                             )
                         )
                     }
@@ -311,6 +315,11 @@ class SystemInfoWindowManager @Inject constructor(
             if (onCommitted != null) onCommitted() else restoreSavedViewportOnce(items, isSearch)
         }
     }
+
+    /** The report carries no field ids, so a battery time row is recognised by the label it was built with. */
+    private fun opensBatteryRuntime(section: SystemInfoSection, label: String): Boolean =
+        section.group == SystemInfoGroup.BATTERY &&
+            BATTERY_TIME_LABELS.any { appContext.getString(it) == label }
 
     private fun headerPosition(stateKey: String): Int =
         systemInfoAdapter?.currentList
@@ -410,7 +419,8 @@ class SystemInfoWindowManager @Inject constructor(
     /**
      * The caption column cannot be a fixed width: the system text scale is non-linear above the default, so
      * a dimension in sp stops tracking the 14 sp caption and words broke mid-word at the largest scale. The
-     * longest word of the real titles, measured at the caption's own size and weight, is the column's floor.
+     * longest word of the real titles, measured at the caption's own size and weight, feeds
+     * [systemInfoCaptionFloorPx] (two thirds of that word, hyphenated when needed).
      */
     private fun longestCaptionWordPx(resources: Resources, report: SystemInfoReport): Int {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -425,29 +435,67 @@ class SystemInfoWindowManager @Inject constructor(
     }
 
     /**
-     * Orientation sets the ceiling; the window width and the measured caption can only lower it, so a tile
-     * always fits its longest caption word, the chevron, the icon and the 48 dp copy target.
+     * Orientation sets the ceiling; the window width and the measured caption floor can only lower it, so a
+     * tile always fits the chevron, the icon, the 48 dp copy target and at least two thirds of the longest
+     * title word (hyphenated when narrower than the full word).
      */
     private fun resolveSpanCount(resources: Resources, longestWordPx: Int): Int {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val maxColumns = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
         val leadingSlot = resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
             resources.getDimensionPixelSize(R.dimen.system_info_group_leading_spacing)
         val fixedParts = 2 * resources.getDimensionPixelSize(R.dimen.margin_tiny) +
             2 * resources.getDimensionPixelSize(R.dimen.system_info_group_padding_horizontal) +
             2 * leadingSlot +
             resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
-        val captionWidth = maxOf(
-            resources.getDimensionPixelSize(R.dimen.system_info_group_caption_min_width),
-            longestWordPx,
+        val captionMinPx = resources.getDimensionPixelSize(R.dimen.system_info_group_caption_min_width)
+        val windowWidthPx = (resources.configuration.screenWidthDp * resources.displayMetrics.density).toInt()
+        return resolveSystemInfoSpanCount(
+            usableWidthPx = windowWidthPx,
+            fixedPartsPx = fixedParts,
+            captionMinPx = captionMinPx,
+            longestWordPx = longestWordPx,
+            isLandscape = isLandscape,
         )
-        val windowWidth = resources.configuration.screenWidthDp * resources.displayMetrics.density
-        return (windowWidth / (fixedParts + captionWidth)).toInt().coerceIn(1, maxColumns)
     }
 
     private companion object {
-        const val SPAN_COUNT_PORTRAIT = 2
-        const val SPAN_COUNT_LANDSCAPE = 4
         val WHITESPACE = Regex("\\s+")
+        val BATTERY_TIME_LABELS = listOf(
+            R.string.sysinfo_field_battery_charge_time,
+            R.string.sysinfo_field_battery_discharge_time,
+        )
     }
+}
+
+private const val SPAN_COUNT_PORTRAIT = 2
+private const val SPAN_COUNT_LANDSCAPE = 4
+private const val CAPTION_WORD_NUMERATOR = 2
+private const val CAPTION_WORD_ROUNDING = 2
+private const val CAPTION_WORD_DENOMINATOR = 3
+
+/**
+ * Narrowest caption column for a collapsed System Info tile. Taking two thirds of the longest title word
+ * (never below [captionMinPx]) lets a long word break once with a hyphen instead of collapsing a portrait
+ * phone to one column.
+ */
+internal fun systemInfoCaptionFloorPx(captionMinPx: Int, longestWordPx: Int): Int {
+    val twoThirdsWordPx =
+        (longestWordPx * CAPTION_WORD_NUMERATOR + CAPTION_WORD_ROUNDING) / CAPTION_WORD_DENOMINATOR
+    return maxOf(captionMinPx, twoThirdsWordPx)
+}
+
+/**
+ * Orientation sets the column ceiling; usable width and the measured tile floor can only lower it.
+ */
+internal fun resolveSystemInfoSpanCount(
+    usableWidthPx: Int,
+    fixedPartsPx: Int,
+    captionMinPx: Int,
+    longestWordPx: Int,
+    isLandscape: Boolean,
+): Int {
+    val maxColumns = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
+    val minTileWidthPx = fixedPartsPx + systemInfoCaptionFloorPx(captionMinPx, longestWordPx)
+    if (usableWidthPx <= 0 || minTileWidthPx <= 0) return 1
+    return (usableWidthPx / minTileWidthPx).coerceIn(1, maxColumns)
 }

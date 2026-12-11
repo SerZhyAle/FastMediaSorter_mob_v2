@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.app.Activity
 import android.os.Build
 import android.view.ViewGroup
 import androidx.core.view.ViewCompat
@@ -9,6 +10,8 @@ import androidx.core.view.updatePadding
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
+import com.sza.fastmediasorter.utils.isShortWindowSearchTyping
+import com.sza.fastmediasorter.utils.setStatusBarHidden
 
 /**
  * Applies edge-to-edge window insets to BrowseActivity layout.
@@ -35,14 +38,36 @@ object BrowseEdgeToEdgeHelper {
 
         val rootOrigPaddingBottom = binding.root.paddingBottom
 
+        // S5336: only a status bar this listener hid is shown again.
+        var statusBarHidden = false
+
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            val statusBarHeight = insets.getStatusBarHeightSafe(binding.root.resources)
+            val typing = isShortSearchTyping(binding, insets)
+            if (typing != statusBarHidden) {
+                statusBarHidden = typing
+                (binding.root.context as? Activity)?.window?.setStatusBarHidden(typing)
+            }
+            // The safe lookup falls back to the platform dimen, which would keep the hidden bar's band.
+            val statusBarHeight = if (typing) {
+                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            } else {
+                insets.getStatusBarHeightSafe(binding.root.resources)
+            }
 
             // S4852: nothing else lifts the bottom strips above the keyboard on an edge-to-edge window,
             // so the "Filters: .." line sat under it exactly while a search was being typed.
             val rootBottom = rootOrigPaddingBottom + imeBottom(insets)
             if (binding.root.paddingBottom != rootBottom) {
                 binding.root.updatePadding(bottom = rootBottom)
+            }
+
+            // S5441: in landscape the cutout and a side navigation bar take a strip on the left or right.
+            // Padding the root keeps the toolbar, list and bottom strips out of it; top and bottom are above.
+            val sideInsets = insets.getInsets(
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.navigationBars()
+            )
+            if (binding.root.paddingLeft != sideInsets.left || binding.root.paddingRight != sideInsets.right) {
+                binding.root.updatePadding(left = sideInsets.left, right = sideInsets.right)
             }
 
             binding.layoutControls.setPadding(
@@ -73,6 +98,7 @@ object BrowseEdgeToEdgeHelper {
      */
     fun applyBottomInsets(binding: ActivityBrowseBinding) {
         val rootInsets = ViewCompat.getRootWindowInsets(binding.root)
+        applyShortSearchChrome(binding, rootInsets != null && isShortSearchTyping(binding, rootInsets))
         // The keyboard covers the navigation-bar band and the root is already lifted above it, so
         // counting the nav inset again would leave an empty band between the strip and the keyboard.
         val navBottom = if (rootInsets == null || imeBottom(rootInsets) > 0) {
@@ -83,6 +109,18 @@ object BrowseEdgeToEdgeHelper {
         applyBottomStripInsets(binding, navBottom)
         applyListBottomInset(binding, navBottom)
         applyScrollStripInset(binding, navBottom)
+    }
+
+    private fun isShortSearchTyping(binding: ActivityBrowseBinding, insets: WindowInsetsCompat): Boolean =
+        binding.root.resources.isShortWindowSearchTyping(binding.layoutSearch.isVisible, imeBottom(insets))
+
+    /**
+     * S5336: the resource line and the filter strip give their rows to the results; kept, they also
+     * drew over each other. The filter strip is otherwise shown exactly when it has text.
+     */
+    private fun applyShortSearchChrome(binding: ActivityBrowseBinding, typing: Boolean) {
+        binding.layoutResourceInfo.isVisible = !typing
+        binding.tvFilterWarning.isVisible = !typing && binding.tvFilterWarning.text.isNotEmpty()
     }
 
     /**

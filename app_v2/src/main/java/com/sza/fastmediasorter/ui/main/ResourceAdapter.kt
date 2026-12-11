@@ -3,18 +3,24 @@ package com.sza.fastmediasorter.ui.main
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.format.DateUtils
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
@@ -89,7 +95,9 @@ class ResourceAdapter(
     // hides the row, and the flag is the build-level half of the candidate test (the resource-level
     // half is evaluated per row in applyActionVisibility).
     private val onReconnectClick: ((MediaResource) -> Unit)? = null,
-    private val isDirectPathReconnectCandidate: Boolean = false
+    private val isDirectPathReconnectCandidate: Boolean = false,
+    private val onReadOnlyInfoClick: ((MediaResource) -> Unit)? = null,
+    private val onItemFocused: (MediaResource) -> Unit = {}
 ) : ListAdapter<MediaResource, RecyclerView.ViewHolder>(ResourceDiffCallback()) {
 
     /**
@@ -212,6 +220,17 @@ class ResourceAdapter(
 
         // B-514: dark text color for the resource-type chip on light backgrounds (was per-bind Color.parseColor).
         private const val DARK_TEXT_COLOR = 0xFF1A1A1A.toInt()
+        private const val OPAQUE_ALPHA = 255
+        private const val DESTINATION_ARROW = "→"
+        private const val COMPACT_DETAIL_TEXT_SP = 10f
+        private const val NORMAL_DETAIL_TEXT_SP = 12f
+
+        internal fun destinationBadgeTextColor(backgroundColor: Int): Int {
+            val opaqueBg = ColorUtils.setAlphaComponent(backgroundColor, OPAQUE_ALPHA)
+            val whiteContrast = ColorUtils.calculateContrast(Color.WHITE, opaqueBg)
+            val darkContrast = ColorUtils.calculateContrast(DARK_TEXT_COLOR, opaqueBg)
+            return if (whiteContrast >= darkContrast) Color.WHITE else DARK_TEXT_COLOR
+        }
 
         // Rec. 601 luma weights; above LIGHT_CHIP_LUMINANCE the chip is light enough to need dark text.
         private const val LUMA_RED = 0.299
@@ -418,8 +437,23 @@ class ResourceAdapter(
             chip.setTextColor(if (luminance > LIGHT_CHIP_LUMINANCE) DARK_TEXT_COLOR else android.graphics.Color.WHITE)
         }
 
+        /**
+         * Every type [resource]'s list row prints as a letter, so the legend can name them all. A row whose
+         * file count is narrowed by the storage permission prints letters after the count even when its type
+         * column says "ALL".
+         */
+        fun letterBadgeTypes(context: android.content.Context, resource: MediaResource): Set<MediaType> {
+            val typeColumn = resource.supportedMediaTypes
+                .takeIf { usesLetterBadges(it, resource.allFiles) }
+                .orEmpty()
+            val hasCountBadge = !resource.isFileCountUnknown && LimitedStorageReach.isReachLimited(context, resource)
+            if (!hasCountBadge) return typeColumn
+            val reachable = LimitedStorageReach.narrowToReachable(LimitedStorageReach.promisedTypes(resource))
+            return if (usesLetterBadges(reachable, allFiles = false)) typeColumn + reachable else typeColumn
+        }
+
         /** True when [formatMediaTypes] renders multi-type letter badges rather than All or a single icon. */
-        fun usesLetterBadges(types: Set<MediaType>, allFiles: Boolean): Boolean {
+        private fun usesLetterBadges(types: Set<MediaType>, allFiles: Boolean): Boolean {
             val isSingleCategory = types == setOf(MediaType.AUDIO) ||
                 types == setOf(MediaType.VIDEO) ||
                 (types.isNotEmpty() && types.all { it in DOCUMENT_TYPES }) ||
@@ -596,6 +630,108 @@ class ResourceAdapter(
         }
     }
 
+    private fun bindDestinationIndicators(
+        borderView: View,
+        badgeView: android.widget.TextView,
+        markView: android.widget.TextView,
+        resource: MediaResource,
+    ) {
+        if (resource.isDestination) {
+            borderView.visibility = View.VISIBLE
+            val borderDrawable = ContextCompat.getDrawable(
+                borderView.context,
+                R.drawable.destination_border
+            )?.mutate() as? GradientDrawable
+            borderDrawable?.setStroke(
+                borderView.context.resources.getDimensionPixelSize(R.dimen.destination_border_width),
+                resource.destinationColor
+            )
+            borderView.background = borderDrawable
+
+            markView.visibility = View.VISIBLE
+            markView.text = DESTINATION_ARROW
+
+            val order = resource.destinationOrder
+            if (order != null) {
+                badgeView.visibility = View.VISIBLE
+                badgeView.text = (order + 1).toString()
+                badgeView.contentDescription = badgeView.context.getString(
+                    R.string.main_destination_badge_description,
+                    order + 1,
+                )
+                badgeView.setTextColor(destinationBadgeTextColor(resource.destinationColor))
+                badgeView.setTextSize(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    if (useCompactElements) COMPACT_DETAIL_TEXT_SP else NORMAL_DETAIL_TEXT_SP
+                )
+                val badgeDrawable = ContextCompat.getDrawable(
+                    badgeView.context,
+                    R.drawable.badge_destination_background
+                )?.mutate()
+                if (badgeDrawable is GradientDrawable) {
+                    badgeDrawable.setColor(resource.destinationColor)
+                } else {
+                    badgeDrawable?.setTint(resource.destinationColor)
+                }
+                badgeView.background = badgeDrawable
+            } else {
+                badgeView.visibility = View.GONE
+            }
+        } else {
+            borderView.visibility = View.GONE
+            badgeView.visibility = View.GONE
+            markView.visibility = View.GONE
+            markView.text = ""
+        }
+    }
+
+    private fun bindFileCount(
+        view: android.widget.TextView,
+        resource: MediaResource,
+        hideForFavorites: Boolean,
+    ) {
+        if (resource.id == FAVORITES_ENTRY_ID) {
+            view.text = ""
+            view.visibility = if (hideForFavorites) View.GONE else View.VISIBLE
+            view.setTypeface(null, Typeface.NORMAL)
+        } else {
+            view.visibility = View.VISIBLE
+            view.text = formatListFileCount(view.context, resource)
+            view.setTypeface(
+                null,
+                if (resource.isFileCountUnknown) Typeface.ITALIC else Typeface.NORMAL
+            )
+        }
+        view.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            if (useCompactElements) COMPACT_DETAIL_TEXT_SP else NORMAL_DETAIL_TEXT_SP
+        )
+    }
+
+    private fun bindWritableIndicator(view: View, resource: MediaResource) {
+        val showLock = !resource.isDestination &&
+            !resource.isWritable &&
+            !VirtualPathUtils.isVirtualPath(resource.path) &&
+            resource.id != FAVORITES_ENTRY_ID
+        if (showLock) {
+            view.visibility = View.VISIBLE
+            val label = view.context.getString(R.string.cd_resource_read_only)
+            view.contentDescription = label
+            TooltipCompat.setTooltipText(view, label)
+            RowTouchTarget.expandHitArea(view, RowTouchTarget.targetPx(view.resources, useCompactElements))
+            view.isClickable = true
+            view.isFocusable = true
+            view.setOnClickListenerDebounced { onReadOnlyInfoClick?.invoke(resource) }
+        } else {
+            view.visibility = View.GONE
+            TooltipCompat.setTooltipText(view, null)
+            RowTouchTarget.expandHitArea(view, 0)
+            view.setOnClickListener(null)
+            view.isClickable = false
+            view.isFocusable = false
+        }
+    }
+
     override fun getItemViewType(position: Int) = if (isGridMode) VIEW_TYPE_GRID else VIEW_TYPE_LIST
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -663,12 +799,12 @@ class ResourceAdapter(
                     val iconSize = (24 * root.resources.displayMetrics.density).toInt()
                     ivResourceTypeIcon.layoutParams.width = iconSize
                     ivResourceTypeIcon.layoutParams.height = iconSize
-                    tvMediaTypes.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
+                    tvMediaTypes.setTextSize(TypedValue.COMPLEX_UNIT_SP, COMPACT_DETAIL_TEXT_SP)
                 } else {
                     val iconSize = (40 * root.resources.displayMetrics.density).toInt()
                     ivResourceTypeIcon.layoutParams.width = iconSize
                     ivResourceTypeIcon.layoutParams.height = iconSize
-                    tvMediaTypes.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                    tvMediaTypes.setTextSize(TypedValue.COMPLEX_UNIT_SP, NORMAL_DETAIL_TEXT_SP)
                 }
 
                 // Set icon using S0034 composer (falls back to legacy type-based icon when no custom icon)
@@ -706,33 +842,15 @@ class ResourceAdapter(
                         root.context.getString(R.string.resource_type_icon)
                 }
 
-                if (resource.isDestination) {
-                    viewDestinationBorder.visibility = android.view.View.VISIBLE
-                    val borderDrawable = ContextCompat.getDrawable(
-                        binding.root.context,
-                        R.drawable.destination_border
-                    )?.mutate() as? android.graphics.drawable.GradientDrawable
-                    borderDrawable?.setStroke(
-                        binding.root.context.resources.getDimensionPixelSize(R.dimen.destination_border_width),
-                        resource.destinationColor
-                    )
-                    viewDestinationBorder.background = borderDrawable
-                } else {
-                    viewDestinationBorder.visibility = android.view.View.GONE
-                }
+                bindDestinationIndicators(viewDestinationBorder, tvDestinationBadge, tvDestinationMark, resource)
+                bindFileCount(tvFileCount, resource, hideForFavorites = true)
 
                 this@GridViewHolder.applySelectionVisual(resource, selectedId)
 
                 // SOURCE-PIN 0.1 rule 1: every protected source says so, destinations included.
                 ivPinProtected.isVisible = resource.isPinProtected
 
-                // Writable/Lock indicator - not shown for virtual aggregate paths
-                val isVirtualResource = resource.path.startsWith("virtual://")
-                tvWritableIndicator.visibility = if (!resource.isDestination && !resource.isWritable && !isVirtualResource && resource.id != -100L) {
-                    android.view.View.VISIBLE
-                } else {
-                    android.view.View.GONE
-                }
+                bindWritableIndicator(tvWritableIndicator, resource)
 
                 tvMediaTypes.text = if (resource.id == FAVORITES_ENTRY_ID) {
                     ""
@@ -766,6 +884,7 @@ class ResourceAdapter(
 
                 root.isFocusable = true
                 root.isFocusableInTouchMode = false
+                bindSelectionOnFocus(resource, root, ivResourceTypeIcon, btnMoreActions, tvWritableIndicator)
 
                 // Drag handle - visible for real resources when drag is wired up.
                 // S0488: the pinned All-files row stays first, so it is non-draggable like Favorites (-100L).
@@ -817,6 +936,13 @@ class ResourceAdapter(
         }
     }
 
+    private fun bindSelectionOnFocus(resource: MediaResource, vararg views: View) {
+        val listener = View.OnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) onItemFocused(resource)
+        }
+        views.forEach { it.onFocusChangeListener = listener }
+    }
+
     inner class ResourceViewHolder(
         private val binding: ItemResourceBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -828,12 +954,7 @@ class ResourceAdapter(
         }
 
         init {
-            ResourceRowPathPlacementManager(
-                binding.rootLayout,
-                binding.tvResourcePath,
-                binding.ivResourceTypeIcon,
-                binding.barrierRight
-            ).attach()
+            ResourceRowPathPlacementManager(binding).attach()
         }
 
         fun bind(resource: MediaResource, selectedId: Long?) {
@@ -907,25 +1028,12 @@ class ResourceAdapter(
                         root.context.getString(R.string.resource_type_icon)
                 }
 
-                tvFileCount.text = when {
-                    resource.id == -100L -> "" // Don't show count for now, or show "Favorites"
-                    else -> formatListFileCount(root.context, resource)
-                }
-                // Italic is a second, colour-independent cue that the figure is a state and not a count.
-                tvFileCount.setTypeface(
-                    null,
-                    if (resource.id != -100L && resource.isFileCountUnknown) {
-                        android.graphics.Typeface.ITALIC
-                    } else {
-                        android.graphics.Typeface.NORMAL
-                    }
-                )
+                bindFileCount(tvFileCount, resource, hideForFavorites = false)
 
                 if (useCompactElements) {
-                    tvFileCount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
-                    tvMediaTypes.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
-                    tvLastSync.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
-                    tvResourceType.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
+                    tvMediaTypes.setTextSize(TypedValue.COMPLEX_UNIT_SP, COMPACT_DETAIL_TEXT_SP)
+                    tvLastSync.setTextSize(TypedValue.COMPLEX_UNIT_SP, COMPACT_DETAIL_TEXT_SP)
+                    tvResourceType.setTextSize(TypedValue.COMPLEX_UNIT_SP, COMPACT_DETAIL_TEXT_SP)
 
                     val p4 = (4 * root.resources.displayMetrics.density).toInt()
                     val p8 = (8 * root.resources.displayMetrics.density).toInt()
@@ -935,10 +1043,9 @@ class ResourceAdapter(
                     ivResourceTypeIcon.layoutParams.width = iconSize
                     ivResourceTypeIcon.layoutParams.height = iconSize
                 } else {
-                    tvFileCount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-                    tvMediaTypes.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-                    tvLastSync.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-                    tvResourceType.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                    tvMediaTypes.setTextSize(TypedValue.COMPLEX_UNIT_SP, NORMAL_DETAIL_TEXT_SP)
+                    tvLastSync.setTextSize(TypedValue.COMPLEX_UNIT_SP, NORMAL_DETAIL_TEXT_SP)
+                    tvResourceType.setTextSize(TypedValue.COMPLEX_UNIT_SP, NORMAL_DETAIL_TEXT_SP)
 
                     val paddingH = root.resources.getDimensionPixelSize(R.dimen.item_row_padding_horizontal)
                     val paddingV = root.resources.getDimensionPixelSize(R.dimen.item_row_padding_vertical)
@@ -956,55 +1063,11 @@ class ResourceAdapter(
                 }
                 bindMediaTypeDescription(tvMediaTypes, resource)
 
-                tvDestinationMark.text = if (resource.isDestination) "→" else ""
-
-                // Destination badge and border
-                if (resource.isDestination) {
-                    binding.viewDestinationBorder.visibility = android.view.View.VISIBLE
-                    val borderDrawable = ContextCompat.getDrawable(
-                        binding.root.context,
-                        R.drawable.destination_border
-                    )?.mutate() as? android.graphics.drawable.GradientDrawable
-                    borderDrawable?.setStroke(
-                        binding.root.context.resources.getDimensionPixelSize(R.dimen.destination_border_width),
-                        resource.destinationColor
-                    )
-                    binding.viewDestinationBorder.background = borderDrawable
-
-                    // Show badge only if destinationOrder is set (quick sort)
-                    if (resource.destinationOrder != null) {
-                        binding.tvDestinationBadge.visibility = android.view.View.VISIBLE
-                        binding.tvDestinationBadge.text = (resource.destinationOrder + 1).toString()
-                        // A bare digit reads as just a number in TalkBack; name what it counts.
-                        binding.tvDestinationBadge.contentDescription = binding.root.context.getString(
-                            R.string.main_destination_badge_description,
-                            resource.destinationOrder + 1,
-                        )
-
-                        val badgeDrawable = ContextCompat.getDrawable(
-                            binding.root.context,
-                            R.drawable.badge_destination_background
-                        )?.mutate()
-                        badgeDrawable?.setTint(resource.destinationColor)
-                        binding.tvDestinationBadge.background = badgeDrawable
-                    } else {
-                        binding.tvDestinationBadge.visibility = android.view.View.GONE
-                    }
-                } else {
-                    binding.tvDestinationBadge.visibility = android.view.View.GONE
-                    binding.viewDestinationBorder.visibility = android.view.View.GONE
-                }
+                bindDestinationIndicators(viewDestinationBorder, tvDestinationBadge, tvDestinationMark, resource)
 
                 ivPinProtected.isVisible = resource.isPinProtected
 
-                // Show lock icon only for non-destination, non-virtual resources without write access
-                // Destinations are expected to be writable; virtual paths are aggregate views, not folders
-                val isVirtualRes = resource.path.startsWith("virtual://")
-                tvWritableIndicator.visibility = if (!resource.isDestination && !resource.isWritable && !isVirtualRes && resource.id != -100L) {
-                    android.view.View.VISIBLE
-                } else {
-                    android.view.View.GONE
-                }
+                bindWritableIndicator(tvWritableIndicator, resource)
 
                 // S0200 Phase 06: needs-sign-in indicator for Drive resources whose primary account
                 // is unbound or stale. Takes priority over the generic isAvailable indicator.
@@ -1089,6 +1152,7 @@ class ResourceAdapter(
 
                 root.isFocusable = true
                 root.isFocusableInTouchMode = false
+                bindSelectionOnFocus(resource, root, ivResourceTypeIcon, btnMoreActions, tvWritableIndicator)
 
                 // Hide actions for Favorites
                 if (resource.id == -100L) {
@@ -1107,8 +1171,19 @@ class ResourceAdapter(
                             RowTouchTarget.resize(inlineButton, inlineButtonPx)
                         }
                         btnEdit.setOnClickListenerDebounced { onEditClick(resource) }
-                        btnCopy.visibility = if (isPredefinedVirtualResource) android.view.View.GONE else android.view.View.VISIBLE
-                        btnCopy.setOnClickListenerDebounced { onCopyFromClick(resource) }
+                        if (isPredefinedVirtualResource) {
+                            btnCopy.visibility = android.view.View.INVISIBLE
+                            btnCopy.isClickable = false
+                            btnCopy.isFocusable = false
+                            btnCopy.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                            btnCopy.setOnClickListener(null)
+                        } else {
+                            btnCopy.visibility = android.view.View.VISIBLE
+                            btnCopy.isClickable = true
+                            btnCopy.isFocusable = true
+                            btnCopy.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                            btnCopy.setOnClickListenerDebounced { onCopyFromClick(resource) }
+                        }
                         btnMoveUp.setOnClickListenerDebounced { onMoveUpClick(resource) }
                         btnMoveDown.setOnClickListenerDebounced { onMoveDownClick(resource) }
                         btnDelete.setOnClickListenerDebounced { onDeleteClick(resource) }

@@ -20,6 +20,8 @@ object StoragePermissionRule {
     /** Registry row `read_media_*`: `minSdk = 33`, which is also where `read_external_storage` ends. */
     private const val READ_MEDIA_MIN_SDK = Build.VERSION_CODES.TIRAMISU
 
+    private const val SAF_SCHEME = "content://"
+
     /** Registry row `write_external_storage`: `maxSdk = 28`, the manifest's own upper bound. */
     private const val WRITE_EXTERNAL_STORAGE_MAX_SDK = Build.VERSION_CODES.P
 
@@ -95,6 +97,42 @@ object StoragePermissionRule {
             return true
         }
         return AllFilesAccessDeclaration.isDeclared(context) && Environment.isExternalStorageManager()
+    }
+
+    /** A SAF tree carries its own persisted grant, so no storage permission decides what it shows. */
+    fun isSafPath(path: String): Boolean = path.startsWith(SAF_SCHEME)
+
+    /**
+     * The runtime permissions any ONE of which lets MediaStore list the local resource at [path].
+     * Empty when no runtime permission decides what that resource shows: a SAF tree carries its own
+     * grant, and from API 33 no permission opens documents.
+     */
+    fun mediaReadPermissions(path: String, sdkInt: Int = Build.VERSION.SDK_INT): Array<String> = when {
+        isSafPath(path) -> emptyArray()
+        sdkInt < READ_MEDIA_MIN_SDK -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        path == "virtual://all_images" -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+        path == "virtual://all_video" -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+        path == "virtual://all_audio" -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+        path == "virtual://camera_photos" -> arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO,
+        )
+
+        path == "virtual://all_docs" -> emptyArray()
+        else -> requiredPermissions(sdkInt)
+    }
+
+    /**
+     * True when MediaStore answers [path] with nothing because the app may not read it. All-files
+     * access settles the question; the app's own directories never needed a permission.
+     */
+    fun isMediaReadMissing(context: Context, path: String): Boolean {
+        val allFilesHeld = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isAllFilesAccessHeld(context)
+        if (allFilesHeld || path.contains("/${context.packageName}/")) return false
+        val permissions = mediaReadPermissions(path)
+        return permissions.isNotEmpty() && permissions.none { permission ->
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        }
     }
 
     /**

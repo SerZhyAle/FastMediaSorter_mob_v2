@@ -41,6 +41,9 @@ data class SftpRendezvousDevice(
 
     companion object {
         const val CAPABILITY_E2E_V1 = "e2e-v1"
+
+        /** S5240 (DEVICE-EXCHANGE 1.30 item HI): this device takes commands over the Drive channel. */
+        const val CAPABILITY_COMMAND_V1 = "command-v1"
         const val OFFLINE_REASON_TIME_LIMIT = "time-limit"
         const val PRODUCT_FMS_ANDROID = "fms-android"
         const val PLATFORM_ANDROID = "android"

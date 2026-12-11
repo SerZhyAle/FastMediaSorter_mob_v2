@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.resourceshare.ResourceShareSerializer
@@ -59,7 +60,7 @@ class ExportResourcesToFileUseCase @Inject constructor(
                 }
 
                 val xml = serializer.serialize(exportable, credentialsById)
-                val stream = context.contentResolver.openOutputStream(target)
+                val stream = context.contentResolver.openSyncedOutputStream(target, "wt")
                     ?: return@withContext ExportResult.Failure(
                         IllegalStateException("Cannot open output stream for $target")
                     )

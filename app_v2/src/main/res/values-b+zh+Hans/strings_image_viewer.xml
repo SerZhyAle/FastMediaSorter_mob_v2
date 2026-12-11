@@ -5,7 +5,6 @@
     <string name="image_and_animation_size_limit">图片和动画尺寸限制</string>
     <string name="image_color_space_label">色彩空间：%1$s</string>
     <string name="image_edit_adjustments">调整</string>
-    <string name="image_edit_apply_adjustments">应用调整</string>
     <string name="image_edit_brightness">亮度</string>
     <string name="image_edit_contrast">对比</string>
     <string name="image_edit_filters">滤镜</string>

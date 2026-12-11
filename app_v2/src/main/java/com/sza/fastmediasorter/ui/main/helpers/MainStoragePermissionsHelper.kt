@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.core.compat.ChromeOsCompat
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.core.util.SettingsIntentLauncher
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleNamed
 import com.sza.fastmediasorter.util.showBoundToHost
 import timber.log.Timber
@@ -38,6 +39,10 @@ class MainStoragePermissionsHelper(
 
     fun hasFullLocalPermissions(): Boolean = PermissionHelper.checkStoragePermissions(activity)
 
+    fun openAllFilesAccessSettings() {
+        launchStoragePermissionFlow()
+    }
+
     fun checkLocalPermissionsOnStartup() {
         if (ChromeOsCompat.isChromeOs(activity)) {
             Timber.d("MainStoragePermissionsHelper: skipping MANAGE_EXTERNAL_STORAGE on Chrome OS")
@@ -56,7 +61,6 @@ class MainStoragePermissionsHelper(
         if (permissionCheckDoneThisSession) return
         permissionCheckDoneThisSession = true
 
-        Timber.d("S4912: storage rationale shown with no persisted asked flag read or written")
         showStoragePermissionRequestDialog()
     }
 
@@ -85,6 +89,7 @@ class MainStoragePermissionsHelper(
             .setCancelable(true)
             .setOnDismissListener { rationaleDialog = null }
             .showBoundToHost(activity)
+        rationaleDialog?.keepActionRowWhole()
     }
 
     /**

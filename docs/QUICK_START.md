@@ -4,7 +4,7 @@ title: "Quick Start Guide - Fast Media Sorter & Organizer"
 description: "A short first-run guide to Fast Media Sorter & Organizer: pick an edition, grant access, add your first folder or share, then start browsing and playing."
 permalink: /docs/QUICK_START.html
 ---
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.10 19:21</sub>
 
 <a id="-quick-start-guide---fastmediasorter-v2"></a>
 
@@ -182,7 +182,7 @@ Tap **"+"** → **Cloud Storage**
 ### Slideshow Background Music
 
 - Add a folder with audio files as a resource
-- Go to **Settings** → **Media** → **Images** → **"Play music during slideshow"**
+- Go to **Settings** → **Player** → **Sorting, slideshow and playback order** → **"Play music during slideshow"**
 - Select your music resource from the dropdown
 - Start any slideshow - music plays automatically!
 - **Tip:** Tap the track name during slideshow to skip to a different random track
@@ -209,6 +209,7 @@ Tap **"+"** → **Cloud Storage**
 
 - In any browser or messenger, share an `http(s)` link to Fast Media Sorter & Organizer via the Android Share sheet
 - The app downloads the media file and saves it to your selected resource automatically
+- By default it confirms each download first. To skip the question, turn on **Settings → Management → Download without asking** (off by default)
 
 ### Internet Streams (Radio & IPTV)
 

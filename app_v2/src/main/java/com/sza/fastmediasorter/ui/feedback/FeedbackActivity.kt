@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.theme.ColorThemePrefs
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityFeedbackBinding
+import com.sza.fastmediasorter.ui.common.helpers.DraftExitConfirmManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackFolderPanelManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackImageInputManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackSendToManager
@@ -27,10 +28,12 @@ import com.sza.fastmediasorter.ui.settings.ticket.TicketRow
 import com.sza.fastmediasorter.ui.settings.ticket.TicketRowAdapter
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
+import com.sza.fastmediasorter.ui.settings.ticket.logArchiveSubtitle
 import com.sza.fastmediasorter.ui.share.SendToMenuManager
 import com.sza.fastmediasorter.utils.applySystemBarAndKeyboardInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -51,11 +54,14 @@ class FeedbackActivity : AppCompatActivity() {
     @Inject
     lateinit var sendToMenuManager: SendToMenuManager
 
+    @Inject
+    lateinit var voice: TicketVoiceRecordManager
+
     private val viewModel: FeedbackComposerViewModel by viewModels()
     private lateinit var binding: ActivityFeedbackBinding
     private lateinit var sendTo: FeedbackSendToManager
     private lateinit var images: FeedbackImageInputManager
-    private lateinit var voice: TicketVoiceRecordManager
+    private var voiceJob: Job? = null
     private var pendingPhoto: File? = null
 
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
@@ -70,7 +76,7 @@ class FeedbackActivity : AppCompatActivity() {
     }
 
     private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && voice.start()) renderRecording(true) else viewModel.notify(FeedbackNotice.VoiceFailed)
+        if (granted) startVoice() else viewModel.notify(FeedbackNotice.VoiceFailed)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +87,6 @@ class FeedbackActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.applySystemBarAndKeyboardInsetPadding()
         images = FeedbackImageInputManager(this)
-        voice = TicketVoiceRecordManager(this)
         // The camera result can arrive after a recreation that happened while the camera app was in front;
         // without the restored target that photo would be dropped.
         pendingPhoto = savedInstanceState?.getString(KEY_PENDING_PHOTO)?.let { File(it) }
@@ -90,7 +95,9 @@ class FeedbackActivity : AppCompatActivity() {
         val attachments = TicketRowAdapter { row -> viewModel.removeAttachment(row.id) }
         inputs.feedbackAttachmentList.layoutManager = LinearLayoutManager(this)
         inputs.feedbackAttachmentList.adapter = attachments
-        binding.feedbackToolbar.setNavigationOnClickListener { finish() }
+        val exit = DraftExitConfirmManager(this, ::hasDraft)
+        exit.interceptBack()
+        binding.feedbackToolbar.setNavigationOnClickListener { exit.leave() }
         inputs.feedbackPasteButton.setOnClickListener { pasteImage() }
         inputs.feedbackPickButton.setOnClickListener {
             pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -102,7 +109,14 @@ class FeedbackActivity : AppCompatActivity() {
             TooltipCompat.setTooltipText(inputs.feedbackPhotoButton, reason)
         }
         inputs.feedbackPhotoButton.setOnClickListener { startPhoto() }
-        inputs.feedbackVoiceButton.isVisible = voice.isAvailable()
+        val voiceAvailable = voice.isAvailable()
+        inputs.feedbackVoiceButton.isEnabled = voiceAvailable
+        inputs.feedbackVoiceUnavailableText.isVisible = !voiceAvailable
+        if (!voiceAvailable) {
+            val reason = getString(R.string.feedback_voice_unavailable)
+            inputs.feedbackVoiceButton.contentDescription = reason
+            TooltipCompat.setTooltipText(inputs.feedbackVoiceButton, reason)
+        }
         inputs.feedbackVoiceButton.setOnClickListener { toggleVoice() }
         inputs.feedbackLogsButton.setOnClickListener { viewModel.attachLogs() }
         sendTo = FeedbackSendToManager(this, sendToMenuManager)
@@ -118,11 +132,12 @@ class FeedbackActivity : AppCompatActivity() {
                     TicketRow(
                         id = source.uri,
                         title = source.displayName,
-                        subtitle = null,
+                        subtitle = source.logArchiveSubtitle(this),
                         removeLabel = getString(R.string.feedback_remove_attachment, source.displayName),
                     )
                 },
             )
+            inputs.feedbackAttachmentsEmpty.isVisible = state.attachments.isEmpty()
             inputs.feedbackSendButton.isEnabled = !state.busy
             inputs.feedbackLogsButton.isEnabled = !state.busy && !state.buildingLogs
             state.notice?.let { notice ->
@@ -138,6 +153,7 @@ class FeedbackActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        voiceJob?.cancel()
         if (::voice.isInitialized) voice.release()
         super.onDestroy()
     }
@@ -146,6 +162,11 @@ class FeedbackActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         pendingPhoto?.let { outState.putString(KEY_PENDING_PHOTO, it.absolutePath) }
     }
+
+    private fun hasDraft(): Boolean =
+        !binding.feedbackTextInput.text.isNullOrBlank() ||
+            viewModel.state.value.attachments.isNotEmpty() ||
+            voice.isRecording
 
     private fun pasteImage() {
         lifecycleScope.launch {
@@ -172,17 +193,27 @@ class FeedbackActivity : AppCompatActivity() {
         }
     }
 
+    private fun startVoice() {
+        if (voiceJob?.isActive == true) return
+        voiceJob = lifecycleScope.launch {
+            if (voice.start()) renderRecording(true) else viewModel.notify(FeedbackNotice.VoiceFailed)
+        }
+    }
+
     private fun toggleVoice() {
+        if (!voice.isAvailable() || voiceJob?.isActive == true) return
         if (!voice.isRecording) {
             askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        val file = voice.stop()
-        renderRecording(false)
-        if (file == null) {
-            viewModel.notify(FeedbackNotice.VoiceFailed)
-        } else {
-            viewModel.addAttachments(listOf(TicketAttachmentPickerManager(this).voiceNote(file)))
+        voiceJob = lifecycleScope.launch {
+            val file = voice.stop()
+            renderRecording(false)
+            if (file == null) {
+                viewModel.notify(FeedbackNotice.VoiceFailed)
+            } else {
+                viewModel.addAttachments(listOf(TicketAttachmentPickerManager(this@FeedbackActivity).voiceNote(file)))
+            }
         }
     }
 
@@ -190,6 +221,8 @@ class FeedbackActivity : AppCompatActivity() {
         val inputs = binding.feedbackInputs
         inputs.feedbackRecordingText.isVisible = recording
         val label = getString(if (recording) R.string.feedback_stop_voice else R.string.feedback_record_voice)
+        inputs.feedbackVoiceButton.setIconResource(if (recording) R.drawable.ic_stop else R.drawable.ic_microphone)
+        inputs.feedbackVoiceButton.setText(if (recording) R.string.stop else R.string.ticket_inbox_voice_caption)
         inputs.feedbackVoiceButton.contentDescription = label
         TooltipCompat.setTooltipText(inputs.feedbackVoiceButton, label)
     }

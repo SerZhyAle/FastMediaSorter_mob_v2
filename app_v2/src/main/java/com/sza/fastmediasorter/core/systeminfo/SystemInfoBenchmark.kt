@@ -68,10 +68,12 @@ object SystemInfoBenchmark {
         FAILED
     }
 
+    // do-while: the budget runs from a start shared by every worker, so on a loaded device a worker the
+    // scheduler starts after it has run out would count nothing, and all of them doing so reports FAILED.
     private fun runCpuLoop(startNanos: Long, budgetNanos: Long): Long {
         var acc = INITIAL_SEED
         var ops = 0L
-        while (System.nanoTime() - startNanos < budgetNanos) {
+        do {
             var i = 0
             while (i < CPU_BATCH_OPS) {
                 acc = acc xor (acc shl SHIFT_LEFT_BITS)
@@ -80,7 +82,7 @@ object SystemInfoBenchmark {
                 i++
             }
             ops += CPU_BATCH_OPS
-        }
+        } while (System.nanoTime() - startNanos < budgetNanos)
         if (acc == 0L) Timber.v("CPU bench sink")
         return ops
     }

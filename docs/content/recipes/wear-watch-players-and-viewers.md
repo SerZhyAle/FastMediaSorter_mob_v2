@@ -61,7 +61,7 @@ steps:
 
       No crown needed: in **fit** mode a swipe up on the video raises the volume and a swipe down lowers it, in the same steps as the crown. In **crop-and-pan** mode a swipe moves the frame instead.
 
-      Leave the player and come back, or restart the app entirely, and the frame mode you last chose - **fit** or **crop-and-pan** - is still set; one memory covers both a file and a stream, since they share the same player. Never touched the button? It starts on fit.
+      Leave the player and come back, or restart the app entirely, and the frame mode you last chose - **fit** or **crop-and-pan** - is still set; one memory covers both a file and a stream, since they share the same player (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
 
       With the slideshow turned on, a video that finishes opens the next one in the same set by itself, wrapping back to the first past the end - the same rule the phone app follows for video. With the slideshow off, or with only one file in the set, the player simply stops at the end instead.
 
@@ -82,15 +82,15 @@ steps:
 
       The [audio player](term:audio-player) itself carries that same cover, the track controls and the queue. A finished track opens the next file of the set by itself and wraps to the first one past the end - including a shuffled order, which now plays on without a tap on **Next**. Turn on **Keep playing in background** and audio, a file or a stream, keeps going once you leave the app, until you pause it; pausing lets go of the notification that keeps it alive.
 
-      The audio player's own menu holds one list too: the commands its row has no room for, then the file actions the open file allows, nothing shown twice. **Screen off** sits right on the row instead of hiding behind **more**.
+      The audio player's own menu holds one list too: the commands its row has no room for, then the file actions the open file allows, nothing shown twice. In the Google Play layout **Screen off** sits in the **more** menu; in **Original layout** it sits right on the row.
     image_bookmark:
       shot_id: wear.audio-player-cover-art
       device_profile: watch
       screen_state: wear-audio-player-cover-art-title
-      alt: The watch audio player showing the track cover art, title, and control row with a Screen off button
-      caption: "Cover, controls and Screen off, all on one row."
+      alt: The watch audio player showing the track cover art, title, seek bar, playback row, and secondary row with Back, Favorite and More
+      caption: "Cover, seek bar, playback controls and secondary actions."
       title: "Screenshot: Audio player"
-      desc: Round watch, audio player, cover art, track title, control row with Screen off button.
+      desc: Round watch, audio player, cover art, track title, seek bar, playback row and secondary row with Back, Favorite and More.
   - number: 5
     id: player-screen-off
     title: "Turning the screen off while it keeps playing"
@@ -176,6 +176,6 @@ next_recipes:
     description: The Chromecast session the watch's Show on TV hands off to.
 ---
 
-<sub class="doc-stamp">26.12.01 13:05</sub>
+<sub class="doc-stamp">26.12.08 07:25</sub>
 
 A tour of the watch app's three players - image, video and audio - plus its text document reader and sending what's on the watch to a TV.

@@ -16,12 +16,15 @@ Exit codes:
 #>
 [CmdletBinding()]
 param(
-    [string]$Media3Dir = '$HOME/media3-1.11.0',
+    [string]$Media3Dir = '',
     [string]$CompileSdk = 'android-37.0',
-    [string]$Media3Version = '1.11.0'
+    [string]$Media3Version = '1.11.1'
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
+    $Media3Dir = "`$HOME/media3-$Media3Version"
+}
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 $ProjectRoot = Get-ProjectRoot
 $Scratch = Join-Path $ProjectRoot 'temp\S1059'
@@ -45,38 +48,73 @@ if (-not (Test-Path $androidJar)) {
     exit 1
 }
 
-$cacheRoot = Join-Path $env:USERPROFILE '.gradle\caches\modules-2\files-2.1'
+$gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
+$cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
 Remove-Item -Recurse -Force $CpDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
 foreach ($name in $wanted) {
     $artifactDir = Join-Path $cacheRoot "androidx.media3\$name\$Media3Version"
-    $aar = Get-ChildItem -Path $artifactDir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $aar) {
-        Write-Error "artifact not in Gradle cache: ${name}:${Media3Version}" -ErrorAction Continue
+    $aar = if (Test-Path $artifactDir) {
+        Get-ChildItem -Path $artifactDir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    } else { $null }
+    $aarPath = if ($aar) {
+        $aar.FullName
+    } else {
+        $dl = Join-Path $CpDir "$name-$Media3Version.aar"
+        $url = "https://dl.google.com/dl/android/maven2/androidx/media3/$name/$Media3Version/$name-$Media3Version.aar"
+        Invoke-WebRequest -Uri $url -OutFile $dl
+        $dl
+    }
+    if (-not (Test-Path $aarPath)) {
+        Write-Error "artifact missing and download failed: ${name}:${Media3Version}" -ErrorAction Continue
         exit 1
     }
     $extract = Join-Path $CpDir $name
-    Expand-Archive -Path $aar.FullName -DestinationPath $extract -Force
+    Expand-Archive -Path $aarPath -DestinationPath $extract -Force
     $classes = Join-Path $extract 'classes.jar'
     if (-not (Test-Path $classes)) {
-        Write-Error "no classes.jar inside $($aar.FullName)" -ErrorAction Continue
+        Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
         exit 1
     }
     $cpEntries += $classes
 }
-$annotationJar = Get-ChildItem -Path (Join-Path $cacheRoot 'androidx.annotation\annotation') -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
-if ($annotationJar) { $cpEntries += $annotationJar.FullName }
-# Dav1dDecoder imports Guava's Preconditions; compile against the version media3-common declares.
-$guavaJar = Get-ChildItem -Path (Join-Path $cacheRoot 'com.google.guava/guava/33.3.1-android') -Filter 'guava-*.jar' -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
-if (-not $guavaJar) {
-    Write-Error 'guava 33.3.1-android not in Gradle cache' -ErrorAction Continue
-    exit 1
+$annotationJar = $null
+foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation\annotation')) {
+    $annotationRoot = Join-Path $cacheRoot $annSub
+    if (Test-Path $annotationRoot) {
+        $annotationJar = Get-ChildItem -Path $annotationRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+        if ($annotationJar) { break }
+    }
 }
-$cpEntries += $guavaJar.FullName
+if (-not $annotationJar) {
+    $annVer = '1.9.1'
+    $annPath = Join-Path $CpDir "annotation-jvm-$annVer.jar"
+    Invoke-WebRequest -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
+    $cpEntries += $annPath
+} else {
+    $cpEntries += $annotationJar.FullName
+}
+# Dav1dDecoder imports Guava's Preconditions; resolve from Gradle cache or Maven Central.
+$guavaRoot = Join-Path $cacheRoot 'com.google.guava\guava'
+$guavaJar = if (Test-Path $guavaRoot) {
+    Get-ChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+        Sort-Object FullName -Descending |
+        Select-Object -First 1
+} else { $null }
+if (-not $guavaJar) {
+    $guavaVer = '33.8.0-android'
+    $guavaPath = Join-Path $CpDir "guava-$guavaVer.jar"
+    Invoke-WebRequest -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
+    $cpEntries += $guavaPath
+} else {
+    $cpEntries += $guavaJar.FullName
+}
 
 Remove-Item -Recurse -Force $SrcDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null

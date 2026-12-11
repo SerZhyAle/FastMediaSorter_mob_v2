@@ -89,6 +89,14 @@ steps:
       - **Escape** - вийти з поточного екрана.
 
       Мультимедійні клавіші клавіатури чи пульта - відтворити, пауза, наступний, попередній, перемотка вперед і назад - теж працюють. Кожну з цих клавіш можна змінити на екрані **Керування та клавіші** - введіть *keybindings* у пошук Налаштувань, щоб перейти до цього рядка; як це зробити, у [керуванні та перепризначенні клавіш](page:settings.controls-and-key-remapping).
+    image_bookmark:
+      shot_id: general.keyboard-dpad-tv-navigation-shortcuts
+      device_profile: tv
+      screen_state: general-keyboard-dpad-tv-navigation-shortcuts
+      alt: "Екран Fast Media Sorter & Organizer: Користуйтеся комбінаціями клавіш"
+      caption: "Користуйтеся комбінаціями клавіш."
+      title: "Знімок екрана: Користуйтеся комбінаціями клавіш"
+      desc: "Інтерфейс застосунку для кроку: Користуйтеся комбінаціями клавіш (tv)."
     callout:
       type: tip
       title: Клавіша для швидкого сортування

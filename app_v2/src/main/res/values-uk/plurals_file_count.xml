@@ -30,11 +30,29 @@
         <item quantity="many">Переміщуємо %1$d файлів з %2$s..</item>
         <item quantity="other">Переміщуємо %1$d файла з %2$s..</item>
     </plurals>
+    <plurals name="confirm_move_files_to_plural">
+        <item quantity="one">Перемістити %1$d файл до %2$s?</item>
+        <item quantity="few">Перемістити %1$d файли до %2$s?</item>
+        <item quantity="many">Перемістити %1$d файлів до %2$s?</item>
+        <item quantity="other">Перемістити %1$d файла до %2$s?</item>
+    </plurals>
     <plurals name="renaming_n_files_from_folder_plural">
         <item quantity="one">Перейменовуємо %1$d файл з %2$s..</item>
         <item quantity="few">Перейменовуємо %1$d файли з %2$s..</item>
         <item quantity="many">Перейменовуємо %1$d файлів з %2$s..</item>
         <item quantity="other">Перейменовуємо %1$d файла з %2$s..</item>
+    </plurals>
+    <plurals name="copied_n_files_plural">
+        <item quantity="one">Скопіювали %1$d файл.</item>
+        <item quantity="few">Скопіювали %1$d файли.</item>
+        <item quantity="many">Скопіювали %1$d файлів.</item>
+        <item quantity="other">Скопіювали %1$d файла.</item>
+    </plurals>
+    <plurals name="deleted_n_files_plural">
+        <item quantity="one">Видалили %1$d файл.</item>
+        <item quantity="few">Видалили %1$d файли.</item>
+        <item quantity="many">Видалили %1$d файлів.</item>
+        <item quantity="other">Видалили %1$d файла.</item>
     </plurals>
     <plurals name="moved_n_files_plural">
         <item quantity="one">Перемістили %1$d файл.</item>
@@ -65,5 +83,17 @@
         <item quantity="few">Видалити %1$d папки та весь їхній вміст? Їх буде переміщено до кошика, а не видалено остаточно.</item>
         <item quantity="many">Видалити %1$d папок та весь їхній вміст? Їх буде переміщено до кошика, а не видалено остаточно.</item>
         <item quantity="other">Видалити %1$d папки та весь їхній вміст? Їх буде переміщено до кошика, а не видалено остаточно.</item>
+    </plurals>
+    <plurals name="browse_hidden_by_size_filter">
+        <item quantity="one">%1$d файл приховано лімітом розміру (Налаштування > Медіа)</item>
+        <item quantity="few">%1$d файли приховано лімітом розміру (Налаштування > Медіа)</item>
+        <item quantity="many">%1$d файлів приховано лімітом розміру (Налаштування > Медіа)</item>
+        <item quantity="other">%1$d файлів приховано лімітом розміру (Налаштування > Медіа)</item>
+    </plurals>
+    <plurals name="staging_hidden_by_size_filter">
+        <item quantity="one">%1$d приховано лімітом розміру</item>
+        <item quantity="few">%1$d приховано лімітом розміру</item>
+        <item quantity="many">%1$d приховано лімітом розміру</item>
+        <item quantity="other">%1$d приховано лімітом розміру</item>
     </plurals>
 </resources>

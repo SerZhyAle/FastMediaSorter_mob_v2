@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.domain.model.ticket
 
+import java.util.Locale
+
 /**
  * S4554: the phone-ticket transport packet, INBOX-PACKET format version 1 (canon S0045).
  *
@@ -16,11 +18,30 @@ enum class TicketAttachmentRole(val wire: String) {
     OTHER("other");
 
     companion object {
-        fun fromMimeType(mimeType: String, name: String): TicketAttachmentRole = when {
-            mimeType.startsWith("image/") -> SCREENSHOT
-            mimeType.startsWith("audio/") -> VOICE
-            mimeType.startsWith("text/") || name.endsWith(".log", ignoreCase = true) -> LOG
-            else -> OTHER
+        private val AUDIO_EXTENSIONS = setOf(
+            "m4a",
+            "mp3",
+            "wav",
+            "ogg",
+            "oga",
+            "opus",
+            "aac",
+            "flac",
+            "amr",
+            "3gp",
+            "3gpp",
+            "webm",
+        )
+
+        fun fromMimeType(mimeType: String, name: String): TicketAttachmentRole {
+            val extension = name.substringAfterLast('.', missingDelimiterValue = "").lowercase(Locale.ROOT)
+            return when {
+                mimeType.startsWith("image/") -> SCREENSHOT
+                mimeType.startsWith("audio/") -> VOICE
+                mimeType.startsWith("text/") || name.endsWith(".log", ignoreCase = true) -> LOG
+                !mimeType.startsWith("video/") && extension in AUDIO_EXTENSIONS -> VOICE
+                else -> OTHER
+            }
         }
     }
 }
@@ -93,6 +114,7 @@ enum class TicketOutboxState {
     QUEUED,
     WAITING,
     SENT,
+    RECEIVED,
     PROCESSED,
     FAILED
 }
@@ -143,4 +165,14 @@ data class TicketOutboxEntry(
         // Persisted in state.json, so the text is part of the on-disk format and must not be reworded.
         const val NOT_SIGNED_IN_FAILURE = "Google Drive is not signed in"
     }
+}
+
+/** S4806: typed failure tokens stored on [TicketOutboxEntry.failure] for direct exchange delivery. */
+object TicketDirectFailureCodes {
+    const val NO_RECEIVER = "no-receiver"
+    const val LIMIT_REACHED = "limit-reached"
+    const val CAPACITY = "capacity"
+    const val NOT_SUPPORTED = "not-supported"
+    const val GUEST = "guest"
+    const val UNAVAILABLE = "unavailable"
 }

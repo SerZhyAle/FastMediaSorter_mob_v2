@@ -216,7 +216,7 @@
             android:focusable="true"
             android:clickable="true"
             android:text="@string/exchange_portal_link_broadcast_start"
-            app:icon="@drawable/ic_live_broadcast" />
+            app:icon="@drawable/ic_open_in_browse" />
 
         <!-- LIVE STREAM CONTROLS CONTAINER -->
         <LinearLayout
@@ -395,38 +395,58 @@
                     app:icon="@drawable/ic_front_flashlight" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSendToWatch"
-                style="@style/Widget.FastMediaSorter.Button.Tonal"
-                android:layout_width="wrap_content"
+            <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - the live commands that follow the toggles are one wrapping row. -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:visibility="gone"
-                android:focusable="true"
-                android:clickable="true"
-                android:nextFocusUp="@+id/btnLightFrame"
-                android:nextFocusDown="@+id/btnStopBroadcast"
-                android:text="@string/stream_action_send_to_watch"
-                app:icon="@drawable/ic_watch" />
+                android:layout_marginBottom="@dimen/margin_small">
+                <androidx.constraintlayout.helper.widget.Flow
+                    android:id="@+id/flowLiveSend"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    app:constraint_referenced_ids="btnSendToWatch,btnCastToDevices"
+                    app:flow_wrapMode="chain"
+                    app:flow_horizontalStyle="packed"
+                    app:flow_horizontalBias="0"
+                    app:flow_verticalAlign="top"
+                    app:flow_horizontalGap="@dimen/token_spacing_8"
+                    app:flow_verticalGap="@dimen/token_spacing_8"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
 
-            <!-- S4116: cast this broadcast to other devices of the account; shown while an exchange server carries it. -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCastToDevices"
-                style="@style/Widget.FastMediaSorter.Button.Tonal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:visibility="gone"
-                android:focusable="true"
-                android:clickable="true"
-                android:nextFocusUp="@+id/btnLightFrame"
-                android:nextFocusDown="@+id/btnStopBroadcast"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSendToWatch"
+                    style="@style/Widget.FastMediaSorter.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:visibility="gone"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:nextFocusUp="@+id/btnLightFrame"
+                    android:nextFocusRight="@+id/btnCastToDevices"
+                    android:nextFocusDown="@+id/btnStopBroadcast"
+                    android:text="@string/stream_action_send_to_watch"
+                    app:icon="@drawable/ic_watch" />
+
+                <!-- S4116: cast this broadcast to other devices of the account; shown while an exchange server carries it. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCastToDevices"
+                    style="@style/Widget.FastMediaSorter.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:visibility="gone"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:nextFocusUp="@+id/btnLightFrame"
+                    android:nextFocusLeft="@+id/btnSendToWatch"
+                    android:nextFocusDown="@+id/btnStopBroadcast"
                     android:text="@string/exchange_cast_send"
                     app:icon="@drawable/ic_cast" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -580,30 +600,51 @@
                     android:text="@string/broadcast_guests_button" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBroadcastHelp"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:focusable="true"
-                android:clickable="true"
-                android:nextFocusUp="@id/btnCopyUrl"
-                android:text="@string/broadcast_share_help"
-                app:icon="@drawable/ic_info" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBroadcastPortal"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:focusable="true"
-                android:clickable="true"
-                android:nextFocusUp="@id/btnBroadcastHelp"
-                android:text="@string/broadcast_portal_help"
-                app:icon="@drawable/ic_live_broadcast" />
+            <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - the two help links follow the send row in one wrapping row. -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <androidx.constraintlayout.helper.widget.Flow
+                    android:id="@+id/flowShareHelp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    app:constraint_referenced_ids="btnBroadcastHelp,btnBroadcastPortal"
+                    app:flow_wrapMode="chain"
+                    app:flow_horizontalStyle="packed"
+                    app:flow_horizontalBias="0"
+                    app:flow_verticalAlign="top"
+                    app:flow_horizontalGap="@dimen/token_spacing_8"
+                    app:flow_verticalGap="@dimen/token_spacing_8"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBroadcastHelp"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:nextFocusUp="@id/btnCopyUrl"
+                    android:nextFocusRight="@id/btnBroadcastPortal"
+                    android:text="@string/broadcast_share_help"
+                    app:icon="@drawable/ic_info" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBroadcastPortal"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:nextFocusUp="@id/btnCopyUrl"
+                    android:nextFocusLeft="@id/btnBroadcastHelp"
+                    android:text="@string/broadcast_portal_help"
+                    app:icon="@drawable/ic_live_broadcast" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
             </LinearLayout>
         </LinearLayout>
 

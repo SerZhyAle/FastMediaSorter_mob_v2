@@ -23,6 +23,8 @@ object SearchableOptionPickerWindow {
 
     private const val WIDTH_FRACTION = 0.92f
     private const val MAX_WIDTH_DP = 560f
+    private const val TABLET_WIDTH_DP = 840f
+    private const val MAX_WIDTH_TABLET_DP = 820f
     private const val HEIGHT_FRACTION = 0.8f
 
     // S1095's values, kept exactly: a cell narrower than this ellipsizes an ordinary app or resource
@@ -67,10 +69,14 @@ object SearchableOptionPickerWindow {
      * The width this treatment gives the dialog. Exposed because a grid host derives its column count
      * from the dialog width, and that must be the same number the window is actually sized to.
      */
-    fun widthPx(metrics: DisplayMetrics): Int = minOf(
-        (metrics.widthPixels * WIDTH_FRACTION).toInt(),
-        (metrics.density * MAX_WIDTH_DP).toInt(),
-    )
+    fun widthPx(metrics: DisplayMetrics): Int {
+        val screenWidthDp = if (metrics.density > 0f) metrics.widthPixels / metrics.density else 0f
+        val maxWidthDp = if (screenWidthDp >= TABLET_WIDTH_DP) MAX_WIDTH_TABLET_DP else MAX_WIDTH_DP
+        return minOf(
+            (metrics.widthPixels * WIDTH_FRACTION).toInt(),
+            (metrics.density * maxWidthDp).toInt(),
+        )
+    }
 
     /**
      * S1413: how many columns a grid host should ask the controller for - as many [minCellDp]-wide cells

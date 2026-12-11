@@ -64,7 +64,7 @@
     <string name="settings_log_read_failed">Не получилось прочитать лог. Попробуйте ещё раз.</string>
     <string name="settings_manage_permissions">Управление разрешениями</string>
     <string name="settings_manage_permissions_desc">Просмотр и выдача разрешений приложения</string>
-    <string name="settings_mic_recording_ask_filename_desc">Показывать диалог переименования перед сохранением записи</string>
+    <string name="settings_mic_recording_ask_filename_desc">Показывать диалог переименования для записей из обозревателя файлов. Быстрая запись и виджет называют их сами</string>
     <string name="settings_mic_recording_ask_filename_title">Спрашивать имя файла</string>
     <string name="settings_mic_recording_enable_desc">Показывать кнопку микрофона в браузере файлов для записи аудио в выбранный ресурс или в папку Downloads</string>
     <string name="settings_mic_recording_enable_title">Включить запись с микрофона</string>
@@ -149,9 +149,9 @@
     <string name="setting_enable_moving_desc">Разрешить перемещение файлов в папки назначения</string>
     <string name="setting_enable_pip">Включить картинку в картинке</string>
     <string name="setting_enable_pip_desc">Показывать кнопку PiP в плеере и автоматически входить в режим PiP при нажатии кнопки «Домой» (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Включить поддержку перевода текста через OCR</string>
+    <string name="setting_enable_translation_desc">Переводить текст в документах и на изображениях</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Скрывает Копировать/Переместить/Переименовать/Удалить в выпадающее меню строки</string>
-    <string name="setting_follow_system_rotation_summary">Включено - все окна приложения, кроме плеера, следуют системной авторотации. Выключено - окна следуют датчику устройства независимо от настроек ОС.</string>
+    <string name="setting_follow_system_rotation_summary">Включено - окна приложения следуют системной авторотации, выключено - датчику устройства. Плеер и экран трансляции используют настройку поворота плеера, а камера всегда остаётся в портретной ориентации.</string>
     <string name="setting_follow_system_rotation_title">Поворачивать экран вместе с ОС (кроме плеера)</string>
     <string name="setting_follow_system_rotation_player_title">Поворачивать экран плеера вслед за ОС</string>
     <string name="setting_follow_system_rotation_player_summary">Плеер следует авторотации ОС независимо от общей настройки.</string>
@@ -304,4 +304,6 @@
     <string name="settings_profile_confirm_title">Переключиться на профиль «%1$s»?</string>
     <string name="settings_profile_confirm_apply">Переключить</string>
     <string name="setting_video_recording_destination_default_camera">По умолчанию: если текущий ресурс недоступен, папка камеры устройства</string>
+    <string name="setting_translation_desc_without_ocr">Переводит текст в документах и книгах. Перевод с камеры на этом устройстве недоступен.</string>
+    <string name="settings_category_statistics_logs">Статистика и логи</string>
 </resources>

@@ -14,11 +14,11 @@ why: |
 
   The same place is a small notebook: create a [text note](term:text-note) right in a folder, write it, save it - on the phone, on your home computer or in the cloud.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the [reader](term:reader): Standard, noLegal, Legacy, VR or FOSS. The Lite and Photos editions do not open text files."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the [reader](term:reader): Standard, noLegal, Legacy or VR. The Lite and Photos editions do not open text files."
   - "**Support text files (.txt, .md, .log, .json, .xml)** switched on in **Settings**, the **Media** tab, **Documents**."
   - "A text file up to 100 MB: `.txt`, `.md`, `.log`, `.json`, `.xml`, `.csv`, `.conf`, `.ini`, `.properties`, `.yml` or `.yaml` - on this device, in a [network folder](term:network-folder) or in [cloud storage](term:cloud-storage)."
   - "To change a file: a folder you are allowed to write to."
-  - "For translation: an edition with translation (all of the above except FOSS) and **Enable Translation** switched on in **Settings**. For **Send to Keep**: the Google Keep app."
+  - "For translation: an edition with translation (all of the above) and **Enable Translation** switched on in **Settings**. For **Send to Keep**: the Google Keep app."
 steps:
   - number: 1
     id: open
@@ -65,7 +65,7 @@ steps:
       - **Save & send** - saves and opens the send menu, so you can pass the file to another app or person.
       - **Cancel** - leaves the editor without saving.
 
-      Before saving, the **Save note** window shows the **File name**, so you can keep it or give the file a new name. A file in a network folder or cloud storage is saved on the phone first and then uploaded back; if the upload fails, you see "Saved on this device, but couldn't upload the file back to the server." and your text is not lost.
+      A save keeps the file name and writes your changes over the same file. Only a note you have just created asks for its name the first time you save it, in the **Save note** window with the **File name** field. A file in a network folder or cloud storage is saved on the phone first and then uploaded back; if the upload fails, you see "Saved on this device, but couldn't upload the file back to the server." and your text is not lost.
     image_bookmark:
       shot_id: documents.text-editor-edit-mode
       device_profile: phone
@@ -102,6 +102,14 @@ steps:
       While you edit, the app quietly keeps a draft of your text every 15 seconds when something has changed. If the app is closed before you save - the battery runs out, a call comes in, Android closes the app in the background - open the same file and tap **Edit** again: you see "Draft restored. Tap Save to keep changes." Tap **Save** to keep what you had written.
 
       The draft is only a safety net. Leaving with **Cancel** or the back button does not ask for confirmation, so save before you leave.
+    image_bookmark:
+      shot_id: documents.text-code-editor-drafts
+      device_profile: phone
+      screen_state: documents-text-code-editor-drafts
+      alt: "Fast Media Sorter & Organizer screen showing Do not lose your text"
+      caption: "Do not lose your text."
+      title: "Screenshot: Do not lose your text"
+      desc: "App UI demonstrating Do not lose your text (phone)."
   - number: 6
     id: new-note
     title: Create a new text note
@@ -111,6 +119,14 @@ steps:
       Write your text and tap **Save**. The suggested file name is `text_` with the date and time, for example `text_260924_153000.txt`; change it if you like. If you leave out the ending, `.txt` is added for you. The file appears in the folder only when you save it for the first time.
 
       Notes can be created in any folder you may write to - on the phone, in a network folder or in cloud storage. In the [All Documents](term:all-documents) list a new note goes into the phone's **Documents** folder. If the folder cannot take a new file, you see "Couldn't create the note here. Please try a different folder."
+    image_bookmark:
+      shot_id: documents.text-code-editor-new-note
+      device_profile: phone
+      screen_state: documents-text-code-editor-new-note
+      alt: "Fast Media Sorter & Organizer screen showing Create a new text note"
+      caption: "Create a new text note."
+      title: "Screenshot: Create a new text note"
+      desc: "App UI demonstrating Create a new text note (phone)."
   - number: 7
     id: send-calculate-listen-translate
     title: Send the text to Keep, calculate, listen or translate
@@ -119,6 +135,14 @@ steps:
       - **Calculator** - in the editor, select a sum written in the text, for example `12*7+5`, and tap **Calculator** in the selection menu. The [calculator](term:calculator) opens with it; the result is put back into the text where the cursor was.
       - **Read Aloud** - in the reader, tap **Read Aloud** in the three-dots menu, and your phone's speech voice reads the part of the text on the screen. Tap it again to stop. You can also select a piece of text and choose **Read Aloud** from the selection menu.
       - **Translate** - in the reader, tap the **Translate** button to see the text in your language in a side panel, made on the phone without the internet. Swipe left or right on the panel to change its letter size. Selected text can be translated from the selection menu too. More in [translating text on screen](page:tools.inline-translation).
+    image_bookmark:
+      shot_id: documents.text-code-editor-send-calculate-listen-translate
+      device_profile: phone
+      screen_state: documents-text-code-editor-send-calculate-listen-translate
+      alt: "Fast Media Sorter & Organizer screen showing Send the text to Keep, calculate, listen or translate"
+      caption: "Send the text to Keep, calculate, listen or translate."
+      title: "Screenshot: Send the text to Keep, calculate, listen or translate"
+      desc: "App UI demonstrating Send the text to Keep, calculate, listen or translate (phone)."
 outcome: |
   Any text file opens with one tap and reads comfortably - in large letters, dark colors, with formatting or with line numbers. You can fix it on the spot, find and replace words, start new notes in any folder, and send the text on to Keep, the calculator, a voice or a translator.
 tips:

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -34,7 +35,8 @@ import timber.log.Timber
  * [LetterboxHaloGrowthManager].
  *
  * A video's first frame reuses the bars through [processFromBitmap] but never gets a halo: video is
- * outside version 0.1 of both contracts.
+ * outside version 0.1 of both contracts. An animated GIF's first frame takes the same bars-only path
+ * (LETTERBOX-BARS 0.3, section 2 "Animated images"); LETTERBOX-HALO does not apply to animated images.
  */
 class DynamicBackgroundProcessor(
     private val backgroundView: ImageView,
@@ -62,7 +64,9 @@ class DynamicBackgroundProcessor(
     ) {
         val isNewImage = mediaKey == null || mediaKey != lastMediaKey
         lastMediaKey = mediaKey
-        build(drawable, screenWidth, screenHeight, allowHalo = true, isNewImage = isNewImage)
+        // An animated WebP or APNG decodes to an Animatable and reaches here, unlike a GIF:
+        // LETTERBOX-BARS 0.3 gives it bars from the first frame, but LETTERBOX-HALO never applies to it.
+        build(drawable, screenWidth, screenHeight, allowHalo = drawable !is Animatable, isNewImage = isNewImage)
     }
 
     /**
@@ -73,7 +77,10 @@ class DynamicBackgroundProcessor(
         lastMediaKey = mediaKey
     }
 
-    /** Video first-frame bars: no halo and no growth, video is outside the contracts' version 0.1. */
+    /**
+     * Video and animated-GIF first-frame bars: no halo and no growth. Video is outside the contracts'
+     * version 0.1; an animated image is built once from its first frame (LETTERBOX-BARS 0.3).
+     */
     fun processFromBitmap(bitmap: Bitmap, screenWidth: Int, screenHeight: Int) {
         lastMediaKey = null
         build(

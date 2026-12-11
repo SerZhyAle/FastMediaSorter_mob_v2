@@ -126,7 +126,10 @@ internal class VideoPlayerLifecycleHelper(
         val hasActivePlayer = manager.exoPlayer != null ||
             (manager.isUsingMediaPlayer && manager.mediaPlayer != null)
         wasLoadedBeforeStop = hasActivePlayer
-        wasPlayingBeforeStop = manager.exoPlayer?.isPlaying == true ||
+        // onPause() has already paused the player, so isPlaying alone reads false after every background
+        // trip. It still covers a closed PiP window, where onPause() records nothing.
+        wasPlayingBeforeStop = wasPlayingBeforePause ||
+            manager.exoPlayer?.isPlaying == true ||
             (manager.isUsingMediaPlayer && manager.mediaPlayer?.isPlaying == true)
         if (!hasActivePlayer) return
         // Explicit save before release - releasePlayer() does not save, and the periodic auto-save

@@ -1,16 +1,16 @@
-<sub class="doc-stamp">26.12.04 01:32</sub>
+<sub class="doc-stamp">26.12.11 12:41</sub>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/out/readme-head-128-dark.png"><img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt=""></picture>
 
 # Fast Media Sorter & Organizer 🚀
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
 **📖 Other Languages:** [🇷🇺 Русский](docs/README-ru.md) | [🇺🇦 Українська](docs/README-uk.md)
 
-**📦 Download:** [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest)
+**📦 Download:** [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest) · [Add to Obtainium](obtainium://add/https://github.com/SerZhyAle/FastMediaSorter_mob_v2)
 
 Installing the APK directly? Android warns about a package it has not seen before - [why the warning appears, and what to tap](docs/INSTALL_TRUST.md).
 
@@ -84,13 +84,13 @@ Fast Media Sorter & Organizer is a complete shell for an Android device - home s
 
 > *Honesty notes: the calculator and archiver are basic (evaluate-from-text / ZIP extraction), not full replacements. Settings backup covers the app's own setup, not full-device backup. The VR player is VR-edition only.*
 
-## What's New in v2.61.2040.130 (December 2026)
+## What's New in v2.61.2111.238 (December 2026)
 
 **New:**
-Unified settings backup with sources, PIN protection for sources, PDF search across the whole document, whole-file text search with an encoding picker, redo and safe saving in the drawing editor, a launcher category view with clearer captions, one camera entry for photo and video, a buffering indicator and a local copy offer for network video, diagnostics search with masked export, resending problem reports, SOS signal and mirror improvements, split-screen support, watch face buttons set up from the phone, watch broadcast through Wi-Fi drops.
+Control of your other devices, Network Monitor, single and batch file rename, synced lyrics and a now-playing bar, Notes checklists with auto-save, a multi-participant stopwatch with a widget, gamepad, remote and keyboard button remapping, live preview in image editing, zoom and page navigation in PDF and EPUB, downloading shared links without a question each time, stream domain filter and signal-loss retry, D-pad focus and landscape layouts for TV and tablets, watch home sections and view modes, a watch face battery slot for watch and phone.
 
 **Fixed:**
-Captures overwriting files, truncated files after an interrupted copy or move, the network cache lost on leaving a folder, a slow desktop cold start, stream link downloads, saved logins lost on editing a source, photo metadata after edits, player delete under Safe Mode, voice note and capture folders, buttons under system bars.
+Schedules after time zone and clock changes, selections and dialogs lost on a background restart, unexplained transfer failures, unavailable folders and missing media access left unmarked, start with full storage, broken network PNG thumbnails, re-saved text files losing their name, dialogs cut at large text sizes, mixed-direction file names, Dropbox uploads above 150 MiB.
 
 [Full release notes →](docs/WHATS_NEW.md)
 
@@ -148,15 +148,14 @@ Features include:
 
 ## Editions 🎯
 
-Fast Media Sorter & Organizer ships **seven editions** - five for everyday phones and tablets (Standard, Lite, Photos, Legacy, FOSS) plus two headset and sideload builds, VR and noLegal. The exact capability grid is generated from the build in [FLAVOR_MATRIX.md](docs/FLAVOR_MATRIX.md):
+Fast Media Sorter & Organizer ships **six editions** - four for everyday phones and tablets (Standard, Lite, Photos, Legacy) plus two headset and sideload builds, VR and noLegal. The exact capability grid is generated from the build in [FLAVOR_MATRIX.md](docs/FLAVOR_MATRIX.md):
 
 | Edition | Description | Features |
-|--------|-------------|----------|
+|---------|-------------|----------|
 | **Standard** | Full-featured version | Broadest feature set for media, documents, OCR, and integrations |
 | **Lite** | Lightweight daily-use version | Local files only - video, audio and images; no network sources, cloud, documents or Streams |
 | **Photos** | Image-centric version | Images only, with network sources and cloud; no video and no audio |
 | **Legacy** | Compatibility-focused version | Same feature set as Standard, built for older Android devices (API 23-25) |
-| **FOSS** | F-Droid catalog build | No proprietary SDKs: local media, documents, EPUB and SMB/FTP/SFTP; no cloud, no Streams, no OCR, no translation, no Cast and no Wear OS companion |
 | **VR** | Store-clean headset build | Full media set for headsets; no Google Cast and no Wear OS companion |
 | **noLegal** | Sideload build | Everything in Standard plus the OpenXR immersive player and sideload-only extras |
 
@@ -166,7 +165,6 @@ Fast Media Sorter & Organizer ships **seven editions** - five for everyday phone
 - **Lite**: Prefer this if you want a lighter package and simpler setup
 - **Photos**: Prefer this for photo-first workflows
 - **Legacy**: Choose this for older Android devices (API 23-25)
-- **FOSS**: Choose this from the F-Droid catalog when you want a build free of proprietary SDKs
 - **VR**: Choose this for an XR headset - the store build without Cast and Wear support
 - **noLegal**: Sideload only - pick it when you need the OpenXR immersive player
 

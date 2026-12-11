@@ -12,23 +12,34 @@
         <LinearLayout android:id="@+id/titleRow" android:layout_width="match_parent" android:layout_height="@dimen/settings_title_row_height" android:background="?attr/colorPrimary" android:elevation="@dimen/dimension_zero" android:orientation="horizontal" android:gravity="center_vertical">
 
             <!-- UI-SIZING rule 4: match_parent height so compact mode's 24 dp row shrinks the target with the row -->
-            <ImageButton android:id="@+id/backButton" android:layout_width="@dimen/touch_target_min_height" android:layout_height="match_parent" android:src="@drawable/ic_arrow_back" android:background="?attr/colorPrimary" android:elevation="@dimen/dimension_zero" android:contentDescription="@string/back" app:tint="?attr/colorOnPrimary" />
+            <ImageButton android:id="@+id/backButton" android:layout_width="@dimen/touch_target_min_height" android:layout_height="match_parent" android:src="@drawable/ic_arrow_back" android:background="?attr/colorPrimary" android:foreground="@drawable/toolbar_action_item_focus_selector" android:elevation="@dimen/dimension_zero" android:contentDescription="@string/back" app:tint="?attr/colorOnPrimary" />
 
-            <!-- Settings title -->
-            <TextView android:id="@+id/titleText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/settings" android:drawableStart="@drawable/ic_settings" android:drawableTint="?attr/colorOnPrimary" android:drawablePadding="@dimen/toolbar_title_icon_gap" android:textColor="?attr/colorOnPrimary" android:textSize="@dimen/activity_player_btnInfo_textSize" android:textStyle="bold" tools:ignore="SpUsage" />
+            <!-- Title takes the leftover width and truncates before the fixed-size header buttons; a long localized title (German) must not push the search button off a 320-360 dp screen -->
+            <TextView android:id="@+id/titleText" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:text="@string/settings" android:drawableStart="@drawable/ic_settings" android:drawableTint="?attr/colorOnPrimary" android:drawablePadding="@dimen/toolbar_title_icon_gap" android:textColor="?attr/colorOnPrimary" android:textSize="@dimen/activity_player_btnInfo_textSize" android:textStyle="bold" tools:ignore="SpUsage" />
 
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-
-            <!-- S4394: collapse-all for the current page; triangle up = drop-down glyph rotated, gone until a group is expanded -->
+            <!-- S4394: collapse-all for the current page, gone until a group is expanded. ICON-SET nav.collapse
+                 (chevron up), not the drop-down triangle, which means "choose from list". -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCollapseAllGroups"
                 style="@style/Widget.FastMediaSorter.Button.Icon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/settings_collapse_all"
-                android:rotation="180"
+                android:foreground="@drawable/toolbar_action_item_focus_selector"
                 android:visibility="gone"
-                app:icon="@drawable/ic_arrow_drop_down"
+                app:icon="@drawable/ic_expand_less"
+                app:iconTint="?attr/colorOnPrimary" />
+
+            <!-- S5255: expand-all for the current page, gone until a group is collapsed; ICON-SET nav.expand (chevron down) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExpandAllGroups"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings_expand_all"
+                android:foreground="@drawable/toolbar_action_item_focus_selector"
+                android:visibility="gone"
+                app:icon="@drawable/ic_expand_more"
                 app:iconTint="?attr/colorOnPrimary" />
 
             <com.google.android.material.button.MaterialButton
@@ -37,10 +48,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/help"
+                android:foreground="@drawable/toolbar_action_item_focus_selector"
                 app:icon="@drawable/ic_help_outline"
                 app:iconTint="?attr/colorOnPrimary" />
 
-            <ImageButton android:id="@+id/searchButton" android:layout_width="@dimen/touch_target_min_height" android:layout_height="match_parent" android:background="?attr/colorPrimary" android:contentDescription="@string/settings_search_open" android:src="@drawable/ic_search" app:tint="?attr/colorOnPrimary" />
+            <ImageButton android:id="@+id/searchButton" android:layout_width="@dimen/touch_target_min_height" android:layout_height="match_parent" android:background="?attr/colorPrimary" android:foreground="@drawable/toolbar_action_item_focus_selector" android:contentDescription="@string/settings_search_open" android:src="@drawable/ic_search" app:tint="?attr/colorOnPrimary" />
 
         </LinearLayout>
 

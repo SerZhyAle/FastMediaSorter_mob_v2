@@ -22,8 +22,7 @@
         android:id="@+id/rowStreamTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:sir_title="@string/settings_broadcast_stream_title"
-        app:sir_hint="@string/broadcast_default_stream_title" />
+        app:sir_title="@string/settings_broadcast_stream_title" />
 
     <com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup
         android:id="@+id/broadcastConfigGroup"

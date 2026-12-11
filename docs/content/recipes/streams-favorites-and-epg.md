@@ -12,7 +12,7 @@ canonical_url: documentation/streams/favorites-and-epg.html
 why: |
   Once you have more than a handful of channels, the ones you actually check every day get buried among the rest. Fast Media Sorter & Organizer gives you two separate ways to keep track of them: pinning, which is local to the Streams screen and puts a channel at the top of your own list in whatever order you choose, and [Favorites](term:favorites), the star-marked list shared across the whole app. Neither changes what a channel plays - both are just faster ways back to it.
 ingredients:
-  - "Fast Media Sorter & Organizer installed in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams and everything on this page is absent from Lite, Photos and FOSS."
+  - "Fast Media Sorter & Organizer installed in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams and everything on this page is absent from Lite and Photos."
   - "The [Streams](term:streams-screen) screen open, with some channels in it - your own or from the [catalog](term:catalog). See [Browsing internet stream channels](page:streams.channel-catalog-browsing) for how the catalog fills the list."
   - "For the Favorites steps: Favorites turned on in Settings (**Enable Favorites**)."
 steps:
@@ -101,6 +101,7 @@ tips:
   - "**Tapping the favorite star again never creates a second entry.** It always toggles the one Favorites entry you already have for that channel, even after an address like the above changes underneath it."
   - "**Favorites row missing from a channel's menu?** Turn on **Enable Favorites** in Settings first - the row only appears once Favorites itself is on."
   - "**Want to know why a tile looks the way it does?** Pinning and favouriting never touch a channel's picture - see [Channel Pictures, Logos and Badges](page:streams.channel-pictures-and-badges)."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Adding Your Own Streams and M3U Playlists
     url: page:streams.custom-m3u-playlists
@@ -119,6 +120,6 @@ next_recipes:
     description: What happens when you tap a channel, on the streams panel and in the full player.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Keep your everyday [channels](term:channel) within reach two ways: pin them to the top of [Streams](term:streams-screen) in the order you choose, and star the ones you want in the shared [Favorites](term:favorites) list. This page covers pinning, reordering, the pinned-only filter, and adding a channel to Favorites.

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.network.glide
 
+import androidx.annotation.VisibleForTesting
 import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.Options
@@ -106,6 +107,10 @@ class NetworkFileDataFetcher(
         private val transientFailedVideos = java.util.concurrent.ConcurrentHashMap<String, Long>() // path → timestampMs
         private const val TRANSIENT_TTL_MS = 120_000L // safety net: 2 minutes max
         private const val MAX_TRANSIENT_CACHE = 500
+
+        // S5271: bit 5 of a PNG chunk type's first byte marks it ancillary (lowercase first letter),
+        // which decoders may ignore per the PNG spec.
+        private const val PNG_ANCILLARY_TYPE_BIT = 0x20
 
         @Volatile private var persistenceInitialized = false
 
@@ -275,6 +280,12 @@ class NetworkFileDataFetcher(
     @Volatile
     private var isCancelled = false
 
+    // S5271: written by isValidImageData/isValidPngData at every rejection so the caller can log
+    // why a fetch failed validation instead of a bare "corrupted" verdict.
+    @VisibleForTesting
+    internal var lastValidationFailureReason: String? = null
+        private set
+
     // The fetch helpers answer null on failure; without the cause the player cannot tell an unreachable
     // server from a corrupt file and skips its "resource unavailable" dialog.
     @Volatile
@@ -343,6 +354,33 @@ class NetworkFileDataFetcher(
                         } else {
                             Timber.w("NetworkFileDataFetcher: FTP retry returned null for $fileName")
                         }
+                    } else if (data.path.startsWith("sftp://", ignoreCase = true)) {
+                        // S5271: SFTP gets the same single retry FTP has, so a truncated or
+                        // transiently corrupted read is not persisted as a permanently failed file.
+                        val retryMaxBytes = if (!data.loadFullImage && isJpegFile(fileName)) {
+                            Timber.w(
+                                "NetworkFileDataFetcher: JPEG thumbnail failed validation, " +
+                                    "retrying with full-size read for $fileName"
+                            )
+                            Long.MAX_VALUE
+                        } else {
+                            Timber.w(
+                                "NetworkFileDataFetcher: Image failed validation, " +
+                                    "retrying SFTP read once for $fileName"
+                            )
+                            maxBytes
+                        }
+
+                        val retryBytes = fetchBytesFromSftp(retryMaxBytes)
+                        if (retryBytes != null) {
+                            Timber.v(
+                                "NetworkFileDataFetcher: SFTP retry fetch complete for $fileName, " +
+                                    "read ${retryBytes.size / 1024}KB"
+                            )
+                            finalBytes = retryBytes
+                        } else {
+                            Timber.w("NetworkFileDataFetcher: SFTP retry returned null for $fileName")
+                        }
                     } else if (data.path.startsWith("smb://", ignoreCase = true) &&
                         !data.loadFullImage && isJpegFile(fileName)
                     ) {
@@ -358,7 +396,11 @@ class NetworkFileDataFetcher(
                 }
 
                 if (!isValidImageData(finalBytes)) {
-                    Timber.w("NetworkFileDataFetcher: Invalid/corrupted image data for $fileName (size=${finalBytes.size})")
+                    // S5271: the reason distinguishes a false "corrupt" verdict from a real one in owner logs.
+                    Timber.w(
+                        "NetworkFileDataFetcher: Invalid/corrupted image data for $fileName " +
+                            "(size=${finalBytes.size}, reason=${lastValidationFailureReason ?: "unknown format"})"
+                    )
                     callback.onLoadFailed(Exception("Corrupted image data: ${data.path}"))
                     return@launch
                 }
@@ -604,9 +646,23 @@ class NetworkFileDataFetcher(
     private fun isJpegFile(fileName: String) =
         fileName.substringAfterLast('.', "").lowercase().let { it == "jpg" || it == "jpeg" }
 
+    /**
+     * S5271: test seam for the magic-byte validators, so unit tests reach them
+     * without changing the baselined private signatures.
+     */
+    @VisibleForTesting
+    internal fun acceptsImageData(bytes: ByteArray): Boolean = isValidImageData(bytes)
+
+    @VisibleForTesting
+    internal fun acceptsPngData(bytes: ByteArray): Boolean = isValidPngData(bytes)
+
     /** Validate image data by magic bytes to prevent Glide crashes on corrupted data. */
     private fun isValidImageData(bytes: ByteArray): Boolean {
-        if (bytes.size < 8) return false
+        lastValidationFailureReason = null
+        if (bytes.size < 8) {
+            lastValidationFailureReason = "fewer than 8 bytes (size=${bytes.size})"
+            return false
+        }
 
         if (bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() && // PNG: 89 50 4E 47
             bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
@@ -618,7 +674,10 @@ class NetworkFileDataFetcher(
         if (bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()) {
             // Motion photos (Google/Samsung) append MP4 after JPEG EOI - FF D9 may be several MB from EOF.
             // Use 4 MB tail window to avoid false-positive EXIF thumbnail markers.
-            if (bytes.size < 4) return false
+            if (bytes.size < 4) {
+                lastValidationFailureReason = "JPEG shorter than 4 bytes (size=${bytes.size})"
+                return false
+            }
 
             val searchWindow = 4 * 1024 * 1024 // 4 MB
             val startIndex = maxOf(2, bytes.size - searchWindow)
@@ -635,6 +694,7 @@ class NetworkFileDataFetcher(
                 }
             }
 
+            lastValidationFailureReason = "JPEG without EOI marker in 4MB tail window (size=${bytes.size})"
             Timber.w("isValidImageData: JPEG without EOI marker in 4MB tail window (size=${bytes.size})")
             return false
         }
@@ -647,8 +707,16 @@ class NetworkFileDataFetcher(
             bytes[10] == 0x42.toByte() && bytes[11] == 0x50.toByte()
         ) { // "BP"
             val riffPayloadSize = readUInt32LittleEndian(bytes, 4)
-            if (riffPayloadSize < 4) return false
-            return riffPayloadSize + 8 <= bytes.size.toLong()
+            if (riffPayloadSize < 4) {
+                lastValidationFailureReason = "WebP RIFF payload size below minimum ($riffPayloadSize)"
+                return false
+            }
+            if (riffPayloadSize + 8 > bytes.size.toLong()) {
+                lastValidationFailureReason =
+                    "WebP RIFF payload size $riffPayloadSize exceeds data (size=${bytes.size})"
+                return false
+            }
+            return true
         }
 
         // Check GIF signature: GIF87a or GIF89a
@@ -656,26 +724,40 @@ class NetworkFileDataFetcher(
             bytes[0] == 0x47.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte()
         ) {
             // GIF trailer must end with ';' (0x3B)
-            return bytes[bytes.size - 1] == 0x3B.toByte()
+            if (bytes[bytes.size - 1] != 0x3B.toByte()) {
+                lastValidationFailureReason = "GIF without trailer byte (size=${bytes.size})"
+                return false
+            }
+            return true
         }
 
         // Check BMP signature: BM
         if (bytes[0] == 0x42.toByte() && bytes[1] == 0x4D.toByte()) {
-            if (bytes.size >= 6 && readUInt32LittleEndian(bytes, 2) > bytes.size.toLong()) return false
+            if (bytes.size >= 6 && readUInt32LittleEndian(bytes, 2) > bytes.size.toLong()) {
+                lastValidationFailureReason =
+                    "BMP declared size ${readUInt32LittleEndian(bytes, 2)} exceeds data (size=${bytes.size})"
+                return false
+            }
             return true
         }
 
+        val firstBytes = bytes.take(8).joinToString(" ") { "%02X".format(it) }
+        lastValidationFailureReason = "unknown format - first 8 bytes: $firstBytes"
         Timber.w(
-            "isValidImageData: Unknown format - first 8 bytes: ${bytes.take(8).joinToString(" ") { "%02X".format(it) }}"
+            "isValidImageData: Unknown format - first 8 bytes: $firstBytes"
         )
         return false
     }
 
     private fun isValidPngData(bytes: ByteArray): Boolean {
-        if (bytes.size < 33) return false
+        if (bytes.size < 33) {
+            lastValidationFailureReason = "PNG shorter than a signature plus IHDR frame (size=${bytes.size})"
+            return false
+        }
         if (bytes[0] != 0x89.toByte() || bytes[1] != 0x50.toByte() || bytes[2] != 0x4E.toByte() || bytes[3] != 0x47.toByte() ||
             bytes[4] != 0x0D.toByte() || bytes[5] != 0x0A.toByte() || bytes[6] != 0x1A.toByte() || bytes[7] != 0x0A.toByte()
         ) {
+            lastValidationFailureReason = "PNG signature mismatch"
             return false
         }
 
@@ -685,15 +767,24 @@ class NetworkFileDataFetcher(
 
         while (offset + 12 <= bytes.size) {
             val length = readIntBigEndian(bytes, offset)
-            if (length < 0) return false
+            if (length < 0) {
+                lastValidationFailureReason = "PNG chunk length overflow at offset $offset"
+                return false
+            }
 
             val typeOffset = offset + 4
             val dataOffset = offset + 8
             val crcOffset = dataOffset + length
-            if (crcOffset + 4 > bytes.size) return false
+            if (crcOffset + 4 > bytes.size) {
+                lastValidationFailureReason = "PNG truncated: chunk at offset $offset extends past data end"
+                return false
+            }
 
             if (!seenIhdr) {
-                if (!chunkTypeEquals(bytes, typeOffset, 'I', 'H', 'D', 'R')) return false
+                if (!chunkTypeEquals(bytes, typeOffset, 'I', 'H', 'D', 'R')) {
+                    lastValidationFailureReason = "PNG first chunk is not IHDR (offset $offset)"
+                    return false
+                }
                 seenIhdr = true
             }
 
@@ -701,17 +792,32 @@ class NetworkFileDataFetcher(
             crc32.update(bytes, typeOffset, 4 + length)
             val actualCrc = crc32.value and 0xFFFFFFFFL
             val expectedCrc = readIntBigEndian(bytes, crcOffset).toLong() and 0xFFFFFFFFL
-            if (actualCrc != expectedCrc) return false
+            if (actualCrc != expectedCrc) {
+                // S5271: bit 5 of the first type byte marks an ancillary chunk, which the PNG spec
+                // allows decoders to ignore. BitmapFactory and libpng decode the critical stream
+                // regardless, so failing the whole file on it rejects images that decode fine.
+                if (bytes[typeOffset].toInt() and PNG_ANCILLARY_TYPE_BIT == 0) {
+                    lastValidationFailureReason = "PNG CRC mismatch in critical chunk at offset $offset"
+                    return false
+                }
+                Timber.w("isValidPngData: ignoring CRC mismatch in ancillary chunk at offset $offset")
+            }
 
             val isIend = chunkTypeEquals(bytes, typeOffset, 'I', 'E', 'N', 'D')
             if (isIend) {
-                if (length != 0) return false
-                return crcOffset + 4 == bytes.size
+                if (length != 0) {
+                    lastValidationFailureReason = "PNG IEND chunk with nonzero length $length"
+                    return false
+                }
+                // S5271: trailing bytes after IEND are padding or appended metadata that
+                // BitmapFactory and libpng skip, so an exact-end requirement rejects valid PNGs.
+                return true
             }
 
             offset = crcOffset + 4
         }
 
+        lastValidationFailureReason = "PNG has no complete chunk chain before data end (size=${bytes.size})"
         return false
     }
 

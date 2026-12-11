@@ -53,11 +53,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 $extractor = Join-Path $PSScriptRoot 'ticket_cost.py'
 $ledger = Join-Path $repoRoot 'temp/agent-cost/ticket-cost.jsonl'
 
-if ($Verb -ne 'Summary' -and $Id -notmatch '^S\d{4}$') {
-    Write-Host "ticket-cost: -Verb $Verb needs -Id Sxxxx, got '$Id'." -ForegroundColor Red
+if ($Verb -ne 'Summary' -and -not (Test-TicketId -Id $Id)) {
+    Write-Error ("ticket-cost: -Verb {0} needs -Id {1}, got '{2}'." -f $Verb, (Get-TicketIdDisplay), $Id) -ErrorAction Continue
     exit 2
 }
 if ($TimeoutSeconds -lt 1) {

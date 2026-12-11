@@ -1,4 +1,4 @@
-# play-vitals-filing.ps1 (S2917) - file one Draft ticket per red Play vitals finding. Dot-source it.
+﻿# play-vitals-filing.ps1 (S2917) - file one Draft ticket per red Play vitals finding. Dot-source it.
 #
 # Two halves, so the dedup decision is tested without touching any catalog:
 #
@@ -7,7 +7,7 @@
 #
 # One finding key maps to one deterministic catalog name, and the name is the whole dedup: an active
 # record under that name either takes the new evidence (it is still in PLAN/RELEASE_QUEUE.md) or is
-# left alone (it sits in PLAN/RELEASE_READY.md - Implemented, Verified, BlockNeedUserTest - with its
+# left alone (it sits on the finished side of the ledger (release-queue.ps1 -List -Ready) - Implemented, Verified, BlockNeedUserTest - with its
 # verdict pending; the release archives it, after which the next red run files a fresh ticket against
 # the released version). No separate registry exists to drift from the catalog (S2917 research 5).
 #
@@ -22,6 +22,7 @@
 Set-StrictMode -Version Latest
 
 . (Join-Path $PSScriptRoot 'play-vitals-cluster-registry.ps1')
+. (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) 'scripts/utils/ticket-id-grammar.ps1')
 
 $script:PlayVitalsQueueStatuses = @(
     'Draft', 'Approved', 'Tactical', 'In Progress', 'Partial', 'Broken',
@@ -289,7 +290,7 @@ function Invoke-PlayVitalsFiling {
                 $out = Invoke-PlayVitalsCatalogCli -ProjectRoot $ProjectRoot -Script 'insert.ps1' -Arguments @(
                     '-Name', $item.Name, '-Slug', $item.Name, '-Status', 'Draft', '-Tier', '2', '-Priority', '90')
                 $id = ([string] ($out | Select-Object -Last 1)).Trim()
-                if ($id -notmatch '^S\d{4}$') { throw "play-vitals-filing: insert.ps1 returned '$id', not a ticket id" }
+                if (-not (Test-TicketId -Id $id -RepoRoot $ProjectRoot)) { throw "play-vitals-filing: insert.ps1 returned '$id', not a ticket id" }
                 $evidence = Get-PlayVitalsEvidenceText -Finding $item.Finding -Snapshot $Snapshot -TopIssues $TopIssues -MeasuredDate $MeasuredDate
                 $template = [System.IO.File]::ReadAllText($templatePath)
                 $spec = ConvertTo-PlayVitalsSpec -Template $template -Id $id -Name $item.Name -Finding $item.Finding -Evidence $evidence -Today $Today

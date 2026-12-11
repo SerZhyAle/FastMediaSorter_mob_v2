@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.03 05:59</sub>
+<sub class="doc-stamp">26.12.10 21:20</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -106,6 +106,8 @@ If a feature is marked with "✗", choose the **Standard** or **XR / noLegal** b
 43. [Use External Control from Your Other Devices](#how-to-use-external-control-from-your-other-devices)
 44. [Send Feedback and Attach Logs](#how-to-send-feedback-and-attach-logs)
 45. [Use the Tourist Gyroscope Tile](#how-to-use-the-tourist-gyroscope-tile)
+46. [Rename Files](#how-to-rename-files)
+47. [Use Notes](#how-to-use-notes)
 
 ---
 
@@ -154,7 +156,7 @@ These sections are intentionally more varied than the core reference blocks belo
 **Quick Path**
 
 1. Add one image source and one music source.
-2. In **Settings → Media → Images**, enable **Play music during slideshow**.
+2. In **Settings → Player → Sorting, slideshow and playback order**, enable **Play music during slideshow**.
 3. Pick the music resource.
 4. Open a photo folder and press **Play**.
 
@@ -796,7 +798,7 @@ Then use **command panel buttons** instead.
 
 **Setup:**
 
-1. **Settings** → **Media** tab → **Images**
+1. **Settings** → **Player** tab → **Sorting, slideshow and playback order**
 2. Enable **"Play music during slideshow"**
 3. Tap **"Select Music Source"** button
 4. Choose a resource that contains your music files
@@ -1087,8 +1089,9 @@ Deleted files go to `.trash/` folders and stay there until manually emptied.
 
 **Requirements:**
 
-- Audio file (MP3, FLAC, etc.) with Artist and Title metadata.
-- **Internet connection** is required (uses api.lyrics.ovh).
+- Audio file (MP3, FLAC, etc.).
+- For **timed lyrics**: a `.lrc` file with the same name in the same folder, for example `song.mp3` and `song.lrc`. It works on device folders and on network and cloud resources, and needs no internet connection.
+- Without a `.lrc` file: Artist and Title metadata, and an **internet connection** (the search uses api.lyrics.ovh).
 
 **Steps:**
 
@@ -1096,12 +1099,15 @@ Deleted files go to `.trash/` folders and stay there until manually emptied.
 2. Tap the **"Lyrics"** button in the top command panel (or command menu).
    - *Note: Button is only visible for audio files.*
 3. Wait for the search to complete.
-4. Lyrics will be displayed in a scrolling dialog.
+4. The lyrics appear in a scrolling dialog. With a `.lrc` file the lines follow the music: the current line is highlighted and the list scrolls along.
 
 **Search Logic:**
 
-1. App searches by **Artist + Title** tag.
-2. If tags are missing, it tries to parse the **Filename**.
+1. If a `.lrc` file with the song's name sits next to it, the app uses it first.
+2. Otherwise the app searches by **Artist + Title** tag.
+3. If tags are missing, it tries to parse the **Filename**.
+
+**Control the music while you browse:** while background audio plays or is paused, Browse shows a bar with the track title and artist and pause/resume and stop buttons. Tap the bar to reopen the player on that track. Lite and Photos have no background audio, so the bar is not there.
 
 ---
 
@@ -1250,7 +1256,7 @@ Fast Media Sorter & Organizer runs on any Android TV box or set-top box (Xiaomi 
 4. After adding the resource, navigate into it with D-pad + OK to browse files.
 5. Open any video, image, or audio file - the player works fully via remote.
 6. To start a slideshow, open an image folder and navigate to the **Slideshow** button in the command bar.
-7. To add background music to the slideshow, go to **Settings → Media → Images**, enable **Play music during slideshow**, and select your music resource.
+7. To add background music to the slideshow, go to **Settings → Player → Sorting, slideshow and playback order**, enable **Play music during slideshow**, and select your music resource.
 
 **Tips:**
 
@@ -1463,24 +1469,37 @@ A program can be offered on up to four surfaces, and every surface takes its con
 
 **What is in the set**
 
-In the order they appear:
+The programs menu also keeps fixed entries at the top (**Streams**, **VR Cinema** on XR headsets, and **Quick Launch Panel**) and a **More programs..** row at the bottom that opens the switches in Settings. Between them, the built-in sub-programs appear in this order:
 
 - **Quick capture** - take a photo straight into the app.
 - **Voice recording** - record a voice note.
 - **Calculator** - a scientific calculator with history and memory slots.
 - **Network Monitor** - live readings for the active link, Wi-Fi, mobile, Bluetooth and location, plus a traceroute that walks the route to a host hop by hop and keeps counting when a hop answers nothing.
-- **Photo OCR translate** - shoot text and translate it.
+- **Camera OCR translation** - shoot text and translate it.
 - **Screen video recording** - record the screen.
 - **Download by link** - fetch a file from a pasted link.
+- **Live Broadcast** - stream live audio or video from your phone to your other devices (Standard, noLegal and Legacy).
 - **Mini-game** - the small game built into the app.
 - **System information** - a device report reachable without opening Settings.
+- **Tourist** - a live telemetry and navigation dashboard with sensor tiles such as compass, altitude and gyroscope.
+- **Notes** - a searchable list of plain-text notes and checklists (not in Lite or Photos).
+- **Send feedback** - send a problem report or idea with images, a voice note and optional diagnostic logs.
 - **Wear Companion** - the watch screen, in builds that carry the watch bridge.
+- **Listen to the watch** - listen to live audio from the paired watch (follows the Wear Companion switch).
+- **Record watch audio** - record audio from the paired watch (follows the Wear Companion switch).
+- **Send the clipboard to the server** - send your current clipboard to your connected exchange server.
+- **Get the clipboard from the server** - pull the latest clipboard item from your connected exchange server.
+- **Storage filler** - fills the free space of a chosen folder on built-in storage or a memory card with temporary files, keeps the part reserved for the system free (1 GB by default; a slider above **Start filling** lowers it down to 10 MB for the next run only, and the start confirmation names it), and deletes the files when it stops; **Delete remaining files** clears what a stop or a removed card left behind. Its row in the additional-programs card of the Operations settings switches the program on or off; while files of an interrupted run remain, it stays in the list.
 - **Front flashlight** - turns the screen itself into a lamp: it opens white at full window brightness, a vertical swipe changes the brightness, a small top-left button picks and remembers another colour, and a single tap closes it. Only the window brightness is touched, so your device setting is unchanged afterwards.
+- **Camera flashlight** - switches the rear camera LED torch on and off.
 - **Water flashlight** - the same light for wet hands. It lights the camera flash and the screen together, then locks the screen: the time and a short reminder are all you see, and touching the glass does nothing at all - a volume button closes it. The system bars go too, so a wet hand does not meet a navigation button; a deliberate swipe can still bring them back. Made for rain and for the shower - the two places where the glass reacts to water rather than to you. Leaving through a system gesture turns the light off as well, so it never stays burning in a pocket. On the watch there is no flash, so the display alone is the light. It does not replace the water-lock mode built into a watch or a phone; no app can switch that one on.
 - **Mirror** - turns the phone into a lit mirror: the front camera fills the screen inside a bright white field that lights your face, and the picture is flipped the way a real mirror shows it, with a corner button to turn the light off without leaving the screen. Zoom presets - x1, x2, x3, x5 - sit in the lower left and open on x3. A photo button and a video button save straight into the same folder Capture uses, video with sound. The zoom, the flip and the backlight state are all remembered between runs. Only the window brightness goes up, never your device's own setting, so the phone is back to normal the moment you leave. On by default on any device with a front camera, as long as camera capture itself is not switched off in Settings.
-- **Storage filler** - fills the free space of a chosen folder on built-in storage or a memory card with temporary files, keeps the part reserved for the system free (1 GB by default; a slider above **Start filling** lowers it down to 10 MB for the next run only, and the start confirmation names it), and deletes the files when it stops; **Delete remaining files** clears what a stop or a removed card left behind. Its row in the additional-programs card of the Operations settings switches the program on or off; while files of an interrupted run remain, it stays in the list.
+- **SOS emergency signal** - flashes the light and sounds a siren in the Morse SOS pattern, and can trigger the same signal on the paired watch.
+- **Black screen** - dims the display to a plain black screen while keeping the device awake.
+- **Stopwatch** - a built-in stopwatch with lap times.
+- **Scheduled Operations** - manage and run scheduled file copy, move and delete tasks.
 
-The panel and the launcher additionally carry direct camera shortcuts - take a photo and send it on, take a photo and edit it, take a photo and translate it, start a video recording, and open the camera folder.
+The panel and the launcher additionally carry direct camera shortcuts - take a photo and send it on, take a photo and edit it, take a photo and translate it, start a video recording, open the camera folder, and launch the camera.
 
 **When It Helps**
 
@@ -1496,7 +1515,7 @@ The panel and the launcher additionally carry direct camera shortcuts - take a p
 
 ## How to Use External Control from Your Other Devices
 
-**Available in:** every edition except Lite. It also needs a connected exchange server, because that is the road the commands travel.
+**Available in:** every edition except Lite. It also needs a road between your devices: a connected exchange server or, in editions with Google Drive (all but FOSS), your own Google Drive.
 
 External control lets another of your own devices - signed in to the same account - ask this phone to do something. It is **off until you turn it on**, and you decide which device may do what.
 
@@ -1512,9 +1531,22 @@ External control lets another of your own devices - signed in to the same accoun
 **Tips:**
 
 - **Commands this program accepts** lists what another device can ask for, so you can read it before you allow anything.
+- **What can be asked:** another device can ask for this phone's status, change its volume, media playback, brightness, keep-awake, flashlight and Do Not Disturb, ring it or show a notification, control this app's playback and open resources in it. In Standard and noLegal it can also ask for a device screenshot - Android asks for its own permission for that. A command whose Android permission you have not given is not offered.
+- **No exchange server between the two devices?** A command can go through your Google Drive instead. It is encrypted from device to device and judged by the same permissions and log, but the answer can take up to 30 minutes - the screen shows **Waiting for the answer via GD** until it arrives.
 - Switch listening off and the phone stops accepting commands at once.
 - No command from another device can turn listening on or off or change what is allowed. Only you can, on this phone.
 - The log stays on this phone.
+
+**To control another device from this phone:**
+
+1. On the other device, open its External control, turn on listening, and allow this phone and the kinds of commands you want to send.
+2. On this phone, open External control and find **Devices you can control**. It lists the devices of your account whose program takes commands, with the program, whether the device is online, and **Exchange server**.
+3. Tap the device. **Commands** shows what it can be asked; the list comes from that device.
+4. Fill in the fields a command has and tap **Send**. A command that changes data or sends it off that device asks you to confirm first, and a command that runs terminal text always asks before it is sent.
+5. Read the answer under the command: the result, or why it did not run and what to do. If the other device asks for a confirmation, confirm it there. Without an answer in time the command is not run.
+6. **Sent commands** keeps what you sent and how each one ended, also after you close the app.
+
+If the answer says the program does not accept the command from this device, turn on listening there and allow this phone. If the device is not available, its program has to be running and online.
 
 ---
 
@@ -1537,6 +1569,7 @@ Found a problem or have an idea? **Send feedback** puts your words, pictures, a 
 - The line under **Folder on the computer** tells you where the feedback is: queued, in the folder, turned into a task, or refused by the computer, with the reason.
 - Offline? The feedback waits in the queue and goes to the folder as soon as the network is back.
 - The folder can be reached through your exchange server or any writable network folder. With **None**, the feedback goes through **Send to..** only.
+- Before logs are sent or saved, a **Check before sending** screen lists every file in the archive. Untick any file you would rather keep out - **Send to the author** and **Save to a file** then use the archive without it. An optional **What went wrong?** field lets you describe the problem, and the text travels with the report.
 - The log archive is the same one the log export in Settings makes: the app hides the private values it knows about and caps the size of every file. You still see it in the attachment list before you send, and you decide whether it stays.
 
 ---
@@ -1560,6 +1593,54 @@ The **Tourist** dashboard has a **Gyroscope** tile. On the large card it draws a
 - The sensors run only while the Gyroscope tile is on the large card and Tourist is open. Pick another tile or leave the screen and they stop.
 - No extra permission is needed.
 - A phone with a rotation sensor but no gyroscope still turns the box, just without a speed.
+
+---
+
+## How to Rename Files
+
+**Available in:** all editions.
+
+Rename one file, or give a whole selection tidy, numbered names in one go.
+
+**Steps for one file:**
+
+1. Open the file's **⋮** menu and choose **Rename**. In the player, the **Rename** touch zone does the same.
+2. Type the new name and confirm. The renamed file keeps its thumbnail.
+
+**Steps for many files:**
+
+1. Select the files and choose **Rename** in the selection bar.
+2. In **Name pattern (optional)**, type a pattern:
+   - `{name}` keeps the old name,
+   - `{n}` adds a number (1, 2, 3..),
+   - `{nnn}` adds a number padded to three digits (001, 002..).
+3. Check the preview in the file list, then confirm. For example, `Holiday {nnn}` turns three photos into `Holiday 001`, `Holiday 002` and `Holiday 003`.
+
+**Tips:**
+
+- The extension is always kept, so you do not type it in the pattern.
+- On a phone held sideways the dialog is wide and stays above the keyboard.
+- The dialog survives a theme change, and it comes back if Android restarts the app while it sits in the background.
+
+---
+
+## How to Use Notes
+
+**Available in:** Standard, noLegal, Legacy, VR, XR and FOSS - not Lite or Photos. The program is off after installation.
+
+Notes keeps all your notes in one list with search, and a new note is one tap away. Every note opens in the text editor.
+
+**Steps:**
+
+1. Open **Settings → Management** and turn on **Notes**. It joins the programs menu.
+2. Open **Notes** from the programs menu and tap **New note**.
+3. Write. The app saves what you type as you go, so nothing is lost if you leave in a hurry.
+4. For a checklist, tap **Switch to list view**. Tap an item to move it from plain to ready to completed (struck through), and tap again to reset it. **Switch to text mode** takes you back to plain text.
+
+**Tips:**
+
+- Left a note unsaved? The next time you open Notes, an **Unsaved note** banner is waiting: carry on writing, or tap **Delete draft** to throw it away.
+- A note in list view goes to Google Keep as a list. If Keep does not show checkboxes, tap **+** there and choose **Checkboxes**.
 
 ---
 

@@ -110,5 +110,6 @@ interface DeliverableInventory {
     fun extensionsFlow(): Flow<List<ExtensionItem>> = flowOf(getExtensions())
 
     fun download(item: ExtensionItem): Flow<DownloadProgress>
+    suspend fun cancelDownload(item: ExtensionItem) = Unit
     suspend fun uninstall(item: ExtensionItem)
 }

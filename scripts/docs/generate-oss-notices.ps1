@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     S1495 - OSS notice generator (single source of truth renderer).
 
@@ -107,6 +107,7 @@ $LocaleText = @{
         ColSource      = 'Source'
         ViaLabel       = 'via'
         BundledLabel   = 'bundled binary'
+        DownloadedLabel = 'downloaded on demand'
         BackLink       = 'Back to Terms'
         HomeLink       = 'Back to Home'
     }
@@ -127,6 +128,7 @@ $LocaleText = @{
         ColSource      = 'Исходники'
         ViaLabel       = 'через'
         BundledLabel   = 'встроенный бинарник'
+        DownloadedLabel = 'загружается по запросу'
         BackLink       = 'К условиям использования'
         HomeLink       = 'На главную'
     }
@@ -147,6 +149,7 @@ $LocaleText = @{
         ColSource      = 'Джерела'
         ViaLabel       = 'через'
         BundledLabel   = 'вбудований бінарник'
+        DownloadedLabel = 'завантажується за запитом'
         BackLink       = 'До умов використання'
         HomeLink       = 'На головну'
     }
@@ -204,12 +207,12 @@ function New-NoticeSnapshot {
         exit 2
     }
 
-    # Entries no declaration names: transitive artifacts and bundled binaries.
+    # Entries no declaration names: transitive artifacts, bundled binaries and on-demand downloaded models.
     foreach ($coordinate in ($licences.Keys | Sort-Object)) {
         $entry = $licences[$coordinate]
-        if (-not ($entry.Transitive -or $entry.Bundled)) { continue }
+        if (-not ($entry.Transitive -or $entry.Bundled -or $entry.Downloaded)) { continue }
         $shippedIn = if ($entry.ShippedInOverride) { @($entry.ShippedInOverride) } else { $flavors }
-        $modules = if ($entry.Bundled) {
+        $modules = if ($entry.Bundled -or $entry.Downloaded) {
             @('app_v2')
         }
         elseif ($entry.Transitive -and $entry.Via -and $modulesByCoordinate.ContainsKey($entry.Via)) {
@@ -261,6 +264,7 @@ function New-NoticeEntry {
         transitive = [bool] $Licence.Transitive
         via        = $Licence.Via
         bundled    = [bool] $Licence.Bundled
+        downloaded = [bool] $Licence.Downloaded
         note       = $Licence.Note
     }
 }
@@ -280,6 +284,7 @@ function Format-NoticeRow {
     $name = $Entry.name
     if ($Entry.transitive -and $Entry.via) { $name = "$name ($($Text.ViaLabel) ``$($Entry.via)``)" }
     if ($Entry.bundled) { $name = "$name ($($Text.BundledLabel))" }
+    if ($Entry.downloaded) { $name = "$name ($($Text.DownloadedLabel))" }
 
     return '| {0} | `{1}` | [{2}]({3}) | {4} | [link]({5}) |' -f `
         $name, $Entry.coordinate, $Entry.spdx, $Entry.licenseUrl, (Format-ShippedIn -Entry $Entry -Text $Text), $Entry.sourceUrl

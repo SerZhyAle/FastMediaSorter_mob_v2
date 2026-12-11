@@ -48,18 +48,7 @@
     <string name="player_credentials_missing">Die gespeicherten Anmeldeinformationen fehlen. Aktualisieren Sie diese und versuchen Sie es erneut.</string>
     <string name="player_file_moved">Datei verschoben.</string>
     <string name="player_file_not_found_message">Die Datei „%1$s“ kann nicht mehr abgespielt werden - sie wurde gelöscht oder verschoben.</string>
-    <string name="player_health_default_block">Details: zusätzlicher Fehlercode %1$d.\n\nDie Datei ist möglicherweise beschädigt, unvollständig oder in einem nicht unterstützten Format.</string>
-    <string name="player_health_dialog_header">Der Backup-Player konnte diese Datei nicht abspielen.</string>
-    <string name="player_health_error_type_code">Fehlertyp: Code %1$d</string>
-    <string name="player_health_error_type_server_died">Fehlertyp: Medienserver gestoppt</string>
-    <string name="player_health_error_type_unknown">Fehlertyp: unbekannt</string>
-    <string name="player_health_fallback_failed">Die Datei konnte mit dem Backup-Player nicht abgespielt werden. %1$s</string>
-    <string name="player_health_file_label">Datei: %1$s</string>
-    <string name="player_health_io_block">Was ist passiert: E/A-Fehler - die Datei ist möglicherweise beschädigt, unvollständig oder nicht erreichbar.\n\nWas du versuchen kannst:\n• Stelle sicher, dass die Datei vollständig heruntergeladen wurde\n• Prüfe, ob die Datei beschädigt ist\n• Bei Netzwerkdateien die Verbindung prüfen</string>
-    <string name="player_health_malformed_block">Was ist passiert: das Dateiformat ist fehlerhaft oder beschädigt.\n\nDie Dateistruktur entspricht nicht der Medienspezifikation.\n\nWas du versuchen kannst:\n• Die Datei ist möglicherweise beschädigt oder unvollständig\n• Datei erneut herunterladen oder neu kodieren\n• Stelle sicher, dass die Datei korrekt übertragen wurde</string>
     <string name="player_health_switching_to_fallback">Die Audiowiedergabe hat Probleme - es wird auf den Backup-Player umgeschaltet..</string>
-    <string name="player_health_timeout_block">Was ist passiert: die Operation hat das Zeitlimit überschritten.\n\nWas du versuchen kannst:\n• Netzwerkverbindung prüfen\n• Stelle sicher, dass der Server antwortet\n• Später erneut versuchen</string>
-    <string name="player_health_unsupported_block">Was ist passiert: dieses Format wird nicht unterstützt.\n\nDer Backup-Player kann dieses Format oder diesen Codec nicht verarbeiten.\n\nWas du versuchen kannst:\n• Öffne die Datei in einem externen Media-Player\n• In ein Standardformat konvertieren (MP4, H.264)</string>
     <string name="player_media_files_load_failed">Die Dateiliste konnte nicht geladen werden. Bitte versuchen Sie es erneut.</string>
     <string name="player_open_link_failed">Der Link ließ sich nicht öffnen.</string>
     <string name="player_page_not_ready">Diese Seite ist noch nicht fertig. Bitte versuchen Sie es erneut.</string>
@@ -106,4 +95,10 @@
     <string name="playback_control_low_speed_mute_title">Langsame Wiedergabe</string>
     <string name="playback_control_low_speed_mute_message">Audio unter 0.5x ist schwer zu verstehen. Stummschalten?</string>
     <string name="playback_control_low_speed_mute_cancel">Ton behalten</string>
+    <string name="player_video_error_title">Datei kann nicht abgespielt werden</string>
+    <string name="player_video_error_decoder">Der Video-Decoder dieses Geräts konnte diese Datei nicht abspielen. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_unsupported">Dieses Dateiformat wird auf diesem Gerät nicht unterstützt. Öffne die Datei in einem anderen Player oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_corrupt">Diese Datei scheint beschädigt zu sein oder hat ein unbekanntes Format. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_network_unsupported">Dieses Dateiformat wird hier nicht unterstützt. Kopiere die Datei in einen lokalen Ordner, um sie in einem anderen Player zu öffnen, oder springe zur nächsten Datei.</string>
+    <string name="player_video_error_generic">Diese Datei konnte auf diesem Gerät nicht abgespielt werden. Öffne sie in einem anderen Player oder springe zur nächsten Datei.</string>
 </resources>

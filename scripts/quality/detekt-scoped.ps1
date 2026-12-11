@@ -69,8 +69,18 @@
     string literal longer than the limit, which no further formatting can shorten.
 
     So -Fix is three passes: judge the whole set, hand the corrector ONLY the files that carry a
-    finding, then re-judge those and restore, byte for byte, any file whose finding count grew.
-    A clean set therefore costs exactly one analyser pass and leaves every file untouched.
+    finding, then re-judge those and restore, byte for byte, any file that came back with a finding
+    it did not have before. A clean set therefore costs exactly one analyser pass and leaves every
+    file untouched.
+
+    "A finding it did not have before" (S5228) is matched one for one on the rule and the text of
+    the finding's line with all whitespace removed. A count comparison is not enough: on S5228 the
+    corrector traded two ArgumentListWrapping findings for a LargeClass and a MaxLineLength, and the
+    equal count kept the file. A file the corrector rewrote and nothing re-judged (the second
+    judging pass could not run) is restored as well.
+
+    -VerdictPath receives JSON: status 'clean' (nothing found, nothing corrected) or 'corrected',
+    plus 'rewritten', the repo-relative paths whose bytes this run left changed.
 #>
 [CmdletBinding()]
 param(
@@ -83,8 +93,9 @@ param(
     # full closure round-trip to report and one keystroke to fix. With -Fix this script corrects them
     # in place and always exits 0: formatting is never a verdict, it is housekeeping done before one.
     [switch]   $Fix,
-    # -Fix only: where to record that the judging pass found the whole set clean. The caller can
-    # then skip the separate preflight, which re-runs this same analyser over these same files.
+    # -Fix only: where to record the outcome. status 'clean' lets the caller skip the separate
+    # preflight, which re-runs this same analyser over these same files; 'rewritten' names the
+    # sources left changed on disk, so the caller cannot report that nothing was written.
     [string]   $VerdictPath,
     # S4190: where the per-module XML report goes. A caller that runs beside other sessions (the
     # PostToolUse hook observe-kt-edit-detekt.ps1) passes a private directory, because two runs
@@ -114,6 +125,62 @@ function Group-FindingCountByFile([object[]] $Findings) {
         $counts[$f.File]++
     }
     return $counts
+}
+
+# What makes a finding "the same one" across a correction (S5228): its rule and the text of its line
+# with all whitespace removed. Line numbers move whenever the corrector adds or drops a line, and
+# spacing and indentation are what it is for, so neither can be part of the identity; the rule id
+# alone would let one over-long line stand in for another. Reads the file as it is on disk now, so
+# call it while the content the findings were reported against is still there.
+function Get-FindingIdentity([object[]] $Findings, [string] $Path) {
+    $key = ConvertTo-FindingKey $Path
+    $own = @($Findings | Where-Object { $null -ne $_ -and $_.File -eq $key })
+    if ($own.Count -eq 0) { return }
+    $lines = [System.IO.File]::ReadAllLines($Path)
+    foreach ($f in $own) {
+        $index = [int]$f.Line - 1
+        $text = if ($index -ge 0 -and $index -lt $lines.Length) { $lines[$index] -replace '\s', '' } else { '' }
+        [pscustomobject]@{ RuleId = $f.RuleId; Value = "$($f.RuleId)|$text" }
+    }
+}
+
+# The identities of $After that no identity of $Before accounts for, matched one for one.
+function Select-IntroducedFinding([object[]] $Before, [object[]] $After) {
+    $unmatched = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
+    foreach ($b in @($Before | Where-Object { $null -ne $_ })) {
+        $count = 0
+        [void]$unmatched.TryGetValue($b.Value, [ref]$count)
+        $unmatched[$b.Value] = $count + 1
+    }
+    foreach ($a in @($After | Where-Object { $null -ne $_ })) {
+        $count = 0
+        if ($unmatched.TryGetValue($a.Value, [ref]$count) -and $count -gt 0) {
+            $unmatched[$a.Value] = $count - 1
+            continue
+        }
+        $a
+    }
+}
+
+function Test-FileHoldsBytes([string] $Path, [byte[]] $Bytes) {
+    return [System.Linq.Enumerable]::SequenceEqual([byte[]][System.IO.File]::ReadAllBytes($Path), $Bytes)
+}
+
+function Write-FixVerdict([string] $Status, [int] $FindingCount, [string[]] $Rewritten) {
+    if (-not $VerdictPath) { return }
+    try {
+        [System.IO.File]::WriteAllText($VerdictPath, (@{
+                    status    = $Status
+                    files     = $fileCount
+                    findings  = $FindingCount
+                    rewritten = @($Rewritten)
+                } | ConvertTo-Json -Compress))
+    }
+    catch {
+        # Housekeeping must never turn into a failure. An unrecorded verdict costs the caller the
+        # preflight it would otherwise skip; the rewritten files are still named in the output.
+        Write-Host "detekt-scoped: the fix verdict could not be written to $VerdictPath - $($_.Exception.Message)"
+    }
 }
 
 if (-not $ConfigPath) { $ConfigPath = Join-Path $RepoRoot 'config/detekt/detekt.yml' }
@@ -307,7 +374,7 @@ $beforeByFile = Group-FindingCountByFile $before
 
 # A finding whose path does not match any file of the set cannot be attributed, and an
 # unattributable finding must not be read as "some other file is clean". Fall back to treating the
-# whole set as one unit: correct all of it, and judge the regression on the total.
+# whole set as one unit: correct all of it, and keep that only if no finding is left.
 $keyed = @{}
 foreach ($module in @($byModule.Keys)) {
     foreach ($abs in @($byModule[$module])) { $keyed[(ConvertTo-FindingKey $abs)] = $abs }
@@ -328,19 +395,7 @@ if ($targets.Count -eq 0) {
     $sw.Stop()
     # The judging pass above ran the full configured rule set over the whole set and found nothing,
     # and nothing was rewritten, so a second analyser run over the same files has nothing to find.
-    if ($VerdictPath) {
-        try {
-            [System.IO.File]::WriteAllText($VerdictPath, (@{
-                        status   = 'clean'
-                        files    = $fileCount
-                        findings = 0
-                    } | ConvertTo-Json -Compress))
-        }
-        catch {
-            # A verdict that cannot be recorded only costs the caller the preflight it would
-            # otherwise skip. It must never turn housekeeping into a failure.
-        }
-    }
+    Write-FixVerdict -Status 'clean' -FindingCount 0 -Rewritten @()
     Write-Host ("detekt-scoped: FIXED [{0}] - {1} file(s) judged clean, nothing to correct - source untouched ({2:N1}s)." -f `
             $scope, $fileCount, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
     exit 0
@@ -348,30 +403,50 @@ if ($targets.Count -eq 0) {
 
 $targetCount = @($targets.Values | ForEach-Object { $_ }).Count
 $snapshots = [ordered]@{}
+$beforeIdentity = @{}
 foreach ($module in @($targets.Keys)) {
-    foreach ($abs in @($targets[$module])) { $snapshots[$abs] = [System.IO.File]::ReadAllBytes($abs) }
+    foreach ($abs in @($targets[$module])) {
+        $snapshots[$abs] = [System.IO.File]::ReadAllBytes($abs)
+        $beforeIdentity[$abs] = @(Get-FindingIdentity $before $abs)
+    }
 }
 
-Invoke-DetektPass -Files $targets -AutoCorrect | Out-Null
-$after = Invoke-DetektPass -Files $targets
-$afterByFile = Group-FindingCountByFile $after
+$rejudged = $false
+try {
+    Invoke-DetektPass -Files $targets -AutoCorrect | Out-Null
+    $after = Invoke-DetektPass -Files $targets
+    $rejudged = $true
+}
+finally {
+    # A correction nobody could re-judge is not kept (S5228). A pass that cannot verify ends the
+    # process from inside, and a finally block still runs on that exit.
+    if (-not $rejudged) {
+        foreach ($abs in @($snapshots.Keys)) {
+            if (Test-FileHoldsBytes $abs $snapshots[$abs]) { continue }
+            [System.IO.File]::WriteAllBytes($abs, $snapshots[$abs])
+            Write-Host "detekt-scoped: restored $(Split-Path -Leaf $abs) - the correction could not be re-judged." -ForegroundColor Yellow
+        }
+    }
+}
+
+foreach ($f in @($after)) { if (-not $keyed.ContainsKey($f.File)) { $attributed = $false } }
 
 $reverted = [System.Collections.Generic.List[string]]::new()
 $revertRules = [System.Collections.Generic.List[string]]::new()
 if ($attributed) {
     foreach ($abs in @($snapshots.Keys)) {
-        $key = ConvertTo-FindingKey $abs
-        $was = if ($beforeByFile.ContainsKey($key)) { $beforeByFile[$key] } else { 0 }
-        $now = if ($afterByFile.ContainsKey($key)) { $afterByFile[$key] } else { 0 }
-        if ($now -le $was) { continue }
+        $introduced = @(Select-IntroducedFinding $beforeIdentity[$abs] @(Get-FindingIdentity $after $abs))
+        if ($introduced.Count -eq 0) { continue }
         [System.IO.File]::WriteAllBytes($abs, $snapshots[$abs])
         $reverted.Add((Split-Path -Leaf $abs))
-        foreach ($r in (@($after) | Where-Object { $_.File -eq $key } | ForEach-Object { $_.RuleId } | Sort-Object -Unique)) {
+        foreach ($r in ($introduced | ForEach-Object { $_.RuleId } | Sort-Object -Unique)) {
             if (-not $revertRules.Contains($r)) { $revertRules.Add($r) }
         }
     }
 }
-elseif (@($after).Count -gt @($before).Count) {
+elseif (@($after).Count -gt 0) {
+    # Nothing here can be matched to a file, so nothing can be shown to have been there before:
+    # only a correction that leaves the set with no finding at all is kept.
     foreach ($abs in @($snapshots.Keys)) {
         [System.IO.File]::WriteAllBytes($abs, $snapshots[$abs])
         $reverted.Add((Split-Path -Leaf $abs))
@@ -380,6 +455,13 @@ elseif (@($after).Count -gt @($before).Count) {
         if (-not $revertRules.Contains($r)) { $revertRules.Add($r) }
     }
 }
+
+$rewritten = @(foreach ($abs in @($snapshots.Keys)) {
+        if (-not (Test-FileHoldsBytes $abs $snapshots[$abs])) {
+            ($abs.Substring($RepoRoot.Length).TrimStart('\', '/')) -replace '\\', '/'
+        }
+    })
+Write-FixVerdict -Status 'corrected' -FindingCount @($before).Count -Rewritten $rewritten
 
 $sw.Stop()
 Write-Findings $before

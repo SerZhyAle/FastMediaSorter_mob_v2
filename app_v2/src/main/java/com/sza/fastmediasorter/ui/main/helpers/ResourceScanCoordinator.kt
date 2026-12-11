@@ -11,9 +11,14 @@ import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
 import com.sza.fastmediasorter.util.VirtualPathUtils
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Coordinates comprehensive resource scanning operations.
@@ -135,6 +140,23 @@ class ResourceScanCoordinator @Inject constructor(
         }
         if (staleIds.isEmpty()) return
         refreshResourceFileCountsUseCase(staleIds)
+    }
+
+    private var localAndVirtualRefreshJob: Job? = null
+
+    fun refreshLocalAndVirtualResourceCountsAsync(
+        scope: CoroutineScope,
+        context: CoroutineContext
+    ) {
+        if (localAndVirtualRefreshJob?.isActive == true) return
+        localAndVirtualRefreshJob = scope.launch(context) {
+            refreshResourceFileCountsUseCase.refreshLocalAndVirtualCounts()
+        }
+    }
+
+    /** Refresh counts for non-PIN-protected virtual aggregates and local resources. */
+    suspend fun refreshLocalAndVirtualResourceCounts() {
+        refreshResourceFileCountsUseCase.refreshLocalAndVirtualCounts()
     }
 
     /**

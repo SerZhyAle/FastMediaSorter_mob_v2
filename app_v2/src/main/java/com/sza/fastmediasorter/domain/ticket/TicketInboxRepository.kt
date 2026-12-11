@@ -12,7 +12,9 @@ data class TicketAttachmentSource(
     val uri: String,
     val displayName: String,
     val mimeType: String,
-    val role: TicketAttachmentRole
+    val role: TicketAttachmentRole,
+    /** S5361: known only for an archive the app built itself, so the form can say how big it is. */
+    val sizeBytes: Long? = null
 )
 
 /** S4554: what the owner composed - text, attachments and the target project, null for triage. */
@@ -67,8 +69,8 @@ interface TicketInboxRepository {
     /** Read `done/` and `failed/` for every sent packet. */
     suspend fun syncStatuses(): Result<Unit>
 
-    /** The published project list, or null when `projects.json` is missing, stale or unreadable. */
-    suspend fun loadProjects(): List<TicketProject>?
+    /** The published project list for [destination], or null when missing, stale or unreadable. */
+    suspend fun loadProjects(destination: TicketDestination = TicketDestination.Drive): List<TicketProject>?
 
     /** Drop one packet from the local outbox; the Drive copy, if any, stays the PC's audit trail. */
     suspend fun discard(packetId: String)

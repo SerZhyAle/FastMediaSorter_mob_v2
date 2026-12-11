@@ -5,7 +5,6 @@
     <string name="image_and_animation_size_limit">تصویر اور حرکت پذیری کے سائز کی حد</string>
     <string name="image_color_space_label">رنگ کی جگہ: %1$s</string>
     <string name="image_edit_adjustments">ایڈجسٹمنٹس</string>
-    <string name="image_edit_apply_adjustments">ایڈجسٹمنٹ کا اطلاق کریں۔</string>
     <string name="image_edit_brightness">چمک</string>
     <string name="image_edit_contrast">کنٹراسٹ</string>
     <string name="image_edit_filters">فلٹرز</string>

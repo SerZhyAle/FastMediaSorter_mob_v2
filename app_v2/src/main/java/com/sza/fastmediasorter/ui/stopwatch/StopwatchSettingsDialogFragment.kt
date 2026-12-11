@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.databinding.DialogStopwatchSettingsBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.MusicTrackRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -72,6 +73,7 @@ class StopwatchSettingsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        DialogWindowSizer.applyTo(requireDialog())
         DialogKeyboardDelegate.applyToDialogFragment(dialog) {
             binding.btnStopwatchSettingsApply.performClick()
         }

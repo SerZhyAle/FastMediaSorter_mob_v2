@@ -12,7 +12,9 @@ import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.transfer.AtomicFileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.BaseFileOperationHandler
+import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
+import com.sza.fastmediasorter.data.transfer.adaptCloudProgress
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.data.transfer.strategy.CloudOperationStrategy
@@ -27,12 +29,19 @@ import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,7 +52,14 @@ private const val UPLOAD_RETRY_LONG_PAUSE_MS = 5_000L
 private val UPLOAD_RETRY_DELAYS_MS = listOf(UPLOAD_RETRY_SHORT_PAUSE_MS, UPLOAD_RETRY_LONG_PAUSE_MS)
 private val UPLOAD_MAX_ATTEMPTS = UPLOAD_RETRY_DELAYS_MS.size + 1
 
-/** Copy/move/delete for cloud resources; supports Cloud<->Local/SMB/SFTP/FTP/Cloud. Cloud paths: cloud://provider/folderId/file.ext */
+/**
+ * S5258: the upload round trip is the whole per-file cost of a local-to-cloud move, so multi-file
+ * batches upload this many files at once. Kept small: research 03 measured the provider client
+ * stateless per call, and the bound keeps request pressure far below the provider's per-user quota.
+ */
+private const val CLOUD_MOVE_UPLOAD_CONCURRENCY = 3
+
+/** Copy/move/delete for cloud resources, including local SAF folders. */
 @Singleton
 class CloudFileOperationHandler @Inject constructor(
     @ApplicationContext context: Context,
@@ -187,6 +203,7 @@ class CloudFileOperationHandler @Inject constructor(
             // Handle Download (Cloud -> Any)
             val errors = mutableListOf<String>()
             val copiedPaths = mutableListOf<String>()
+            val skippedPaths = mutableListOf<String>()
             var successCount = 0
 
             operation.sources.forEachIndexed { index, source ->
@@ -194,7 +211,7 @@ class CloudFileOperationHandler @Inject constructor(
                 // S0266: announce current file to progress UI before the blocking download starts.
                 progressCallback?.onFileStarted(index + 1, fileName, operation.sources.size)
 
-                val success = cloudDownloadUseCase.downloadToPublic(
+                val result = cloudDownloadUseCase.downloadToDestination(
                     cloudPath = source.path,
                     destPath = destinationPath,
                     fileName = fileName,
@@ -202,15 +219,22 @@ class CloudFileOperationHandler @Inject constructor(
                     progressCallback = progressCallback
                 )
 
-                if (success) {
-                    val resultPath = if (destinationPath.endsWith("/")) "$destinationPath$fileName" else "$destinationPath/$fileName"
-                    copiedPaths.add(resultPath)
-                    successCount++
-                } else {
-                    errors.add("Failed to download $fileName from cloud")
-                }
+                result.fold(
+                    onSuccess = { writtenPath ->
+                        copiedPaths.add(writtenPath)
+                        successCount++
+                    },
+                    onFailure = { error -> recordDownloadFailure(error, fileName, skippedPaths, errors) }
+                )
             }
-            return@withContext buildCopyResult(successCount, operation, copiedPaths, errors)
+            return@withContext buildCopyResult(
+                successCount,
+                operation,
+                copiedPaths,
+                errors,
+                skippedPaths.size,
+                skippedPaths
+            )
         }
 
         return@withContext super.executeCopy(operation, progressCallback)
@@ -242,14 +266,22 @@ class CloudFileOperationHandler @Inject constructor(
 
             val errors = mutableListOf<String>()
             val movedPaths = mutableListOf<String>()
-            var successCount = 0
+            val pendingDeletePaths = mutableListOf<String>()
+            val resultMutex = Mutex()
+            val successCount = AtomicInteger(0)
 
             // Collect files that need permission for batch delete after all uploads
-            val pendingDeletePaths = mutableListOf<String>()
 
-            operation.sources.forEachIndexed { index, source ->
+            // One file's upload-plus-delete. The shared result lists and the success counter are
+            // mutated under resultMutex because the multi-file local batch below runs this
+            // concurrently behind a semaphore; the per-file order "upload succeeds before source
+            // delete" lives inside this function and is untouched by that concurrency.
+            suspend fun moveSourceToCloud(index: Int, source: File) {
                 val sourceType = getResourceType(source.path)
                 val fileName = extractFileName(source.path, source.name)
+
+                // S0266: announce current file to progress UI before the blocking upload starts.
+                progressCallback?.onFileStarted(index + 1, fileName, operation.sources.size)
 
                 // 1. Upload/Copy to destination
                 val cloudFile = if (sourceType == ResourceType.CLOUD) {
@@ -268,8 +300,10 @@ class CloudFileOperationHandler @Inject constructor(
 
                 if (cloudFile != null) {
                     // 2. Delete Source (only for non-CLOUD, as moveCloudToCloud handles it)
+                    var countedAsMoved = false
                     val deleteSuccess = if (sourceType == ResourceType.CLOUD) {
                         // moveCloudToCloud already deleted source
+                        countedAsMoved = true
                         true
                     } else {
                         try {
@@ -289,27 +323,59 @@ class CloudFileOperationHandler @Inject constructor(
                         } catch (e: com.sza.fastmediasorter.domain.usecase.FileOperationUseCase.BatchDeletePermissionRequiredException) {
                             // File is already uploaded to cloud! Collect for batch delete after all uploads.
                             Timber.i("Cloud executeMove: File uploaded, permission needed for delete - $fileName")
-                            pendingDeletePaths.add(source.path)
-                            movedPaths.add(cloudFile)
-                            successCount++
+                            resultMutex.withLock {
+                                pendingDeletePaths.add(source.path)
+                                movedPaths.add(cloudFile)
+                                successCount.incrementAndGet()
+                            }
+                            countedAsMoved = true
                             true // Consider delete "pending"
                         }
                     }
 
-                    if (deleteSuccess && !pendingDeletePaths.contains(source.path)) {
-                        movedPaths.add(cloudFile)
-                        successCount++
-                        Timber.i("Cloud executeMove: SUCCESS - moved $fileName")
-                    } else if (!pendingDeletePaths.contains(source.path)) {
-                        val error = "Uploaded $fileName but failed to delete source"
-                        Timber.w("Cloud executeMove: PARTIAL - $error")
-                        errors.add(error)
-                        // Do NOT add to movedPaths or successCount
-                        // File was copied but not moved (source still exists)
+                    resultMutex.withLock {
+                        if (deleteSuccess && !pendingDeletePaths.contains(source.path)) {
+                            movedPaths.add(cloudFile)
+                            successCount.incrementAndGet()
+                            countedAsMoved = true
+                            Timber.i("Cloud executeMove: SUCCESS - moved $fileName")
+                        } else if (!pendingDeletePaths.contains(source.path)) {
+                            val error = "Uploaded $fileName but failed to delete source"
+                            Timber.w("Cloud executeMove: PARTIAL - $error")
+                            errors.add(error)
+                            // Do NOT add to movedPaths or successCount
+                            // File was copied but not moved (source still exists)
+                        }
+                    }
+                    if (countedAsMoved) {
+                        progressCallback?.onFileCompleted(source.length())
                     }
                 } else {
                     val error = "Failed to upload $fileName to cloud"
-                    errors.add(error)
+                    resultMutex.withLock { errors.add(error) }
+                }
+            }
+
+            // Cloud-to-cloud entries and single-file requests stay sequential; only a multi-file
+            // batch of non-cloud sources uploads in parallel. Research 03: the provider client is
+            // stateless per call, so a small bound is safe and the upload round trip - the whole
+            // per-file cost in the captured slow move - overlaps between files.
+            val hasCloudSource = operation.sources.any { getResourceType(it.path) == ResourceType.CLOUD }
+            if (operation.sources.size < 2 || hasCloudSource) {
+                operation.sources.forEachIndexed { index, source -> moveSourceToCloud(index, source) }
+            } else {
+                Timber.i(
+                    "Cloud executeMove: moving %d files with upload concurrency %d",
+                    operation.sources.size,
+                    CLOUD_MOVE_UPLOAD_CONCURRENCY
+                )
+                val uploadSemaphore = Semaphore(CLOUD_MOVE_UPLOAD_CONCURRENCY)
+                coroutineScope {
+                    operation.sources.forEachIndexed { index, source ->
+                        launch {
+                            uploadSemaphore.withPermit { moveSourceToCloud(index, source) }
+                        }
+                    }
                 }
             }
 
@@ -321,7 +387,7 @@ class CloudFileOperationHandler @Inject constructor(
                 requestBatchDeletePermission(pendingDeletePaths)
             }
 
-            return@withContext buildMoveResult(successCount, operation, movedPaths, errors)
+            return@withContext buildMoveResult(successCount.get(), operation, movedPaths, errors)
         }
 
         // Check auth for sources if any are cloud
@@ -335,6 +401,7 @@ class CloudFileOperationHandler @Inject constructor(
             // Handle Move from Cloud (Download + Delete Cloud)
             val errors = mutableListOf<String>()
             val movedPaths = mutableListOf<String>()
+            val skippedPaths = mutableListOf<String>()
             var successCount = 0
 
             operation.sources.forEachIndexed { index, source ->
@@ -343,7 +410,7 @@ class CloudFileOperationHandler @Inject constructor(
                 progressCallback?.onFileStarted(index + 1, fileName, operation.sources.size)
 
                 // 1. Download
-                val success = cloudDownloadUseCase.downloadToPublic(
+                val result = cloudDownloadUseCase.downloadToDestination(
                     cloudPath = source.path,
                     destPath = destinationPath,
                     fileName = fileName,
@@ -351,21 +418,27 @@ class CloudFileOperationHandler @Inject constructor(
                     progressCallback = progressCallback
                 )
 
-                if (success) {
-                    // 2. Delete from Cloud
-                    if (deleteFromCloud(source.path)) {
-                        val resultPath = if (destinationPath.endsWith("/")) "$destinationPath$fileName" else "$destinationPath/$fileName"
-                        movedPaths.add(resultPath)
-                        successCount++
-                        Timber.i("Cloud executeMove: SUCCESS - moved $fileName")
-                    } else {
-                        errors.add("Downloaded $fileName but failed to delete from cloud")
-                    }
-                } else {
-                    errors.add("Failed to download $fileName from cloud")
-                }
+                result.fold(
+                    onSuccess = { writtenPath ->
+                        if (deleteFromCloud(source.path)) {
+                            movedPaths.add(writtenPath)
+                            successCount++
+                            Timber.i("Cloud executeMove: SUCCESS - moved $fileName")
+                        } else {
+                            errors.add("Downloaded $fileName but failed to delete from cloud")
+                        }
+                    },
+                    onFailure = { error -> recordDownloadFailure(error, fileName, skippedPaths, errors) }
+                )
             }
-            return@withContext buildMoveResult(successCount, operation, movedPaths, errors)
+            return@withContext buildMoveResult(
+                successCount,
+                operation,
+                movedPaths,
+                errors,
+                skippedPaths.size,
+                skippedPaths
+            )
         }
 
         return@withContext super.executeMove(operation, progressCallback)
@@ -373,6 +446,19 @@ class CloudFileOperationHandler @Inject constructor(
 
     suspend fun executeMove(operation: FileOperation.Move): FileOperationResult {
         return executeMove(operation, null)
+    }
+
+    private fun recordDownloadFailure(
+        error: Throwable,
+        fileName: String,
+        skippedPaths: MutableList<String>,
+        errors: MutableList<String>
+    ) {
+        if (error is FileExistsException) {
+            skippedPaths.add(error.destinationPath)
+        } else {
+            errors.add("Failed to download $fileName from cloud")
+        }
     }
 
     suspend fun executeRename(operation: FileOperation.Rename): FileOperationResult = withContext(Dispatchers.IO) {
@@ -504,7 +590,7 @@ class CloudFileOperationHandler @Inject constructor(
         cloudPath: String,
         sourceType: ResourceType,
         overwrite: Boolean = false,
-        @Suppress("UNUSED_PARAMETER") progressCallback: ByteProgressCallback? = null
+        progressCallback: ByteProgressCallback? = null
     ): String? {
         val normalizedSourcePath = normalizeNetworkPath(sourcePath)
         Timber.d(
@@ -523,7 +609,7 @@ class CloudFileOperationHandler @Inject constructor(
                 Timber.e("uploadToCloudFromPath: Failed to resolve path or source for $normalizedSourcePath")
                 null
             } else {
-                performCloudUploadWithRetry(uploadSource, fileName, pathInfo, overwrite)
+                performCloudUploadWithRetry(uploadSource, fileName, pathInfo, overwrite, progressCallback)
             }
         } finally {
             tempFile?.delete()
@@ -707,7 +793,8 @@ class CloudFileOperationHandler @Inject constructor(
         uploadSource: File,
         fileName: String,
         pathInfo: CloudPathParser.CloudPathInfo,
-        overwrite: Boolean
+        overwrite: Boolean,
+        progressCallback: ByteProgressCallback?
     ): String? {
         val mimeType = getMimeType(fileName)
         var result: CloudResult<CloudFile>? = null
@@ -716,15 +803,19 @@ class CloudFileOperationHandler @Inject constructor(
                 val resourceKey = "cloud://${pathInfo.provider}"
                 val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
                 java.io.BufferedInputStream(FileInputStream(uploadSource), bufferSize).use { inputStream ->
-                    client.uploadFile(
-                        inputStream = inputStream,
-                        fileName = fileName,
-                        mimeType = mimeType,
-                        parentFolderId = pathInfo.folderId,
-                        fileSize = uploadSource.length(),
-                        overwrite = overwrite,
-                        progressCallback = null
-                    )
+                    // The adapter's scope waits for every in-flight progress emission before the
+                    // stream closes, so a reauth retry never races a pending update.
+                    coroutineScope {
+                        client.uploadFile(
+                            inputStream = inputStream,
+                            fileName = fileName,
+                            mimeType = mimeType,
+                            parentFolderId = pathInfo.folderId,
+                            fileSize = uploadSource.length(),
+                            overwrite = overwrite,
+                            progressCallback = adaptCloudProgress(progressCallback, this)
+                        )
+                    }
                 }
             }
             if (!isRetriableUploadFailure(result) || attempt == UPLOAD_MAX_ATTEMPTS) break

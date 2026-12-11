@@ -4,6 +4,7 @@ import android.content.Context
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.MediaStoreRepository
@@ -66,12 +67,29 @@ class LocalMediaScanner @Inject constructor(
             ?: if (path.startsWith(SAF_URI_PREFIX)) {
                 safScanner.scanFolderFast(
                     path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles, onProgress
-                )
+                ).also { requireFolderWhenEmpty(path, it) }
             } else {
                 scanPhysicalFolder(
                     path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles, onProgress
-                )
+                ).also { requireFolderWhenEmpty(path, it) }
             }
+    }
+
+    /**
+     * An empty result is trusted only while the folder itself still answers: both walks below report a
+     * lost folder as "no files", which reads to the user as deleted files.
+     */
+    private fun requireFolderWhenEmpty(path: String, found: List<MediaFile>) {
+        if (found.isNotEmpty()) return
+        if (!isFolderReachable(path)) throw FolderUnavailableException(path)
+    }
+
+    /** Blocking file or provider query; call off the main thread. */
+    fun isFolderReachable(path: String): Boolean = when {
+        path.startsWith(SAF_URI_PREFIX) -> safScanner.isFolderReachable(path)
+        // Anything that is not an absolute file path has no folder to ask about.
+        path.startsWith("/") -> File(path).isDirectory
+        else -> true
     }
 
     override suspend fun scanFolderPaged(
@@ -172,7 +190,9 @@ class LocalMediaScanner @Inject constructor(
             )
             path.startsWith(SAF_URI_PREFIX) ->
                 safScanner.listDirectoryContents(path, supportedTypes, sizeFilter, showHiddenFiles)
+                    .also { requireFolderWhenEmpty(path, it) }
             else -> listLocalDirectory(path, supportedTypes, sizeFilter, showHiddenFiles)
+                .also { requireFolderWhenEmpty(path, it) }
         }
     }
 
@@ -521,7 +541,10 @@ class LocalMediaScanner @Inject constructor(
         file: File,
         supportedTypes: Set<MediaType>,
         sizeFilter: SizeFilter?
-    ): MediaFile? = MediaTypeUtils.getMediaType(file.name)
+    ): MediaFile? = MediaTypeUtils.getMediaTypeForAllFiles(
+        file.name,
+        MediaTypeUtils.isAllFilesTypeSet(supportedTypes)
+    )
         ?.takeIf { it in supportedTypes }
         ?.takeIf { sizeFilter == null || MediaTypeUtils.isFileSizeInRange(file.length(), it, sizeFilter) }
         ?.let { type ->

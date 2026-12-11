@@ -45,7 +45,8 @@ class DecideRemoteCommandUseCase internal constructor(
 
     private suspend fun decide(request: RemoteCommandRequest, directory: RemoteControllerDirectory): RemoteDecision {
         val grant = currentGrant(request.fromDeviceId)
-        val handler = handlers.firstOrNull { it.spec.name == request.verb }
+        // Rule 20: a verb whose platform permission has not been given is as absent as one never hosted.
+        val handler = handlers.firstOrNull { it.spec.name == request.verb && it.available() }
         val refusal = refusal(request, grant, handler, directory)
         val decision = if (refusal != null || grant == null || handler == null) {
             RemoteDecision(refusal ?: RemoteCommandAnswer.notPermitted())

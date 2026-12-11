@@ -61,7 +61,7 @@
                 android:paddingEnd="8dp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
-                android:textSize="11sp"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge"
                 android:textStyle="bold"
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_extension_tag"
@@ -75,6 +75,15 @@
                 android:layout_height="wrap_content"
                 android:text="@string/ocr_best_model_download"
                 android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancel"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cancel"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUninstall"
@@ -98,6 +107,17 @@
             android:alpha="0.7"
             android:layout_marginTop="8dp"
             tools:text="Enables the Tesseract native recognition library to parse text from image and document layouts offline." />
+
+        <!-- Failure reason (shown on ExtensionStatus.Failed while preserving source disclosure above) -->
+        <TextView
+            android:id="@+id/tvError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+            android:textColor="?attr/colorError"
+            android:layout_marginTop="6dp"
+            android:visibility="gone"
+            tools:text="No internet connection. Connect and try the download again." />
 
         <!-- Progress Indicator -->
         <LinearLayout

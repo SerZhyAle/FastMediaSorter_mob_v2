@@ -39,12 +39,20 @@ steps:
     text: |
       Under **What is drawn** choose one of six modes:
 
-      - **Waves and particles** - colored waves with drifting particles, moving the whole time the desktop is open. This is the starting choice.
+      - **Waves and particles** - colored waves with drifting particles, moving the whole time the desktop is open.
       - **Striped wallpaper** - the same waves, but frozen. A fresh frame is drawn each time you come back to the desktop, and nothing moves after that.
       - **Empty** - no wallpaper at all; the desktop shows the plain color of your [color theme](term:color-theme).
       - **My image** - your own picture, still or animated, cropped to fill the screen.
       - **Camera** - a live picture from a camera, refreshed all the time. This mode uses the most battery.
       - **Instant photo** - the camera takes one photo each time you come back to the desktop and is released straight away.
+    image_bookmark:
+      shot_id: launcher.wallpapers-and-live-backgrounds-pick-mode
+      device_profile: phone
+      screen_state: launcher-wallpapers-and-live-backgrounds-pick-mode
+      alt: "Fast Media Sorter & Organizer screen showing Pick what is drawn"
+      caption: "Pick what is drawn."
+      title: "Screenshot: Pick what is drawn"
+      desc: "App UI demonstrating Pick what is drawn (phone)."
   - number: 3
     id: own-picture
     title: Use your own picture or animated GIF
@@ -67,6 +75,14 @@ steps:
       Select **Camera** or **Instant photo**. If the device has several cameras, a list **Choose a camera** appears so you can pick the lens; **Choose** under **Source** changes it later. The first time, Android asks whether the app may use the camera - allow it.
 
       These two modes are offered only on devices that have a camera. The camera is released as soon as the desktop leaves the screen. If there is no camera or you decline the permission, the desktop quietly goes back to **Waves and particles**.
+    image_bookmark:
+      shot_id: launcher.wallpapers-and-live-backgrounds-camera
+      device_profile: phone
+      screen_state: launcher-wallpapers-and-live-backgrounds-camera
+      alt: "Fast Media Sorter & Organizer screen showing Show a live camera picture"
+      caption: "Show a live camera picture."
+      title: "Screenshot: Show a live camera picture"
+      desc: "App UI demonstrating Show a live camera picture (phone)."
     callout:
       type: warning
       title: Battery
@@ -95,7 +111,15 @@ steps:
     text: |
       [Shortcuts](term:shortcut) on the desktop have no card behind them: the wallpaper shows through the whole grid, and each icon and caption carries a thin outline so it stays readable over a bright, dark or busy picture. The whole square stays tappable.
 
-      [Gadgets](term:gadget) keep a light card. To make that card more or less solid, open the launcher settings, the **Appearance** group, **Widget backdrop opacity**, and pick from **0% (Transparent)** to **100% (Opaque)**; **25% (Default)** is the starting value. While you arrange the desktop every square shows a full card, so its edges are easy to see.
+      [Gadgets](term:gadget) keep a light card. To make that card more or less solid, open the launcher settings, the **Appearance** group, **Widget backdrop opacity**, and pick from **0% (Transparent)** to **100% (Opaque)** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). While you arrange the desktop every square shows a full card, so its edges are easy to see.
+    image_bookmark:
+      shot_id: launcher.wallpapers-and-live-backgrounds-see-through
+      device_profile: phone
+      screen_state: launcher-wallpapers-and-live-backgrounds-see-through
+      alt: "Fast Media Sorter & Organizer screen showing Let the wallpaper show through the squares"
+      caption: "Let the wallpaper show through the squares."
+      title: "Screenshot: Let the wallpaper show through the squares"
+      desc: "App UI demonstrating Let the wallpaper show through the squares (phone)."
 outcome: |
   The desktop shows the wallpaper that suits the place - moving, still, your own photo or the camera view - at the brightness and colors you like, with every icon still easy to read.
 tips:

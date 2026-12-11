@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.30 13:04</sub>
+<sub class="doc-stamp">26.12.10 06:51</sub>
 
 # Writing Maestro Tests - Developer Guide
 
@@ -290,21 +290,21 @@ The header tap toggles, so it must run only when the section is really collapsed
 ```yaml
 - scrollUntilVisible:
     element:
-      id: "com.sza.fastmediasorter.debug:id/headerSystem"
+      id: "com.sza.fastmediasorter.debug:id/headerStatisticsLogs"
     timeout: 15000
     visibilityPercentage: 30
     centerElement: true
-# actvNetworkParallelism is the first row of containerSystem: on screen right under the centred
-# header whenever the section is expanded. rowEnableStatistics, the row this flow is after, is not.
+# rowEnableStatistics is the first row of containerStatisticsLogs: on screen right under the centred
+# header whenever the section is expanded. Guard on the first row, never on one lower in the section.
 - runFlow:
     when:
       notVisible:
-        id: "com.sza.fastmediasorter.debug:id/actvNetworkParallelism"
+        id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
     commands:
       - tapOn:
           id: "com.sza.fastmediasorter.debug:id/csh_headerRow"
           childOf:
-            id: "com.sza.fastmediasorter.debug:id/headerSystem"
+            id: "com.sza.fastmediasorter.debug:id/headerStatisticsLogs"
       - waitForAnimationToEnd
 - scrollUntilVisible:
     element:

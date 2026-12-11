@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.local
 
 import android.content.Context
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.MediaStoreRepository
@@ -141,8 +142,10 @@ class LocalMediaScannerTest {
             mediaStoreRepository.getFilesInFolder(any(), any(), any(), any())
         } throws IllegalStateException("MediaStore unavailable")
 
+        val emptyFolder = kotlin.io.path.createTempDirectory("fms-scan").toFile().apply { deleteOnExit() }
+
         val result = scanner.scanFolder(
-            path = "/storage/emulated/0/DefinitelyMissingFolderForTest",
+            path = emptyFolder.absolutePath,
             supportedTypes = supportedTypes,
             sizeFilter = null,
             credentialsId = null,
@@ -151,9 +154,26 @@ class LocalMediaScannerTest {
             onProgress = null
         )
 
-        // The path does not exist, so the legacy walk finds nothing - the point is that it ran and
+        // The folder is empty, so the legacy walk finds nothing - the point is that it ran and
         // returned instead of throwing.
         assertTrue("A real failure must degrade to the legacy walk, not propagate", result.isEmpty())
+    }
+
+    @Test(expected = FolderUnavailableException::class)
+    fun `scanFolder reports a missing folder instead of an empty one`() = runTest {
+        coEvery {
+            mediaStoreRepository.getFilesInFolder(any(), any(), any(), any())
+        } returns emptyList()
+
+        scanner.scanFolder(
+            path = "/storage/emulated/0/DefinitelyMissingFolderForTest",
+            supportedTypes = setOf(MediaType.IMAGE),
+            sizeFilter = null,
+            credentialsId = null,
+            scanSubdirectories = false,
+            showHiddenFiles = false,
+            onProgress = null
+        )
     }
 
     // ==================== Unmeasured MediaStore rows ====================

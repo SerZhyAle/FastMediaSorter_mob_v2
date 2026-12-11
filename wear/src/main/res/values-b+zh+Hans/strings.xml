@@ -299,7 +299,7 @@
     <string name="wear_voice_note_policy_automatic">备注：发送至手机</string>
     <string name="wear_voice_note_policy_manual">注意事项：持续关注</string>
     <string name="wear_voice_recorder_notification_sending_title">发送语音留言</string>
-    <string name="wear_brand_wordmark">快速媒体分类器</string>
+    <string name="wear_brand_wordmark">Fast Media Sorter</string>
     <string name="wear_select_all">选择全部</string>
     <string name="wear_file_selected">已选择</string>
     <string name="wear_state_back">后退</string>
@@ -1128,4 +1128,23 @@
     <string name="phone_resource_pin_locked">已用 PIN 码锁定</string>
     <string name="system_info_state_expanded">已展开</string>
     <string name="system_info_state_collapsed">已收起</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">电池：手表 %1$s，手机 %2$s</string>
+    <string name="wear_battery_status_title">电池</string>
+    <string name="wear_battery_device_watch">手表</string>
+    <string name="wear_battery_device_phone">手机</string>
+    <string name="wear_battery_state_charging">正在充电</string>
+    <string name="wear_battery_state_discharging">正在放电</string>
+    <string name="wear_battery_state_full">已充满</string>
+    <string name="wear_battery_remaining_fmt">剩余：约 %1$s</string>
+    <string name="wear_battery_charge_time_fmt">充满还需：约 %1$s</string>
+    <string name="wear_battery_rate_fmt">耗电：%1$s</string>
+    <string name="wear_battery_current_fmt">电流：%1$d mA</string>
+    <string name="wear_battery_updated_fmt">更新时间：%1$s</string>
+    <string name="wear_battery_unavailable">无法估算</string>
+    <string name="wear_battery_phone_missing">还没有来自已配对手机的报告..</string>
+    <string name="wear_battery_refresh">刷新</string>
+    <string name="wear_battery_duration_m">%1$d 分钟</string>
+    <string name="wear_battery_just_now">刚刚</string>
+    <string name="wear_image_decode_format_failed">无法在手表上显示 %1$s。请在手机上打开。</string>
+    <string name="wear_image_decode_failed">无法显示此图片。请在手机上打开。</string>
 </resources>

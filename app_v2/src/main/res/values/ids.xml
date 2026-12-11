@@ -38,4 +38,6 @@
          inside ActionMenuPresenter, so no layout can name it; it receives this id through
          Widget.FastMediaSorter.Toolbar.OverflowButton, which is what actionOverflowButtonStyle points at. -->
     <item name="toolbarOverflowButton" type="id" />
+    <!-- Up-front save-block reason banner attached inside the draw editor container (IMAGE-EDITOR rule 4). -->
+    <item name="tv_draw_save_block" type="id" />
 </resources>

@@ -187,7 +187,7 @@ class BrowseErrorDisplayManager(
         val count = operation.sourceFiles.size
         val description = when (operation.type) {
             FileOperationType.DELETE -> {
-                activity.getString(R.string.deleted_n_files, count)
+                TransferDoneMessage.format(activity, FileOperationType.DELETE, count)
             }
             FileOperationType.COPY -> {
                 val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"

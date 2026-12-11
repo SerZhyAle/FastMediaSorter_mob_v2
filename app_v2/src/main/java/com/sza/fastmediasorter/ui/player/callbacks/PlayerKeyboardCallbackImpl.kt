@@ -73,17 +73,7 @@ class PlayerKeyboardCallbackImpl(
         activity.exitPlayerWithAudioCheck()
     }
 
-    override fun onToggleSlideshow() {
-        val wasActive = viewModel.state.value.isSlideShowActive
-        activity.navigationManager.toggleSlideshow()
-
-        if (!wasActive && viewModel.state.value.isSlideShowActive) {
-            activity.showSlideshowEnabledMessage()
-        }
-
-        activity.dialogAndUiStateManager.updateSlideShowButton()
-        activity.navigationManager.updateSlideshowState()
-    }
+    override fun onToggleSlideshow() = activity.photoSlideshowControlManager.toggle()
 
     override fun onShowRenameDialog() {
         activity.dialogAndUiStateManager.showRenameDialog()
@@ -204,13 +194,11 @@ class PlayerKeyboardCallbackImpl(
     }
 
     override fun onPdfHome() {
-        if (activity._pdfViewerManager != null) activity.pdfViewerManager.showPdfPage(0)
+        if (activity._pdfViewerManager != null) activity.pdfViewerManager.showFirstPage()
     }
 
     override fun onPdfEnd() {
-        if (activity._pdfViewerManager != null && activity.pdfViewerManager.pdfPageCount > 0) {
-            activity.pdfViewerManager.showPdfPage(activity.pdfViewerManager.pdfPageCount - 1)
-        }
+        if (activity._pdfViewerManager != null) activity.pdfViewerManager.showLastPage()
     }
 
     override fun onEpubNextPage() {

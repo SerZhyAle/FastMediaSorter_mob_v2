@@ -9,15 +9,26 @@
     <dimen name="padding_small">16dp</dimen>
     <dimen name="padding_normal">24dp</dimen>
     <dimen name="padding_large">32dp</dimen>
+    <dimen name="padding_huge">48dp</dimen>
+    <dimen name="padding_xxlarge">64dp</dimen>
 
     <dimen name="margin_tiny">8dp</dimen>
     <dimen name="margin_small">16dp</dimen>
-    <dimen name="margin_large">32dp</dimen>
+    <dimen name="margin_normal">16dp</dimen>
     <dimen name="margin_medium">16dp</dimen>
+    <dimen name="margin_large">32dp</dimen>
+    <dimen name="margin_xlarge">48dp</dimen>
+    <dimen name="margin_huge">48dp</dimen>
+    <dimen name="margin_xxlarge">64dp</dimen>
 
     <!-- Text sizes - scaled up for TV readability -->
-    <dimen name="text_size_small">18sp</dimen>
+    <!-- S5388: declare every step here; an omitted one falls back to the compact values-sw480dp
+         size and ends up below the steps under it. -->
+    <dimen name="text_size_huge">28sp</dimen>
     <dimen name="text_size_large">24sp</dimen>
+    <dimen name="text_size_normal">20sp</dimen>
+    <dimen name="text_size_small">18sp</dimen>
+    <dimen name="text_size_title_dialog">24sp</dimen>
 
     <!-- Touch targets - larger for TV remote navigation -->
     <dimen name="button_height">64dp</dimen>
@@ -26,10 +37,13 @@
     <!-- S0374 Browse top command bar +20% (Browse-scoped): 64dp TV/large-tablet base ×1.2 -->
     <dimen name="browse_cmd_button_size">77dp</dimen>
     <dimen name="toolbar_row_height_compact">24dp</dimen>
+    <dimen name="player_text_viewer_padding_horizontal">64dp</dimen>
+    <dimen name="player_text_viewer_content_max_width">880dp</dimen>
 
     <!-- Dialog dimensions -->
     <dimen name="dialog_min_width">480dp</dimen>
     <dimen name="dialog_max_width">900dp</dimen>
+    <dimen name="dialog_filter_max_width">600dp</dimen>
     <dimen name="dialog_padding_large">40dp</dimen>
 
     <!-- Item layouts -->

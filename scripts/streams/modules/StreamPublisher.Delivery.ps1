@@ -11,6 +11,15 @@ function Invoke-CatalogMaintenance {
     if ($Limit -gt 0 -and $PruneDead) { throw '-Limit cannot be combined with -PruneDead (pruning needs a full-catalog probe).' }
     Assert-PrunableStatuses -Statuses $PruneStatuses
 
+    $pruneReportPath = if (Get-Variable -Name PruneFromReport -ErrorAction SilentlyContinue) { [string]$PruneFromReport } else { '' }
+    $isReplayedReport = -not [string]::IsNullOrWhiteSpace($pruneReportPath)
+    if ($SkipLiveness -and ($PruneDead -or $isReplayedReport)) {
+        throw '-SkipLiveness cannot be combined with -PruneDead or -PruneFromReport.'
+    }
+    if ($Limit -gt 0 -and $isReplayedReport) {
+        throw '-Limit cannot be combined with -PruneFromReport.'
+    }
+
     # S0668: build the favicon atlas over the FULL catalog and stamp favicon_index on every row before
     # any CSV write. Indices are set on $allRows, so the prune path's $survivors (same objects) keep
     # them. When not pruning, persist the stamped catalog immediately since maintenance returns early.
@@ -23,58 +32,116 @@ function Invoke-CatalogMaintenance {
         }
     }
 
+    # S5277: -SkipLiveness must return before building or writing liveness report files; otherwise
+    # -CatalogOnly -SkipLiveness -Publish overwrites temp/stream-catalog-liveness.csv with blank rows.
+    if ($SkipLiveness) {
+        Write-Host 'Catalog maintenance: -SkipLiveness set; skipping probe and keeping any existing liveness report untouched.' -ForegroundColor DarkYellow
+        return
+    }
+
     $rows = $allRows
     if ($Limit -gt 0 -and $allRows.Count -gt $Limit) {
         Write-Host ("Probing only first {0} of {1} rows (-Limit)" -f $Limit, $allRows.Count) -ForegroundColor DarkYellow
         $rows = @($allRows[0..($Limit - 1)])
     }
 
-    $mode = if ($DeepSignal) { 'deep signal' } else { 'header liveness' }
-    Write-Host ("Catalog maintenance mode ({0}) for {1} rows" -f $mode, $rows.Count) -ForegroundColor Cyan
-    $probed = if ($SkipLiveness) { $rows }
-    elseif ($DeepSignal) { Invoke-SignalProbe -Rows $rows -Activity 'Catalog signal' }
-    else { Invoke-LivenessProbe -Rows $rows -Activity 'Catalog liveness' }
-
-    $reportRows = $probed | ForEach-Object {
-        [pscustomobject]@{
-            status       = $_.liveness_status
-            http         = $_.http_code
-            bytes        = $_.signal_bytes
-            note         = $_.liveness_note
-            media_kind   = $_.media_kind
-            media_found  = $_.media_kinds
-            media_codecs = $_.media_codecs
-            provider     = (Get-ProviderKey -Url ([string]$_.url))
-            category     = $_.category
-            topic        = $_.topic
-            name         = $_.name
-            url          = $_.url
-            country      = $_.country
-            homepage     = $_.homepage
+    if ($isReplayedReport) {
+        if (-not (Test-Path -LiteralPath $pruneReportPath)) {
+            throw "Liveness report not found for -PruneFromReport: $pruneReportPath"
         }
+        $reportInput = @(Import-Csv -LiteralPath $pruneReportPath)
+        if ($reportInput.Count -eq 0) {
+            throw "Liveness report is empty for -PruneFromReport: $pruneReportPath"
+        }
+        $blankStatusCount = @($reportInput | Where-Object { [string]::IsNullOrWhiteSpace([string]$_.status) }).Count
+        if ($blankStatusCount -gt 0) {
+            throw ("Refusing -PruneFromReport: {0} of {1} row(s) in {2} carry an empty status." -f `
+                    $blankStatusCount, $reportInput.Count, $pruneReportPath)
+        }
+        Write-Host ("Catalog maintenance mode (replaying report {0}) for {1} report row(s)" -f $pruneReportPath, $reportInput.Count) -ForegroundColor Cyan
+        $probed = @($reportInput | ForEach-Object {
+                [pscustomobject]@{
+                    url             = [string]$_.url
+                    liveness_status = ([string]$_.status).Trim().ToLowerInvariant()
+                    http_code       = [string]$_.http
+                    signal_bytes    = [string]$_.bytes
+                    liveness_note   = [string]$_.note
+                    media_kind      = [string]$_.media_kind
+                    media_kinds     = [string]$_.media_found
+                    media_codecs    = [string]$_.media_codecs
+                    category        = [string]$_.category
+                    topic           = [string]$_.topic
+                    name            = [string]$_.name
+                    country         = [string]$_.country
+                    homepage        = [string]$_.homepage
+                }
+            })
+        $reportRows = @($probed | ForEach-Object {
+                [pscustomobject]@{
+                    status       = $_.liveness_status
+                    http         = $_.http_code
+                    bytes        = $_.signal_bytes
+                    note         = $_.liveness_note
+                    media_kind   = $_.media_kind
+                    media_found  = $_.media_kinds
+                    media_codecs = $_.media_codecs
+                    provider     = (Get-ProviderKey -Url ([string]$_.url))
+                    category     = $_.category
+                    topic        = $_.topic
+                    name         = $_.name
+                    url          = $_.url
+                    country      = $_.country
+                    homepage     = $_.homepage
+                }
+            })
     }
-    $reportColumns = @('status', 'http', 'bytes', 'note', 'media_kind', 'media_found', 'media_codecs',
-        'provider', 'category', 'topic', 'name', 'url', 'country', 'homepage')
-    $sortedReport = $reportRows | Sort-Object status, category, topic, name
-    Write-CsvUtf8 -Rows $sortedReport -Path $CatalogLivenessReport -Columns $reportColumns
+    else {
+        $mode = if ($DeepSignal) { 'deep signal' } else { 'header liveness' }
+        Write-Host ("Catalog maintenance mode ({0}) for {1} rows" -f $mode, $rows.Count) -ForegroundColor Cyan
+        $probed = if ($DeepSignal) { Invoke-SignalProbe -Rows $rows -Activity 'Catalog signal' }
+        else { Invoke-LivenessProbe -Rows $rows -Activity 'Catalog liveness' }
 
-    # S1830: also keep a per-run copy. The single fixed path is overwritten by whatever runs next, and
-    # on 2026-08-19 the publish run six minutes later erased the per-row verdicts of the prune that had
-    # just deleted 1 906 rows - so the one action that destroyed user data left nothing to audit.
-    $runStamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
-    $runReport = Join-Path (Split-Path -Parent $CatalogLivenessReport) `
-        ("{0}.{1}.csv" -f [System.IO.Path]::GetFileNameWithoutExtension($CatalogLivenessReport), $runStamp)
-    Write-CsvUtf8 -Rows $sortedReport -Path $runReport -Columns $reportColumns
+        $reportRows = $probed | ForEach-Object {
+            [pscustomobject]@{
+                status       = $_.liveness_status
+                http         = $_.http_code
+                bytes        = $_.signal_bytes
+                note         = $_.liveness_note
+                media_kind   = $_.media_kind
+                media_found  = $_.media_kinds
+                media_codecs = $_.media_codecs
+                provider     = (Get-ProviderKey -Url ([string]$_.url))
+                category     = $_.category
+                topic        = $_.topic
+                name         = $_.name
+                url          = $_.url
+                country      = $_.country
+                homepage     = $_.homepage
+            }
+        }
+        $reportColumns = @('status', 'http', 'bytes', 'note', 'media_kind', 'media_found', 'media_codecs',
+            'provider', 'category', 'topic', 'name', 'url', 'country', 'homepage')
+        $sortedReport = $reportRows | Sort-Object status, category, topic, name
+        Write-CsvUtf8 -Rows $sortedReport -Path $CatalogLivenessReport -Columns $reportColumns
+
+        # S1830: also keep a per-run copy. The single fixed path is overwritten by whatever runs next, and
+        # on 2026-08-19 the publish run six minutes later erased the per-row verdicts of the prune that had
+        # just deleted 1 906 rows - so the one action that destroyed user data left nothing to audit.
+        $runStamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
+        $runReport = Join-Path (Split-Path -Parent $CatalogLivenessReport) `
+            ("{0}.{1}.csv" -f [System.IO.Path]::GetFileNameWithoutExtension($CatalogLivenessReport), $runStamp)
+        Write-CsvUtf8 -Rows $sortedReport -Path $runReport -Columns $reportColumns
+        Write-Host ("Report written: {0} (per-run copy: {1})" -f $CatalogLivenessReport, $runReport) -ForegroundColor Green
+    }
 
     Show-LivenessSummary -Rows $probed -Title '=== Catalog liveness summary ==='
     Write-Host ''
-    Write-Host ("Report written: {0} (per-run copy: {1})" -f $CatalogLivenessReport, $runReport) -ForegroundColor Green
 
     # S1117: stamp the access flag from the deep-signal verdict onto the original catalog rows so a
     # prune write persists it. 'geo' (region-locked 403/451) -> access='geo'; every other verdict
-    # clears access. Only on a full deep-signal probe (no -Limit) so a partial run never mislabels.
+    # clears access. Only on a full deep-signal probe (no -Limit) or replayed report so a partial run never mislabels.
     # -Parallel returns deserialized copies, so map verdicts back to $allRows by url.
-    if ($DeepSignal -and -not ($Limit -gt 0)) {
+    if (($DeepSignal -and -not ($Limit -gt 0)) -or $isReplayedReport) {
         $statusByUrl = @{}
         foreach ($p in $probed) { $statusByUrl[[string]$p.url] = [string]$p.liveness_status }
         foreach ($r in $allRows) {
@@ -91,11 +158,17 @@ function Invoke-CatalogMaintenance {
     # so the user's pin and collection membership do not come back. Only a verdict that is a claim ABOUT
     # the channel may prune: 'dead' (404/410, DNS failure, refused) and 'geo' (403/451, owner ruling
     # 2026-08-19).
-    $pruneStatuses = if ($DeepSignal -and -not $script:PruneStatusesExplicit) { @('dead', 'geo') } else { $PruneStatuses }
+    $explicitPruneStatuses = (Get-Variable -Name PruneStatusesExplicit -Scope Script -ErrorAction SilentlyContinue)?.Value -eq $true
+    $pruneStatuses = if (($DeepSignal -or $isReplayedReport) -and -not $explicitPruneStatuses) { @('dead', 'geo') } else { $PruneStatuses }
     Assert-PrunableStatuses -Statuses $pruneStatuses
 
-    $pruneUrls = @($probed | Where-Object { $pruneStatuses -contains $_.liveness_status } | ForEach-Object { [string]$_.url })
-    $pruneSet = [System.Collections.Generic.HashSet[string]]::new()
+    $catalogUrlSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($r in $allRows) { [void]$catalogUrlSet.Add([string]$r.url) }
+
+    $pruneUrls = @($probed | Where-Object {
+            ($pruneStatuses -contains $_.liveness_status) -and $catalogUrlSet.Contains([string]$_.url)
+        } | ForEach-Object { [string]$_.url })
+    $pruneSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($u in $pruneUrls) { [void]$pruneSet.Add($u) }
     $pruneCount = $pruneSet.Count
 
@@ -657,7 +730,7 @@ if ($WithTilePacks) {
 }
 if ($PublishTilePacks) {
     Invoke-PublishTilePacks
-    return
+    return $true
 }
 
 # S1201: the logo atlas is likewise its own mode. It reads only the artwork cache, so unlike the
@@ -665,17 +738,20 @@ if ($PublishTilePacks) {
 if ($WithStreamLogos) {
     Invoke-BuildStreamLogoAtlasRun
     if ($PublishStreamLogoAtlas) { Invoke-PublishStreamLogoAtlas }
-    return
+    return $true
 }
 if ($PublishStreamLogoAtlas) {
     Invoke-PublishStreamLogoAtlas
-    return
+    return $true
 }
 
+# A bare `return` here hands the caller $null, which it reads as "no mode ran" and falls through to
+# discovery: on 2026-12-11 `-CatalogOnly -SkipLiveness -Publish` published, then appended 30 unprobed
+# candidates and published them too.
 if ($CatalogOnly) {
     Invoke-CatalogMaintenance
     if ($Publish) { Invoke-PublishCatalog }
-    return
+    return $true
 }
 
 Write-Host "Collecting stream candidates [axis: $($Axis -join ', ')]" -ForegroundColor Cyan

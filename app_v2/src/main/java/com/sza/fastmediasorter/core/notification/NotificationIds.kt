@@ -67,14 +67,23 @@ object NotificationIds {
     /** S4609: a broadcast left to the background audio service stopped; a tap opens the Streams screen. */
     const val BROADCAST_STOPPED_IN_BACKGROUND = 4215
 
+    /** S5460: posted and removed at once to answer a foreground start of the bind-only wear listener. */
+    const val WEAR_LISTENER_START_GUARD = 4216
+
     /** Foreground notification of the shared-link download worker. */
     const val LINK_DOWNLOAD_PROGRESS = 7100
+
+    /** The last finished link download. One slot, so a new success replaces the previous one. */
+    const val LINK_DOWNLOAD_DONE = 7101
 
     /** Per-URL result notifications of the link download worker, one slot per URL hash. */
     val LINK_DOWNLOAD_RESULTS: IntRange = IntRange(start = 7200, endInclusive = 7299)
 
     /** Foreground notification of the browse copy/move/delete worker, carrying its Cancel action. */
     const val BROWSE_TRANSFER_PROGRESS = 7300
+
+    /** The last successful browse transfer. One slot, so a new success replaces the previous one. */
+    const val BROWSE_TRANSFER_DONE = 7301
 
     /** Per-run result notifications of the browse transfer worker, one slot per work id hash. */
     val BROWSE_TRANSFER_RESULTS: IntRange = IntRange(start = 7400, endInclusive = 7499)

@@ -59,4 +59,21 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer für Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip für Windows</string>
     <string name="external_control_program_other">Ein anderes Programm</string>
+    <string name="external_control_allow_all">Alle Geräte erlauben</string>
+    <string name="external_control_c1">Geräte, die du steuern kannst</string>
+    <string name="external_control_c1_empty">Noch kein Gerät deines Kontos nimmt Befehle an. Öffne dort Externe Steuerung und schalte das Zuhören ein.</string>
+    <string name="external_control_c2">Befehle</string>
+    <string name="external_control_send">Senden</string>
+    <string name="external_control_waiting">Warte auf die Antwort..</string>
+    <string name="external_control_send_title">Diesen Befehl senden?</string>
+    <string name="external_control_c3">Gesendete Befehle</string>
+    <string name="external_control_c3_empty">Noch keine Befehle gesendet.</string>
+    <string name="external_control_transport_server">Austauschserver</string>
+    <string name="external_control_outcome_timeout">keine rechtzeitige Antwort</string>
+    <string name="external_control_outcome_power_cancelled">auf dem Gerät abgebrochen</string>
+    <string name="external_control_answer_truncated">Die Antwort war zu lang, um vollständig anzukommen.</string>
+    <string name="external_control_class_device_power">Befehle, die Stromversorgung und Bildschirm dieses Geräts steuern</string>
+    <string name="external_control_transport_via_gd">über GD</string>
+    <string name="external_control_waiting_gd">Warte auf die Antwort über GD, bis zu %1$d min..</string>
+    <string name="external_control_class_runs_code">Befehle, die deinen Terminaltext auf diesem Gerät ausführen</string>
 </resources>

@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 description: "Fast Media Sorter & Organizer für Android: Startbildschirm-Launcher, Mediaplayer und Dateimanager für lokalen Speicher, SMB, SFTP, FTP und Cloud-Konten."
 permalink: /docs/README-de.html
 ---
-<sub class="doc-stamp">26.12.01 18:01</sub>
+<sub class="doc-stamp">26.12.08 22:20</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
@@ -12,7 +12,7 @@ permalink: /docs/README-de.html
 
 # Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![Lizenz](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
@@ -446,7 +446,7 @@ Tests laufen bei jedem Push automatisch über GitHub Actions. Siehe [`.github/wo
 - **Datenbank**: Room 2.7.0
 - **Navigation**: AndroidX Navigation Component
 - **Medien**: ExoPlayer (Media3 1.2.1)
-- **Bildladen**: Glide 5.0.9 mit angepasstem NetworkFileModelLoader
+- **Bildladen**: Glide 5.0.10 mit angepasstem NetworkFileModelLoader
 - **Netzwerkprotokolle**:
   - SMB: SMBJ 0.15.0 mit BouncyCastle (transitiv)
   - SFTP: JSch 0.2.26 (com.github.mwiede-Fork, Ed25519 integriert)

@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">No se pudo leer el registro. Inténtelo de nuevo.</string>
     <string name="settings_manage_permissions">Gestionar permisos</string>
     <string name="settings_manage_permissions_desc">Ver y conceder los permisos de la aplicación</string>
-    <string name="settings_mic_recording_ask_filename_desc">Mostrar el diálogo de renombrado antes de guardar la grabación</string>
+    <string name="settings_mic_recording_ask_filename_desc">Muestra un diálogo de renombrado para las grabaciones hechas en el explorador de archivos. La grabación rápida y el widget les ponen nombre automáticamente</string>
     <string name="settings_mic_recording_ask_filename_title">Preguntar el nombre del archivo</string>
     <string name="settings_mic_recording_enable_desc">Mostrar un botón de micrófono en el explorador para grabar audio en la fuente elegida o en la carpeta Descargas</string>
     <string name="settings_mic_recording_enable_title">Activar la grabación con micrófono</string>
@@ -150,9 +150,9 @@
     <string name="setting_enable_moving_desc">Permitir mover archivos a carpetas de destino</string>
     <string name="setting_enable_pip">Activar imagen sobre imagen</string>
     <string name="setting_enable_pip_desc">Mostrar el botón PiP en el reproductor y entrar en PiP al pulsar Inicio (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Activar la traducción de texto mediante OCR</string>
+    <string name="setting_enable_translation_desc">Traducir el texto de documentos e imágenes</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Agrupar Copiar/Mover/Renombrar/Eliminar en un menú ⋮ por fila</string>
-    <string name="setting_follow_system_rotation_summary">Cuando está activo, todas las ventanas de la aplicación excepto el reproductor siguen el giro automático del sistema. Cuando está desactivado, siguen el sensor del dispositivo sin importar el ajuste del sistema.</string>
+    <string name="setting_follow_system_rotation_summary">Si está activado, las ventanas de la aplicación siguen el giro automático del sistema; si está desactivado, siguen el sensor del dispositivo. El reproductor y la pantalla de difusión usan el ajuste de giro del reproductor, y la cámara siempre se queda en vertical.</string>
     <string name="setting_follow_system_rotation_title">Girar la pantalla con el giro automático del sistema (excepto el reproductor)</string>
     <string name="setting_follow_system_rotation_player_title">Girar la pantalla del reproductor con el giro automático del sistema</string>
     <string name="setting_follow_system_rotation_player_summary">Permite que el reproductor siga el giro automático del sistema con independencia del ajuste general de la aplicación.</string>
@@ -304,4 +304,6 @@
     <string name="settings_profile_confirm_title">¿Cambiar al perfil \"%1$s\"?</string>
     <string name="settings_profile_confirm_apply">Cambiar</string>
     <string name="setting_video_recording_destination_default_camera">Predeterminado: si el recurso actual no está disponible, la carpeta de la cámara del dispositivo</string>
+    <string name="setting_translation_desc_without_ocr">Traduce el texto de documentos y libros. El traductor de cámara no está disponible en este dispositivo.</string>
+    <string name="settings_category_statistics_logs">Estadísticas y registros de depuración</string>
 </resources>

@@ -14,7 +14,7 @@ why: |
 
   The engine is [Tesseract](term:ocr), tuned here for strong Cyrillic support - so a Russian or Ukrainian sign is read as Russian or Ukrainian letters, not as the nearest-looking Latin ones.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with OCR: Standard, noLegal, Legacy or VR. The Lite, Photos and FOSS editions do not read text from pictures."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with OCR: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not read text from pictures."
   - "The **OCR Engines** extension, downloaded once from **Settings**, the **General** tab, **Downloadable Extensions** - or turned on right on the setup wizard's functionality page. See [first launch and setup](page:getting-started.welcome-and-setup) and [downloadable extensions](page:flavors.extensions-and-plugins)."
   - "For better recognition of Cyrillic text: the **Russian OCR Model** or the **Ukrainian OCR Model**, downloaded the same way."
   - "A device with Android 8.0 (API 26) or newer and at least 3 GB of RAM. On an older or smaller device you will see "OCR is unavailable on this device.""
@@ -57,6 +57,14 @@ steps:
       Already looking at something with text on screen - a chat, a web page, a form - and would rather not leave the app? In the **Standard** and **noLegal** (sideload) editions, open the capture strip and tap **Screenshot - OCR translation**: the screenshot opens straight in the same crop-and-recognize screen as a photo, and only the cropped piece is kept in your gallery. The same strip's **Take a photo and OCR-translate** action does the same thing starting from the camera instead of the screen.
 
       On Legacy and VR, where the capture strip is not available, the **Camera OCR** program and its widgets cover the same ground - recognition itself works the same wherever OCR is available.
+    image_bookmark:
+      shot_id: tools.ocr-text-recognition-screenshot-ocr
+      device_profile: phone
+      screen_state: tools-ocr-text-recognition-screenshot-ocr
+      alt: "Fast Media Sorter & Organizer screen showing Turn a screenshot into text"
+      caption: "Turn a screenshot into text."
+      title: "Screenshot: Turn a screenshot into text"
+      desc: "App UI demonstrating Turn a screenshot into text (phone)."
   - number: 4
     id: choose-language
     title: Choose the right recognition language
@@ -77,11 +85,27 @@ steps:
     title: Recognize text on a scanned PDF page
     text: |
       A PDF made from a scanner or a photocopy has no text layer at all - the words are just part of the picture. Open the page in the reader and tap **Translate**; a picture-only page goes through the same offline OCR pass before its recognized words are shown. See [reading PDF documents](page:documents.pdf-epub-viewing) for finding the Translate button, and [translating extracted text](page:tools.inline-translation) for what happens to the recognized words next.
+    image_bookmark:
+      shot_id: tools.ocr-text-recognition-pdf-scan
+      device_profile: phone
+      screen_state: tools-ocr-text-recognition-pdf-scan
+      alt: "Fast Media Sorter & Organizer screen showing Recognize text on a scanned PDF page"
+      caption: "Recognize text on a scanned PDF page."
+      title: "Screenshot: Recognize text on a scanned PDF page"
+      desc: "App UI demonstrating Recognize text on a scanned PDF page (phone)."
   - number: 6
     id: save-text
     title: Copy or save what was found
     text: |
       From the **Recognized Text** screen or the Camera OCR result, select all or part of the text and copy it like any other selection, or tap **Save as .txt** to write it to a timestamped text file in your chosen destination folder - you will see "Saved text to.." with the path when it lands.
+    image_bookmark:
+      shot_id: tools.ocr-text-recognition-save-text
+      device_profile: phone
+      screen_state: tools-ocr-text-recognition-save-text
+      alt: "Fast Media Sorter & Organizer screen showing Copy or save what was found"
+      caption: "Copy or save what was found."
+      title: "Screenshot: Copy or save what was found"
+      desc: "App UI demonstrating Copy or save what was found (phone)."
 outcome: |
   Text trapped in a photo, a screenshot or a scanned page becomes real, selectable words - copied, searched, or saved as a text file, entirely on the phone. Camera OCR turns a fresh photo into text in a couple of taps, the crop screen works the same way for a screenshot, and choosing the right language keeps Cyrillic text from turning into Latin look-alikes.
 tips:

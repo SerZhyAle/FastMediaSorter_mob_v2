@@ -112,6 +112,7 @@ function New-TestTar {
 }
 
 $daSavedState = $env:DA_STATE_DIR
+$daSavedAudit = $env:DA_AUDIT_DIR
 try {
     New-Item -ItemType Directory -Path $daSuiteRoot -Force | Out-Null
 
@@ -221,10 +222,17 @@ try {
     Assert-Case 'JPEG fixture deterministic' ((Get-DaFileSha256 -Path $j1) -eq (Get-DaFileSha256 -Path $j2))
     Assert-Case 'fixture sets named' ((@((Get-DaFixtureSetNames).Keys) -join ',') -eq 'small,n1000,n10000')
 
-    # 10. refusal path through the DA_STATE_DIR override
+    # 10. refusal path through the DA_STATE_DIR override and DA_AUDIT_DIR override
     $env:DA_STATE_DIR = Join-Path $daSuiteRoot 'state'
     New-Item -ItemType Directory -Path $env:DA_STATE_DIR -Force | Out-Null
     Assert-Case 'state dir override honoured' ((Get-DaPaths).State -eq $env:DA_STATE_DIR)
+    $env:DA_AUDIT_DIR = $null
+    $defaultPaths = Get-DaPaths
+    Assert-Case 'default audit home stays under dev/dynamic-audit/audit' ($defaultPaths.AuditRel -eq 'dev/dynamic-audit/audit' -and ($defaultPaths.AuditRoot -replace '\\', '/') -like '*/dev/dynamic-audit/audit') $defaultPaths.AuditRoot
+    $customAudit = Join-Path $daSuiteRoot 'custom-audit'
+    $env:DA_AUDIT_DIR = $customAudit
+    Assert-Case 'audit dir override honoured' ((Get-DaPaths).AuditRoot -eq $customAudit) (Get-DaPaths).AuditRoot
+    $env:DA_AUDIT_DIR = $daSavedAudit
     $g = Assert-DaBackupVerified
     Assert-Case 'no backup -> refused' ($g.Code -eq 2 -and $g.Reason -match 'no backup') $g.Reason
     $runDir = Join-Path $daSuiteRoot 'backup-r1'
@@ -371,7 +379,9 @@ try {
         [pscustomobject]@{ pair = 2; target = 'control'; t = 90 }, [pscustomobject]@{ pair = 2; target = 'app'; t = 130 }, [pscustomobject]@{ pair = 3; target = 'app'; t = 500 })
     $ps = Get-DaPairedSummary -Records $pr -Metric 't'
     Assert-Case 'paired summary uses only complete pairs' ($ps.pairs -eq 2 -and $ps.difference.min -eq 20 -and $ps.difference.max -eq 40) "$($ps.pairs)"
-    # 21. fault catalogue: the live file is valid, every injectable fault names a known injector, shape errors are caught
+    # 21. fault catalogue: tracked under stand root (not PLAN/), live file valid, every injectable fault names a known injector, shape errors caught
+    $catPath = (Get-DaFaultCatalogPath) -replace '\\', '/'
+    Assert-Case 'fault catalogue lives under stand root outside PLAN/' ($catPath -like '*/scripts/devtest/dynamic-audit/faults.json' -and $catPath -notmatch '/PLAN/') $catPath
     $cat = Get-DaFaultCatalog
     Assert-Case 'live fault catalogue valid' (@(Test-DaFaultCatalog -Catalog $cat).Count -eq 0)
     Assert-Case 'catalogue lists injectable and open faults' (@($cat.faults | Where-Object status -eq 'injectable').Count -ge 7 -and @($cat.faults | Where-Object status -eq 'open').Count -ge 1)
@@ -618,7 +628,7 @@ try {
     $canaries = @(('gh' + 'p_') + ('Q' * 24) + '9z', ('AK' + 'IA') + ('7' * 14), ('pass' + 'word') + '=' + 'Hunter' + '2' + 'Xy', ('canary.user' + '@') + 'example' + '.org', 'C:' + '\Users\' + 'CanaryOwner' + '\secret.txt', 'https://' + 'host.test/p?' + 'tok' + 'en=abc')
     $repRoot = Join-Path $daSuiteRoot 'report-repo'
     $repRuns = Join-Path $repRoot 'runs'
-    $repAudit = Join-Path $repRoot 'PLAN/S4166_deep-dynamic-audit/audit'
+    $repAudit = Join-Path $repRoot 'dev/dynamic-audit/audit'
     [void][System.IO.Directory]::CreateDirectory($repAudit)
     $mkScene = {
         param($id, [bool]$valid, [bool]$holds, $findings)
@@ -642,7 +652,7 @@ try {
         ) }
     $mtx = ($mtx | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
     $recs = Get-DaRunRecords -RunsRoot $repRuns
-    $upd = Update-DaMatrix -Matrix $mtx -Records $recs -BudgetVersion 'h1' -EvidenceRel 'PLAN/S4166_deep-dynamic-audit/audit/evidence'
+    $upd = Update-DaMatrix -Matrix $mtx -Records $recs -BudgetVersion 'h1' -EvidenceRel 'dev/dynamic-audit/audit/evidence'
     $eCell = @($upd.Matrix['sceneCells'] | Where-Object { $_['property'] -eq 'E' })[0]
     Assert-Case 'report: latest valid run wins, invalid run produces no cell' ($upd.Runs.Count -eq 1 -and $upd.Runs[0].runId -eq '261013-110000-bbbb' -and $upd.Selection.Invalid.Count -eq 1 -and $upd.Selection.Superseded.Count -eq 1) "$($upd.Runs.Count) $($upd.Selection.Invalid.Count)"
     Assert-Case 'report: measured cell carries run, method, unit, n, budget version, evidence and a separate verdict' ($eCell['status'] -eq 'measured' -and $eCell['verdict'] -eq 'fail' -and $eCell['run'] -eq '261013-110000-bbbb' -and $eCell['n'] -eq 1 -and $eCell['budgetVersion'] -eq 'h1' -and $eCell['evidence'] -eq 'ev-261013-110000-bbbb' -and -not $eCell.Contains('reason')) ($eCell | ConvertTo-Json -Compress)
@@ -660,7 +670,7 @@ try {
     Assert-Case 'report: a scene-wide finding without id or atomic gets a distinct card, its steps and its actual text' ($wideCards[0].id -ne $wideCards[1].id -and $wideCards[0].id -like 'FC-*-f01' -and $wideCards[0].actual -eq 'percent-encoded path' -and @($wideCards[0].actions)[0] -eq 'see messages[]' -and $wideCards[0].cell -like 'C12||standard|') "$($wideCards[0].id) $($wideCards[0].cell)"
     $exp = Export-DaAggregate -AuditRoot $repAudit -RepoRoot $repRoot -Update $upd -Who 'suite'
     $md = Format-DaReport -Update $upd -Counts (Get-DaCoverageCounts -Matrix $upd.Matrix) -ValidatorLines @('-Validate exit 1 - assert-dynamic-audit-coverage: FAIL')
-    $exported = (@(Get-ChildItem -LiteralPath (Join-Path $repRoot 'PLAN') -Recurse -File | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n") + "`n" + $md
+    $exported = (@(Get-ChildItem -LiteralPath (Join-Path $repRoot 'dev') -Recurse -File | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n") + "`n" + $md
     $tells = @($canaries[0], $canaries[1], ('Hunter' + '2' + 'Xy'), ('canary.user' + '@'), 'CanaryOwner', ('tok' + 'en=abc'))
     $leaks = @($tells | Where-Object { $exported.Contains($_) })
     Assert-Case 'report: no canary secret survives into the export or the report' ($leaks.Count -eq 0 -and $exported.Contains('<redacted>')) "leaked: $($leaks.Count)"
@@ -689,6 +699,7 @@ catch {
 }
 finally {
     $env:DA_STATE_DIR = $daSavedState
+    $env:DA_AUDIT_DIR = $daSavedAudit
     if (Test-Path -LiteralPath $daSuiteRoot) { Remove-Item -LiteralPath $daSuiteRoot -Recurse -Force -ErrorAction SilentlyContinue }
 }
 

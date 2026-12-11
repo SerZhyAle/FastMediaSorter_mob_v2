@@ -8,7 +8,7 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>При слабом сигнале - буферизация.. - Fast Media Sorter</title>
+    <title>При слабом сигнале.. - Fast Media Sorter &amp; Organizer</title>
     <meta name="description" content="Что Fast Media Sorter &amp; Organizer делает автоматически при замедлении или обрыве потока (буферизация, тихое переподключение, синхронизация с прямым эфиром..">
     <link rel="canonical" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/streams/hls-dash-buffering-ru.html">
     <link rel="alternate" hreflang="en" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/streams/hls-dash-buffering.html">
@@ -17,16 +17,16 @@ layout: null
     <link rel="alternate" hreflang="x-default" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/streams/hls-dash-buffering.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/streams/hls-dash-buffering-ru.html">
-    <meta property="og:title" content="При слабом сигнале - буферизация.. - Fast Media Sorter">
+    <meta property="og:title" content="При слабом сигнале.. - Fast Media Sorter &amp; Organizer">
     <meta property="og:description" content="Что Fast Media Sorter &amp; Organizer делает автоматически при замедлении или обрыве потока (буферизация, тихое переподключение, синхронизация с прямым эфиром..">
     <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="При слабом сигнале - буферизация.. - Fast Media Sorter">
+    <meta name="twitter:title" content="При слабом сигнале.. - Fast Media Sorter &amp; Organizer">
     <meta name="twitter:description" content="Что Fast Media Sorter &amp; Organizer делает автоматически при замедлении или обрыве потока (буферизация, тихое переподключение, синхронизация с прямым эфиром..">
     <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
@@ -107,15 +107,16 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.11.20 20:25</div>
+<div class="doc-stamp">26.12.05 07:46</div>
     <a class="doc-skip-link" href="#main-content">Перейти к содержимому</a>
 
     <!-- Header Chrome -->
@@ -123,7 +124,7 @@ layout: null
         <div class="doc-header-inner">
             <div class="doc-header-start">
                 <button class="doc-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h2v2H3v-2zm0 4h2v2H3v-2zm0 4h2v2H3v-2zm4-8h14v2H7V7zm0 4h14v2H7v-2zm0 4h14v2H7v-2z"/></svg></button>
-                <a class="doc-header-brand" href="../../index-ru.html">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="../../index-ru.html">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="../index-ru.html" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -358,7 +359,7 @@ layout: null
                 <div class="doc-sidebar-section">
                     <div class="doc-sidebar-title">Редакции, расширения и языки</div>
                     <ul class="doc-sidebar-list">
-                        <li><a href="../flavors/overview-and-comparison-ru.html" class="doc-sidebar-link">Семь редакций</a></li>
+                        <li><a href="../flavors/overview-and-comparison-ru.html" class="doc-sidebar-link">Шесть редакций</a></li>
                         <li><a href="../flavors/extensions-and-plugins-ru.html" class="doc-sidebar-link">Загружаемые расширения</a></li>
                         <li><a href="../flavors/multilingual-support-ru.html" class="doc-sidebar-link">Язык и единицы измерения</a></li>
                     </ul>
@@ -472,6 +473,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Прямой эфир телеканалов хранит на сервере только последние несколько минут вещания. Если из-за задержки связи плеер отстал слишком сильно, этот фрагмент уже удален с сервера. Вместо сообщения об ошибке Fast Media Sorter & Organizer автоматически перепрыгивает к актуальной точке прямого эфира и продолжает показ. На экране может произойти небольшое переключение кадра, но трансляция не прервется, а канал сохранит зеленый статус доступности.</p>
                         <p>Кратковременные сетевые сбои обрабатываются аналогично: плеер делает несколько повторных попыток с нарастающим интервалом, удерживая картинку в прямом эфире.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="streams.hls-dash-buffering-live-edge"
+                             data-device-profile="phone"
+                             data-screen-state="streams-hls-dash-buffering-live-edge"
+                             data-alt="Экран Fast Media Sorter & Organizer: Автоматический возврат к прямому эфиру ТВ"
+                             data-caption="Автоматический возврат к прямому эфиру ТВ."
+                             data-title="Скриншот: Автоматический возврат к прямому эфиру ТВ"
+                             data-desc="Интерфейс приложения для шага: Автоматический возврат к прямому эфиру ТВ (phone)."></div>
                     </div>
                 </div>
 
@@ -485,6 +494,14 @@ layout: null
                         <p>Большинство онлайн-телеканалов передают видеопоток одновременно в нескольких вариантах разрешения. Если воспроизведение начинает часто застревать в течение двух минут, плеер автоматически переключается на меньшее разрешение для обеспечения плавности картинки. Единичные редкие паузы не приводят к понижению качества.</p>
                         <p>Периодически плеер пробует вернуться на более высокое качество: если пропускная способность восстановилась, включается четкая картинка; если сеть по-прежнему не справляется, частота повторных попыток плавно снижается.</p>
                         <p>Приложение запоминает оптимальное качество для каждого канала примерно на неделю. При следующем запуске воспроизведение сразу начнется в стабильном разрешении без рывков (даже после обновления каталога). Каналы с фиксированным качеством и RTSP-камеры сохраняют исходный битрейт.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="streams.hls-dash-buffering-adaptive-quality"
+                             data-device-profile="phone"
+                             data-screen-state="streams-hls-dash-buffering-adaptive-quality"
+                             data-alt="Экран Fast Media Sorter & Organizer: Адаптивное качество видео под скорость сети"
+                             data-caption="Адаптивное качество видео под скорость сети."
+                             data-title="Скриншот: Адаптивное качество видео под скорость сети"
+                             data-desc="Интерфейс приложения для шага: Адаптивное качество видео под скорость сети (phone)."></div>
                     </div>
                 </div>
 
@@ -497,6 +514,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Если на смартфоне отключены Wi-Fi и мобильный интернет, нажатие на канал не запускает бесконечное вращение спиннера. Вы сразу увидите четкое сообщение: <strong>Нет сети. Подключитесь, чтобы воспроизвести трансляцию.</strong></p>
                         <p>Если связь пропала во время воспроизведения и не восстановилась, появится окно <strong>Нет подключения</strong>: канал остановился из-за отсутствия сети на устройстве. Канал сохраняет желтую предупреждающую метку, так как проблема на стороне устройства, и диалог не предлагает удалять рабочий канал.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="streams.hls-dash-buffering-offline"
+                             data-device-profile="phone"
+                             data-screen-state="streams-hls-dash-buffering-offline"
+                             data-alt="Экран Fast Media Sorter & Organizer: Поведение при отсутствии подключения к сети"
+                             data-caption="Поведение при отсутствии подключения к сети."
+                             data-title="Скриншот: Поведение при отсутствии подключения к сети"
+                             data-desc="Интерфейс приложения для шага: Поведение при отсутствии подключения к сети (phone)."></div>
                     </div>
                 </div>
 
@@ -530,6 +555,7 @@ layout: null
                         <li><strong>Картинка временно стала менее четкой?</strong> Скорость сети кратковременно упала. Плеер сам вернет высокое разрешение при улучшении сигнала; перезапускать канал вручную не нужно.</li>
                         <li><strong>Проверка реальной скорости потока:</strong> откройте меню канала и выберите пункт <strong>О канале</strong> - блок <strong>Текущее подключение</strong> покажет входящую скорость, размер кадра и кодеки.</li>
                         <li>Популярные форматы интернет-вещания: <a href="https://en.wikipedia.org/wiki/HTTP_Live_Streaming" target="_blank" rel="noopener" class="doc-link-external">HLS</a> и <a href="https://en.wikipedia.org/wiki/Dynamic_Adaptive_Streaming_over_HTTP" target="_blank" rel="noopener" class="doc-link-external">MPEG-DASH</a> передают видео сегментами с адаптивным качеством.</li>
+                        <li><strong>Отдельный потоковый плеер:</strong> <a href="https://play.google.com/store/apps/details?id=com.sza.streamsplayer" target="_blank" rel="noopener" class="doc-link-external">StreamsPlayer для Android</a> - независимая программа той же семьи продуктов: она играет потоки и прямые трансляции без лаунчера и файлового менеджера.</li>
                     </ul>
                 </div>
 
@@ -581,7 +607,7 @@ layout: null
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.</div>
+            <div>Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.</div>
             <div class="doc-footer-links">
                 <a href="../../docs/PRIVACY_POLICY-ru.html">Политика конфиденциальности</a>
                 <a href="../../docs/TERMS_OF_SERVICE-ru.html">Условия использования</a>

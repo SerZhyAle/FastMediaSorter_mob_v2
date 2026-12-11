@@ -88,8 +88,9 @@ class OperationsSectionsManager(
             return
         }
         header.setExpanded(true, notify = true)
-        header.post {
-            header.requestRectangleOnScreen(Rect(0, 0, header.width, header.height), false)
+        val target = scrollTargetFor(sectionId, header)
+        target.post {
+            target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height), false)
         }
     }
 
@@ -98,7 +99,15 @@ class OperationsSectionsManager(
     private fun headerFor(sectionId: String): CollapsibleSectionHeader? = when (sectionId) {
         SettingsActivity.SECTION_ADDITIONAL_PROGRAMS -> binding.headerAdditionalPrograms
         SettingsActivity.SECTION_WEAR -> binding.headerWear
+        SettingsActivity.SECTION_INCOMING_LINKS -> binding.headerSystemApps
         else -> null
+    }
+
+    // The incoming-link rows sit deep inside System apps, so scrolling to the group header would leave
+    // them off screen.
+    private fun scrollTargetFor(sectionId: String, header: View): View = when (sectionId) {
+        SettingsActivity.SECTION_INCOMING_LINKS -> binding.layoutIncomingLinksSubgroup
+        else -> header
     }
 
     private fun register(header: CollapsibleSectionHeader, container: View, key: String) {

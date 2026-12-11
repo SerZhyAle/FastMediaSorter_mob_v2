@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.streams.helpers
 
 import android.content.res.ColorStateList
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -53,6 +54,8 @@ class StreamsMediaKindTriggerManager(
         button.isSelected = isActive
         button.contentDescription =
             button.context.getString(if (isActive) R.string.streams_media_filter_clear else selectLabel)
+        // The buttons are bare glyphs, so long-press and mouse hover have to name them.
+        TooltipCompat.setTooltipText(button, button.contentDescription)
     }
 
     private fun activeTint(button: MaterialButton): ColorStateList =

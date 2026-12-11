@@ -49,6 +49,10 @@
                 layout="@layout/include_ticket_composer_form" />
 
             <include
+                android:id="@+id/target"
+                layout="@layout/include_ticket_composer_target" />
+
+            <include
                 android:id="@+id/outbox"
                 layout="@layout/include_ticket_outbox" />
         </LinearLayout>

@@ -8,7 +8,7 @@ category_slug: wear
 ticket: S2966
 availability: companion:wear
 devices: watch
-availability_note: Phone side - Standard and noLegal; browsing the phone, adding a network resource and everything else on this page - the full watch version (sideload only). Testing an already-saved connection also works in the Google Play watch app.
+availability_note: Phone side - Standard and noLegal; on the watch, browsing phone folders, browsing/playing/testing/deleting network resources synced from the phone, walking subfolders and copying/moving/sending files work in BOTH Google Play and sideload (noLegal) watch builds. Only typing a new network resource's credentials directly on the watch (step 3) is sideload-only.
 recipe_number: "08"
 canonical_url: documentation/wear/phone-and-network-folders-on-watch.html
 why: |
@@ -17,7 +17,7 @@ why: |
   It works the other way too. The watch itself can sit in the phone's own [resource](term:resource) list, so a file can travel either direction without ever going near a cloud service.
 ingredients:
   - "The [watch app](term:watch-app) installed and paired - see [installing and pairing the watch](page:wear.installation-and-pairing)."
-  - "The full version of the watch app for most of this recipe. *Sideload version only* - see the [noLegal edition](term:nolegal-edition)."
+  - "The full sideload watch version ([noLegal edition](term:nolegal-edition)) is only needed for step 3 (typing a new connection's credentials directly on the watch); every other step works in the Google Play watch build with connections synced from the phone."
   - "At least one [network resource](term:network-resource) reaching the watch - sent from the phone as described in [syncing the phone and the watch](page:wear.companion-data-sync), or typed in on the watch itself."
   - "For browsing the phone's own folders: [Wear Companion](term:wear-companion) switched on and the phone nearby."
 steps:
@@ -63,6 +63,8 @@ steps:
     text: |
       *Sideload version only.* On **Resources**, tap **Add resource**. Pick a **Protocol** - **SMB**, **FTP** or **SFTP** - and fill in **Name**, **Server Address**, **Port**, **Username** and **Password**, plus **Share Name**, **Domain** or **Base path** where the protocol needs them. Every field is its own full-width row showing its name and what's typed into it, one column whatever view mode you've chosen, so there's nothing to pinch or scroll sideways for.
 
+      Google Play users add network folders in the phone app and sync them to the watch instead of typing credentials on the watch screen.
+
       Tap **Test** before **Save** to make sure the watch can actually reach it - the same check the saved-source menu uses later.
     image_bookmark:
       shot_id: wear.add-network-source-column
@@ -76,7 +78,7 @@ steps:
     id: manage-connections
     title: Keep a saved connection healthy - and in step with the phone
     text: |
-      Press and hold a saved source and the watch offers **Test** next to **Delete** instead of heading straight for deletion - so a share that stopped answering can be checked without retyping it. **Test** runs in the free Google Play version too, even though the form that adds a source in the first place does not.
+      Press and hold a saved source and the watch offers **Test** next to **Delete** instead of heading straight for deletion - so a share that stopped answering can be checked without retyping it. Browsing, playing, testing and deleting connections synced from the phone all work in the Google Play watch build too; only typing new credentials directly on the watch (step 3) is sideload-only.
 
       When a connection genuinely fails, the watch names the reason instead of guessing: refused, timed out, wrong user name or password, or the computer isn't found on this network. Behind the scenes it tries every address the phone knows for that resource in turn and settles on whichever one answers - the same trick that keeps a moved home server working.
 
@@ -152,7 +154,7 @@ steps:
 outcome: |
   Your phone's photos, your NAS, the FTP share at work and anything you copy over live on the watch too - browsable, searchable, and just as reachable when the phone is out of the room.
 tips:
-  - "**Adding a network folder needs the full watch app.** The free Google Play version can still test a source that's already there - just not add one or browse the phone."
+  - "**Only typing new credentials on the watch needs the sideload build.** The Google Play watch version supports browsing phone folders, browsing and playing synced network resources, testing and deleting them, and copying or moving files - it only withholds typing a new connection's username and password on the watch itself."
   - "**A folder full of odd files?** \"This resource holds only file kinds the watch cannot show\" means exactly that - open it on the phone instead, nothing was switched off."
   - "**Want the whole library, not one folder?** Send more resources over from [syncing the phone and the watch](page:wear.companion-data-sync)."
   - "**Not sure which way of connecting your own devices fits you?** The [media exchange portal](../../docs/media-exchange-portal/) compares the home network, the exchange server and live broadcast, and shows which program does what on each device."
@@ -174,6 +176,6 @@ next_recipes:
     description: Pin your favorite network folder one swipe from the watch face.
 ---
 
-<sub class="doc-stamp">26.12.01 13:02</sub>
+<sub class="doc-stamp">26.12.05 19:19</sub>
 
 Browse your [phone](term:phone)'s folders and your [network resources](term:network-resource) right from the watch, add a new one by hand, and copy, move or send a file between the two devices - or add the watch itself as a resource on the phone.

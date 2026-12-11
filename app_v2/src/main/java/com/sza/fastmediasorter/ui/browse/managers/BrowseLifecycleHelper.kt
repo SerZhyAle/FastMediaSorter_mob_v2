@@ -84,7 +84,7 @@ class BrowseLifecycleHelper(
         onReloadFiles: () -> Unit
     ) {
         if (resource == null) return
-        if (resource.type != ResourceType.LOCAL) return
+        if (resource.type != ResourceType.LOCAL || StoragePermissionRule.isSafPath(resource.path)) return
         if (!StoragePermissionRule.requiresAllFilesAccess(activity)) return
 
         val hasPermission = com.sza.fastmediasorter.core.util.PermissionHelper.hasAllFilesAccessPermission(activity)

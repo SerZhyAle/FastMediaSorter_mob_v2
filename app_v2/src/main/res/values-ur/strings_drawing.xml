@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">اس فارمیٹ پر دوبارہ محفوظ نہیں کیا جا سکتا۔ اس کے بجائے PNG کاپی محفوظ کریں۔</string>
     <string name="draw_close_editor_first">پہلے ڈرائنگ ایڈیٹر بند کریں</string>
     <string name="draw_save_file_changed">اسکرین پر موجود فائل بدل گئی ہے۔ ایڈیٹر بند کریں اور اپنی مطلوبہ فائل پر دوبارہ کھولیں۔</string>
+    <string name="draw_save_full_size_unavailable">اصل تصویر کو مکمل ریزولوشن میں محفوظ نہیں کیا جا سکتا۔ اس کے بجائے کاپی محفوظ کریں۔</string>
 </resources>

@@ -9,6 +9,8 @@ import org.jsoup.nodes.Element
 import timber.log.Timber
 import java.io.ByteArrayInputStream
 
+private val ABSOLUTE_HREF = Regex("^(https?|data):", RegexOption.IGNORE_CASE)
+
 class EpubResourceContentHelper {
     data class ReaderStyle(
         val theme: EpubStyleManager.ReaderTheme,
@@ -22,6 +24,10 @@ class EpubResourceContentHelper {
         val doc = Jsoup.parse(htmlContent)
 
         doc.select("script").remove()
+        // The chapter's base URL is the asset root, so a book-relative stylesheet can never load.
+        doc.select("link[rel~=(?i)stylesheet]")
+            .filterNot { ABSOLUTE_HREF.containsMatchIn(it.attr("href")) }
+            .forEach { it.remove() }
         doc.body()?.append(
             """<script>
                document.addEventListener('selectionchange', function() {

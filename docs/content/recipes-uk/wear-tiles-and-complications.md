@@ -78,6 +78,14 @@ steps:
     title: Тримайте обране на плитці
     text: |
       *Лише для версії sideload.* Плитка **Обране** показує файли й канали, які ви позначили серцем на годиннику - ваше [Обране](term:favorites). Торкніться одного, щоб відкрити. Ще нічого не позначено? Плитка каже **Немає обраних елементів**; торкніться серця під час відтворення файлу, щоб додати його.
+    image_bookmark:
+      shot_id: wear.tiles-and-complications-favorites-tile
+      device_profile: watch
+      screen_state: wear-tiles-and-complications-favorites-tile
+      alt: "Екран Fast Media Sorter & Organizer: Тримайте обране на плитці"
+      caption: "Тримайте обране на плитці."
+      title: "Знімок екрана: Тримайте обране на плитці"
+      desc: "Інтерфейс застосунку для кроку: Тримайте обране на плитці (watch)."
   - number: 5
     id: complications
     title: Розмістіть ускладнення на циферблаті

@@ -3,7 +3,7 @@ layout: doc
 title: "Smartwatch mit NAS & PC-Freigaben verbinden - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-watch-network-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.05 19:18</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
@@ -11,7 +11,7 @@ permalink: /docs/howto/scenario-watch-network-de.html
 
 > **Niveau:** Fortgeschritten &bull; **Zeit:** ~10 Minuten &bull; **Gerät:** Wear OS-Smartwatch
 
-> **Nur Vollversion** - diese Anleitung ist in der über Google Play vertriebenen Version nicht umgesetzt. Sie gilt für die Vollversion, einen direkten APK-Download von [Downloads](../DOWNLOADS.md).
+> **Google Play und Vollversion.** Das Durchsuchen und Abspielen von Netzwerkfreigaben auf der Uhr funktioniert auch in der Google-Play-Version, wenn Sie die Verbindung in der Telefon-App hinzufügen und auf die Uhr synchronisieren (Schritt 1). Die direkte Eingabe von Benutzername und Passwort für eine neue Verbindung auf der Uhr (Schritt 2) ist nur in der Sideload-Vollversion über den direkten APK-Download auf [Downloads](../DOWNLOADS.md) verfügbar.
 
 Fast Media Sorter & Organizer unter Wear OS verbindet sich direkt über Wi-Fi mit Ihrem Heimnetzwerkspeicher (NAS, PC-Freigabeordner, FTP- oder SFTP-Server). Sie können auf entfernte Dateien zugreifen, Musik an Bluetooth-Kopfhörer streamen und Ihre bevorzugten Ordner synchronisieren, ohne Ihr Handy zu benötigen.
 
@@ -41,6 +41,8 @@ Fast Media Sorter & Organizer unter Wear OS verbindet sich direkt über Wi-Fi mi
 ---
 
 ## Schritt 2 - Eine Netzwerkquelle hinzufügen
+
+> **Nur Sideload-Vollversion.** Die direkte Eingabe von Benutzername und Passwort auf der Uhr ist nur in der Sideload-Vollversion verfügbar; in der Google-Play-Version fügen Sie die Freigabe auf dem Handy hinzu und nutzen **Vom Handy synchronisieren** (Schritt 1).
 
 1. Tippen Sie auf dem Ressourcen-Bildschirm auf **Ressource hinzufügen**.
 2. Wählen Sie Ihr Netzwerkprotokoll:

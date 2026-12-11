@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.model
 
 import java.util.Calendar
+import java.util.TimeZone
 
 data class ScheduledOperation(
     val id: Long = 0,
@@ -39,6 +40,14 @@ data class ScheduledOperation(
      */
     val sinceLastMarkerAt: Long?
         get() = lastSuccessAt ?: lastRunAt?.takeIf { lastRunStatus == ScheduledRunStatus.OK }
+
+    /**
+     * [sinceLastMarkerAt] as the SINCE_LAST window start at [nowMs], or null when the stored marker lies
+     * after [nowMs]: the device clock was set back after that run, so the window is unknown and every file
+     * is taken. Clamping the marker to [nowMs] instead would drop each file written between the clock change
+     * and this run, and the next successful run would move the marker past them for good.
+     */
+    fun sinceLastWindowStart(nowMs: Long): Long? = sinceLastMarkerAt?.takeIf { it <= nowMs }
 }
 
 /** What a finished run amounted to; decides the status string, the journal entry and the notification. */
@@ -138,20 +147,117 @@ fun computeNextRunAfter(operation: ScheduledOperation, now: Long): Long {
 }
 
 /**
+ * The operation with its stored slot checked against a clock that may have been moved.
+ *
+ * - A due or overdue slot stays, so a clock set forward past it runs it exactly once.
+ * - A slot within one interval of [now] is on schedule and stays.
+ * - A slot further ahead - the clock was set back - gives way to the earliest future point of its own
+ *   grid. The configured time of a sub-day schedule can legitimately be many intervals away, and
+ *   [computeNextRunAt] returns that same moment, so it is not moved.
+ */
+fun ScheduledOperation.realignedToClock(now: Long): ScheduledOperation {
+    val intervalMs = scheduledIntervalMs(intervalHours, intervalMinutes)
+    val slot = nextRunAt?.takeIf { it - now > intervalMs } ?: return this
+    val earliest = if (intervalMs % MS_PER_DAY == 0L) {
+        earliestWholeDaySlot(slot, startTimeHour, startTimeMinute, intervalMs, now)
+    } else {
+        computeNextRunAt(startTimeHour, startTimeMinute, intervalHours, intervalMinutes, now)
+    }
+    return if (earliest < slot) copy(nextRunAt = earliest) else this
+}
+
+/**
+ * The operation with its pending slot carried from [slotZone], the zone it was computed in, to the
+ * device's current zone, so the run happens at the time of day the card shows.
+ *
+ * - A due or overdue slot stays: that moment has passed in every zone and still owes one run.
+ * - A daily schedule takes the next configured HH:MM.
+ * - A multi-day schedule keeps the calendar day it had, so a weekly one stays on its weekday.
+ * - Any other interval keeps its grid as read on a wall clock and takes the soonest future point.
+ */
+fun ScheduledOperation.movedFromZone(slotZone: TimeZone, now: Long): ScheduledOperation {
+    val slot = nextRunAt?.takeIf { it > now } ?: return this
+    val intervalMs = scheduledIntervalMs(intervalHours, intervalMinutes)
+    val sameReading = sameWallClockReading(slot, slotZone)
+    val moved = when {
+        intervalMs == MS_PER_DAY ->
+            computeNextRunAt(startTimeHour, startTimeMinute, intervalHours, intervalMinutes, now)
+        intervalMs % MS_PER_DAY == 0L -> {
+            val sameDay = atWallClock(sameReading, startTimeHour, startTimeMinute).timeInMillis
+            if (sameDay > now) {
+                sameDay
+            } else {
+                nextWholeDaySlot(sameDay, startTimeHour, startTimeMinute, intervalMs, now)
+            }
+        }
+        else -> now + 1 + (sameReading - now - 1).mod(intervalMs)
+    }
+    return copy(nextRunAt = moved)
+}
+
+/** The moment whose date and time in the current zone read as those of [ms] do in [zone]. */
+private fun sameWallClockReading(ms: Long, zone: TimeZone): Long {
+    val there = Calendar.getInstance(zone).apply { timeInMillis = ms }
+    return Calendar.getInstance().apply {
+        clear()
+        set(
+            there.get(Calendar.YEAR),
+            there.get(Calendar.MONTH),
+            there.get(Calendar.DAY_OF_MONTH),
+            there.get(Calendar.HOUR_OF_DAY),
+            there.get(Calendar.MINUTE),
+        )
+    }.timeInMillis
+}
+
+/**
+ * Walks back from the day of [slot] in whole-day steps of [intervalMs] and returns the earliest
+ * configured HH:MM still strictly after [now], or [slot] when no earlier one exists.
+ */
+private fun earliestWholeDaySlot(slot: Long, startHour: Int, startMinute: Int, intervalMs: Long, now: Long): Long {
+    val days = (intervalMs / MS_PER_DAY).toInt().coerceAtLeast(1)
+    val cursor = atWallClock(slot, startHour, startMinute)
+    var earliest = slot
+    cursor.stepWholeDays(-days, startHour, startMinute)
+    while (cursor.timeInMillis > now) {
+        earliest = cursor.timeInMillis
+        cursor.stepWholeDays(-days, startHour, startMinute)
+    }
+    return earliest
+}
+
+/** The configured HH:MM on the day of [dayMs], in the device's current zone. */
+private fun atWallClock(dayMs: Long, startHour: Int, startMinute: Int): Calendar =
+    Calendar.getInstance().apply {
+        timeInMillis = dayMs
+        pinWallClock(startHour, startMinute)
+    }
+
+private fun Calendar.pinWallClock(startHour: Int, startMinute: Int) {
+    set(Calendar.HOUR_OF_DAY, startHour.coerceIn(0, 23))
+    set(Calendar.MINUTE, startMinute.coerceIn(0, 59))
+    set(Calendar.SECOND, 0)
+    set(Calendar.MILLISECOND, 0)
+}
+
+/**
+ * One whole-day step, re-pinned to HH:MM afterwards. The pin is what stops drift: on a DST night a
+ * nonexistent 02:30 is normalised to 03:30, and stepping from that value would carry 03:30 onwards.
+ */
+private fun Calendar.stepWholeDays(days: Int, startHour: Int, startMinute: Int) {
+    add(Calendar.DAY_OF_YEAR, days)
+    pinWallClock(startHour, startMinute)
+}
+
+/**
  * Walks forward from the day of [fromMs] in whole-day steps of [intervalMs], pinned to the configured
  * HH:MM of the device's current zone, and returns the first moment strictly after [now].
  */
 private fun nextWholeDaySlot(fromMs: Long, startHour: Int, startMinute: Int, intervalMs: Long, now: Long): Long {
     val days = (intervalMs / MS_PER_DAY).toInt().coerceAtLeast(1)
-    val cursor = Calendar.getInstance().apply {
-        timeInMillis = fromMs
-        set(Calendar.HOUR_OF_DAY, startHour.coerceIn(0, 23))
-        set(Calendar.MINUTE, startMinute.coerceIn(0, 59))
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
+    val cursor = atWallClock(fromMs, startHour, startMinute)
     do {
-        cursor.add(Calendar.DAY_OF_YEAR, days)
+        cursor.stepWholeDays(days, startHour, startMinute)
     } while (cursor.timeInMillis <= now)
     return cursor.timeInMillis
 }

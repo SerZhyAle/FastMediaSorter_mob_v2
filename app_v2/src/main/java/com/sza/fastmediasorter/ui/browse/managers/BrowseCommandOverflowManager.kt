@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.ui.browse.managers
 
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Space
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
@@ -69,6 +71,17 @@ class BrowseCommandOverflowManager(
         }
     }
 
+    // A pass computed against an earlier bar width leaves the row clipped until some state change
+    // happens to ask again, so a width change asks by itself.
+    private val widthChangeListener =
+        View.OnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) recompute()
+        }
+
+    init {
+        binding.layoutControls.addOnLayoutChangeListener(widthChangeListener)
+    }
+
     fun isOverflowed(viewId: Int): Boolean = viewId in overflowedIds
 
     /**
@@ -93,6 +106,7 @@ class BrowseCommandOverflowManager(
     fun release() {
         released = true
         onOverflowChanged = null
+        binding.layoutControls.removeOnLayoutChangeListener(widthChangeListener)
         binding.layoutControls.removeCallbacks(partitionRunnable)
     }
 
@@ -106,15 +120,13 @@ class BrowseCommandOverflowManager(
         val available = binding.layoutControls.let {
             it.width - it.paddingStart - it.paddingEnd
         }
-        val anchorWidth = binding.btnResourceOps?.let { measuredWidthOf(it) } ?: 0
-        // Probe btnPath only while it is on the bar: measuredWidthOf would otherwise hand back its
-        // cached width for a GONE button and shrink the budget at resource root for nothing, and on
-        // a cold cache the force-measure fallback would poison measuredHeight (S1258 note on
-        // probeNaturalWidth).
-        val pathWidth = if (binding.btnPath.isVisible) measuredWidthOf(binding.btnPath) else 0
-        val searchWidth = measuredWidthOf(binding.btnSearch)
-        val helpWidth = measuredWidthOf(binding.btnHelpHeader)
-        val reserved = anchorWidth + pathWidth + searchWidth + helpWidth
+        // Everything on the bar that this pass cannot hide takes room: the anchors, and also any
+        // command its owner left visible without reporting it eligible (S5413). GONE children are
+        // skipped so a cached width does not shrink the budget, and Spaces only absorb leftovers.
+        val allocatable = eligible.mapNotNullTo(HashSet()) { it.barView }
+        val reserved = binding.layoutControls.children
+            .filter { it !is Space && it.visibility != View.GONE && it !in allocatable }
+            .sumOf { measuredWidthOf(it) }
 
         val slots = eligible.map { c ->
             CommandSlot(
@@ -124,7 +136,7 @@ class BrowseCommandOverflowManager(
             )
         }
 
-        val allocation = allocateCommandBar(slots, available, reserved)
+        val allocation = allocateCommandBar(slots, available, reserved, MAX_VISIBLE_COMMAND_SLOTS)
 
         eligible.forEach { c ->
             val view = c.barView ?: return@forEach
@@ -195,9 +207,8 @@ class BrowseCommandOverflowManager(
 
     /**
      * Priority-ordered candidate commands (index 0 = highest priority, overflows last).
-     * btnResourceOps, btnPath and btnSearch are excluded: all three are reserved anchors, never
-     * overflow candidates (their widths are subtracted from the bar budget in [applyPartition]
-     * instead).
+     * btnResourceOps, btnPath, btnSearch and btnHelpHeader are excluded: they are anchors, never
+     * overflow candidates ([applyPartition] subtracts their widths from the bar budget instead).
      */
     private fun candidates(): List<Candidate> {
         val filterCell = binding.btnFilter.parent as? View
@@ -213,15 +224,21 @@ class BrowseCommandOverflowManager(
             // BrowseStateUiUpdater per resource; an always-eligible toggle would be force-shown here,
             // overriding the GONE and leaving the dimmed-but-visible artifact.
             Candidate(R.id.btnToggleView, binding.btnToggleView, next(), alwaysEligible = false),
-            Candidate(R.id.btnSelectAll, binding.btnSelectAll, next(), alwaysEligible = true),
-            Candidate(R.id.btnDeselectAll, binding.btnDeselectAll, next(), alwaysEligible = true),
             Candidate(R.id.btnPlay, binding.btnPlay, next(), alwaysEligible = true),
+            Candidate(R.id.btnSelectAll, binding.btnSelectAll, next(), alwaysEligible = true),
+            Candidate(R.id.btnDeselectAll, binding.btnDeselectAll, next(), alwaysEligible = false),
             Candidate(R.id.btnPlayRandom, binding.btnPlayRandom, next(), alwaysEligible = false),
             Candidate(R.id.btnMicRecord, binding.btnMicRecord, next(), alwaysEligible = false),
             Candidate(R.id.btnCreateFolder, binding.btnCreateFolder, next(), alwaysEligible = false),
             Candidate(R.id.btnCreateTextFile, binding.btnCreateTextFile, next(), alwaysEligible = false),
             Candidate(R.id.btnCreateDrawing, binding.btnCreateDrawing, next(), alwaysEligible = false)
         )
+    }
+
+    private companion object {
+        // S5313: cap bar candidates at 6 (plus reserved Search, Overflow, Help, optional Path)
+        // so wide tablets show a calm <=10-button bar instead of 13 crowded buttons.
+        const val MAX_VISIBLE_COMMAND_SLOTS = 6
     }
 
     private data class Candidate(

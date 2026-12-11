@@ -5,7 +5,7 @@ description: "How to start a live broadcast from a phone - sound, camera, the sc
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/broadcast-start.html
 ---
-<sub class="doc-stamp">26.11.23 11:22</sub>
+<sub class="doc-stamp">26.12.06 06:21</sub>
 
 # Going on air: broadcast from a phone or a watch
 
@@ -72,6 +72,15 @@ With an [exchange server](exchange-server.html) in **My devices**, **Link in adv
 - **On one Wi-Fi network** a listener connects to your device directly, with the lowest delay.
 - **From another network**, through your [exchange server](exchange-server.html): when the device is signed in to a server in **My devices**, it announces the broadcast there and uploads it once, and the server passes the stream on to every listener, keeping only the last two seconds, so a slow listener skips ahead instead of falling behind. What the server sees of it is on the [exchange server](exchange-server.html) page; the picture and the sound are encrypted on your device.
 - **Via Google Drive** a broadcast is only announced; the stream itself never goes through Drive, see [Files via Google Drive](folders-google-drive.html).
+
+## StreamsPlayer
+
+In StreamsPlayer the phone broadcasts its microphone or its camera from **Broadcast Control**, and the watch broadcasts its microphone from **Broadcast**. Listeners on your network reach the broadcast at the phone's address with the link or the QR code.
+
+- With an exchange server added on the **Exchange server** screen, every broadcast of the phone is announced there from its start, with no switch to turn on. **Broadcast Control** names the server and the state of the broadcast there; without a server it says the broadcast is reachable on this network only. The server card says that the server's operator can see that a broadcast runs while the relay through the server runs; removing the server keeps broadcasts on your network.
+- **Announce via Google Drive** is off until you turn it on. It writes a small announcement file to the hidden app folder of your own Google account while the broadcast runs and removes it when the broadcast stops; the sound and the picture never go through Drive.
+- A guest account publishes and announces nothing.
+- The server card carries **Learn more**, which opens this page.
 
 ## Step-by-step guides
 

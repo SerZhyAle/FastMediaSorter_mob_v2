@@ -76,6 +76,7 @@ import com.sza.fastmediasorter.ui.main.helpers.MainLinkDownloadMenuManager
 import com.sza.fastmediasorter.ui.main.helpers.MainMiniGameMenuManager
 import com.sza.fastmediasorter.ui.main.helpers.MainPanelItemActionsManager
 import com.sza.fastmediasorter.ui.main.helpers.MainProgramsMenuCoordinator
+import com.sza.fastmediasorter.ui.main.helpers.MainProgramsMenuOrder
 import com.sza.fastmediasorter.ui.main.helpers.MainProgramsPanelManager
 import com.sza.fastmediasorter.ui.main.helpers.MainQuickCaptureMenuManager
 import com.sza.fastmediasorter.ui.main.helpers.MainResourceReconnectManager
@@ -92,6 +93,7 @@ import com.sza.fastmediasorter.ui.main.helpers.MainStreamsPanelManager
 import com.sza.fastmediasorter.ui.main.helpers.MainVoiceCaptureManager
 import com.sza.fastmediasorter.ui.main.helpers.MainWearCompanionMenuManager
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
+import com.sza.fastmediasorter.ui.main.helpers.ResourceReadOnlyInfoDialog
 import com.sza.fastmediasorter.ui.main.helpers.ResourceTablePaneManager
 import com.sza.fastmediasorter.ui.main.helpers.ResourceVrCinemaLaunchManager
 import com.sza.fastmediasorter.ui.main.helpers.StartupBrandFrameManager
@@ -143,7 +145,25 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private lateinit var permissionsHelper: MainStoragePermissionsHelper
     private lateinit var bannerManager: MainChromeOsBannerManager
     private val firstRunHints by lazy {
-        MainFirstRunHintsManager(this, binding.mainFirstRunHints, viewModel::addResource, ioDispatcher)
+        MainFirstRunHintsManager(
+            activity = this,
+            hints = binding.mainFirstRunHints,
+            onAddResource = viewModel::addResource,
+            showMediaTypeLegend = { layoutChrome.updateMediaTypeLegend(it) },
+            ioDispatcher = ioDispatcher,
+            onFirstStepHintShown = {
+                val defaultHoldingFocus = currentFocus == null ||
+                    currentFocus === binding.btnStartPlayer ||
+                    currentFocus === binding.btnAddResource
+                if (shouldRequestInitialFocus() && lastPlayedResourceId == null && defaultHoldingFocus) {
+                    binding.mainFirstRunHints.btnFirstStepAdd.post {
+                        if (binding.mainFirstRunHints.cardFirstStepHint.isVisible) {
+                            binding.mainFirstRunHints.btnFirstStepAdd.requestFocus()
+                        }
+                    }
+                }
+            },
+        )
     }
     private lateinit var tabsManager: MainResourceTabsManager
     private lateinit var layoutChrome: MainLayoutChromeManager
@@ -367,6 +387,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     override fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean {
+        // Inflating this screen starts ViewModels that query the database, which a full partition
+        // cannot open; the storage-full screen needs neither.
+        if (com.sza.fastmediasorter.core.storage.StorageFullGate.isActive) {
+            startActivity(com.sza.fastmediasorter.ui.storage.StorageFullActivity.createIntent(this))
+            finish()
+            forwardedBeforeContent = true
+            return true
+        }
         // Fix old cloud paths format (cloud:/ → cloud://)
         MediaFilesCacheManager.fixCloudPaths()
 
@@ -502,7 +530,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             },
             // S1672: an eviction summons the "⋮" button that now hosts the evicted command, and a
             // row that fits again dismisses it.
-            onOverflowChanged = { refreshMainWindowDropdownMenuVisibility() }
+            onOverflowChanged = { refreshMainWindowDropdownMenuVisibility() },
+            resourceTableFocusBand = { if (::tablePane.isInitialized) tablePane.focusBand() else null }
         )
         commandOverflowMenuManager = MainCommandOverflowMenuManager(binding, layoutChrome)
 
@@ -594,6 +623,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             },
             onEditResourceClick = openResourceEditor,
         )
+        keyboardNavigationHandler.onExitUp = { layoutChrome.focusBandAboveResources() }
+        keyboardNavigationHandler.onExitDown = { layoutChrome.focusBandBelowResources() }
         keyboardNavigationHandler.currentResourceOverride = {
             if (::tablePane.isInitialized) tablePane.currentResource() else null
         }
@@ -771,9 +802,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     // S0289: id of the resource that was last opened in PlayerActivity from this MainActivity instance. Used by onResumeWithViews() to restore focus to the matching list row when the user returns from the player on a TV / Quest3 / keyboard-controlled device.
     private var lastPlayedResourceId: Long? = null
 
-    /** S0289 §2.1: initial focus on the big Play button when the Activity opens on a non-touch device. */
-    override fun getInitialFocusView(): View? {
-        return binding.btnStartPlayer
+    /** S0289 §2.1 / S5297: on a fresh install focus Add folder; otherwise focus Play when enabled or Add. */
+    override fun getInitialFocusView(): View? = when {
+        binding.mainFirstRunHints.cardFirstStepHint.isVisible -> binding.mainFirstRunHints.btnFirstStepAdd
+        binding.emptyStateView.isVisible -> binding.emptyStateView
+        binding.btnStartPlayer.isEnabled -> binding.btnStartPlayer
+        else -> binding.btnAddResource
     }
 
     /** S0289 Phase 08: route mouse wheel through the shared activity helper. */
@@ -859,7 +893,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         // are appended after it and sort above it on their own order.
         val programsCount = if (isProgramsPanelEnabled) 0 else populateMainWindowDropdownMenu(popup)
         val itemCount = programsCount + commandOverflowMenuManager.populate(popup)
-        popup.menu.add(0, R.id.action_help, MENU_ORDER_HELP, R.string.help).setIcon(R.drawable.ic_help_outline)
+        popup.menu.add(0, R.id.action_help, MainProgramsMenuOrder.MENU_ORDER_HELP, R.string.help)
+            .setIcon(R.drawable.ic_help_outline)
 
         val items = (0 until popup.menu.size()).map { popup.menu.getItem(it) }
         dropdownMenuPopupManager.show(
@@ -1020,12 +1055,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // S0777: AUDIO taps play inline (this coordinator drives the bottom now-playing control); a
             // VIDEO/RTSP tap defers to the Streams screen via onPlayVideo.
             inlineAudio = com.sza.fastmediasorter.ui.main.helpers.MainStreamsInlineAudioManager(
-                lifecycleOwner = this,
+                activity = this,
                 binding = binding,
                 hasNetwork = networkContextAnalyzer::hasAnyNetwork,
                 isPersistentAudioSettingOn = { latestSettings?.enablePersistentAudioPlayback == true },
                 persistentAudioCompiledIn = capabilityAvailability.isPersistentAudioPlaybackAvailable(),
-                onPlayVideo = { channel -> startActivity(StreamsActivity.createPlayIntent(this, channel.url)) },
+                callbacks = com.sza.fastmediasorter.ui.main.helpers.MainStreamsInlineCallbacks(
+                    onPlayVideo = { channel -> startActivity(StreamsActivity.createPlayIntent(this, channel.url)) },
+                    onRecordPlayFailure = viewModel::recordStreamPlayFailure,
+                    onHideChannel = viewModel::hideStreamSource,
+                    onDeleteChannel = viewModel::removeStreamSource,
+                ),
             ),
             // S0770: per-item menu actions - new-window launches + Remove (unpin) + availability gate.
             menuActions = StreamsPanelMenuActions(
@@ -1138,7 +1178,19 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // S2370: offered only where the direct file route to shared storage is out of reach for
             // good - false on noLegal and below API 30, where the raw path still works.
             isDirectPathReconnectCandidate = StoragePermissionRule.isDirectFileAccessUnobtainable(this),
-            onReconnectClick = { resource -> reconnectManager.request(resource) }
+            onReconnectClick = { resource -> reconnectManager.request(resource) },
+            onReadOnlyInfoClick = { resource ->
+                ResourceReadOnlyInfoDialog.show(
+                    activity = this,
+                    resource = resource,
+                    isReconnectCandidate = resourceAdapter.isReconnectCandidate(this, resource),
+                    onRequestAllFilesAccess = { permissionsHelper.openAllFilesAccessSettings() },
+                    onAddFolder = viewModel::addResource,
+                    onReconnect = reconnectManager::request,
+                    onEdit = openResourceEditor,
+                )
+            },
+            onItemFocused = viewModel::selectResource
         )
 
         binding.rvResources.adapter = resourceAdapter
@@ -1163,7 +1215,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 override fun onSortPressed(column: ResourceTableColumn) = viewModel.toggleTableSort(column)
                 override fun onShowingChanged() {
                     tablePane.applyListVisibility(viewModel.resourceListUiState.value is UiState.Content)
-                    layoutChrome.updateMediaTypeLegend(viewModel.state.value.resources, tablePane.isShowing)
                     firstRunHints.render(viewModel.state.value.resources, tablePane.isShowing)
                     layoutChrome.applyControlBarOverflow()
                 }
@@ -1281,7 +1332,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // Use state.resources.size instead of adapter.itemCount
             // because submitList() updates itemCount asynchronously
             layoutChrome.updateFilterWarning(state)
-            layoutChrome.updateMediaTypeLegend(state.resources, tablePane.isShowing)
             firstRunHints.render(state.resources, tablePane.isShowing)
 
             // Sync TabLayout selection with ViewModel state
@@ -1302,7 +1352,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             }
             tablePane.render(viewModel.state.value, uiState is UiState.Content)
             tablePane.applyListVisibility(uiState is UiState.Content)
-            layoutChrome.updateMediaTypeLegend(viewModel.state.value.resources, tablePane.isShowing)
             firstRunHints.render(viewModel.state.value.resources, tablePane.isShowing)
             binding.emptyStateView.isVisible = uiState === UiState.Empty
             binding.errorStateView.isVisible = uiState is UiState.Error
@@ -1461,6 +1510,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         // Recreate tabs to apply new inline/stacked label configuration
         binding.tabResourceTypes.removeAllTabs()
         tabsManager.createTabs()
+        firstRunHints.onConfigurationChanged()
 
         // S0755/S0756: re-apply the orientation/width-driven label rule + programs-panel overflow.
         if (::programsPanelManager.isInitialized) programsPanelManager.refresh()
@@ -1486,16 +1536,19 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val verticalDirection = when {
+            binding.rvResources.hasFocus() -> null
+            keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            keyCode == KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            else -> null
+        }
         // S4041: the list's focus manager would move focus in the hidden list; the table uses default
         // focus search between its rows instead.
-        if (::tablePane.isInitialized && tablePane.ownsNavigationKey(keyCode)) {
-            return super.onKeyDown(keyCode, event)
-        }
-        // Delegate all keyboard navigation to helper
-        return if (keyboardNavigationHandler.handleKeyDown(keyCode, event)) {
-            true
-        } else {
-            super.onKeyDown(keyCode, event)
+        return when {
+            ::tablePane.isInitialized && tablePane.ownsNavigationKey(keyCode) -> super.onKeyDown(keyCode, event)
+            verticalDirection != null && layoutChrome.moveVerticalBandFocus(currentFocus, verticalDirection) -> true
+            keyboardNavigationHandler.handleKeyDown(keyCode, event) -> true
+            else -> super.onKeyDown(keyCode, event)
         }
     }
 
@@ -1624,8 +1677,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         const val EXTRA_SHORTCUT_RESOURCE_ID = "shortcut_resource_id"
         const val EXTRA_RETURN_TO_SETTINGS = "extra_return_to_settings"
         const val EXTRA_RETURN_TO_SETTINGS_TAB = "extra_return_to_settings_tab"
-
-        private const val MENU_ORDER_HELP = 99
 
         /** S0289: saved-state key for the resource id last opened in PlayerActivity. */
         const val KEY_LAST_PLAYED_RESOURCE_ID = "s0289_last_played_resource_id"

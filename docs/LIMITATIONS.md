@@ -5,7 +5,7 @@ description: "Known limits of Fast Media Sorter & Organizer: Android versions, h
 permalink: /docs/LIMITATIONS.html
 ---
 
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.10 21:20</sub>
 
 <a id="️-program-limitations"></a>
 
@@ -56,7 +56,7 @@ This document outlines the current technical constraints, functional limitations
 
 ### Formats & Codecs
 - **Images:** JPG, JPEG, PNG, GIF, BMP, WEBP, HEIC, HEIF, AVIF. **RAW formats (CR2, NEF, ARW, DNG, etc.) are NOT supported.**
-- **Videos:** MP4, MKV, MOV, WMV, FLV, WEBM, TS, M2TS, VOB, OGV, DIVX, MTS and more. If a file uses an unsupported codec (e.g., HEVC on older devices), you may see a black screen. **Solution:** Use the "Open in External Player" option.
+- **Videos:** MP4, MKV, MOV, WMV, FLV, WEBM, TS, M2TS, VOB, OGV, DIVX, MTS and more. Playback depends on the codecs supported by your device's decoder: if a file uses an unsupported codec (e.g., HEVC on older devices), the built-in player shows an error overlay inside the media frame instead of playing it. **Solution:** For local files, tap **Open in External Player** right on the error overlay (or skip to the next file); for network or cloud files, copy the file to a local folder first to open it in another player.
 - **Text:** Large text files (>100MB) may load slowly in the internal viewer.
 - **EPUB:** Supports DRM-free EPUB files only. Encrypted or DRM-protected books will not open.
 
@@ -83,7 +83,7 @@ This document outlines the current technical constraints, functional limitations
 - **Standard and noLegal only:** the Lite, Photos, Legacy and VR builds have no launcher mode at all. On a headset the home environment belongs to the system.
 - **Android decides, not the app:** turning the setting on cannot make the app your home screen by itself - Android shows its own chooser and you have to confirm there. Cancelling that chooser leaves the mode off.
 - **Some devices forget the choice:** a few cheap car radios and built-in Android boxes restore their factory home screen on every boot, whatever you picked. That is firmware overriding the choice, and no app can work around it.
-- **Contact cells are snapshots:** a pinned contact keeps the details as they were when you picked the person. Editing that contact later in your address book does not update the cell, because the app never reads your contacts again.
+- **Contact cells follow your address book only in noLegal:** there, a pinned contact shows the person's current name and photo once you allow the optional Contacts permission. If you refuse, or the contact is deleted, the cell keeps the details saved when you pinned it. The Google Play version of Standard has no contacts permission at all, so a pinned contact there is a snapshot: editing that contact later in your address book does not update the cell, and the **Message in an app** cell is not offered.
 
 ### VR Edition
 

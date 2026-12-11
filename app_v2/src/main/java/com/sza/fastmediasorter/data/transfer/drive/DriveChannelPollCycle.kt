@@ -9,14 +9,15 @@ import javax.inject.Inject
 
 /**
  * S4231: one poll of the Drive queue - exactly one listing, then the work that listing asks for: answer
- * the requests addressed here, purge what expired on Drive's clock, thin out superseded clipboard values
- * (contract DEVICE-EXCHANGE items CQ, CR, CP). The foreground loop and the background worker both run
- * this unit, so the two can never poll differently.
+ * the requests addressed here, take the sealed commands addressed here, purge what expired on Drive's
+ * clock, thin out superseded clipboard values (contract DEVICE-EXCHANGE items CQ, CR, CP and 1.30 HH).
+ * The foreground loop and the background worker both run this unit, so the two can never poll differently.
  */
 class DriveChannelPollCycle @Inject constructor(
     private val repository: CrossDeviceTransferRepository,
     private val responder: DriveChannelResponder,
     private val clipboard: DriveClipboardChannel,
+    private val commands: DriveCommandIntake,
     private val identity: LocalDeviceIdentitySource,
 ) {
 
@@ -25,6 +26,9 @@ class DriveChannelPollCycle @Inject constructor(
         snapshot.entries
             .filter { it.manifest.payloadKind == CrossDevicePayloadKind.REQUEST }
             .forEach { responder.handle(it, self, snapshot.serverNowMs) }
+        snapshot.entries
+            .filter { it.manifest.payloadKind == CrossDevicePayloadKind.COMMAND_REQUEST }
+            .forEach { commands.handle(it, self, snapshot.serverNowMs) }
         repository.purgeExpired(snapshot).onFailure { it.rethrowIfCancellation() }
         clipboard.cleanup(snapshot)
     }

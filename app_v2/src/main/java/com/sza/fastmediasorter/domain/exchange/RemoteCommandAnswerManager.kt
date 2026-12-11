@@ -24,7 +24,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** The sealed answer to put on the wire, and the work that waits until it is there. */
-class RemoteCommandReply(val envelope: DeviceExchangeEnvelope, val afterAnswer: (suspend () -> Unit)?)
+class RemoteCommandReply(
+    val envelope: DeviceExchangeEnvelope,
+    val afterAnswer: (suspend () -> Unit)?,
+
+    /** The decision refused the request, so the log line is the answer of record (DEVICE-EXCHANGE 1.30 item HJ). */
+    val refused: Boolean = false
+)
 
 /**
  * One `command-request` frame (DEVICE-EXCHANGE 1.18 item GC) from box to sealed answer. The box is opened under
@@ -74,7 +80,7 @@ class RemoteCommandAnswerManager internal constructor(
             addProperty(KEY_REQUEST_ID, requestId)
             add(KEY_BOX, box)
         }
-        return RemoteCommandReply(result, decision.afterAnswer)
+        return RemoteCommandReply(result, decision.afterAnswer, decision.answer.isRefusal)
     }
 
     private suspend fun decision(

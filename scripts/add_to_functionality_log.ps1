@@ -52,6 +52,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'utils/ticket-id-grammar.ps1')
 
 # RETIRED 2026-06-17 (S0489): the chronological functionality log is no longer
 # written. Record capabilities in the developer inventory via
@@ -63,7 +65,7 @@ exit 1
 $idSlot = "------"
 if (-not [string]::IsNullOrWhiteSpace($Id)) {
     $trimmedId = $Id.Trim()
-    if ($trimmedId -notmatch '^S\d{4}$') {
+    if (-not (Test-TicketId -Id $trimmedId -RepoRoot $repoRoot)) {
         Write-Error "Invalid -Id '$trimmedId'. Expected format: Sxxxx (e.g. S0123) or empty."
         exit 1
     }

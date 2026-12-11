@@ -82,6 +82,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+$script:TranscriptTicketRx = Get-TicketIdTokenRegex -RepoRoot $repoRoot
 
 if ([string]::IsNullOrWhiteSpace($Id) -and [string]::IsNullOrWhiteSpace($Path)) {
     Write-Host "measure-codex-transcript: give -Id or -Path." -ForegroundColor Red
@@ -248,8 +250,8 @@ $callRows = for ($i = 0; $i -lt $callOrder.Count; $i++) {
     # named S3136 twice - `-Id S3136` and `-Filter 'S3136_*.md'` - and neither is
     # `PLAN/S3136_`. Same token regex `assert-no-ticket-logs.ps1` already uses for an Sxxxx id
     # inside log text, reused rather than re-invented (CLAUDE.md Rule 13).
-    foreach ($m in [regex]::Matches($cmd, '(?<![A-Za-z0-9])S(\d{4})(?![0-9A-Za-z])')) {
-        $found = "S$($m.Groups[1].Value)"
+    foreach ($m in $script:TranscriptTicketRx.Matches($cmd)) {
+        $found = $m.Groups['id'].Value
         if ($found -eq $Id) { continue }
         if ($linkedSpecText -and $linkedSpecText -match [regex]::Escape($found)) { continue }
         $crossTicket = $found

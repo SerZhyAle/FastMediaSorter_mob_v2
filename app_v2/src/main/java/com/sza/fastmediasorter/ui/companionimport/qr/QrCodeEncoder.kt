@@ -7,6 +7,9 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.EnumMap
 
 /**
@@ -16,6 +19,9 @@ import java.util.EnumMap
  *
  * Error-correction level L is deliberate - it maximises data capacity for the dense `FMSCFG1:`
  * payload; raising it shrinks capacity and can push a big config past scannability.
+ *
+ * ZXing's first encode in a process triggers disk reads, so UI callers must invoke [encodeOffMain]
+ * (or wrap [encode] off the main thread) to avoid StrictMode DiskReadViolation.
  */
 object QrCodeEncoder {
 
@@ -42,4 +48,11 @@ object QrCodeEncoder {
         }
         return bitmap
     }
+
+    /** Encodes on a worker dispatcher so UI callers never trigger main-thread disk I/O in ZXing. */
+    suspend fun encodeOffMain(
+        payload: String,
+        sizePx: Int,
+        dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ): Bitmap = withContext(dispatcher) { encode(payload, sizePx) }
 }

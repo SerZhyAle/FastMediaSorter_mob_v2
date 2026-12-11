@@ -96,4 +96,14 @@
     <string name="text_unreadable_bytes">কিছু অক্ষর %1$s হিসেবে পড়া যায় না, সেগুলি প্রতিস্থাপন চিহ্ন হিসেবে দেখানো হচ্ছে।</string>
     <string name="pdf_search_scanning_page">পৃষ্ঠা %1$d..</string>
     <string name="pdf_search_document_no_text">এই নথিতে কোনো লেখা পাওয়া যায়নি</string>
+    <string name="text_editor_mode_switch_to_list">তালিকা ভিউতে যান</string>
+    <string name="text_editor_mode_switch_to_text">টেক্সট মোডে যান</string>
+    <string name="text_editor_checklist_add_item">আইটেম যোগ করুন</string>
+    <string name="text_editor_checklist_item_hint">তালিকার আইটেম..</string>
+    <string name="text_editor_checklist_edit_item">আইটেম সম্পাদনা করুন</string>
+    <string name="text_editor_checklist_done_editing">সম্পাদনা শেষ করুন</string>
+    <string name="text_editor_checklist_delete_item">আইটেম মুছুন</string>
+    <string name="text_editor_checklist_state_plain">আইটেম %1$s, সাধারণ। প্রস্তুত হিসেবে চিহ্নিত করতে ট্যাপ করুন।</string>
+    <string name="text_editor_checklist_state_ready">আইটেম %1$s, প্রস্তুত। সম্পন্ন হিসেবে চিহ্নিত করতে ট্যাপ করুন।</string>
+    <string name="text_editor_checklist_state_done">আইটেম %1$s, সম্পন্ন। সাধারণে ফেরাতে ট্যাপ করুন।</string>
 </resources>

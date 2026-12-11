@@ -61,4 +61,24 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer for Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip for Windows</string>
     <string name="external_control_program_other">Another program</string>
+    <string name="external_control_allow_all">Allow all devices</string>
+    <string name="external_control_c1">Devices you can control</string>
+    <string name="external_control_c1_empty">No device of your account accepts commands yet. On that device open External control and turn on listening.</string>
+    <string name="external_control_c2">Commands</string>
+    <string name="external_control_send">Send</string>
+    <string name="external_control_waiting">Waiting for the answer..</string>
+    <string name="external_control_send_title">Send this command?</string>
+    <string name="external_control_c3">Sent commands</string>
+    <string name="external_control_c3_empty">No commands sent yet.</string>
+    <string name="external_control_transport_server">Exchange server</string>
+    <string name="external_control_outcome_timeout">no answer in time</string>
+    <string name="external_control_outcome_power_cancelled">cancelled on the device</string>
+    <string name="external_control_answer_refused">%1$s (%2$s)</string>
+    <string name="external_control_answer_value">%1$s: %2$s</string>
+    <string name="external_control_target_label">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="external_control_answer_truncated">The answer was too long to arrive in full.</string>
+    <string name="external_control_class_device_power">Commands that control this device\'s power and screen</string>
+    <string name="external_control_transport_via_gd">via GD</string>
+    <string name="external_control_waiting_gd">Waiting for the answer via GD, up to %1$d min..</string>
+    <string name="external_control_class_runs_code">Commands that run your terminal text on this device</string>
 </resources>

@@ -324,13 +324,16 @@ class PlayerDialogAndUiStateManager(
         // An edit overlay owns the screen: a later state change must not bring the panel back over it.
         val editOverlayActive = state.imageEditMode != PlayerImageEditMode.NONE
 
-        val showPanel = forceShowPanel && !shouldHideForSlideshow && !editOverlayActive
+        val chromeHidden = isCommandChromeHidden(state)
+
+        val showPanel = forceShowPanel && !shouldHideForSlideshow && !editOverlayActive && !chromeHidden
         Timber.d(
-            "updatePanelVisibility(show=%s, audio=%s, slideshow=%s, editOverlay=%s) -> %s",
+            "updatePanelVisibility(show=%s, audio=%s, slideshow=%s, editOverlay=%s, chromeHidden=%s) -> %s",
             showCommandPanel,
             isAudioFile,
             shouldHideForSlideshow,
             editOverlayActive,
+            chromeHidden,
             showPanel,
         )
 
@@ -423,6 +426,12 @@ class PlayerDialogAndUiStateManager(
         textViewerManagerProvider().updateCloseButtonVisibility(forceShowPanel)
     }
     
+    // The centre-tap toggle exists only in the image viewer; video and audio keep their panel.
+    private fun isCommandChromeHidden(state: PlayerViewModel.PlayerState): Boolean {
+        val type = state.currentFile?.type
+        return state.commandChromeHidden && (type == MediaType.IMAGE || type == MediaType.GIF)
+    }
+
     /**
      * Apply small controls sizing to command buttons.
      */

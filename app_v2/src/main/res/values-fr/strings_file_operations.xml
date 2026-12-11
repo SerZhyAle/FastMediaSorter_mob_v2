@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">Aucune application disponible pour partager les archives de journaux</string>
     <string name="export_logs_subject">Journaux de débogage de Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Exporter tous les paramètres vers un fichier</string>
-    <string name="export_settings_confirm_message">Créer un fichier d\'exportation avec les paramètres actuels ? Les mots de passe réseau, les clés SSH, les connexions aux sites et les codes PIN des sources ne sont pas inclus - vous devrez les saisir à nouveau après une restauration.</string>
+    <string name="export_settings_confirm_message">Créer un fichier d\'exportation avec les paramètres actuels ? Les mots de passe réseau, les clés SSH, les connexions aux sites et les codes PIN des sources ne sont pas inclus - vous devrez les saisir à nouveau après une restauration. Le fichier n\'est pas chiffré et les préférences enregistrées peuvent tout de même contenir des informations personnelles.</string>
     <string name="export_settings_confirm_title">Paramètres d\'exportation</string>
     <string name="export_success">Paramètres exportés vers Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Supprimer</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">Supprimer les anciens fichiers</string>
     <string name="delete_permanently">Supprimer définitivement</string>
     <string name="delete_permission_denied">Autorisation de suppression de ce fichier refusée.</string>
-    <string name="delete_resource_message">Êtes-vous sûr de vouloir supprimer %1$s ?</string>
-    <string name="delete_resource_title">Supprimer la ressource</string>
+    <string name="delete_resource_message">%1$s sera retiré de la liste. Les fichiers du dossier restent là où ils sont.</string>
+    <string name="delete_resource_title">Retirer de la liste ?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">La corbeille est indisponible pour certains fichiers : ils ont été supprimés définitivement.</string>
     <string name="deleted_n_file_s">Fichier(s) %1$d supprimé(s)</string>
     <string name="deleted_n_files">Fichiers %1$d supprimés.</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">Vos paramètres actuels n\'ont pas pu être enregistrés au préalable, rien n\'a donc été modifié. Libérez de l\'espace et réessayez.</string>
     <string name="restore_error_rollback">La modification a échoué et certains paramètres sont peut-être différents. Pour les retrouver, importez les paramètres d\'avant la dernière restauration.</string>
     <string name="restore_preview_secrets_excluded">Non restaurés : mots de passe réseau, clés SSH, connexions aux sites et codes PIN des sources. Saisissez-les à nouveau ; une source protégée reste verrouillée tant que son code PIN n\'est pas défini.</string>
+    <string name="delete_file_confirm">Supprimer \"%1$s\" ? Cette action est irréversible.</string>
+    <string name="delete_file_trash_confirm">Supprimer \"%1$s\" ? L\'élément sera déplacé vers la corbeille au lieu d\'être effacé.</string>
+    <string name="rename_pattern_label">Modèle de nom (facultatif)</string>
+    <string name="rename_pattern_helper">{name} - ancien nom, {n} - numéro, {nnn} - 001. L\'extension est conservée.</string>
+    <string name="addresource_connection_auth_failed">Le serveur n\'a pas accepté la connexion. Vérifiez l\'identifiant et le mot de passe ou la clé.</string>
+    <string name="addresource_connection_unreachable">Serveur injoignable. Vérifiez l\'adresse et le port, et que le serveur est allumé.</string>
+    <string name="addresource_connection_host_not_found">Nom du serveur introuvable. Vérifiez l\'orthographe de l\'adresse.</string>
 </resources>

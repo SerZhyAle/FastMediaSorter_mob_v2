@@ -40,8 +40,14 @@ import os
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
-TICKET = re.compile(r"\bS\d{4}\b")
+_UTILS_DIR = str(Path(__file__).resolve().parents[1] / "utils")
+if _UTILS_DIR not in sys.path:
+    sys.path.insert(0, _UTILS_DIR)
+from ticket_id_grammar import get_ticket_id_token_regex  # noqa: E402
+
+TICKET = get_ticket_id_token_regex()
 MD_LINK = re.compile(r"\]\(([^)]+\.md)\)")
 READ_TOOLS = frozenset({
     "Read",
@@ -139,7 +145,8 @@ def normalize_blob(text):
     return text.replace("\\\\", "/").replace("\\", "/").lower()
 
 
-def load_memory_files(memory_dir):
+def load_memory_files(memory_dir, ticket_rx=None):
+    rx = ticket_rx or TICKET
     names = sorted(fn for fn in os.listdir(memory_dir)
                    if fn.lower().endswith(".md")
                    and os.path.isfile(os.path.join(memory_dir, fn)))
@@ -152,7 +159,7 @@ def load_memory_files(memory_dir):
             "full": full,
             "bytes": os.path.getsize(full),
             "text": text,
-            "tickets": sorted(set(TICKET.findall(text))),
+            "tickets": sorted(set(rx.findall(text))),
         }
     return files
 
@@ -333,7 +340,7 @@ def main(argv):
     if not sessions:
         print(f"no .jsonl transcripts under: {root}", file=sys.stderr)
         return 2
-    files = load_memory_files(memory_dir)
+    files = load_memory_files(memory_dir, get_ticket_id_token_regex(repo_root))
     if not files:
         print(f"no .md memory files under: {memory_dir}", file=sys.stderr)
         return 2

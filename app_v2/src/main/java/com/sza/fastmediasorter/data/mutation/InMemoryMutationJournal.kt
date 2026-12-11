@@ -114,6 +114,7 @@ class InMemoryMutationJournal @Inject constructor() : MutationJournal {
         is Mutation.Move -> mutation.resourceId
         is Mutation.Rename -> mutation.resourceId
         is Mutation.BatchDelete -> mutation.resourceId
+        is Mutation.Modify -> mutation.resourceId
     }
 
     private class ResourceJournal {

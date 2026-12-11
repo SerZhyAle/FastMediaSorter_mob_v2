@@ -43,4 +43,45 @@ object LauncherCellSeating {
         val width = seatSpanW(spanW, safeColumns)
         return colIndex.coerceIn(0, safeColumns - width)
     }
+
+    /**
+     * S5422: re-seats the cells above the first section header on a grid of [columns] columns.
+     *
+     * A section repack reaches only the cells a header owns, so on a narrower grid the ones above the
+     * first header kept their wide-grid columns and [seatColumn] drew one on top of its neighbour. A cell
+     * that still fits stays put; one that does not takes the first free square from its own row down, and
+     * every sectioned cell moves down by the rows this grew into. Stored widths are left untouched.
+     *
+     * [cells] are the cells of one screen. Returns only those whose position changed.
+     */
+    fun reflowUnsectioned(cells: List<LauncherCell>, columns: Int): List<LauncherCell> {
+        val grid = columns.coerceAtLeast(MIN_COLUMNS)
+        val sections = LauncherSectionMembership.sectionsInOrder(cells)
+        val (head, sectioned) = cells.partition { LauncherSectionMembership.ownerOf(it, sections) == null }
+        val (fitting, overflowing) = head.partition { it.colIndex + it.spanW <= grid }
+        if (overflowing.isEmpty()) return emptyList()
+
+        val seated = fitting.toMutableList()
+        overflowing.sortedWith(compareBy({ it.rowIndex }, { it.colIndex }))
+            .forEach { seated.add(firstFreeSeat(it, seated, grid)) }
+        val headBottom = seated.maxOf { it.rowIndex + it.spanH }
+        val push = sections.firstOrNull()?.let { (headBottom - it.rowIndex).coerceAtLeast(0) } ?: 0
+        val pushed = sectioned.map { it.copy(rowIndex = it.rowIndex + push) }
+        val before = cells.associateBy { it.id }
+        return (seated + pushed).filter { it != before[it.id] }
+    }
+
+    /** Row-major from the cell's own row; the rows under [taken] are empty, so the scan always ends. */
+    private fun firstFreeSeat(cell: LauncherCell, taken: List<LauncherCell>, columns: Int): LauncherCell {
+        val lastColumn = columns - seatSpanW(cell.spanW, columns)
+        return generateSequence(cell.rowIndex.coerceAtLeast(0)) { it + 1 }
+            .flatMap { row -> (0..lastColumn).asSequence().map { cell.copy(rowIndex = row, colIndex = it) } }
+            .first { candidate -> taken.none { overlap(candidate, it, columns) } }
+    }
+
+    private fun overlap(first: LauncherCell, second: LauncherCell, columns: Int): Boolean =
+        first.rowIndex < second.rowIndex + second.spanH &&
+            second.rowIndex < first.rowIndex + first.spanH &&
+            first.colIndex < second.colIndex + seatSpanW(second.spanW, columns) &&
+            second.colIndex < first.colIndex + seatSpanW(first.spanW, columns)
 }

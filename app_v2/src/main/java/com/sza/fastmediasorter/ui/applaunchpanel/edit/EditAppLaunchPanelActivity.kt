@@ -1,29 +1,45 @@
 package com.sza.fastmediasorter.ui.applaunchpanel.edit
 
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.orientation.isWideLayout
+import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityEditAppLaunchPanelBinding
 import com.sza.fastmediasorter.domain.model.APP_LAUNCH_PANEL_SLOT_COUNT
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileUi
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Standalone Edit-panel screen: the user fills the fixed 15-slot grid by adding external apps and
- * uses long-press to move or remove a tile. No business logic lives here - all mutations go through
- * [EditAppLaunchPanelViewModel] (Rule 3). Reached from the panel dialog's Edit affordance / empty slot.
+ * Standalone Edit-panel screen: the user fills the fixed 15-slot grid and taps a filled tile to move,
+ * replace or remove it (a removal can be undone). No business logic lives here - all mutations go through
+ * [EditAppLaunchPanelViewModel] (Rule 3). Reached from the panel dialog's Edit affordance, or from one of
+ * its empty slots, which also asks for that slot's add chooser (see [createIntent]).
  */
 @AndroidEntryPoint
 class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBinding>() {
 
     private val viewModel: EditAppLaunchPanelViewModel by viewModels()
     private lateinit var tileAdapter: EditAppLaunchPanelTileAdapter
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // A recreation must not reopen a chooser the user has already answered or dismissed.
+        if (savedInstanceState != null) return
+        val slot = intent.getIntExtra(EXTRA_ADD_TO_SLOT, NO_SLOT)
+        if (slot in 0 until APP_LAUNCH_PANEL_SLOT_COUNT) runWhenViewsReady { showAddPathChooser(slot) }
+    }
 
     override fun getViewBinding(): ActivityEditAppLaunchPanelBinding =
         ActivityEditAppLaunchPanelBinding.inflate(layoutInflater)
@@ -43,10 +59,7 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
             )
         }
 
-        tileAdapter = EditAppLaunchPanelTileAdapter(
-            onTileClick = ::onTileClicked,
-            onTileLongClick = ::showTileActionMenu,
-        )
+        tileAdapter = EditAppLaunchPanelTileAdapter(onTileClick = ::onTileClicked)
         val isWide = resources.configuration.isWideLayout()
         val spanCount = if (isWide) 5 else 3
         binding.recyclerView.layoutManager = GridLayoutManager(this, spanCount)
@@ -90,11 +103,25 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
 
     override fun observeData() {
         collectOnLifecycle(viewModel.tiles) { tiles -> tileAdapter.submit(tiles) }
+        collectOnLifecycle(viewModel.switchedOffRoutePinned) { routeKey -> onSwitchedOffRoutePinned(routeKey) }
+        collectOnLifecycle(viewModel.removedTiles) { removed -> offerUndo(removed) }
     }
 
+    /**
+     * The picker row promised "Off - tap to turn on", yet the panel draws a switched-off program as an
+     * empty slot (S4828): say so and open the program's own setting, the hand-off the panel tile uses.
+     */
+    private fun onSwitchedOffRoutePinned(routeKey: String) {
+        val route = InternalRouteCatalog.byKey(routeKey) ?: return
+        val message = getString(R.string.program_guard_disabled_toast, getString(route.labelRes))
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        startActivity(route.settingsIntent?.invoke(this) ?: SettingsActivity.openProgramsSectionIntent(this))
+    }
+
+    // A tap on a filled tile shows its actions: going straight to the add flow replaced it unasked and
+    // left Move and Remove behind a long press nobody could see (S5350).
     private fun onTileClicked(tile: AppLaunchPanelTileUi) {
-        // Empty slot or filled tile tap both lead to the add flow (filled tile tap == replace).
-        showAddPathChooser(tile.slotIndex)
+        if (tile.isEmpty) showAddPathChooser(tile.slotIndex) else showTileActionMenu(tile)
     }
 
     /**
@@ -160,12 +187,19 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
                 when (which) {
                     ACTION_MOVE -> showMoveTargetPicker(tile.slotIndex)
                     ACTION_REPLACE -> showAddPathChooser(tile.slotIndex)
-                    ACTION_REMOVE -> viewModel.removeTile(tile.slotIndex)
+                    ACTION_REMOVE -> viewModel.removeTile(tile.slotIndex, tile.label)
                 }
                 dialog.dismiss()
             }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(this@EditAppLaunchPanelActivity)
+    }
+
+    private fun offerUndo(removed: RemovedPanelTile) {
+        val message = getString(R.string.app_launch_panel_removed, removed.label)
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) { viewModel.restoreTile(removed.tile) }
+            .show()
     }
 
     /** Confirms before restoring the panel to its install-time default set (S0663). */
@@ -182,12 +216,17 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
     }
 
     private fun showMoveTargetPicker(fromSlot: Int) {
-        // Locked grid: moving means reassigning to another of the 15 fixed positions. Slot labels are
-        // 1-based for the user; index 0 maps to slot 1.
-        val slotLabels = (1..APP_LAUNCH_PANEL_SLOT_COUNT).map { it.toString() }.toTypedArray()
+        // Locked grid: moving means reassigning to another of the 15 fixed positions. Each row names its
+        // occupant so the target is picked by content, not by counting cells; slot numbers are 1-based.
+        val bySlot = viewModel.tiles.value.associateBy { it.slotIndex }
+        val emptyLabel = getString(R.string.app_launch_panel_move_empty_slot)
+        val slotLabels = Array(APP_LAUNCH_PANEL_SLOT_COUNT) { slot ->
+            val occupant = bySlot[slot]?.takeUnless { it.isEmpty }?.label ?: emptyLabel
+            "${slot + 1}. $occupant"
+        }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.app_launch_panel_action_move)
-            .setItems(slotLabels) { dialog, which ->
+            .setSingleChoiceItems(slotLabels, fromSlot) { dialog, which ->
                 viewModel.moveTile(fromSlot, which)
                 dialog.dismiss()
             }
@@ -195,7 +234,10 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
             .showBoundToHost(this@EditAppLaunchPanelActivity)
     }
 
-    private companion object {
+    companion object {
+        private const val EXTRA_ADD_TO_SLOT = "extra_add_to_slot"
+        private const val NO_SLOT = -1
+
         private const val ACTION_MOVE = 0
         private const val ACTION_REPLACE = 1
         private const val ACTION_REMOVE = 2
@@ -204,5 +246,11 @@ class EditAppLaunchPanelActivity : BaseActivity<ActivityEditAppLaunchPanelBindin
         private const val PATH_APP_FEATURE = 1
         private const val PATH_APP_RESOURCE = 2
         private const val PATH_OS_PART = 3
+
+        /** A non-null [addToSlot] opens the add chooser for that slot as soon as the screen is ready. */
+        fun createIntent(context: Context, addToSlot: Int? = null): Intent =
+            Intent(context, EditAppLaunchPanelActivity::class.java).apply {
+                addToSlot?.let { putExtra(EXTRA_ADD_TO_SLOT, it) }
+            }
     }
 }

@@ -33,6 +33,7 @@ class HelpTargetPlacer(
     private val slotRect = Rect()
     private val fenceRect = Rect()
     private val glyphMatrix = Matrix()
+    private val flowSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.EXACTLY)
 
     init {
         row.clipToPadding = false
@@ -64,6 +65,10 @@ class HelpTargetPlacer(
         val exact = View.MeasureSpec.makeMeasureSpec(targetPx, View.MeasureSpec.EXACTLY)
         button.measure(exact, exact)
         button.layout(left, top, left + targetPx, top + targetPx)
+        // A row re-laid out without a re-measure reads this measured width, not the 0dp flow width; in
+        // RTL its start offset is (row width - measured total), so a stale target width shifted the
+        // switch off the row's end by one target (S5408). The laid-out bounds keep the target size.
+        button.measure(flowSpec, flowSpec)
         applyGlyphMatrix(slotRect.left - left, slotRect.top - top)
     }
 

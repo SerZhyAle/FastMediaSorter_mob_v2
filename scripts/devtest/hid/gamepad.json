@@ -1,0 +1,21 @@
+{
+  "id": 1,
+  "command": "register",
+  "name": "FMS Test Gamepad",
+  "vid": 1118,
+  "pid": 654,
+  "bus": "usb",
+  "configuration": [
+    { "type": 100, "data": [1, 3] },
+    { "type": 101, "data": [304, 305, 307, 308, 310, 311, 312, 313, 314, 315, 316, 317, 318] },
+    { "type": 103, "data": [0, 1, 2, 5, 16, 17] }
+  ],
+  "abs_info": [
+    { "code": 0, "info": { "value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 16, "flat": 128, "resolution": 0 } },
+    { "code": 1, "info": { "value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 16, "flat": 128, "resolution": 0 } },
+    { "code": 2, "info": { "value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 16, "flat": 128, "resolution": 0 } },
+    { "code": 5, "info": { "value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 16, "flat": 128, "resolution": 0 } },
+    { "code": 16, "info": { "value": 0, "minimum": -1, "maximum": 1, "fuzz": 0, "flat": 0, "resolution": 0 } },
+    { "code": 17, "info": { "value": 0, "minimum": -1, "maximum": 1, "fuzz": 0, "flat": 0, "resolution": 0 } }
+  ]
+}

@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.WearEventEnvelope
 import com.sza.fastmediasorter.domain.repository.PhoneBatteryReportSender
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
+import com.sza.fastmediasorter.domain.usecase.devicestatus.ReadBatteryRuntimeSnapshotUseCase
 import com.sza.fastmediasorter.service.WearDataLayerPaths
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
@@ -43,26 +45,28 @@ private const val UNKNOWN_BATTERY_FIELD = -1
  */
 private const val HEARTBEAT_INTERVAL_MS = 30L * 60L * 1000L
 
-/** The wire shape: the watch's PhoneBatteryReportCodec reads exactly these three keys (S3764). */
+/**
+ * The wire shape: required 3 keys (S3764) plus optional runtime estimate fields (S5265).
+ */
 private data class PhoneBatteryPayload(
     @SerializedName("percent") val percent: Int,
     @SerializedName("isCharging") val isCharging: Boolean,
-    @SerializedName("timestampMs") val timestampMs: Long
+    @SerializedName("timestampMs") val timestampMs: Long,
+    @SerializedName("remainingMillis") val remainingMillis: Long? = null,
+    @SerializedName("chargeTimeMillis") val chargeTimeMillis: Long? = null,
+    @SerializedName("drainPercentPerHour") val drainPercentPerHour: Double? = null,
+    @SerializedName("currentMicroamps") val currentMicroamps: Int? = null
 )
 
 /**
- * S3764: publishes the paired phone's battery charge to the watch face on every change.
- *
- * Shaped after PushWearClockStyleUseCase and gated the same way: it does not wait for a connected
- * watch, because the report rides a Data Item the Data Layer delivers (or re-delivers on reconnect)
- * by itself. The payload carries its own timestamp, which is what lets the watch empty the bar when
- * the report goes stale instead of showing a charge the link can no longer vouch for.
+ * S3764 / S5265: publishes the paired phone's battery charge and runtime snapshot to the watch.
  */
 @Singleton
 class WearPhoneBatteryReportSender @Inject constructor(
     @ApplicationContext private val context: Context,
     private val wearableRepository: WearableDataLayerRepository,
     private val settingsRepository: SettingsRepository,
+    private val readBatteryRuntimeSnapshot: ReadBatteryRuntimeSnapshotUseCase,
     private val gson: Gson
 ) : PhoneBatteryReportSender {
 
@@ -79,23 +83,44 @@ class WearPhoneBatteryReportSender @Inject constructor(
                     emptyFlow()
                 }
             }
-            // The collector lives for the whole process; a throw escaping it would reach the default
-            // uncaught-exception handler, a process-wide surface this feature must not take down.
             .catch { Timber.w(it, "Wear phone battery: report stream failed") }
-            .collectLatest { payload ->
-                push(payload).onFailure { Timber.w(it, "Wear phone battery not pushed") }
+            .collectLatest { basePayload ->
+                val enriched = enrichWithRuntime(basePayload)
+                push(enriched).onFailure { Timber.w(it, "Wear phone battery not pushed") }
             }
     }
 
-    /**
-     * The sticky ACTION_BATTERY_CHANGED broadcast hands back the current charge the moment the
-     * receiver registers (PowerStateObserver's idiom), so a re-enabled companion pushes a fresh
-     * report without waiting for the next battery tick. The platform re-sends that broadcast on
-     * voltage and temperature changes too, so the dedup compares percent and charging only - the
-     * payload's own timestampMs would make every broadcast distinct. The heartbeat resends the
-     * last charge with a fresh timestamp below the watch's staleness window, and a real change
-     * restarts it: one send per change plus the heartbeat (strategic §3.2's AOD budget).
-     */
+    override suspend fun pushNow() {
+        val enabled = runCatching {
+            settingsRepository.getSettings().first().enableWearCompanion
+        }.onFailure { it.rethrowIfCancellation() }.getOrDefault(false)
+        if (!enabled) return
+        val snapshot = readBatteryRuntimeSnapshot()
+        val percent = snapshot.percent ?: return
+        val payload = PhoneBatteryPayload(
+            percent = percent,
+            isCharging = snapshot.isCharging,
+            timestampMs = snapshot.timestampMs,
+            remainingMillis = snapshot.remainingMillis,
+            chargeTimeMillis = snapshot.chargeTimeMillis,
+            drainPercentPerHour = snapshot.drainPercentPerHour,
+            currentMicroamps = snapshot.currentMicroamps
+        )
+        push(payload).onFailure { Timber.w(it, "Wear phone battery immediate push failed") }
+    }
+
+    private suspend fun enrichWithRuntime(base: PhoneBatteryPayload): PhoneBatteryPayload {
+        val snapshot = runCatching { readBatteryRuntimeSnapshot() }
+            .onFailure { it.rethrowIfCancellation() }
+            .getOrNull() ?: return base
+        return base.copy(
+            remainingMillis = snapshot.remainingMillis,
+            chargeTimeMillis = snapshot.chargeTimeMillis,
+            drainPercentPerHour = snapshot.drainPercentPerHour,
+            currentMicroamps = snapshot.currentMicroamps
+        )
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun batteryReports(): Flow<PhoneBatteryPayload> = batteryBroadcasts()
         .distinctUntilChanged { old, new -> old.percent == new.percent && old.isCharging == new.isCharging }
@@ -126,7 +151,6 @@ class WearPhoneBatteryReportSender @Inject constructor(
         }
     }
 
-    /** Null when the platform reports no usable level or scale, rather than a fabricated report. */
     private fun readPayload(intent: Intent): PhoneBatteryPayload? {
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, UNKNOWN_BATTERY_FIELD)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, UNKNOWN_BATTERY_FIELD)

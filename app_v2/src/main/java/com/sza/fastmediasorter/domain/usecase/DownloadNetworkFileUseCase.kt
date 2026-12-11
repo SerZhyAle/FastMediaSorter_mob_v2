@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
 import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
@@ -15,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileOutputStream
 import javax.inject.Inject
 
 /**
@@ -105,7 +105,7 @@ class DownloadNetworkFileUseCase @Inject constructor(
             }
         } else null
         
-        val result = FileOutputStream(targetFile).use { outputStream ->
+        val result = SyncedFileOutputStream(targetFile).use { outputStream ->
             smbClient.downloadFile(
                 connectionInfo = connectionInfo,
                 remotePath = filePathInShare,
@@ -154,7 +154,7 @@ class DownloadNetworkFileUseCase @Inject constructor(
             }
         } else null
         
-        val result = FileOutputStream(targetFile).use { outputStream ->
+        val result = SyncedFileOutputStream(targetFile).use { outputStream ->
             sftpClient.downloadFile(
                 connectionInfo = connectionInfo,
                 remotePath = filePath,
@@ -195,7 +195,7 @@ class DownloadNetworkFileUseCase @Inject constructor(
 
         // Isolated connection per call (S0496): the shared @Singleton FtpClient's connect()
         // tears down any in-flight transfer, so a concurrent FTP operation would break this one.
-        val result = FileOutputStream(targetFile).use { outputStream ->
+        val result = SyncedFileOutputStream(targetFile).use { outputStream ->
             ftpClient.downloadFileWithNewConnection(
                 host = server,
                 port = port,

@@ -5,6 +5,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.domain.stats.LiveSessionSource
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import kotlinx.coroutines.CoroutineScope
@@ -27,10 +28,18 @@ import javax.inject.Singleton
 class StatsSessionTracker @Inject constructor(
     private val statsSink: StatsSink,
     @ApplicationScope private val scope: CoroutineScope
-) : DefaultLifecycleObserver {
+) : DefaultLifecycleObserver, LiveSessionSource {
 
     private val initialized = AtomicBoolean(false)
+
+    // Written on the main thread, read by the dashboard load on an IO thread.
+    @Volatile
     private var foregroundStartMs: Long = 0L
+
+    override fun liveSessionMs(): Long? {
+        val start = foregroundStartMs
+        return if (start == 0L) null else (SystemClock.elapsedRealtime() - start).coerceAtLeast(0L)
+    }
 
     /** Registers the process-lifecycle observer once. Must be called on the main thread. */
     fun initialize() {

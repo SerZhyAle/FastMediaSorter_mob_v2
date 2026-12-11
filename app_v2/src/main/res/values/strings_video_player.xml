@@ -49,18 +49,7 @@
     <string name="player_credentials_missing">Saved credentials are missing. Update them and try again.</string>
     <string name="player_file_moved">File moved.</string>
     <string name="player_file_not_found_message">The file \u201c%1$s\u201d can no longer be played \u2014 it has been deleted or moved.</string>
-    <string name="player_health_default_block">Details: extra error code %1$d.\n\nThe file may be corrupted, incomplete, or in an unsupported format.</string>
-    <string name="player_health_dialog_header">The backup player couldn\'t play this file</string>
-    <string name="player_health_error_type_code">Error type: code %1$d</string>
-    <string name="player_health_error_type_server_died">Error type: media server stopped</string>
-    <string name="player_health_error_type_unknown">Error type: unknown</string>
-    <string name="player_health_fallback_failed">Couldn\'t play this file with the backup player. %1$s</string>
-    <string name="player_health_file_label">File: %1$s</string>
-    <string name="player_health_io_block">What happened: I/O error - the file may be corrupted, incomplete, or unreachable.\n\nWhat you can try:\n• Make sure the file is fully downloaded\n• Check whether the file is corrupted\n• For network files, check the connection</string>
-    <string name="player_health_malformed_block">What happened: the file format is malformed or damaged.\n\nThe file structure doesn\'t match the media specification.\n\nWhat you can try:\n• The file may be damaged or incomplete\n• Re-download or re-encode the file\n• Make sure the file was transferred properly</string>
     <string name="player_health_switching_to_fallback">Audio playback is having trouble - switching to the backup player..</string>
-    <string name="player_health_timeout_block">What happened: the operation timed out.\n\nWhat you can try:\n• Check the network connection\n• Make sure the server is responding\n• Try again later</string>
-    <string name="player_health_unsupported_block">What happened: this format isn\'t supported.\n\nThe backup player can\'t handle this format or codec.\n\nWhat you can try:\n• Open the file in an external media player\n• Convert it to a standard format (MP4, H.264)</string>
     <string name="player_media_files_load_failed">Couldn\'t load the file list. Try again.</string>
     <string name="player_next_symbol">▶</string>
     <string name="player_open_link_failed">Couldn\'t open that link.</string>
@@ -120,4 +109,10 @@
     <string name="playback_control_low_speed_mute_title">Slow playback</string>
     <string name="playback_control_low_speed_mute_message">Audio below 0.5x is hard to make out. Mute it?</string>
     <string name="playback_control_low_speed_mute_cancel">Keep audio</string>
+    <string name="player_video_error_title">Can\'t play this file</string>
+    <string name="player_video_error_decoder">This device\'s video decoder couldn\'t play this file. Open it in another player or skip to the next file.</string>
+    <string name="player_video_error_unsupported">This file format isn\'t supported on this device. Open it in another player or skip to the next file.</string>
+    <string name="player_video_error_corrupt">This file appears to be damaged or has an unrecognized format. Open it in another player or skip to the next file.</string>
+    <string name="player_video_error_network_unsupported">This file format isn\'t supported here. Copy it to a local folder to open in another player, or skip to the next file.</string>
+    <string name="player_video_error_generic">This file couldn\'t be played on this device. Open it in another player or skip to the next file.</string>
 </resources>

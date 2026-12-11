@@ -19,14 +19,15 @@ import com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.util.getApplicationInfoCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * S0452/S0463/S0999/S2390: Manages the «Send file to..» (Отправить в) group in the Operations tab.
  *
- * Constructs 2-column balanced toggle rows for each registered [ShareTarget], resolves real installed-app
- * labels and un-tinted full-color launcher icons asynchronously off the main thread, and updates enabled/disabled
+ * Constructs 2-column balanced toggle rows for each registered [ShareTarget], resolves availability, real
+ * installed-app labels and un-tinted full-color launcher icons off the main thread, and updates enabled/disabled
  * state into [AppSettings.enabledShareTargets] and [AppSettings.disabledShareTargets].
  */
 class OperationsSendCommandsManager(
@@ -41,23 +42,74 @@ class OperationsSendCommandsManager(
     private val context: Context get() = fragment.requireContext()
     private val sendCommandRows = mutableMapOf<String, SettingsToggleRow>()
     private var isUpdatingFromSettings = false
+    private var buildJob: Job? = null
+    private var availabilityJob: Job? = null
 
     fun setup() {
+        val settings = viewModel.settings.value
+        buildJob?.cancel()
+        buildJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
+            val targets = shareTargetRegistry.all()
+            val states = resolveStates(targets, settings)
+            val shown = targets.filterNot { isNamelessAndUnavailable(it, states.getValue(it.id).first) }
+            renderRows(shown, states)
+            // An emission that arrived during the lookup found no new rows to update.
+            val latest = viewModel.settings.value
+            if (latest != settings) updateAvailability(latest)
+        }
+    }
+
+    fun onConfigurationChanged(
+        @Suppress("UnusedParameter") newConfig: Configuration,
+    ) {
+        setup()
+    }
+
+    fun updateAvailability(settings: AppSettings) {
+        val targets = sendCommandRows.keys.mapNotNull { shareTargetRegistry.byId(it) }
+        if (targets.isEmpty()) return
+        availabilityJob?.cancel()
+        availabilityJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
+            val states = resolveStates(targets, settings)
+            targets.forEach { target ->
+                sendCommandRows[target.id]?.let { applyState(it, target, states.getValue(target.id)) }
+            }
+        }
+    }
+
+    /**
+     * Returns (available, checked) per target id. Off the main thread because every package-backed
+     * target costs PackageManager binder calls, and the whole registry on Main ends in an ANR on a
+     * loaded device.
+     */
+    private suspend fun resolveStates(
+        targets: List<ShareTarget>,
+        settings: AppSettings,
+    ): Map<String, Pair<Boolean, Boolean>> = withContext(Dispatchers.IO) {
+        targets.associate { target ->
+            val available = shareTargetAvailabilityResolver.isAvailable(target, settings)
+            target.id to (available to isShareTargetEnabledUseCase(target.id, settings))
+        }
+    }
+
+    /** Old rows stay until their replacements are ready, so a rotation does not collapse the card. */
+    private fun renderRows(targets: List<ShareTarget>, states: Map<String, Pair<Boolean, Boolean>>) {
+        availabilityJob?.cancel()
         val container = binding.containerSendCommands
         container.removeAllViews()
         sendCommandRows.clear()
-        val targets = shareTargetRegistry.all()
         binding.cardSendCommands.isVisible = targets.isNotEmpty()
         if (targets.isEmpty()) return
 
         val columns = fragment.resources.getInteger(R.integer.settings_send_commands_columns)
-        val targetCount = targets.size
-        val current = viewModel.settings.value
         val rows = targets.map { target ->
-            buildSendCommandRow(target, current).also { sendCommandRows[target.id] = it }
+            buildSendCommandRow(target).also {
+                applyState(it, target, states.getValue(target.id))
+                sendCommandRows[target.id] = it
+            }
         }
 
-        val effectiveColumns = minOf(columns, targetCount)
+        val effectiveColumns = minOf(columns, targets.size)
         if (effectiveColumns <= 1) {
             container.orientation = LinearLayout.VERTICAL
             rows.forEach(container::addView)
@@ -68,30 +120,28 @@ class OperationsSendCommandsManager(
         upgradeSendCommandLabelsAndIcons(targets)
     }
 
-    fun onConfigurationChanged(
-        @Suppress("UnusedParameter") newConfig: Configuration,
-    ) {
-        setup()
-    }
-
-    fun updateAvailability(settings: AppSettings) {
-        sendCommandRows.forEach { (id, row) ->
-            val target = shareTargetRegistry.byId(id) ?: return@forEach
-            val available = shareTargetAvailabilityResolver.isAvailable(target, settings)
-            row.isEnabled = available
-            val subtitleText: CharSequence? = if (available) {
-                target.subtitleRes?.let { fragment.getString(it) }
-            } else {
-                fragment.getString(R.string.settings_send_command_unavailable)
-            }
-            row.setSubtitle(subtitleText)
-            isUpdatingFromSettings = true
-            row.setCheckedSilently(isShareTargetEnabledUseCase(target.id, settings))
-            isUpdatingFromSettings = false
+    private fun applyState(row: SettingsToggleRow, target: ShareTarget, state: Pair<Boolean, Boolean>) {
+        val (available, checked) = state
+        row.isEnabled = available
+        val subtitleText: CharSequence? = if (available) {
+            target.subtitleRes?.let { fragment.getString(it) }
+        } else {
+            fragment.getString(R.string.settings_send_command_unavailable)
         }
+        row.setSubtitle(subtitleText)
+        isUpdatingFromSettings = true
+        row.setCheckedSilently(checked)
+        isUpdatingFromSettings = false
     }
 
-    private fun buildSendCommandRow(target: ShareTarget, current: AppSettings): SettingsToggleRow {
+    /**
+     * A package receiver takes its name from the installed app, so without one the row reads only
+     * "Send to app": it cannot be switched on and does not say which app it means (S5359).
+     */
+    private fun isNamelessAndUnavailable(target: ShareTarget, available: Boolean): Boolean =
+        target.titleRes == R.string.share_target_title_app && !available
+
+    private fun buildSendCommandRow(target: ShareTarget): SettingsToggleRow {
         return SettingsToggleRow(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -99,17 +149,8 @@ class OperationsSendCommandsManager(
             )
             setTitle(fragment.getString(target.titleRes))
             target.iconRes?.let { setIcon(it) }
-            val available = shareTargetAvailabilityResolver.isAvailable(target, current)
-            isEnabled = available
-            val subtitleText: CharSequence? = if (available) {
-                target.subtitleRes?.let { fragment.getString(it) }
-            } else {
-                fragment.getString(R.string.settings_send_command_unavailable)
-            }
-            setSubtitle(subtitleText)
             val hm = target.helpMessageRes
             if (hm != null) setHelp(target.titleRes, hm)
-            setCheckedSilently(isShareTargetEnabledUseCase(target.id, current))
             setOnCheckedChangeListener { isChecked ->
                 if (isUpdatingFromSettings) return@setOnCheckedChangeListener
                 // Both sets come from the serialized update's own value: a snapshot read here would let a

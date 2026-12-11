@@ -30,9 +30,9 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:src="@drawable/ic_video" />
 
-        <!-- S4040: the name owns the first line alone. The source chip and the content-type marker sit in the
-             right-hand metadata column under the counter, so a long name wraps at word boundaries and the
-             chip can never be pushed onto the counter. -->
+        <!-- S4040: the name shares its line only with the right-hand metadata column, so a long name wraps at
+             word boundaries. S5412: when even its longest word does not fit there, the column moves under the
+             name (ResourceRowPathPlacementManager). -->
         <TextView
             android:id="@+id/tvResourceName"
             android:layout_width="wrap_content"
@@ -49,11 +49,15 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:text="Downloads" />
 
+        <!-- S5363: the source chip has its own line under the address. In the right-hand column it covered the
+             second line of a wrapped name. -->
         <TextView
             android:id="@+id/tvResourceType"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/margin_small"
+            android:layout_marginStart="@dimen/margin_normal"
+            android:layout_marginTop="@dimen/margin_tiny"
+            android:layout_marginEnd="@dimen/margin_normal"
             android:background="@drawable/bg_resource_type_chip"
             android:paddingStart="6dp"
             android:paddingTop="2dp"
@@ -61,8 +65,11 @@
             android:paddingBottom="2dp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="@dimen/item_detail_text_size"
-            app:layout_constraintEnd_toStartOf="@+id/tvMediaTypes"
-            app:layout_constraintTop_toBottomOf="@+id/tvFileCount"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toStartOf="@+id/barrierRight"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toEndOf="@+id/ivResourceTypeIcon"
+            app:layout_constraintTop_toBottomOf="@+id/tvResourcePath"
             tools:text="LOCAL" />
 
         <!-- S4040: the counter column is end-aligned and capped, so a long count wraps instead of squeezing
@@ -85,13 +92,13 @@
             android:id="@+id/tvMediaTypes"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_tiny"
             android:textAlignment="viewEnd"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="@dimen/item_detail_text_size"
             android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="@+id/tvResourceType"
             app:layout_constraintEnd_toEndOf="@+id/tvFileCount"
-            app:layout_constraintTop_toTopOf="@+id/tvResourceType"
+            app:layout_constraintTop_toBottomOf="@+id/tvFileCount"
             tools:text="IVAGTP" />
 
         <TextView
@@ -138,16 +145,21 @@
             app:tint="?attr/colorOnSurfaceVariant"
             tools:visibility="visible" />
 
-        <TextView
+        <ImageView
             android:id="@+id/tvWritableIndicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/item_icon_size_tiny"
+            android:layout_height="@dimen/item_icon_size_tiny"
+            android:layout_marginTop="@dimen/margin_tiny"
             android:layout_marginEnd="@dimen/margin_tiny"
-            android:text="@string/item_resource_tvWritableIndicator_text"
-            android:textSize="@dimen/item_subtitle_text_size"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/cd_resource_read_only"
+            android:focusable="true"
+            android:src="@drawable/ic_lock"
             android:visibility="gone"
             app:layout_constraintEnd_toStartOf="@+id/tvAvailabilityIndicator"
             app:layout_constraintTop_toTopOf="@+id/tvResourceName"
+            app:tint="@color/error_color"
             tools:visibility="visible" />
 
         <TextView
@@ -234,9 +246,9 @@
                 android:layout_width="@dimen/item_icon_size_small"
                 android:layout_height="@dimen/item_icon_size_small"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/delete"
+                android:contentDescription="@string/remove_resource"
                 android:padding="@dimen/item_resource_btnCopy_padding"
-                android:src="@drawable/ic_delete"
+                android:src="@drawable/ic_remove_circle_outline"
                 app:tint="?attr/colorControlNormal" />
         </LinearLayout>
 
@@ -260,41 +272,43 @@
             android:layout_height="wrap_content"
             app:barrierAllowsGoneWidgets="false"
             app:barrierDirection="start"
-            app:constraint_referenced_ids="tvFileCount,tvResourceType,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,layoutInlineActions,ivDragHandle,btnMoreActions" />
+            app:constraint_referenced_ids="tvFileCount,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,layoutInlineActions,ivDragHandle,btnMoreActions" />
 
-        <!-- S4827: the name shares line one only with the counter column and the status widgets, so it stops at
-             the leftmost of those. The type chip and media-type marker sit on line two and are left out; with
-             them in barrierRight the name column shrank to about one syllable on a 720 px phone and broke
-             mid-word. -->
+        <!-- S4827: the name stops at the leftmost of the counter column and the status widgets. S5363: the
+             media-type marker is part of that column, so a wrapped second line cannot run under it. -->
         <androidx.constraintlayout.widget.Barrier
             android:id="@+id/barrierNameEnd"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:barrierAllowsGoneWidgets="false"
             app:barrierDirection="start"
-            app:constraint_referenced_ids="tvFileCount,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,layoutInlineActions,ivDragHandle,btnMoreActions" />
+            app:constraint_referenced_ids="tvFileCount,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,layoutInlineActions,ivDragHandle,btnMoreActions" />
 
-        <!-- S4354: the comment and last-sync lines start below the lowest of the icon, the address and the
-             right-hand cluster, so they can use the whole row width instead of the strip left of barrierRight.
+        <!-- S4354: the comment and last-sync lines start below the lowest of the icon, the address, the source
+             chip and the right-hand cluster, so they can use the whole row width instead of the strip left of
+             barrierRight.
              ivDragHandle and layoutInlineActions are left out on purpose: both are pinned top and bottom to the
-             parent, so referencing them would make the row height depend on a barrier that depends on it. -->
+             parent, so referencing them would make the row height depend on a barrier that depends on it.
+             tvResourceName is included on purpose (S5412): a row without an address or a source chip hides both,
+             so without the name the barrier would end above a wrapped name and the comment would be drawn over
+             its last line. -->
         <androidx.constraintlayout.widget.Barrier
             android:id="@+id/barrierTextBottom"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:barrierAllowsGoneWidgets="false"
             app:barrierDirection="bottom"
-            app:constraint_referenced_ids="ivResourceTypeIcon,tvResourcePath,tvFileCount,tvResourceType,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,btnMoreActions" />
+            app:constraint_referenced_ids="ivResourceTypeIcon,tvResourceName,tvResourcePath,tvFileCount,tvResourceType,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,btnMoreActions" />
 
-        <!-- S5070: the address drops below the chip line when the column beside the chip cannot hold its widest
-             unbreakable run (ResourceRowPathPlacementManager); these two barriers are its top and end there. -->
+        <!-- S5070: the address drops below the metadata column when the width beside that column cannot hold it
+             (ResourceRowPathPlacementManager); these two barriers are its top and end there. -->
         <androidx.constraintlayout.widget.Barrier
-            android:id="@+id/barrierChipLineBottom"
+            android:id="@+id/barrierMetaBottom"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:barrierAllowsGoneWidgets="false"
             app:barrierDirection="bottom"
-            app:constraint_referenced_ids="tvResourceName,tvFileCount,tvResourceType,tvMediaTypes" />
+            app:constraint_referenced_ids="tvResourceName,tvFileCount,tvMediaTypes" />
 
         <androidx.constraintlayout.widget.Barrier
             android:id="@+id/barrierSideActionsStart"

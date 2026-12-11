@@ -60,6 +60,26 @@
             app:str_subtitle="@string/play_to_end_hint"
             app:layout_constraintTop_toBottomOf="@id/sliderInterval" />
 
+        <!-- Background music: hidden where the build has no audio support -->
+        <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+            android:id="@+id/rowDialogSlideshowMusic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            app:str_title="@string/enable_slideshow_background_music"
+            app:str_subtitle="@string/setting_slideshow_background_music_desc"
+            app:layout_constraintTop_toBottomOf="@id/cbPlayToEnd" />
+
+        <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+            android:id="@+id/rowDialogMusicSource"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/settings_nested_margin_start"
+            android:visibility="gone"
+            app:ssr_title="@string/music_resource_label"
+            app:ssr_value="@string/no_music_source_selected"
+            app:layout_constraintTop_toBottomOf="@id/rowDialogSlideshowMusic" />
+
         <include
             android:id="@+id/btnDialogHelp"
             layout="@layout/view_dialog_help_button"

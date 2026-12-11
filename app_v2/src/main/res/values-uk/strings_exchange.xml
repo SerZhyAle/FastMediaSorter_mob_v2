@@ -401,4 +401,14 @@
     <string name="remote_control_log_verb_unknown">невідома команда</string>
     <string name="remote_control_outcome_refused">відмовлено</string>
     <string name="exchange_failure_settings_not_addressed">Цей пристрій додали після збереження стандартних налаштувань, тому він не може їх відкрити. Збережіть стандартні налаштування знову з пристрою, на якому вони вже є.</string>
+    <string name="exchange_failure_unavailable_command">Інший пристрій зараз недоступний. Програму можна попросити, лише поки вона запущена й у мережі.</string>
+    <string name="exchange_failure_unsupported_command">Ця програма не приймає команди з інших пристроїв.</string>
+    <string name="exchange_failure_not_permitted_command">Ця програма не приймає цю команду з цього пристрою. Увімкніть приймання команд і дозвольте цей пристрій у налаштуваннях тієї програми.</string>
+    <string name="exchange_failure_declined_command">Інший пристрій не прийняв цю команду.</string>
+    <string name="exchange_failure_expired_command">Команда надійшла надто пізно й не виконана. Перевірте годинник на обох пристроях і надішліть її знову.</string>
+    <string name="exchange_failure_timeout_command">Інший пристрій не відповів вчасно. Якщо він чекає підтвердження, підтвердіть на тому пристрої.</string>
+    <string name="remote_command_verb_playback_play_pause">Призупинити або відновити звук, що грає</string>
+    <string name="remote_command_verb_playback_next">Перейти до наступного елемента списку, що грає</string>
+    <string name="remote_command_verb_playback_previous">Повернутися до попереднього елемента списку, що грає</string>
+    <string name="remote_command_verb_playback_start">Увімкнути в цьому застосунку: %1$s</string>
 </resources>

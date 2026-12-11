@@ -20,6 +20,9 @@ internal class BrowseRenameFilesAdapter(
         private var textWatcher: TextWatcher? = null
 
         fun bind(fileName: String, position: Int) {
+            // The dialog can show fewer fields than there are files; the label tells how many there are.
+            binding.root.hint = "${position + 1} / ${fileNames.size}"
+
             // Remove old listener to prevent memory leaks on RecyclerView recycle.
             textWatcher?.let { binding.etFileName.removeTextChangedListener(it) }
 
@@ -51,4 +54,11 @@ internal class BrowseRenameFilesAdapter(
     override fun getItemCount() = fileNames.size
 
     fun getFileNames() = fileNames.toList()
+
+    fun replaceFileNames(newNames: List<String>) {
+        fileNames.clear()
+        fileNames.addAll(newNames)
+        // A payload keeps the same view holders, so the rows do not blink while the pattern is typed.
+        notifyItemRangeChanged(0, fileNames.size, Unit)
+    }
 }

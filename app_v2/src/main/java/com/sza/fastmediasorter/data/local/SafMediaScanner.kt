@@ -74,6 +74,25 @@ internal class SafMediaScanner(private val context: Context) {
         folder != null && folder.exists() && folder.canWrite()
     }
 
+    /**
+     * One-row query of the folder document itself. A renamed folder or an unmounted card makes the
+     * provider throw or return nothing, which the listing queries only report as "no children".
+     */
+    fun isFolderReachable(uriString: String): Boolean = runCatching {
+        val uri = SafHelper.parseUri(uriString)
+        val documentId = if (DocumentsContract.isDocumentUri(context, uri)) {
+            DocumentsContract.getDocumentId(uri)
+        } else {
+            DocumentsContract.getTreeDocumentId(uri)
+        }
+        val folderUri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
+        context.contentResolver.query(folderUri, MODIFIED_PROJECTION, null, null, null)
+            ?.use { cursor -> cursor.moveToFirst() } == true
+    }.getOrElse { error ->
+        error.warnUnlessCancellation("SafMediaScanner: folder does not answer: %s", uriString)
+        false
+    }
+
     /** One-row query of the tree root, so a cached listing can be checked without walking the tree. */
     fun folderLastModified(uriString: String): Long? = runCatching {
         val treeUri = SafHelper.parseUri(uriString)
@@ -159,7 +178,11 @@ internal class SafMediaScanner(private val context: Context) {
         name: String,
         treeUri: Uri,
         request: ScanRequest
-    ): MediaFile? = MediaTypeUtils.getBrowsableMediaType(row.mime, name)
+    ): MediaFile? = MediaTypeUtils.getBrowsableMediaTypeForAllFiles(
+        row.mime,
+        name,
+        MediaTypeUtils.isAllFilesTypeSet(request.supportedTypes)
+    )
         ?.takeIf { it in request.supportedTypes && matchesSize(row.size, it, request.sizeFilter) }
         ?.let { type ->
             MediaFile(
@@ -258,7 +281,11 @@ internal class SafMediaScanner(private val context: Context) {
         sizeFilter: SizeFilter?
     ): MediaFile? {
         val name = file.name.orEmpty()
-        return MediaTypeUtils.getBrowsableMediaType(file.type, name)
+        return MediaTypeUtils.getBrowsableMediaTypeForAllFiles(
+            file.type,
+            name,
+            MediaTypeUtils.isAllFilesTypeSet(supportedTypes)
+        )
             ?.takeIf { it in supportedTypes && matchesSize(file.length(), it, sizeFilter) }
             ?.let { type ->
                 MediaFile(

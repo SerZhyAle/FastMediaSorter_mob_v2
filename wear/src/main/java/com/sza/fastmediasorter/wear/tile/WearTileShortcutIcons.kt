@@ -47,6 +47,7 @@ internal fun tileShortcutIconFor(destination: WearDestinationId): Int {
         // S2551: a Home section only - it is no program of the Apps grid, so the section table is the
         // only one that answers for it.
         WearDestinationId.PHONE_CAMERA -> HomeSectionIconCatalog.iconFor(HomeSectionId.PHONE_CAMERA)
+        WearDestinationId.BATTERY_STATUS -> R.drawable.ic_complication_battery
         // S2511: no catalog answers for the overflow cell - it stands for no entity, it is the way out
         // of the grid into the screen that lists the rest, which is what this glyph says. A home
         // section added without a glyph lands here too, which is the same honest "open elsewhere".

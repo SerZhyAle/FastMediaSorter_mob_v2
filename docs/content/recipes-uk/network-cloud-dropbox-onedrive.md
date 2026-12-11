@@ -6,13 +6,13 @@ description: Вхід у Dropbox та OneDrive і додавання їхніх 
 category: Мережа й хмара
 category_slug: network
 ticket: S2950
-availability_note: Standard, noLegal, Photos, Legacy і VR - без Lite, без FOSS. Потрібен обліковий запис Dropbox і/або Microsoft.
+availability_note: Standard, noLegal, Photos, Legacy і VR - без Lite. Потрібен обліковий запис Dropbox і/або Microsoft.
 recipe_number: "06"
 canonical_url: documentation/network/cloud-dropbox-onedrive-uk.html
 why: |
   Робочі файли живуть в OneDrive, особисті фото резервуються в Dropbox, і вам зручніше переглядати обидва прямо в Fast Media Sorter & Organizer, ніж тримати ще два застосунки. Увійдіть в один із них або в обидва - і їхні папки опиняться у списку ресурсів поруч з усім іншим.
 ingredients:
-  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Photos, Legacy або VR - без Lite, без FOSS. Див. [Сім редакцій](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Photos, Legacy або VR - без Lite. Див. [Шість редакцій](page:flavors.overview-and-comparison)."
   - "Обліковий запис [Dropbox](term:dropbox), обліковий запис Microsoft для [OneDrive](term:onedrive), або обидва."
 steps:
   - number: 1
@@ -22,6 +22,8 @@ steps:
       У списку ресурсів торкніться **Додати**, потім **Хмарне сховище**, і оберіть **Dropbox** на екрані **Виберіть хмарний сервіс**. Відкриється власне вікно входу Dropbox; підтвердьте його там, і застосунок покаже «Вхід виконано: » з вашим обліковим записом. Далі відкриється вибір папки - власний, від Dropbox - щоб ви могли обрати папку для додавання.
 
       Кожна папка стає власним [ресурсом](term:resource) у списку ресурсів. Торкніться **Dropbox** ще раз пізніше, коли вхід уже виконано, і діалог запропонує **Вибрати папку**, щоб додати ще одну, або **Вийти**, щоб завершити сеанс; **Скасувати** просто закриває вікно.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Dropbox OAuth sign-in authorization page in external browser/WebView (third-party vendor UI)"
   - number: 2
     id: onedrive
     title: Додайте папку OneDrive
@@ -42,6 +44,14 @@ steps:
     title: Що каже застосунок, коли вхід не вдається
     text: |
       Закрийте вікно входу, не завершивши його, і застосунок скаже «Авторизація Dropbox скасована» або «Авторизація OneDrive скасована» - нічого не додається, і можна просто спробувати ще раз. Вхід, що провалюється одразу, повідомляється як «Помилка входу в Dropbox» або «Помилка входу в OneDrive», а не голою помилкою, а якщо вже додана папка перестає відповідати, застосунок називає її: «Помилка підключення: » із причиною.
+    image_bookmark:
+      shot_id: network.cloud-dropbox-onedrive-sign-in-problems
+      device_profile: phone
+      screen_state: network-cloud-dropbox-onedrive-sign-in-problems
+      alt: "Екран Fast Media Sorter & Organizer: Що каже застосунок, коли вхід не вдається"
+      caption: "Що каже застосунок, коли вхід не вдається."
+      title: "Знімок екрана: Що каже застосунок, коли вхід не вдається"
+      desc: "Інтерфейс застосунку для кроку: Що каже застосунок, коли вхід не вдається (phone)."
 outcome: |
   Папки Dropbox і OneDrive опиняються у списку ресурсів поруч із локальними та Google Диском, вхід і вихід працюють однаково просто для обох, а скасований чи невдалий вхід каже про це прямо, замість того щоб лишати вас гадати.
 tips:

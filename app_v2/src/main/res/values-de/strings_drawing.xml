@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">Dieses Format kann nicht überschrieben werden. Speichere stattdessen eine PNG-Kopie.</string>
     <string name="draw_close_editor_first">Schließe zuerst den Zeicheneditor</string>
     <string name="draw_save_file_changed">Die angezeigte Datei hat sich geändert. Schließe den Editor und öffne ihn erneut mit der gewünschten Datei.</string>
+    <string name="draw_save_full_size_unavailable">Das Original kann nicht in voller Auflösung gespeichert werden. Speichere stattdessen eine Kopie.</string>
 </resources>

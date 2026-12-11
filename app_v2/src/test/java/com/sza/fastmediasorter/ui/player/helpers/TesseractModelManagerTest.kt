@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.content.Context
 import com.sza.fastmediasorter.domain.ocr.OcrLanguageCatalog
 import com.sza.fastmediasorter.domain.ocr.OcrModelTier
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.RandomAccessFile
 
 @RunWith(RobolectricTestRunner::class)
@@ -39,5 +41,19 @@ class TesseractModelManagerTest {
 
         model.setLastModified(model.lastModified() + 1_000L)
         assertFalse(manager.isModelInstalled("ukr"))
+    }
+
+    @Test
+    fun `cancelDownload removes stray staging file without deleting installed model`() = runTest {
+        model.parentFile?.mkdirs()
+        val pinnedSize = checkNotNull(OcrLanguageCatalog.artifact("ukr", OcrModelTier.BEST)).sizeBytes
+        RandomAccessFile(model, "rw").use { it.setLength(pinnedSize) }
+        val tmpFile = File(manager.getTessdataDir(OcrModelTier.BEST), "ukr.traineddata.tmp")
+        tmpFile.writeBytes(byteArrayOf(1, 2, 3))
+
+        manager.cancelDownload("ukr", OcrModelTier.BEST)
+
+        assertFalse(tmpFile.exists())
+        assertTrue(model.exists())
     }
 }

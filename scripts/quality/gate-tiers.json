@@ -863,6 +863,11 @@
       "medianSec": 10.18,
       "runs": 0
     },
+    "assert-site-representation-pages.ps1": {
+      "tier": "fast",
+      "medianSec": 1.5,
+      "runs": 0
+    },
     "assert-internal-doc-links.ps1": {
       "tier": "release",
       "medianSec": null,

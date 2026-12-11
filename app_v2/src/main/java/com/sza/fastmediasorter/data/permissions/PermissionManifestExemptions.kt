@@ -82,6 +82,13 @@ object PermissionManifestExemptions {
             "via shownInWelcomeDespiteGates - but the row's only gate is ENABLE_PERSISTENT_AUDIO_PLAYBACK, " +
             "which names one use and not the other. Widening that gate changes what the permissions screen " +
             "lists, so it is a separate change; until then the declaration is legitimate with no row.",
+        "android.permission.USE_BIOMETRIC" to
+            "Normal permission, granted at install; merged in from androidx.biometric, a transitive dependency " +
+            "of androidx.credentials 1.6. Nothing here prompts for biometrics, so a row would offer to grant " +
+            "a capability the app does not use.",
+        "android.permission.USE_FINGERPRINT" to
+            "Same origin and same reasoning as USE_BIOMETRIC above - androidx.biometric declares the pair " +
+            "together.",
     )
 
     /**

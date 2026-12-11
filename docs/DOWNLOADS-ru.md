@@ -5,7 +5,7 @@ description: "Где скачать APK Fast Media Sorter & Organizer: GitHub Re
 permalink: /docs/DOWNLOADS-ru.html
 ---
 
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.05 23:00</sub>
 
 <a id="загрузки-apk-fastmediasorter"></a>
 
@@ -15,27 +15,28 @@ permalink: /docs/DOWNLOADS-ru.html
 
 ## Скачать (рекомендуется)
 
-🔗 **[Последний релиз](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest)**
+**[Последний релиз](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest)**
 
 > При установке APK, который Android видит впервые, появится предупреждение. [Почему Android предупреждает об этом APK - и что нажимать](INSTALL_TRUST-ru.md).
 
-Каждый релиз содержит по одному ассету на публичную сборку, имя файла - `FastMediaSorter-<редакция>-<версия>.apk`:
+Каждая строка ниже ведёт на последний релиз GitHub, содержащий APK для этой редакции (релизы только со `standard` оставляют остальные редакции на их последней опубликованной сборке). Имя файла: `FastMediaSorter-<редакция>-<версия>.apk`:
 
-- **standard** - полнофункциональное приложение (телефон / TV / авто)
-- **vr** - редакция для Meta Quest / XR
-- **lite** - облегчённая сборка (изображения и видео, без облака)
-- **photos** - сборка для фотографий
-- **legacy** - старые устройства Android (API 23+)
-- **wear** - APK-компаньон для Wear OS (ручная установка через adb)
+<!-- downloads-table:begin -->
+| Редакция | Версия | Дата | APK | SHA-256 |
+| --- | --- | --- | --- | --- |
+| **Standard (телефон / TV / авто)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-standard-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-standard-2.61.1250.223.apk) | [`ce5a33e975e0`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+| **VR (Meta Quest / XR)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-vr-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-vr-2.61.1250.223.apk) | [`b7014042d6dd`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+| **Lite (только локальное)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-lite-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-lite-2.61.1250.223.apk) | [`353f2737db3a`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+| **Photos (только фото)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-photos-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-photos-2.61.1250.223.apk) | [`8c981b36571e`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+| **Legacy (Android 6.0+)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-legacy-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-legacy-2.61.1250.223.apk) | [`d2b1dc270637`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+| **noLegal (sideload полная)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-noLegal-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-noLegal-2.61.1250.223.apk) | [`51ac33b8fe2f`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+| **Wear OS (компаньон для часов)** | v2.61.1250.223 | 2026-11-25 | [FastMediaSorter-wear-2.61.1250.223.apk](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/v2.61.1250.223/FastMediaSorter-wear-2.61.1250.223.apk) | [`df69547776b4`](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/tag/v2.61.1250.223) |
+<!-- downloads-table:end -->
 
-Кнопки скачивания на сайте ведут прямо на эти ассеты и всегда показывают актуальную версию.
+Кнопки скачивания на сайте ведут прямо на эти ассеты и отражают последний опубликованный релиз для каждой редакции.
 
 ## Зеркало (Google Drive)
 
-🔗 **[Папка на Google Drive](https://drive.google.com/drive/folders/1_U47It406WWQKaXkGGzNVPcKE4OPV0Jp?usp=sharing)** - защищённые паролем ZIP-архивы, **пароль от ZIP: `1`**. Используйте, если сеть блокирует прямую загрузку `.apk`.
+**[Папка на Google Drive](https://drive.google.com/drive/folders/1_U47It406WWQKaXkGGzNVPcKE4OPV0Jp?usp=sharing)** - защищённые паролем ZIP-архивы, **пароль от ZIP: `1`**. Используйте, если сеть блокирует прямую загрузку `.apk`.
 
-## Как это работает
-
-1. `scripts/release/build-release-spectrum.ps1` собирает все релизные редакции на одной общей версии.
-2. `scripts/release/publish-github-release.ps1` загружает их все в один тег GitHub Release.
-3. ZIP-зеркало на Google Drive обновляется скриптами сборки параллельно.
+<a id="как-это-работает"></a>

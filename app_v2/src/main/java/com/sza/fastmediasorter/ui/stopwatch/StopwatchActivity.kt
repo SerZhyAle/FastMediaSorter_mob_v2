@@ -50,6 +50,9 @@ class StopwatchActivity : BaseActivity<ActivityStopwatchBinding>() {
 
     private var volumeSliderListener: Slider.OnChangeListener? = null
 
+    /** True when this build has audio and a stream to drive; the row still waits for a chosen track. */
+    private var volumeSliderReady = false
+
     /**
      * The accompaniment. Created lazily rather than in a field initialiser because it reaches the
      * platform through this Activity's context, and released in [onDestroy] as Rule 18 requires.
@@ -109,7 +112,21 @@ class StopwatchActivity : BaseActivity<ActivityStopwatchBinding>() {
             renderAvailability(programOn)
             audioManager.syncWith(programOn && anyRunning)
         }
-        collectOnLifecycle(viewModel.trackUri) { uri -> audioManager.selectTrack(uri) }
+        collectOnLifecycle(viewModel.trackUri) { uri ->
+            audioManager.selectTrack(uri)
+            renderVolumeRow(hasTrack = uri != null)
+        }
+    }
+
+    /**
+     * The slider only changes the music level, so with music off or no track chosen it would be a
+     * full-width control for nothing. [StopwatchViewModel.trackUri] is non-null exactly when the build
+     * has audio, music is on and a track is chosen. The focus chain names the slider only while it is
+     * shown, and a stopped stopwatch does not rebind on its own, so the chain is refreshed here.
+     */
+    private fun renderVolumeRow(hasTrack: Boolean) {
+        binding.stopwatchVolumeRow.isVisible = volumeSliderReady && hasTrack
+        regionBinder.refreshFocusChain(viewModel.state.value.participantCount)
     }
 
     override fun getInitialFocusView(): View? =
@@ -188,11 +205,13 @@ class StopwatchActivity : BaseActivity<ActivityStopwatchBinding>() {
      * Gives the volume back on screen, because the hardware keys no longer change it (§7).
      *
      * Hidden rather than shown-but-dead on a build with no audio: there is nothing for it to change.
+     * Visibility itself follows the chosen track, see [renderVolumeRow].
      */
     private fun setupVolumeSlider() {
         val maxVolume = audioManager.maxStreamVolume.toFloat()
         val available = viewModel.audioAvailable && maxVolume > 0f
-        binding.stopwatchVolumeRow.isVisible = available
+        volumeSliderReady = available
+        binding.stopwatchVolumeRow.isVisible = false
         if (!available) return
 
         val slider = binding.sliderStopwatchVolume

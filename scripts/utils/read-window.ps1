@@ -77,6 +77,8 @@ $ErrorActionPreference = 'Stop'
 
 # scripts/utils -> scripts -> repo root.
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $PSScriptRoot 'ticket-id-grammar.ps1')
+$script:ReadWindowTicketFragment = Get-TicketIdFragment -RepoRoot $repoRoot
 
 $pathMode = -not [string]::IsNullOrWhiteSpace($Path)
 $patternMode = -not [string]::IsNullOrWhiteSpace($Pattern)
@@ -102,7 +104,7 @@ function Resolve-RepoPath {
 # --- Ticket-scope guard -----------------------------------------------------------------
 function Test-CrossTicketId {
     param([string]$TargetPath, [string]$ActiveId)
-    if ($TargetPath -match 'PLAN[/\\]archive[/\\](S\d{4})_' -or $TargetPath -match 'PLAN[/\\](S\d{4})_') {
+    if ($TargetPath -match "PLAN[/\\](?:archive[/\\])?($script:ReadWindowTicketFragment)_") {
         $found = $Matches[1]
         if ($found -ne $ActiveId) { return $found }
     }

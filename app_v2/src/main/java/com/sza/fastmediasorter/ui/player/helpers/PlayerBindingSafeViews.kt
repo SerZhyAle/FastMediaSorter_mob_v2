@@ -163,6 +163,10 @@ class PlayerBindingSafeViews private constructor(
     val lyricsViewerContainerOrNull: View?
         get() = findNullable(R.id.lyricsViewerContainer)
 
+    // Absent until the lyrics stub is inflated; the highlighter treats a missing one as nothing to scroll.
+    val lyricsScrollViewOrNull: ScrollView?
+        get() = findNullable(R.id.lyricsScrollView)
+
     val lyricsViewerContainer: FrameLayout
         get() {
             ensureLyricsInflated()
@@ -220,6 +224,10 @@ class PlayerBindingSafeViews private constructor(
     val btnPdfPrevPage: ImageButton get() = required(R.id.btnPdfPrevPage)
     val btnPdfNextPage: ImageButton get() = required(R.id.btnPdfNextPage)
     val btnPdfHome: ImageButton get() = required(R.id.btnPdfHome)
+
+    // Portrait keeps a zero-size hidden To end button and some hosts trim it, so it is looked up on demand.
+    val btnPdfEndOrNull: ImageButton? get() = root.findViewById(R.id.btnPdfEnd)
+
     val btnPdfZoomIn: ImageButton get() = required(R.id.btnPdfZoomIn)
     val btnPdfZoomOut: ImageButton get() = required(R.id.btnPdfZoomOut)
     // Page indicator may be absent in single-page PDFs / trimmed layouts → nullable, matching old usage.
@@ -265,7 +273,12 @@ class PlayerBindingSafeViews private constructor(
     val btnRedo: ImageButton get() = required(R.id.btnRedo)
     val btnEditorFind: ImageButton get() = required(R.id.btnEditorFind)
     val btnEditorFindReplace: ImageButton get() = required(R.id.btnEditorFindReplace)
+    val btnEditorListMode: MaterialButton get() = required(R.id.btnEditorListMode)
     val tvEditorCursorPos: TextView get() = required(R.id.tvEditorCursorPos)
+    val textChecklistContainer: LinearLayout get() = required(R.id.textChecklistContainer)
+    val rvChecklistItems: androidx.recyclerview.widget.RecyclerView
+        get() = required(R.id.rvChecklistItems)
+    val btnChecklistAddItem: MaterialButton get() = required(R.id.btnChecklistAddItem)
 
     // Find & Replace panel
     val textFindReplacePanel: LinearLayout get() = required(R.id.textFindReplacePanel)
@@ -405,8 +418,16 @@ val ActivityPlayerUnifiedBinding.btnEditorFind: ImageButton
     get() = requiredFromRoot(R.id.btnEditorFind)
 val ActivityPlayerUnifiedBinding.btnEditorFindReplace: ImageButton
     get() = requiredFromRoot(R.id.btnEditorFindReplace)
+val ActivityPlayerUnifiedBinding.btnEditorListMode: MaterialButton
+    get() = requiredFromRoot(R.id.btnEditorListMode)
 val ActivityPlayerUnifiedBinding.tvEditorCursorPos: TextView
     get() = requiredFromRoot(R.id.tvEditorCursorPos)
+val ActivityPlayerUnifiedBinding.textChecklistContainer: LinearLayout
+    get() = requiredFromRoot(R.id.textChecklistContainer)
+val ActivityPlayerUnifiedBinding.rvChecklistItems: androidx.recyclerview.widget.RecyclerView
+    get() = requiredFromRoot(R.id.rvChecklistItems)
+val ActivityPlayerUnifiedBinding.btnChecklistAddItem: MaterialButton
+    get() = requiredFromRoot(R.id.btnChecklistAddItem)
 
 // Find & Replace panel
 val ActivityPlayerUnifiedBinding.textFindReplacePanel: LinearLayout

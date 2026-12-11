@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter.Companion.NO_VALUE
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter.TileValue
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -199,7 +200,7 @@ class TouristNavigationTileContentBuilder(
         return if (trueAzimuth != null && declination != null) {
             context.getString(
                 R.string.tourist_detail_true_heading,
-                wholeDegrees(trueAzimuth),
+                wholeDegrees(heading(trueAzimuth)),
                 String.format(Locale.getDefault(), "%+.1f", declination),
             )
         } else {
@@ -216,7 +217,10 @@ class TouristNavigationTileContentBuilder(
         },
     )
 
-    private fun degreesText(value: Float): String = formatter.degrees(value).let { it.value + it.unit }
+    private fun degreesText(value: Float): String = formatter.degrees(heading(value)).let { it.value + it.unit }
+
+    /** Rounds before wrapping, so a bearing just short of north reads 0 and never 360. */
+    private fun heading(value: Float): Float = value.roundToInt().mod(DEGREES_PER_TURN).toFloat()
 
     private fun wholeDegrees(value: Float): String = String.format(Locale.getDefault(), "%.0f", value)
 
@@ -224,5 +228,6 @@ class TouristNavigationTileContentBuilder(
 
     private companion object {
         const val DETAIL_SEPARATOR = " • "
+        const val DEGREES_PER_TURN = 360
     }
 }

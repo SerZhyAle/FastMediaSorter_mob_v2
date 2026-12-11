@@ -226,7 +226,7 @@ class LauncherAppGridAdapter(
 
         fun bind(group: LauncherAppGroupSection) {
             clear()
-            val apps = if (group.key == LauncherCategoryAppGroupManager.KEY_UNKNOWN) emptyList() else group.apps
+            val apps = group.apps
             icons.forEachIndexed { index, icon ->
                 val app = apps.getOrNull(index)
                 if (app != null) {
@@ -249,10 +249,10 @@ class LauncherAppGridAdapter(
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)
             CollapsibleMarker.describe(binding.root, "${group.title}, $appCount", group.isExpanded)
             val color = group.color
-            if (color != null) {
-                binding.root.background = AppCategoryColorResources.groupBackground(binding.root, color, isBody = false)
+            binding.root.background = if (color != null) {
+                AppCategoryColorResources.groupBackground(binding.root, color, isBody = false)
             } else {
-                binding.root.setBackgroundResource(selectableBackgroundOf(binding.root))
+                AppCategoryColorResources.neutralGroupBackground(binding.root, isBody = false)
             }
             binding.root.setOnClickListener { onGroupToggle(group.key) }
             binding.root.setOnLongClickListener { onCategoryEdit(it, group.key) }

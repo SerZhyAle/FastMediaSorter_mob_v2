@@ -102,6 +102,7 @@ class SftpServerController @Inject constructor(
 
     /** Starts the server unless it runs already; returns the resulting state. */
     suspend fun start(): SftpServerState = mutex.withLock {
+        Timber.d("S5246: SftpServerController start (sshd 2.20.1)")
         val current = mutableState.value
         if (current is SftpServerState.Running) return@withLock current
         val result = if (!PermissionHelper.hasLocalNetworkPermission(context)) {

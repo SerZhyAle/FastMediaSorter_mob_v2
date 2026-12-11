@@ -51,6 +51,13 @@ data class RemoteVerbSpec(
 interface RemoteVerbHandler {
     val spec: RemoteVerbSpec
 
+    /**
+     * REMOTE-CONTROL rule 20: false while the verb's platform permission has not been given. An unavailable
+     * verb is absent from the remote `commands` and its request is answered `unknown-verb`, never refused
+     * at runtime; a handler needing a permission injects the application context and checks it here.
+     */
+    fun available(): Boolean = true
+
     /** The request in the phone's own words for the consent prompt, arguments included (REMOTE-CONTROL rule 10). */
     fun describe(context: Context, args: JsonObject): String
 

@@ -77,9 +77,9 @@
 <details class="el" id="start-value">
 <summary><span class="mk">7</span><span><span class="name">Starting number</span><span class="one">Sets the number the counter begins from and returns to after a reset.</span></span></summary>
 <div class="full">
-<p>A window asks for a whole number from 0. A new starting number also becomes the current count at once. If you were in the middle of a count, it is not saved in the history, so press Reset first when you want to keep it.</p>
+<p>A window asks for a whole number from 0. A new starting number also becomes the current count at once. If you were in the middle of a count, the current count is saved in the history first, just like Reset.</p>
 <dl class="facts">
-<dt>Undo</dt><dd>The count in progress is replaced by the starting number and is not archived. There is no undo.</dd>
+<dt>Undo</dt><dd>The count in progress is saved in the history and the counter starts from the new starting number; you can read the finished count in the history, though you cannot put it back on the counter.</dd>
 </dl>
 </div>
 </details>
@@ -111,13 +111,13 @@
 <details class="el" id="start-field">
 <summary><span class="mk">11</span><span><span class="name">Starting number field</span><span class="one">Where you type the starting number.</span></span></summary>
 <div class="full">
-<p>The field opens with the current starting number selected, so you can type over it. Confirm with OK or with the Done key of the keyboard. An empty entry, a number below 0 or one above 999,999,999 keeps the window open and shows a message asking for a whole number from 0.</p>
+<p>The window says what happens to the current count, and the field opens focused with the current starting number selected and the keyboard ready, so you can type over it at once. Confirm with OK or with the Done key of the keyboard. An empty entry, a number below 0 or one above 999,999,999 keeps the window open and shows a message asking for a whole number from 0.</p>
 </div>
 </details>
 <details class="el" id="start-ok">
 <summary><span class="mk">12</span><span><span class="name">OK</span><span class="one">Accepts the starting number.</span></span></summary>
 <div class="full">
-<p>The counter jumps to the new number and the start time is cleared until the next press.</p>
+<p>If a count was in progress, it goes to the top of the history. The counter jumps to the new number and the start time is cleared until the next press.</p>
 </div>
 </details>
 <details class="el" id="confirm-reset">

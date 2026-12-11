@@ -3,7 +3,9 @@ package com.sza.fastmediasorter.ui.profile
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.ItemDeviceProfileTileBinding
@@ -61,6 +63,8 @@ class DeviceProfileTileAdapter(
         private val binding: ItemDeviceProfileTileBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        private val defaultCardBackground = binding.cardProfileTile.cardBackgroundColor
+
         fun bind(type: DeviceProfileType) {
             val context = binding.root.context
             val title = context.getString(DeviceProfileUi.titleRes(type))
@@ -77,13 +81,23 @@ class DeviceProfileTileAdapter(
             }
 
             val isSelected = type == selected
-            // The stroke means "selected" and nothing else, so exactly one tile ever carries it and
-            // picking another profile clears it off the previous one. The auto-detected profile is
-            // marked by its badge instead - tying the stroke to it too left two framed tiles after
-            // the user picked anything other than the recommendation.
+            // Use a soft tonal tint + muted 1dp border for selection so it stays visually distinct
+            // from FocusMaterialCardView's bright 3dp D-pad focus ring.
             val density = context.resources.displayMetrics.density
-            binding.cardProfileTile.strokeWidth =
-                if (isSelected) (SELECTED_STROKE_DP * density).toInt() else 0
+            if (isSelected) {
+                val primaryColor = MaterialColors.getColor(
+                    binding.cardProfileTile,
+                    androidx.appcompat.R.attr.colorPrimary,
+                )
+                binding.cardProfileTile.setCardBackgroundColor(
+                    ColorUtils.blendARGB(defaultCardBackground.defaultColor, primaryColor, SELECTED_FILL_RATIO)
+                )
+                binding.cardProfileTile.strokeColor = ColorUtils.setAlphaComponent(primaryColor, SELECTED_STROKE_ALPHA)
+                binding.cardProfileTile.strokeWidth = (SELECTED_STROKE_DP * density).toInt().coerceAtLeast(1)
+            } else {
+                binding.cardProfileTile.setCardBackgroundColor(defaultCardBackground)
+                binding.cardProfileTile.strokeWidth = 0
+            }
             binding.cardProfileTile.isSelected = isSelected
             binding.cardProfileTile.contentDescription = "$title. $description"
 
@@ -105,7 +119,9 @@ class DeviceProfileTileAdapter(
         /** Matches android:maxLines on tvProfileTileDescription in item_device_profile_tile.xml. */
         const val COLLAPSED_DESCRIPTION_LINES = 2
 
-        /** Stroke width, in dp, of the frame drawn around the selected tile. */
-        const val SELECTED_STROKE_DP = 2
+        /** Stroke width, in dp, of the muted frame drawn around the selected tile. */
+        const val SELECTED_STROKE_DP = 1
+        const val SELECTED_STROKE_ALPHA = 115
+        const val SELECTED_FILL_RATIO = 0.14f
     }
 }

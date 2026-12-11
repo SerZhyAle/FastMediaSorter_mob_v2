@@ -409,6 +409,7 @@ scripts/all_features/add.ps1
     -ListAreas    (req)  [SwitchParameter]
     -NoLegal             [SwitchParameter]
     -Quiet               [SwitchParameter]
+    -CheckOnly           [SwitchParameter]
     -Help         (req)  [SwitchParameter]
 ```
 
@@ -597,13 +598,15 @@ scripts/builders/build-failure-digest.ps1
 ```
 
 ### build-ffmpeg-dts-wsl.ps1
-PowerShell launcher for the WSL2 FFmpeg DTS build (NDK r27c, 16 KB compliant).
+PowerShell launcher for the custom FFmpeg DTS AAR build via WSL2.
 
 ```
 scripts/builders/build-ffmpeg-dts-wsl.ps1
-  PowerShell launcher for the WSL2 FFmpeg DTS build (NDK r27c, 16 KB compliant).
-  (no param block)
-  Exit: 0 the AAR was built, or the build script succeeded.; 1 WSL2 is unavailable, Phase 1 setup has not been run, or the WSL build script failed with 1.; 2 could not verify: wsl or the build script ended with any other non-zero code.
+  PowerShell launcher for the custom FFmpeg DTS AAR build via WSL2.
+  Params:
+    -Media3Version         [String] = '1.11.1'
+    -FfmpegTag             [String] = 'n9.1'
+  Exit: 0 the AAR was built and verified.; 1 WSL2 is unavailable, NDK is missing, Java compile failed, or build failed with exit 1.; 2 could not verify: wsl or the build script ended with another non-zero code.
 ```
 
 ### build-legacy-debug.ps1
@@ -966,9 +969,9 @@ Compiles the Media3 AV1 extension Java sources for the S1059 native AAR builder.
 scripts/builders/compile-av1-classes.ps1
   Compiles the Media3 AV1 extension Java sources for the S1059 native AAR builder.
   Params:
-    -Media3Dir             [String] = '$HOME/media3-1.11.0'
+    -Media3Dir             [String] = ''
     -CompileSdk            [String] = 'android-37.0'
-    -Media3Version         [String] = '1.11.0'
+    -Media3Version         [String] = '1.11.1'
   Exit: 0 staged; 1 JDK, android.jar or a media3 artifact is missing; 2 the media3 checkout or its AV1 sources are unavailable; 3 javac failed; 4 jar creation or staging failed
 ```
 
@@ -985,17 +988,30 @@ scripts/builders/compile-benchmark-module.ps1
   Exit: 0 - the module's Kotlin compiled; 1 - gradle failed (compile error, or the variant does not exist - gradle names the candidates); 2 - refused: the Build.Phone domain is held by another session (Enter-BuildLockOrExit exits on its
 ```
 
+### compile-ffmpeg-classes.ps1
+Compiles the Media3 FFmpeg decoder module's Java half into classes.jar and writes the AAR manifest beside it, ready for build-ffmpeg-dts.sh to package.
+
+```
+scripts/builders/compile-ffmpeg-classes.ps1
+  Compiles the Media3 FFmpeg decoder module's Java half into classes.jar and writes the AAR manifest beside it, ready for build-ffmpeg-dts.sh to package.
+  Params:
+    -Media3Dir             [String] = ''
+    -CompileSdk            [String] = 'android-37.0'
+    -Media3Version         [String] = '1.11.1'
+  Exit: 0 classes.jar and AndroidManifest.xml were written to the staging directory.; 1 the JDK, android.jar or a required dependency artifact could not be located.; 2 the media3 checkout or its FFmpeg sources could not be copied out of WSL.; 3 javac failed.; 4 the jar could not be written, lacked expected classes, or staging into WSL failed.
+```
+
 ### compile-vp9-classes.ps1
-S1126 - compiles the media3 VP9 decoder module's Java half into a classes.jar and writes the AAR manifest beside it, ready for build-libvpx-vp9.sh to package.
+Compiles the Media3 VP9 decoder module's Java half into classes.jar and writes the AAR manifest beside it, ready for build-libvpx-vp9.sh to package.
 
 ```
 scripts/builders/compile-vp9-classes.ps1
-  S1126 - compiles the media3 VP9 decoder module's Java half into a classes.jar and writes the AAR manifest beside it, ready for build-libvpx-vp9.sh to package.
+  Compiles the Media3 VP9 decoder module's Java half into classes.jar and writes the AAR manifest beside it, ready for build-libvpx-vp9.sh to package.
   Params:
-    -Media3Dir             [String] = '$HOME/ffmpeg-android-build/media'
-    -CompileSdk            [String] = 'android-36'
-    -Media3Version         [String] = '1.2.1'
-  Exit: 0 classes.jar and AndroidManifest.xml were written to the staging directory.; 1 the JDK, the android.jar or a required media3 artifact could not be located.; 2 the media3 VP9 sources could not be copied out of the WSL checkout.; 3 javac failed.; 4 the jar could not be written, or the staging copy back into WSL failed.
+    -Media3Dir             [String] = ''
+    -CompileSdk            [String] = 'android-37.0'
+    -Media3Version         [String] = '1.11.1'
+  Exit: 0 classes.jar and AndroidManifest.xml were written to the staging directory.; 1 the JDK, android.jar or a required media3 artifact could not be located.; 2 the media3 checkout or its VP9 sources could not be copied out of WSL.; 3 javac failed.; 4 the jar could not be written, lacked LibvpxVideoRenderer, or staging into WSL failed.
 ```
 
 ### device-build-mode.ps1
@@ -1090,10 +1106,10 @@ publish-libvlc-so.ps1
 scripts/builders/publish-libvlc-so.ps1
   publish-libvlc-so.ps1
   Params:
-    -Version         [String] = '3.7.5'
+    -Version         [String] = '3.7.8'
     -Abi             [String] = 'arm64-v8a'
     -Tag             [String] = 'delivery-so-v1'
-    -Rev             [String] = 'v1'
+    -Rev             [String] = 'v2'
     -WhatIf          [SwitchParameter]
 ```
 
@@ -1322,6 +1338,9 @@ scripts/devtest/adb.ps1
     -Label                [String]
     -Exact                [SwitchParameter]
     -ResourceId           [String]
+    -Near                 [String]
+    -NoIdle               [SwitchParameter]
+    -KeepRotation         [SwitchParameter]
     -Ids                  [SwitchParameter]
     -Index                [Int32] = 1
     -OutDir               [String]
@@ -1334,6 +1353,7 @@ scripts/devtest/adb.ps1
     -GeometryMode         [String]  {ORIGINAL|STORE}
     -ScreenDp             [Int32]
     -NoRestore            [SwitchParameter]
+    -Kind                 [String]  {gamepad|keyboard|mouse}
   Exit: 0 - OK; 1 - adb not found, or bad arguments; 2 - no online device; 3 - automatic selection is ambiguous or cannot claim a device; 4 - target package not installed (for app verbs); 5 - a destructive verb was refused: `clear` (removed), or `wipe-data`/`uninstall` without -Yes.
 ```
 
@@ -1371,6 +1391,47 @@ scripts/devtest/camera-wysiwyg-sweep.ps1
     -NoPhysicalLensPin         [SwitchParameter]
     -Route                     [String] = 'ocr'  {ocr|camera|video}
   Exit: 0 - every measured combination agreed with its prediction; 1 - at least one combination disagreed (the defect reproduced); 2 - could not measure (no device, camera screen not open, no photo produced, scene too flat)
+```
+
+### capture-about-evidence.ps1
+S5519 - capture ABOUT-PAGE 1.1 section 4 evidence across all 13 shipped locales on phone and watch.
+
+```
+scripts/devtest/capture-about-evidence.ps1
+  S5519 - capture ABOUT-PAGE 1.1 section 4 evidence across all 13 shipped locales on phone and watch.
+  Params:
+    -PhoneDeviceId         [String] = ''
+    -WatchDeviceId         [String] = ''
+    -PhonePackage          [String] = 'com.sza.fastmediasorter.debug'
+    -WatchPackage          [String] = 'com.sza.fastmediasorter.debug'
+    -Locales               [String] = ''
+    -OutDir                [String] = ''
+    -SkipLandscape         [SwitchParameter]
+    -SettleSeconds         [Int32] = 2
+    -AdbWrapper            [String] = ''
+    -Help                  [SwitchParameter]
+  Exit: 0 - every requested phone and watch locale capture passed version and author credit verification; 1 - at least one locale failed capture or version/author credit verification; 2 - precondition failure: neither -PhoneDeviceId nor -WatchDeviceId given, missing locales_config.xml,
+```
+
+### capture-exchange-mark.ps1
+S5519 - capture EXCHANGE-MARK 0.7 section 5 rung 3 screenshots in light and dark themes.
+
+```
+scripts/devtest/capture-exchange-mark.ps1
+  S5519 - capture EXCHANGE-MARK 0.7 section 5 rung 3 screenshots in light and dark themes.
+  Params:
+    -DeviceId                     [String] = ''
+    -Package                      [String] = 'com.sza.fastmediasorter.debug'
+    -Locale                       [String] = 'en'
+    -Themes                       [String[]] = @('light', 'dark')
+    -Places                       [String] = ''
+    -OutDir                       [String] = ''
+    -PlacesDoc                    [String] = ''
+    -SettleSeconds                [Int32] = 2
+    -StrictStateDependent         [SwitchParameter]
+    -AdbWrapper                   [String] = ''
+    -Help                         [SwitchParameter]
+  Exit: 0 - every required place was captured in every requested theme (and every state-dependent place
 ```
 
 ### device-lease.ps1
@@ -1464,6 +1525,65 @@ scripts/devtest/grant-all-files-access.ps1
   Exit: 0 - granted; `appops get` reads back `allow`; 1 - refused; the permission is declared but the appop did not take (value quoted in the output); 2 - cannot verify: adb missing, no online device, several devices and no -DeviceId, or the
 ```
 
+### input-parity-rung3.ps1
+S5520 - INPUT-PARITY 0.9 section 6 rung 3 per-screen parity walk runner.
+
+```
+scripts/devtest/input-parity-rung3.ps1
+  S5520 - INPUT-PARITY 0.9 section 6 rung 3 per-screen parity walk runner.
+  Params:
+    -Module                       [String] = 'phone'  {phone|watch}
+    -DeviceId                     [String] = ''
+    -Package                      [String] = 'com.sza.fastmediasorter.debug'
+    -Screens                      [String[]] = @()
+    -Devices                      [String[]] = @()
+    -OutDir                       [String] = ''
+    -MatrixPath                   [String] = ''
+    -AdbWrapper                   [String] = ''
+    -StrictStateDependent         [SwitchParameter]
+    -DryRun                       [SwitchParameter]
+    -Help                         [SwitchParameter]
+  Exit: 0 - every evaluated screen x device pair passed (or DryRun completed cleanly).; 1 - at least one screen x device pair failed (missing visible focus, crash text, or unreachable
+```
+
+### intent-fuzz.ps1
+S5382 - fire foreign and malformed inbound intents at an installed build on an emulator.
+
+```
+scripts/devtest/intent-fuzz.ps1
+  S5382 - fire foreign and malformed inbound intents at an installed build on an emulator.
+  Params:
+    -Serial     (req)  [String]
+    -Package           [String] = 'com.sza.fastmediasorter.debug'
+    -Group             [String[]] = @('view', 'send', 'comp')  {view|send|comp}
+    -Only              [String]
+    -OutDir            [String]
+    -BatchSize         [Int32] = 500
+    -SettleMs          [Int32] = 2000
+    -Skip              [Int32] = 0
+    -Take              [Int32] = 0
+    -Cold              [SwitchParameter]
+    -ListOnly          [SwitchParameter]
+  Exit: 0 sweep finished, no CRASH and no ANR; 1 sweep finished with at least one CRASH or ANR; 2 could not run: not an emulator, device offline, package or aapt2 missing, no cases
+```
+
+### long-run-sample.ps1
+Sample memory and frame statistics of a long-running app session on an emulator.
+
+```
+scripts/devtest/long-run-sample.ps1
+  Sample memory and frame statistics of a long-running app session on an emulator.
+  Params:
+    -Verb                  (req)  [String]  {Start|Report|Stop}
+    -Serial                (req)  [String]
+    -Name                  (req)  [String]
+    -Minutes                      [Int32] = 60
+    -IntervalMinutes              [Int32] = 5
+    -GrowthLimitMbPerHour         [Int32] = 60
+    -Package                      [String] = 'com.sza.fastmediasorter.debug'
+    -OutDir                       [String]
+```
+
 ### maestro-run.ps1
 Run a Maestro YAML flow against a device and emit a compact, off-context verdict.
 
@@ -1476,6 +1596,21 @@ scripts/devtest/maestro-run.ps1
     -Env              [String[]]
     -Json             [SwitchParameter]
   Exit: 0 - flow passed (all steps / assertions green); 1 - bad arguments or flow file not found; 2 - Maestro CLI not found (checked PATH, %USERPROFILE%\.maestro\bin, MAESTRO_HOME); 3 - flow failed (Maestro ran but a step / assertion failed); 4 - Maestro execution error (no device, install/runtime error - flow never completed)
+```
+
+### monkey-sweep.ps1
+Seeded adb monkey sweep, one app section per run, on an emulator.
+
+```
+scripts/devtest/monkey-sweep.ps1
+  Seeded adb monkey sweep, one app section per run, on an emulator.
+  Params:
+    -Serial   (req)  [String]
+    -Section         [String[]]
+    -Seed            [Int32] = 0
+    -Events          [Int32] = 0
+    -OutDir          [String]
+  Exit: 2 could not run (not an emulator, device offline, package missing, unknown section) or a
 ```
 
 ### prerelease-configure.ps1
@@ -1635,6 +1770,18 @@ scripts/devtest/selftest-verdict.ps1
   Exit: 0 - at least one test ran and none failed or errored; 1 - at least one test failed or errored; 2 - could not verify: a results directory is missing, holds no JUnit XML, a pass did not complete
 ```
 
+### signed-in-pair.ps1
+Own the dedicated signed-in phone + Wear emulator pair and its `signed-in-pair` snapshot (S5392).
+
+```
+scripts/devtest/signed-in-pair.ps1
+  Own the dedicated signed-in phone + Wear emulator pair and its `signed-in-pair` snapshot (S5392).
+  Params:
+    -Verb            (req)  [String]  {Ensure|Start|Link|Status|Save|Stop}
+    -BootTimeoutSec         [Int32] = 240
+  Exit: 0 - the verb succeeded; for Status, both are booted, signed in and linked.; 1 - Status or Save: the pair is not ready (the printed lines say what is missing).; 2 - could not verify: SDK tool or system image absent, AVD missing, boot timed out,
+```
+
 ### streams-perf-seed.ps1
 S1502 streams performance sweep - seed a device with the full shipped stream catalog.
 
@@ -1728,39 +1875,52 @@ Agent-driven device walks: stage a device, act, capture one frame per checkpoint
 scripts/devtest/walk.ps1
   Agent-driven device walks: stage a device, act, capture one frame per checkpoint, and check what the app did against the files on the device. The agent judges the frames; nothing here goes green.
   Params:
-    -Verb                [String] = 'help'
-    -Scenario            [String]
-    -DeviceId            [String]
-    -Package             [String] = 'com.sza.fastmediasorter.debug'
-    -Root                [String] = '/sdcard/Download/FastMediaSorter_Walk'
-    -RunDir              [String]
-    -Name                [String]
-    -Tap                 [String]
-    -TapLabel            [String]
-    -Field               [String]
-    -Text                [String]
-    -Key                 [String]
-    -Scroll              [String]  {up|down|left|right}
-    -LongPress           [SwitchParameter]
-    -Exact               [SwitchParameter]
-    -Index               [Int32] = 1
-    -Settle              [Int32] = 900
-    -LabelCap            [Int32] = 0
-    -Bottom              [SwitchParameter]
-    -Quick               [SwitchParameter]
-    -Note                [String]
-    -System              [SwitchParameter]
-    -Path                [String]
-    -Expect              [String]
-    -Absent              [String]
-    -Count               [Int32] = -1
-    -Recurse             [SwitchParameter]
-    -Fresh               [SwitchParameter]
-    -Yes                 [SwitchParameter]
-    -NoSeedApp           [SwitchParameter]
-    -NoVideo             [SwitchParameter]
-    -Regenerate          [SwitchParameter]
-    -CleanDevice         [SwitchParameter]
+    -Verb                  [String] = 'help'
+    -Scenario              [String]
+    -DeviceId              [String]
+    -Package               [String] = 'com.sza.fastmediasorter.debug'
+    -Root                  [String] = '/sdcard/Download/FastMediaSorter_Walk'
+    -RunDir                [String]
+    -Name                  [String]
+    -Tap                   [String]
+    -TapLabel              [String]
+    -Field                 [String]
+    -Text                  [String]
+    -Key                   [String]
+    -Scroll                [String]  {up|down|left|right}
+    -LongPress             [SwitchParameter]
+    -Exact                 [SwitchParameter]
+    -Index                 [Int32] = 1
+    -Settle                [Int32] = 1200
+    -LabelCap              [Int32] = 0
+    -LabelMaxLen           [Int32] = 0
+    -Bottom                [SwitchParameter]
+    -Quick                 [SwitchParameter]
+    -ShotAt                [String]
+    -Note                  [String]
+    -System                [SwitchParameter]
+    -Stop                  [SwitchParameter]
+    -Hard                  [SwitchParameter]
+    -Repeat                [Int32] = 1
+    -Near                  [String]
+    -NoIdle                [SwitchParameter]
+    -Duration              [Int32] = 0
+    -Orientation           [String] = ''  {|portrait|landscape}
+    -AnimationsOff         [SwitchParameter]
+    -Path                  [String]
+    -Expect                [String]
+    -Absent                [String]
+    -Count                 [Int32] = -1
+    -Recurse               [SwitchParameter]
+    -Fresh                 [SwitchParameter]
+    -Yes                   [SwitchParameter]
+    -NoSeedApp             [SwitchParameter]
+    -NoVideo               [SwitchParameter]
+    -Regenerate            [SwitchParameter]
+    -CleanDevice           [SwitchParameter]
+    -Hostile               [SwitchParameter]
+    -WithDocs              [SwitchParameter]
+    -BulkCount             [Int32] = 0  {range 0..100000}
   Exit: 0 - done; for step and fs, nothing flagged.; 1 - bad invocation: unknown verb or scenario, conflicting actions, -Fresh without -Yes.; 2 - could not proceed: no adb, no device or an ambiguous one, the app not installed, no open
 ```
 
@@ -1900,6 +2060,30 @@ scripts/devtest/adb.tests/stub/adb-stub.ps1
   Stub `adb` for scripts/devtest/adb.tests/Run-Tests.ps1 (S2088).
   (no param block)
   Exit: 0 - the call matched the table; 99 - the call matched nothing; the signature is appended to $FMS_STUB_HOME/stub-misses.txt
+```
+
+## scripts\devtest\capture-about-evidence.tests
+
+### Run-Tests.ps1
+Contract suite for scripts/devtest/capture-about-evidence.ps1 (S5519, ABOUT-PAGE 1.1 section 4). # Subject: scripts/devtest/capture-about-evidence.ps1
+
+```
+scripts/devtest/capture-about-evidence.tests/Run-Tests.ps1
+  Contract suite for scripts/devtest/capture-about-evidence.ps1 (S5519, ABOUT-PAGE 1.1 section 4). # Subject: scripts/devtest/capture-about-evidence.ps1
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
+## scripts\devtest\capture-exchange-mark.tests
+
+### Run-Tests.ps1
+Contract suite for scripts/devtest/capture-exchange-mark.ps1 (S5519, EXCHANGE-MARK 0.7 rung 3). # Subject: scripts/devtest/capture-exchange-mark.ps1
+
+```
+scripts/devtest/capture-exchange-mark.tests/Run-Tests.ps1
+  Contract suite for scripts/devtest/capture-exchange-mark.ps1 (S5519, EXCHANGE-MARK 0.7 rung 3). # Subject: scripts/devtest/capture-exchange-mark.ps1
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
 
 ## scripts\devtest\device-lease.tests
@@ -2153,6 +2337,18 @@ scripts/devtest/dynamic-audit/lib/da-ui.ps1
   (no param block)
 ```
 
+## scripts\devtest\input-parity-rung3.tests
+
+### Run-Tests.ps1
+Contract suite for scripts/devtest/input-parity-rung3.ps1 and scripts/devtest/input-parity-screens.json (S5520). # Subject: scripts/devtest/input-parity-rung3.ps1, scripts/devtest/input-parity-screens.json
+
+```
+scripts/devtest/input-parity-rung3.tests/Run-Tests.ps1
+  Contract suite for scripts/devtest/input-parity-rung3.ps1 and scripts/devtest/input-parity-screens.json (S5520). # Subject: scripts/devtest/input-parity-rung3.ps1, scripts/devtest/input-parity-screens.json
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
 ## scripts\devtest\lib
 
 ### adb-log-filter.ps1
@@ -2279,6 +2475,15 @@ scripts/devtest/lib/frame-signal.ps1
   (no param block)
 ```
 
+### host-load-guard.ps1
+S5223 - keeps the release-scope gates and the pre-release device walk off the host at the same time.
+
+```
+scripts/devtest/lib/host-load-guard.ps1
+  S5223 - keeps the release-scope gates and the pre-release device walk off the host at the same time.
+  (no param block)
+```
+
 ### invoke-child-pwsh.ps1
 S4413 - runs a child pwsh script through System.Diagnostics.Process, never the call operator.
 
@@ -2303,6 +2508,15 @@ S2709 - decide whether `pm list packages` reported an exact package as installed
 ```
 scripts/devtest/lib/prerelease-package-guard.ps1
   S2709 - decide whether `pm list packages` reported an exact package as installed.
+  (no param block)
+```
+
+### rotation-lock.ps1
+S5355 - runs a UiAutomation-backed read and leaves the device rotation lock as it found it.
+
+```
+scripts/devtest/lib/rotation-lock.ps1
+  S5355 - runs a UiAutomation-backed read and leaves the device rotation lock as it found it.
   (no param block)
 ```
 
@@ -2331,6 +2545,25 @@ uiautomator node-tree parsing and display-shape geometry, shared by adb.ps1 and 
 scripts/devtest/lib/ui-tree.ps1
   uiautomator node-tree parsing and display-shape geometry, shared by adb.ps1 and its test suite.
   (no param block)
+```
+
+### virtual-hid.ps1
+A virtual gamepad, keyboard or mouse on a device, registered through the shell `uinput` command (S5391, S5520).
+
+```
+scripts/devtest/lib/virtual-hid.ps1
+  A virtual gamepad, keyboard or mouse on a device, registered through the shell `uinput` command (S5391, S5520).
+  (no param block)
+```
+
+### walk-hostile.ps1
+The opt-in hostile fixture set and bulk folder of a device walk. Dot-sourced by walk.ps1.
+
+```
+scripts/devtest/lib/walk-hostile.ps1
+  The opt-in hostile fixture set and bulk folder of a device walk. Dot-sourced by walk.ps1.
+  (no param block)
+  Exit: 2 - Python is missing or the generator failed.; 7 - a device command failed.
 ```
 
 ### wear-battery.ps1
@@ -2453,11 +2686,11 @@ scripts/devtest/maestro-run-tests.tests/Run-Tests.ps1
 ## scripts\devtest\prerelease-device-half.tests
 
 ### Run-Tests.ps1
-S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1
+S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape, and the S5223 host-load guard that keeps the walk off a host the release-scope gates hold. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1, scripts/devtest/lib/host-load-guard.ps1
 
 ```
 scripts/devtest/prerelease-device-half.tests/Run-Tests.ps1
-  S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1
+  S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape, and the S5223 host-load guard that keeps the walk off a host the release-scope gates hold. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1, scripts/devtest/lib/host-load-guard.ps1
   (no param block)
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
@@ -2886,6 +3119,7 @@ scripts/docs/generate-docs-search-index.ps1
   Generator for Documentation Search Index (JSON)
   Params:
     -OutputPath         [String] = "documentation/assets/search-index.json"
+    -Check              [SwitchParameter]
 ```
 
 ### generate-flavor-matrix.ps1
@@ -3211,6 +3445,9 @@ scripts/docs/help/capture-help-screenshots.ps1
     -SkipSeed                  [SwitchParameter]
     -SettleSeconds             [Int32] = 3
     -F1Proof                   [SwitchParameter]
+    -WalkMatrix                [SwitchParameter]
+    -WalkOutDir                [String] = ''
+    -ShowExchangeMark          [SwitchParameter]
   Exit: 0 - every requested page was captured; 1 - a required element was missing from a frame, a frame carried a debug stamp or a public IPv4 address, or a
 ```
 
@@ -3267,11 +3504,11 @@ scripts/docs/lib/held-addresses.ps1
 ```
 
 ### help-captures.ps1
-S5176 - the help screenshot capture record behind the help page footer (CONTEXT-HELP rule 8 item 7).
+S5176/S5519 - help screenshot capture records, screen-scoped inputsHash and CONTEXT-HELP 0.8 carry-forward freshness.
 
 ```
 scripts/docs/lib/help-captures.ps1
-  S5176 - the help screenshot capture record behind the help page footer (CONTEXT-HELP rule 8 item 7).
+  S5176/S5519 - help screenshot capture records, screen-scoped inputsHash and CONTEXT-HELP 0.8 carry-forward freshness.
   (no param block)
 ```
 
@@ -3379,11 +3616,11 @@ scripts/docs/lib/vectordrawable-svg.ps1
 ## scripts\docs\lib\help-captures.tests
 
 ### Run-Tests.ps1
-Contract tests for help-captures.ps1 (S5176, CONTEXT-HELP rule 8 item 7).
+Contract tests for help-captures.ps1 (S5176/S5519, CONTEXT-HELP rule 8 item 7, rung 2 inputsHash and 0.8 carry-forward).
 
 ```
 scripts/docs/lib/help-captures.tests/Run-Tests.ps1
-  Contract tests for help-captures.ps1 (S5176, CONTEXT-HELP rule 8 item 7).
+  Contract tests for help-captures.ps1 (S5176/S5519, CONTEXT-HELP rule 8 item 7, rung 2 inputsHash and 0.8 carry-forward).
   (no param block)
   Exit: 0 - every case passed; 1 - at least one case failed
 ```
@@ -3457,6 +3694,7 @@ scripts/document_registry/generate.ps1
   Generate DOCS_MAP.md and sitemap.xml from the document registry.
   Params:
     -Check            [SwitchParameter]
+    -MapOnly          [SwitchParameter]
     -RepoRoot         [String] = ''
 ```
 
@@ -4690,6 +4928,22 @@ scripts/quality/assert-harness-drift.ps1
   Exit: 0 - looked, and the running harness matches the canon checkout.; 2 - could not look: no resolvable harness, or no canon checkout on this machine. Distinct from 3
 ```
 
+### assert-help-captures-fresh.ps1
+Release-scope static freshness gate for CONTEXT-HELP section 4 rung 2 and 0.8 section 13 item S.
+
+```
+scripts/quality/assert-help-captures-fresh.ps1
+  Release-scope static freshness gate for CONTEXT-HELP section 4 rung 2 and 0.8 section 13 item S.
+  Params:
+    -Root                      [String] = ''
+    -TargetVersion             [String] = ''
+    -AllowNoCaptures           [SwitchParameter]
+    -RequireInputsHash         [SwitchParameter]
+    -Quiet                     [SwitchParameter]
+    -Help                      [SwitchParameter]
+  Exit: 0 PASS (all published images fresh or covered by valid hash-bound carry-forward), or NOT APPLICABLE
+```
+
 ### assert-help-identity.ps1
 Release-scope gate for PRODUCT-IDENTITY rule 8, rule 28, conformance rung 6 and CONTEXT-HELP 0.6 item Q on the help pages.
 
@@ -5784,6 +6038,20 @@ scripts/quality/assert-site-origins.ps1
   Exit: 0 every requested dimension passed; 1 at least one finding; 2 could not verify: a declaration or _config.yml is missing or unreadable, or the root is absent
 ```
 
+### assert-site-representation-pages.ps1
+Enforces SITE-REPRESENTATION 0.2 rules 7 and 10 on published documentation function pages (S5524).
+
+```
+scripts/quality/assert-site-representation-pages.ps1
+  Enforces SITE-REPRESENTATION 0.2 rules 7 and 10 on published documentation function pages (S5524).
+  Params:
+    -Dimension         [String] = 'all'  {figures|defaults|all}
+    -Lang              [String] = 'all'  {en|ru|uk|all}
+    -Root              [String] = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+    -Quiet             [SwitchParameter]
+  Exit: 0 - every requested dimension passed across the requested locales; 1 - one or more rule 7 or rule 10 findings; 2 - could not verify: root, recipe directory or screenshot manifest is missing or unreadable
+```
+
 ### assert-source-gates.ps1
 S1338: run every lexical source rule over ONE walk of the tree.
 
@@ -6098,6 +6366,16 @@ scripts/quality/assert-wear-canonical-key-parity.ps1
     -Quiet                [SwitchParameter]
     -ChangedFiles         [String[]]
   Exit: 0 - the rule holds; or a divergence was reported without -Gate, matching the advisory shape; 1 - a divergence was found and -Gate was passed.; 2 - could not verify: a source file is missing, or one of the two literal sets parsed to
+```
+
+### assert-wear-listing-surfaces.ps1
+Release gate: every Play listing language names each Wear OS surface the watch bundle declares (S5472).
+
+```
+scripts/quality/assert-wear-listing-surfaces.ps1
+  Release gate: every Play listing language names each Wear OS surface the watch bundle declares (S5472).
+  (no param block)
+  Exit: 0 - every listing language matches the declared surfaces.; 1 - a surface is missing from, or over-claimed by, a listing language.; 2 - could not verify: the canon checker was not found, or it could not read its inputs.
 ```
 
 ### assert-wear-mirrored-strings.ps1
@@ -7149,6 +7427,18 @@ scripts/quality/assert-gson-persistence-contract.tests/Run-Tests.ps1
   Exit: 0 all cases pass.; 1 at least one case failed.
 ```
 
+## scripts\quality\assert-help-captures-fresh.tests
+
+### Run-Tests.ps1
+Contract suite for scripts/quality/assert-help-captures-fresh.ps1 (S5519, CONTEXT-HELP rung 2). # Subject: scripts/quality/assert-help-captures-fresh.ps1
+
+```
+scripts/quality/assert-help-captures-fresh.tests/Run-Tests.ps1
+  Contract suite for scripts/quality/assert-help-captures-fresh.ps1 (S5519, CONTEXT-HELP rung 2). # Subject: scripts/quality/assert-help-captures-fresh.ps1
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
 ## scripts\quality\assert-help-map.tests
 
 ### Run-Tests.ps1
@@ -7498,6 +7788,18 @@ scripts/quality/assert-site-origins.tests/Run-Tests.ps1
   Contract tests for assert-site-origins.ps1.
   (no param block)
   Exit: 0 every case passed; 1 at least one case failed
+```
+
+## scripts\quality\assert-site-representation-pages.tests
+
+### Run-Tests.ps1
+Contract tests for assert-site-representation-pages.ps1 (S5524).
+
+```
+scripts/quality/assert-site-representation-pages.tests/Run-Tests.ps1
+  Contract tests for assert-site-representation-pages.ps1 (S5524).
+  (no param block)
+  Exit: 0 - all contract tests passed; 1 - one or more tests failed
 ```
 
 ## scripts\quality\assert-stream-facet-values.tests
@@ -8409,7 +8711,7 @@ scripts/release/assert-sweep-verdicts.ps1
     -NoWear               [SwitchParameter]
     -NoWearReason         [String]
     -RepoRoot             [String]
-  Exit: 0 - every verdict exists, passed and is not blocked; a passed verdict older than a judged group; 1 - a verdict FAILED or is BLOCKED; 2 - a verdict file, a fingerprint record or the verdictGroups map is missing or unreadable, or
+  Exit: 0 - every verdict exists, passed and is not blocked; a passed verdict older than a judged group; 1 - a verdict FAILED, is BLOCKED or belongs to a previous release; 2 - a verdict file, a fingerprint record or the verdictGroups map is missing or unreadable, or
 ```
 
 ### build-release-spectrum.ps1
@@ -8549,7 +8851,7 @@ scripts/release/gen_fastlane_changelog.ps1
     -WhatsNewRoot         [String]
     -FastlaneRoot         [String]
     -Overwrite            [SwitchParameter]
-  Exit: 0 - at least one locale produced a changelog file.; 1 - a locale's "Current release" block is missing or empty, or no changelog was produced
+  Exit: 0 - at least one locale produced a changelog file.; 1 - a locale's "Current release" block is missing or empty, or no changelog was produced; 3 - a changelog for this versionCode already exists with different content and -Overwrite was
 ```
 
 ### measure-wear-change.ps1
@@ -9141,6 +9443,33 @@ scripts/site/ping-indexnow.ps1
   Exit: 2 = invalid invocation or unreadable sitemap.
 ```
 
+### record-promotion-checkpoint.ps1
+Write a dated promotion checkpoint file from GitHub repository, release and traffic counters (S1268 step 0.2).
+
+```
+scripts/site/record-promotion-checkpoint.ps1
+  Write a dated promotion checkpoint file from GitHub repository, release and traffic counters (S1268 step 0.2).
+  Params:
+    -Repo              [String] = 'SerZhyAle/FastMediaSorter_mob_v2'
+    -OutDir            [String] = 'temp/S1268/checkpoints'
+    -Date              [String] = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+    -InputJson         [String]
+    -RepoRoot          [String] = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+  Exit: 0 checkpoint written (or -WhatIf printed target path); 1 failed to write or validate the checkpoint output; 2 could not verify: missing `gh` CLI (without -InputJson), invalid arguments, or unreadable -InputJson
+```
+
+### render-downloads-doc.ps1
+Render the versioned edition download tables in docs/DOWNLOADS.md, DOWNLOADS-ru.md and DOWNLOADS-uk.md from _data/downloads.json.
+
+```
+scripts/site/render-downloads-doc.ps1
+  Render the versioned edition download tables in docs/DOWNLOADS.md, DOWNLOADS-ru.md and DOWNLOADS-uk.md from _data/downloads.json.
+  Params:
+    -Root          [String] = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+    -Check         [SwitchParameter]
+  Exit: 0 - all download pages rendered (or current under -Check).; 1 - under -Check, at least one download page is stale or missing markers.; 2 - cannot verify: _data/downloads.json or a target doc is missing or unreadable.
+```
+
 ### render-family-footer.ps1
 Render the footer tools grid of the six product pages from scripts/site/family-footer.json.
 
@@ -9532,6 +9861,7 @@ scripts/spec_catalog/release-queue.ps1
     -Ship         (req)  [SwitchParameter]
     -Release      (req)  [String] = ''
     -Version             [String] = ''
+    -Exclude             [String] = ''
     -DryRun              [SwitchParameter]
     -KeepCurrent         [SwitchParameter]
     -Seed         (req)  [SwitchParameter]
@@ -9641,6 +9971,7 @@ scripts/spec_catalog/spec-next-preflight.ps1
     -Claim                     [SwitchParameter]
     -ClaimAs                   [String] = ''
     -Reason                    [String] = 'spec-next-preflight'
+    -RankProjection            [SwitchParameter]
     -AdditionalExclude         [String[]] = @()
     -Help                      [SwitchParameter]
 ```
@@ -10031,6 +10362,7 @@ scripts/streams/collect-stream-candidates.ps1
     -ExistingCsv                      [String] = 'delivery/stream-catalog/streams.csv'
     -OutDir                           [String] = 'temp'
     -CatalogLivenessReport            [String] = 'temp/stream-catalog-liveness.csv'
+    -PruneFromReport                  [String] = ''
     -ProviderLossShare                [Double] = 0.35
     -ProviderLossMin                  [Int32] = 50
     -AllowProviderLoss                [SwitchParameter]
@@ -10724,6 +11056,17 @@ scripts/utils/generate-splash-brand.ps1
     -Check          [SwitchParameter]
 ```
 
+### get-delivery-version.ps1
+Print the version of the last noLegal debug APK build, numeric part only.
+
+```
+scripts/utils/get-delivery-version.ps1
+  Print the version of the last noLegal debug APK build, numeric part only.
+  Params:
+    -MetadataPath         [String] = (Join-Path $PSScriptRoot '..\..\app_v2\build\outputs\apk\noLegal\debug\output-metadata.json')
+  Exit: 0 - the version was printed as the last line; 1 - the metadata is missing or unreadable, or its versionName does not start with a version
+```
+
 ### get-device-abi.ps1
 Reads the primary ABI of a connected device, so an installer can ask for the architecture in front of it instead of for whatever artifact happens to be first.
 
@@ -11105,6 +11448,7 @@ scripts/utils/publish-artifact.ps1
     -ZipPassword           [String] = '1'
     -NoZip                 [SwitchParameter]
     -NoCommander           [SwitchParameter]
+    -VersionStamp          [String]
   Exit: 0 - the artifact was delivered, or a sink is not reachable on this machine and that half was
 ```
 
@@ -11431,6 +11775,7 @@ scripts/utils/setup_test_media.ps1
   Prepares the Android device with a structured test media layout for pre-release manual testing.
   Params:
     -DeviceId         [String]
+  Exit: 0 - test media corpus pushed to target device(s).; 1 - invalid arguments, missing ADB/device, or missing test_media source directory.
 ```
 
 ### setup_test_vr.ps1
@@ -11519,6 +11864,15 @@ scripts/utils/test-agent-lock-queue.ps1
   Scenario check for the agent-lock queue: fairness, ticket retirement, liveness, compatibility.
   (no param block)
   Exit: 0 - every assertion ran and passed; the sandbox is deleted.; 1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.; 2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
+```
+
+### ticket-id-grammar.ps1
+Shared reader for the repository's ticket-id grammar in .sza-profile.json (S4689).
+
+```
+scripts/utils/ticket-id-grammar.ps1
+  Shared reader for the repository's ticket-id grammar in .sza-profile.json (S4689).
+  (no param block)
 ```
 
 ### wait-for-lock-turn.ps1
@@ -11976,6 +12330,18 @@ scripts/utils/start-detached.tests/Run-Tests.ps1
   Regression suite for scripts/utils/start-detached.ps1 (S2400).
   (no param block)
   Exit: 0 all cases pass.; 1 at least one case failed.
+```
+
+## scripts\utils\ticket-id-grammar.tests
+
+### Run-Tests.ps1
+Regression suite for the profile-driven ticket-id grammar helpers and consumers (S4689).
+
+```
+scripts/utils/ticket-id-grammar.tests/Run-Tests.ps1
+  Regression suite for the profile-driven ticket-id grammar helpers and consumers (S4689).
+  (no param block)
+  Exit: 0 - all cases passed.; 1 - one or more assertions failed.; 2 - cannot verify (required scripts or Python interpreter missing).
 ```
 
 ## scripts\utils\watch-agent-progress.tests

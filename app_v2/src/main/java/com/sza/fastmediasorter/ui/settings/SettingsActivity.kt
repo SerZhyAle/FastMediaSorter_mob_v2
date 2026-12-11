@@ -45,9 +45,11 @@ import com.sza.fastmediasorter.ui.settings.fragments.PermissionsManagementFragme
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
+import com.sza.fastmediasorter.utils.isShortWindowSearchTyping
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
+import com.sza.fastmediasorter.utils.setStatusBarHidden
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -80,6 +82,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     private val viewModel: SettingsViewModel by viewModels()
     private val searchAdapter = SettingsSearchAdapter(::onSearchResultSelected)
     private var searchDebounceJob: Job? = null
+
+    // Captured in onCreate because setupViews() runs deferred, after the first frame, with no bundle.
+    private var searchStateToRestore: Bundle? = null
     private val keyboardManager =
         SettingsKeyboardNavigationManager(object : SettingsKeyboardNavigationManager.Callback {
             override fun switchTab(delta: Int) {
@@ -121,6 +126,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     private var actionBarSizePx = 0
     private var statusBarInsetPx = 0
 
+    /** S5336: the status bar and the toolbar are hidden for a search typed on a short window. */
+    private var searchChromeHidden = false
+
     // S0196 Phase 04: one-shot tag emitted after the first preferences page is laid out.
     private var firstPageRenderedLogged = false
 
@@ -149,8 +157,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
         /** S1883: the Wear OS group on the Operations tab - the settings target of the companion route. */
         const val SECTION_WEAR = "wear"
+
+        /** The incoming-links rows inside the System apps group on the Operations tab. */
+        const val SECTION_INCOMING_LINKS = "incoming_links"
         private const val PREFS_NAME = "settings_state"
         private const val KEY_LAST_TAB_POSITION = "last_tab_position"
+        private const val KEY_SEARCH_OPEN = "search_open"
+        private const val KEY_SEARCH_QUERY = "search_query"
 
         internal fun resolveInitialTabPosition(
             adapterItemCount: Int,
@@ -193,6 +206,16 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             }
 
         /**
+         * Opens the incoming-link toggles. The share destination dialog offers it when a shared link was
+         * not downloaded because downloading incoming links is off.
+         */
+        fun openIncomingLinksSectionIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                putExtra(EXTRA_INITIAL_TAB, TAB_OPERATIONS)
+                putExtra(EXTRA_EXPAND_SECTION, SECTION_INCOMING_LINKS)
+            }
+
+        /**
          * S1088: open Settings on the General tab, where the System-launcher enable toggle + launcher-settings
          * entry now live (the Operations "System launcher" group was removed).
          * S1107: onboarding sends the user here to complete the HOME-role request. The request itself no
@@ -202,6 +225,12 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         fun openLauncherSectionIntent(context: Context): Intent =
             Intent(context, SettingsActivity::class.java).apply {
                 putExtra(EXTRA_INITIAL_TAB, TAB_GENERAL)
+            }
+
+        /** Open Settings on the Media tab (e.g. from size-filter hints or the Browse filter dialog). */
+        fun openMediaSectionIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                putExtra(EXTRA_INITIAL_TAB, TAB_MEDIA)
             }
 
         fun openKeybindingRemap(context: Context) {
@@ -228,6 +257,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             return
         }
         super.onCreate(savedInstanceState)
+        searchStateToRestore = savedInstanceState
         // Measure actionBarSize and register insets listener before the first frame
         // to prevent toolbarContainer height from jumping on activity open.
         val tv = TypedValue()
@@ -290,7 +320,10 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         setupConnectedTabs(adapter)
 
         val initialTab = intent.getIntExtra(EXTRA_INITIAL_TAB, -1)
-        val lastTabPosition = getLastTabPosition()
+        val lastTabPosition = StrictModeHelper.allowDiskReads {
+            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getInt(KEY_LAST_TAB_POSITION, 0) // Default to first tab (General)
+        }
         val initialPosition = resolveInitialTabPosition(
             adapterItemCount = adapter.itemCount,
             lastTabPosition = lastTabPosition,
@@ -317,6 +350,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         saveLastTabPosition(initialPosition)
 
         setupGlobalSearch()
+        // Visibility is not part of the framework's view state, so the overlay is reopened here;
+        // setting the query fires the input's TextWatcher, which re-runs the debounced search.
+        searchStateToRestore?.takeIf { it.getBoolean(KEY_SEARCH_OPEN) }?.let { state ->
+            binding.searchOverlay.isVisible = true
+            binding.searchInput.setText(state.getString(KEY_SEARCH_QUERY).orEmpty())
+        }
+        searchStateToRestore = null
         setupCollapseAllButton()
         if (BuildConfig.DEBUG) Timber.d("SettingsActivity: [${elapsed()}ms] setupGlobalSearch done")
         // Warm the lazy search index off the main thread so the first overlay open is instant;
@@ -527,14 +567,20 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                 androidx.core.view.WindowInsetsCompat.Type.displayCutout()
         )
-        statusBarInsetPx = resolveTopInset(
-            statusBarTop = insets.getStatusBarHeightSafe(resources),
-            systemAndCutoutTop = sideBars.top,
-        )
         val imeBottom = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
         } else {
             0
+        }
+        applySearchChrome(resources.isShortWindowSearchTyping(binding.searchOverlay.isVisible, imeBottom))
+        // The safe lookup falls back to the platform dimen, which would keep a hidden bar's band.
+        statusBarInsetPx = if (searchChromeHidden) {
+            sideBars.top
+        } else {
+            resolveTopInset(
+                statusBarTop = insets.getStatusBarHeightSafe(resources),
+                systemAndCutoutTop = sideBars.top,
+            )
         }
         val bottomInset = resolveBottomInset(
             sdkInt = android.os.Build.VERSION.SDK_INT,
@@ -567,7 +613,8 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         val overlayPadding = resources.getDimensionPixelSize(R.dimen.settings_padding)
         binding.searchOverlay.setPadding(
             overlayPadding + sideBars.left,
-            overlayPadding,
+            // With the toolbar gone the overlay starts at the window top and owns any cutout there.
+            overlayPadding + if (searchChromeHidden) statusBarInsetPx else 0,
             overlayPadding + sideBars.right,
             overlayPadding + bottomInset
         )
@@ -580,6 +627,14 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         if (resources.configuration.isWideLayout()) {
             updateLandscapeToolbarHeight()
         }
+    }
+
+    /** Only a status bar hidden here is shown again, so the call is a no-op until the state flips. */
+    private fun applySearchChrome(hidden: Boolean) {
+        if (hidden == searchChromeHidden) return
+        searchChromeHidden = hidden
+        window.setStatusBarHidden(hidden)
+        binding.toolbarContainer.isVisible = !hidden
     }
 
     /**
@@ -699,6 +754,14 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             else -> "SettingsActivity"
         }
         HelpOpenManager.open(this, surfaceId, UiSurface.SETTINGS)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // The overlay is gone from the view tree after process death, so its visibility is saved
+        // explicitly; the query is saved too because restoring it re-runs the search.
+        outState.putBoolean(KEY_SEARCH_OPEN, binding.searchOverlay.isVisible)
+        outState.putString(KEY_SEARCH_QUERY, binding.searchInput.text?.toString().orEmpty())
     }
 
     private fun setupGlobalSearch() {
@@ -856,13 +919,18 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         binding.btnCollapseAllGroups.setOnClickListener {
             (getSettingsFragment(binding.viewPager.currentItem) as? BaseSettingsFragment)?.collapseAllSections()
         }
+        binding.btnExpandAllGroups.setOnClickListener {
+            (getSettingsFragment(binding.viewPager.currentItem) as? BaseSettingsFragment)?.expandAllSections()
+        }
         binding.viewPager.post { refreshCollapseAllButton() }
     }
 
     /**
-     * S4394: shows the toolbar collapse-all button while the current page has an expanded group.
-     * The observer stays attached for the page's view lifetime; the position guard keeps a
-     * background page's toggle from showing the button for a page the user is not on.
+     * S4394/S5255: shows the toolbar collapse-all button while the current page has an expanded
+     * group, and the expand-all button while it has a collapsed one - so a page with sections
+     * always shows at least one of the pair. The observers stay attached for the page's view
+     * lifetime; the position guard keeps a background page's state from moving the buttons of the
+     * page the user is on.
      */
     private fun refreshCollapseAllButton() {
         // Reached from viewPager.post, which can run after a theme recreate has already nulled the binding.
@@ -871,6 +939,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         val fragment = getSettingsFragment(position) as? BaseSettingsFragment
         if (fragment == null) {
             binding.btnCollapseAllGroups.isVisible = false
+            binding.btnExpandAllGroups.isVisible = false
             return
         }
         fragment.observeCollapseState { anyExpanded ->
@@ -878,21 +947,15 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 binding.btnCollapseAllGroups.isVisible = anyExpanded
             }
         }
+        fragment.observeExpandState { anyCollapsed ->
+            if (binding.viewPager.currentItem == position) {
+                binding.btnExpandAllGroups.isVisible = anyCollapsed
+            }
+        }
     }
 
     private fun getSettingsFragment(position: Int): androidx.fragment.app.Fragment? {
         return supportFragmentManager.findFragmentByTag("f$position")
-    }
-
-    /**
-     * Get last opened tab position from SharedPreferences.
-     * Wrapped in StrictModeHelper to avoid violations.
-     */
-    private fun getLastTabPosition(): Int {
-        return StrictModeHelper.allowDiskReads {
-            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getInt(KEY_LAST_TAB_POSITION, 0) // Default to first tab (General)
-        }
     }
 
     /**

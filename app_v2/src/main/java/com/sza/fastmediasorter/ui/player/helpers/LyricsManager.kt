@@ -5,11 +5,14 @@ import android.view.View
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
+import androidx.lifecycle.LifecycleOwner
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
+import com.sza.fastmediasorter.domain.lyrics.SyncedLyrics
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.LoadSidecarLyricsUseCase
 import com.sza.fastmediasorter.domain.usecase.SearchLyricsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.File
 
 /**
  * Manager for searching and displaying song lyrics for audio files.
@@ -34,9 +38,27 @@ class LyricsManager(
     private val lifecycleScope: LifecycleCoroutineScope,
     private val settingsRepository: SettingsRepository,
     private val searchLyricsUseCase: SearchLyricsUseCase,
-    private val getTranslationSessionSettings: () -> com.sza.fastmediasorter.domain.models.TranslationSessionSettings
+    private val getTranslationSessionSettings: () -> com.sza.fastmediasorter.domain.models.TranslationSessionSettings,
+    // Null keeps the network-only behaviour, for hosts that cannot reach a track's siblings.
+    private val syncedSource: SyncedLyricsSource? = null,
 ) {
+    /** The host's own file route and playback clock, used to find and follow a sidecar `.lrc`. */
+    class SyncedLyricsSource(
+        val readFile: suspend (MediaFile) -> File,
+        val positionMs: () -> Long?,
+        val lifecycleOwner: LifecycleOwner,
+    )
+
     private val safeViews = PlayerBindingSafeViews(root)
+    private val loadSidecarLyrics = LoadSidecarLyricsUseCase()
+    private val highlighter: SyncedLyricsHighlighter? = syncedSource?.let { source ->
+        SyncedLyricsHighlighter(
+            lifecycleOwner = source.lifecycleOwner,
+            textView = { safeViews.tvLyricsContent },
+            scrollView = { safeViews.lyricsScrollViewOrNull },
+        )
+    }
+    private val systemBarAppearance = LyricsSheetSystemBars()
 
     /**
      * S1549: re-point every accessor at a re-inflated hierarchy. This manager is constructed once
@@ -89,6 +111,12 @@ class LyricsManager(
         Toast.makeText(context, context.getString(R.string.searching_lyrics), Toast.LENGTH_SHORT).show()
         
         lifecycleScope.launch {
+            val synced = syncedSource?.let { loadSidecarLyrics.execute(currentFile, it.readFile) }
+            if (synced != null && syncedSource != null) {
+                val header = buildHeader(currentFile, resolvedTitle, resolvedArtist)
+                showSyncedLyrics(synced, syncedSource.positionMs, header)
+                return@launch
+            }
             try {
                 val result = searchLyricsUseCase.execute(currentFile, resolvedTitle, resolvedArtist)
                 
@@ -148,33 +176,17 @@ class LyricsManager(
     ) {
         Timber.d("LyricsManager: Showing lyrics viewer")
         
-        // Construct metadata header
-        val headerArtist = resolvedArtist ?: currentFile.artist
-        val headerTitle = resolvedTitle ?: currentFile.title
-        val headerAlbum = currentFile.album
-        
-        val header = buildString {
-            if (!headerArtist.isNullOrBlank()) append(headerArtist)
-            if (!headerAlbum.isNullOrBlank()) {
-                if (isNotEmpty()) append(" - ")
-                append(headerAlbum)
-            }
-            if (!headerTitle.isNullOrBlank()) {
-                if (isNotEmpty()) append(" - ")
-                append(headerTitle)
-            }
-            if (isNotEmpty()) {
-                append("\n")
-                append("════════════════════════════")
-                append("\n\n")
-            }
-        }
-        
+        val header = buildHeader(currentFile, resolvedTitle, resolvedArtist)
+
         // Filter out empty lines from lyrics
         val filteredLyrics = lyrics.lines()
             .filter { it.isNotBlank() }
             .joinToString("\n")
         
+        presentLyrics(header + filteredLyrics)
+    }
+
+    private fun presentLyrics(text: String) {
         val settings = getTranslationSessionSettings()
         
         // Apply font settings from translation session
@@ -194,7 +206,7 @@ class LyricsManager(
         }
         
         safeViews.tvLyricsContent.apply {
-            this.text = header + filteredLyrics
+            this.text = text
             this.textSize = fontSize
             this.typeface = fontFamily
         }
@@ -224,6 +236,38 @@ class LyricsManager(
         safeViews.lyricsViewerContainer.isVisible = true
         // Hide top command panel when showing lyrics
         safeViews.topCommandPanel.isVisible = false
+        systemBarAppearance.onShown(safeViews.lyricsViewerContainer)
+    }
+
+    private fun showSyncedLyrics(lyrics: SyncedLyrics, positionMs: () -> Long?, header: String) {
+        Timber.d("LyricsManager: Showing synced lyrics (%d lines)", lyrics.lines.size)
+        presentLyrics(header)
+        highlighter?.start(header, lyrics, positionMs)
+    }
+
+    private fun buildHeader(currentFile: MediaFile, resolvedTitle: String?, resolvedArtist: String?): String {
+        val headerArtist = resolvedArtist ?: currentFile.artist
+        val headerTitle = resolvedTitle ?: currentFile.title
+        val headerAlbum = currentFile.album
+        
+        val header = buildString {
+            if (!headerArtist.isNullOrBlank()) append(headerArtist)
+            if (!headerAlbum.isNullOrBlank()) {
+                if (isNotEmpty()) append(" - ")
+                append(headerAlbum)
+            }
+            if (!headerTitle.isNullOrBlank()) {
+                if (isNotEmpty()) append(" - ")
+                append(headerTitle)
+            }
+            if (isNotEmpty()) {
+                append("\n")
+                append("════════════════════════════")
+                append("\n\n")
+            }
+        }
+        
+        return header
     }
 
     /**
@@ -238,6 +282,8 @@ class LyricsManager(
     fun hideLyricsViewer() {
         Timber.d("LyricsManager: Hiding lyrics viewer")
         releaseTts()
+        highlighter?.stop()
+        systemBarAppearance.onHidden(safeViews.lyricsViewerContainer)
         safeViews.lyricsViewerContainer.isVisible = false
         // Restore top command panel visibility
         safeViews.topCommandPanel.isVisible = true
@@ -255,6 +301,7 @@ class LyricsManager(
      */
     fun release() {
         releaseTts()
+        highlighter?.cancelTicker()
     }
 
     // S0871: single teardown for the owned TTS engine, shared by hideLyricsViewer() and release().

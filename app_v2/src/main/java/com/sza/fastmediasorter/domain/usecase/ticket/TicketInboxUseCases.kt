@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.ticket
 
+import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
@@ -28,9 +29,10 @@ class SyncTicketInboxStatusUseCase @Inject constructor(private val repository: T
     suspend operator fun invoke(): Result<Unit> = repository.syncStatuses()
 }
 
-/** S4554: the published picker list; null means "free text, project null". */
+/** S4554: the published picker list for the destination; null means "free text, project null". */
 class GetTicketProjectsUseCase @Inject constructor(private val repository: TicketInboxRepository) {
-    suspend operator fun invoke(): List<TicketProject>? = repository.loadProjects()
+    suspend operator fun invoke(destination: TicketDestination = TicketDestination.Drive): List<TicketProject>? =
+        repository.loadProjects(destination)
 }
 
 /** S4554: the outbox as the composer lists it. */

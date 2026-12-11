@@ -93,7 +93,7 @@ class StreamGridModeManager(
                 // S0692: render the list in multiple columns in landscape (1 in portrait). A
                 // GridLayoutManager with span 1 is identical to a LinearLayoutManager, so the portrait
                 // path is unchanged. Recomputed here so a rotation-driven Activity recreate re-spans.
-                recyclerView.layoutManager = GridLayoutManager(recyclerView.context, calculateListSpanCount(resources))
+                recyclerView.layoutManager = GridLayoutManager(recyclerView.context, listSpanCount())
                 recyclerView.adapter = listAdapter
                 listAdapter.submitList(currentList)
             }
@@ -119,7 +119,7 @@ class StreamGridModeManager(
     fun onConfigurationChanged() {
         val layoutManager = recyclerView.layoutManager as? GridLayoutManager ?: return
         val span = when (currentMode) {
-            DisplayMode.LIST -> calculateListSpanCount(resources)
+            DisplayMode.LIST -> listSpanCount()
             DisplayMode.GRID -> calculateGridSpanCount(resources)
         }
         if (layoutManager.spanCount != span) {
@@ -135,9 +135,14 @@ class StreamGridModeManager(
             gridAdapter.submitList(currentList)
             prewarmPersistedFrames(currentList)
         } else {
+            (recyclerView.layoutManager as? GridLayoutManager)?.spanCount = listSpanCount()
             listAdapter.submitList(currentList)
         }
     }
+
+    /** S5357: never more columns than rows, so a lone channel is not squeezed into half the width. */
+    private fun listSpanCount(): Int =
+        calculateListSpanCount(resources).coerceAtMost(latestList.size.coerceAtLeast(1))
 
     /**
      * A visible-range scroll in GRID: re-request captures for the now-visible tiles. S0784: binds no

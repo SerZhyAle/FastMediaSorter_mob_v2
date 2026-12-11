@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.transfer
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.transfer.SiblingFolder
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,7 @@ class SafSiblingFolder(
     }
 
     private fun copyInto(source: File, document: Uri) {
-        val output = resolver.openOutputStream(document, WRITE_TRUNCATE)
+        val output = resolver.openSyncedOutputStream(document, WRITE_TRUNCATE)
             ?: throw IOException("the new document cannot be opened for writing")
         output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
     }

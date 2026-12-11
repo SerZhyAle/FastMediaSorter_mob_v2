@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.ui.broadcast.helpers
 
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.view.LayoutInflater
 import android.widget.Toast
@@ -26,6 +28,7 @@ import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -48,6 +51,7 @@ class BroadcastPreparedShareDialogManager @Inject constructor(
 
     // The link whose file the open document picker will receive.
     private var exporting: PreparedBroadcastLink? = null
+    private var qrJob: Job? = null
 
     fun setup(activity: AppCompatActivity) {
         exportFileLauncher = activity.registerForActivityResult(
@@ -70,7 +74,7 @@ class BroadcastPreparedShareDialogManager @Inject constructor(
             .setNegativeButton(R.string.close, null)
             .showBoundTo(activity) ?: return
         DialogHelpEntryManager.attach(dialog, "dialog_broadcast_prepared_share")
-        renderQr(activity, view, payload)
+        renderQr(activity, dialog, view, payload)
         val password = resolveShare.linkPassword(link)
         view.tvPreparedSharePassword.isVisible = password != null
         password?.let {
@@ -98,18 +102,33 @@ class BroadcastPreparedShareDialogManager @Inject constructor(
         }
     }
 
-    private fun renderQr(activity: AppCompatActivity, view: DialogBroadcastPreparedShareBinding, payload: String) {
+    private fun renderQr(
+        activity: AppCompatActivity,
+        dialog: Dialog,
+        view: DialogBroadcastPreparedShareBinding,
+        payload: String,
+    ) {
         val metrics = activity.resources.displayMetrics
         val size = (min(metrics.widthPixels, metrics.heightPixels) * QR_SIZE_FRACTION)
             .toInt()
             .coerceIn(QR_SIZE_MIN_PX, QR_SIZE_MAX_PX)
-        try {
-            view.ivPreparedShareQr.setImageBitmap(QrCodeEncoder.encode(payload, size))
-        } catch (e: WriterException) {
-            Timber.w(e, "Failed to encode the prepared broadcast QR code")
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Illegal argument when encoding the prepared broadcast QR code")
+        qrJob?.cancel()
+        qrJob = activity.lifecycleScope.launch {
+            val bitmap = encodeQrOrNull(payload, size)
+            if (bitmap != null && dialog.isShowing) {
+                view.ivPreparedShareQr.setImageBitmap(bitmap)
+            }
         }
+    }
+
+    private suspend fun encodeQrOrNull(payload: String, size: Int): Bitmap? = try {
+        QrCodeEncoder.encodeOffMain(payload, size)
+    } catch (e: WriterException) {
+        Timber.w(e, "Failed to encode the prepared broadcast QR code")
+        null
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "Illegal argument when encoding the prepared broadcast QR code")
+        null
     }
 
     private fun writeDescriptor(activity: AppCompatActivity, uri: Uri, link: PreparedBroadcastLink) {
@@ -134,6 +153,8 @@ class BroadcastPreparedShareDialogManager @Inject constructor(
     }
 
     fun onDetach() {
+        qrJob?.cancel()
+        qrJob = null
         exportFileLauncher = null
         exporting = null
     }

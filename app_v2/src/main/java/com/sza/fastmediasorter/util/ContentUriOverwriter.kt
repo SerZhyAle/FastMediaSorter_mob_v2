@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.util
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -44,7 +45,8 @@ object ContentUriOverwriter {
     }
 
     private fun writeBytes(resolver: ContentResolver, uri: Uri, bytes: ByteArray) {
-        val output = resolver.openOutputStream(uri, TRUNCATE_MODE) ?: throw IOException("Cannot write $uri")
+        // Synced: the staged copy is dropped on success, so a close that only reached the cache is not enough.
+        val output = resolver.openSyncedOutputStream(uri, TRUNCATE_MODE) ?: throw IOException("Cannot write $uri")
         output.use { it.write(bytes) }
     }
 

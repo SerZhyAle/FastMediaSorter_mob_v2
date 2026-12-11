@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $queueScript = Join-Path $repoRoot 'scripts\spec_catalog\release-queue.ps1'
@@ -8,12 +8,14 @@ $queuePath = Join-Path $repoRoot 'PLAN\RELEASE_QUEUE.md'
 # failed for a reason that had nothing to do with leases - a test that expires on every release.
 # S2852: -List prints the package as a section heading, so the subject's package is the last
 # heading seen above its row rather than a column on it.
+. (Join-Path $repoRoot 'scripts\utils\ticket-id-grammar.ps1')
+$idFrag = Get-TicketIdFragment -RepoRoot $repoRoot
 $listing = @(& pwsh -NoProfile -File $queueScript -List)
 $fixtureRelease = $null
 $fixtureId = $null
 foreach ($listed in $listing) {
     if ($listed -match '^\s*(\d+|--)\s*$') { $fixtureRelease = $Matches[1]; continue }
-    if ($listed -match '^\s*(S(\d{4}))_' -and $fixtureRelease) { $fixtureId = $Matches[1]; break }
+    if ($listed -match "^\s*($idFrag)_" -and $fixtureRelease) { $fixtureId = $Matches[1]; break }
 }
 if (-not $fixtureId) { throw 'PLAN/RELEASE_QUEUE.md holds no ticket line to test against.' }
 $fixtureSessionId = "s1518-release-queue-test-$PID"
@@ -72,11 +74,30 @@ try {
     Assert-Condition ([System.IO.File]::ReadAllText($queuePath) -eq $before) 'Lease projection rewrote RELEASE_QUEUE.md.'
 
     # ── S1698: -Reconcile must collapse duplicate ticket lines ──────────────────────────────
-    # Hermetic: _lib.ps1 is dot-sourced so the release paths can be pointed at a sandbox, and
-    # Sync-ReleaseQueue is called in-process against synthetic records. Nothing here reads or
-    # writes the real PLAN/ files - the regression is about what reconcile does to a FILE, and
-    # reproducing it against the live queue would mean duplicating an owner-ordered line.
+    # Hermetic: _lib.ps1 is dot-sourced so the release paths can be pointed at a sandbox, and the
+    # queue sync is called in-process against synthetic records. Nothing here reads or writes the
+    # real PLAN/ files - the regression is about what reconcile does to a FILE, and reproducing it
+    # against the live queue would mean duplicating an owner-ordered line.
     . (Join-Path $repoRoot 'scripts\spec_catalog\_lib.ps1')
+
+    # TASK-FLOW 0.52 (canon CANONR-0211) retired Sync-ReleaseQueue and the ready file: the finished
+    # side is now package fields on the ledger row, and every ledger write (Write-Catalog) runs
+    # Update-ReleasePlan, then Complete-ReleasePlan rewrites the queue file. This is that pair
+    # without the journal write in between, which is the only part of Write-Catalog not under test.
+    function Invoke-SandboxQueueSync {
+        param([Parameter(Mandatory)][object[]] $Records)
+        $plan = Update-ReleasePlan -Records $Records
+        Assert-Condition ($null -ne $plan) 'The queue sync computed no plan: the sandbox queue file is missing or SKIP_RELEASE_QUEUE is set.'
+        Complete-ReleasePlan -Plan $plan -Records $Records
+    }
+
+    function Get-RecordPackage {
+        param([Parameter(Mandatory)][object[]] $Records, [Parameter(Mandatory)][string] $Id)
+        $record = @($Records | Where-Object { $_.id -eq $Id })[0]
+        $property = $record.PSObject.Properties['package']
+        if ($null -eq $property) { return $null }
+        return [string]$property.Value
+    }
 
     # ── The marker written INTO the release files (owner ruling 2026-09-01) ─────────────────
     # The file is the surface the owner reads, so occupancy is rendered there too - which makes
@@ -104,7 +125,13 @@ try {
     $sandbox = Join-Path $repoRoot "temp\S1698\queue-sandbox-$PID"
     New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
     $script:ReleaseQueuePath = Join-Path $sandbox 'RELEASE_QUEUE.md'
+    # The journal and the two retired files point into the sandbox and are never created there. A
+    # missing journal reads as empty; with neither retired file present the one-way legacy import
+    # is skipped, so its stamp under the real temp/ is neither read nor rewritten.
+    $script:CatalogPath = Join-Path $sandbox 'spec-catalog.jsonl'
+    $script:ArchivePath = Join-Path $sandbox 'spec-catalog-archive.jsonl'
     $script:ReleaseReadyPath = Join-Path $sandbox 'RELEASE_READY.md'
+    $script:ReleaseQueueDonePath = Join-Path $sandbox 'RELEASE_DONE.md'
 
     $sandboxQueue = @(
         '# sandbox queue',
@@ -116,41 +143,40 @@ try {
         (Format-ReleaseQueueLine -Ticket 'S9001_alpha' -Changed '26-08-01 09:00' -Status 'Draft'),
         (Format-ReleaseQueueLine -Ticket 'S9001_alpha' -Changed '26-08-01 09:00' -Status 'Draft'),
         '41',
-        (Format-ReleaseQueueLine -Ticket 'S9003_gamma' -Changed '26-08-01 09:00' -Status 'Draft')
-    )
-    $sandboxReady = @(
-        '# sandbox ready',
-        '',
-        '40',
-        (Format-ReleaseQueueLine -Ticket 'S9002_beta' -Changed '26-08-02 09:00' -Status 'Verified'),
-        (Format-ReleaseQueueLine -Ticket 'S9002_beta' -Changed '26-08-02 09:00' -Status 'Verified'),
-        '41',
-        (Format-ReleaseQueueLine -Ticket 'S9003_gamma' -Changed '26-08-02 09:00' -Status 'Verified')
+        (Format-ReleaseQueueLine -Ticket 'S9003_gamma' -Changed '26-08-01 09:00' -Status 'Draft'),
+        (Format-ReleaseQueueLine -Ticket 'S9005_epsilon' -Changed '26-08-01 09:00' -Status 'Draft')
     )
     [System.IO.File]::WriteAllLines($script:ReleaseQueuePath, $sandboxQueue)
-    [System.IO.File]::WriteAllLines($script:ReleaseReadyPath, $sandboxReady)
 
+    # S9002 and S9003 already stand on the finished side, which is now their package fields. S9003
+    # is ALSO listed in the queue file: the cross-side duplicate. S9005 finished since the queue
+    # file was written, so it crosses to the finished side carrying the package it was listed under.
     $records = @(
+        [pscustomobject]@{ id = 'S9005'; status = 'Verified'; file = 'PLAN/S9005_epsilon.md'; updated = '2026-08-02 10:00' },
         [pscustomobject]@{ id = 'S9001'; status = 'Draft';    file = 'PLAN/S9001_alpha.md'; updated = '2026-08-01 10:00' },
-        [pscustomobject]@{ id = 'S9002'; status = 'Verified'; file = 'PLAN/S9002_beta.md';  updated = '2026-08-02 10:00' },
-        [pscustomobject]@{ id = 'S9003'; status = 'Verified'; file = 'PLAN/S9003_gamma.md'; updated = '2026-08-02 10:00' }
+        [pscustomobject]@{ id = 'S9002'; status = 'Verified'; file = 'PLAN/S9002_beta.md';  updated = '2026-08-02 10:00'
+            package = '40'; packageOrder = 1; packageChanged = '26-08-02 09:00' },
+        [pscustomobject]@{ id = 'S9003'; status = 'Verified'; file = 'PLAN/S9003_gamma.md'; updated = '2026-08-02 10:00'
+            package = '41'; packageOrder = 2; packageChanged = '26-08-02 09:00' }
     )
 
-    Sync-ReleaseQueue -Records ([object[]]$records)
+    Invoke-SandboxQueueSync -Records ([object[]]$records)
 
     $queueAfter = @(Get-Content -LiteralPath $script:ReleaseQueuePath)
-    $readyAfter = @(Get-Content -LiteralPath $script:ReleaseReadyPath)
     $countIn = {
         param($lines, $id)
         @($lines | Where-Object { $_ -match "^$id`_" }).Count
     }
 
     Assert-Condition ((& $countIn $queueAfter 'S9001') -eq 1) 'Duplicate queue line survived reconcile.'
-    Assert-Condition ((& $countIn $readyAfter 'S9002') -eq 1) 'Duplicate ready line survived reconcile.'
-    # Listed in BOTH files: exactly one line total, and it belongs to the ready side by status.
-    Assert-Condition ((& $countIn $queueAfter 'S9003') -eq 0) 'Cross-file duplicate left a queue line.'
-    Assert-Condition ((& $countIn $readyAfter 'S9003') -eq 1) 'Cross-file duplicate is not a single ready line.'
-    Assert-Condition ((Get-ReleaseQueueDuplicatesDropped) -eq 3) 'Dropped-duplicate count is wrong.'
+    # Listed on BOTH sides: no queue line left, and the ready side keeps the ticket by status.
+    Assert-Condition ((& $countIn $queueAfter 'S9003') -eq 0) 'Cross-side duplicate left a queue line.'
+    Assert-Condition ((Get-RecordPackage -Records $records -Id 'S9003') -eq '41') 'A ticket listed on both sides lost its finished-side package.'
+    Assert-Condition ((Get-RecordPackage -Records $records -Id 'S9002') -eq '40') 'A finished ticket listed once lost its package.'
+    Assert-Condition (-not [System.IO.File]::Exists($script:ReleaseReadyPath)) 'The queue sync wrote the retired ready file.'
+    # The in-queue duplicate of S9001 and the second side's copy of S9003. A duplicate inside the
+    # finished side is no longer representable: a ledger row is keyed by its id.
+    Assert-Condition ((Get-ReleaseQueueDuplicatesDropped) -eq 2) "Dropped-duplicate count is wrong: $(Get-ReleaseQueueDuplicatesDropped)"
     # The owner's package assignment and prose survive the repair.
     Assert-Condition (($queueAfter -join "`n") -match 'current-next-release: 40') 'Reconcile ate a verbatim line.'
     # S2852: the package is the heading above the row, so "the assignment survived" is asserted on
@@ -166,11 +192,12 @@ try {
         return $null
     }
     Assert-Condition ((& $sectionOf $queueAfter 'S9001') -eq '40') 'Reconcile moved a ticket out of its package section.'
-    Assert-Condition ((& $sectionOf $readyAfter 'S9003') -eq '41') 'A ticket crossing to the ready file lost its package.'
+    Assert-Condition ((& $countIn $queueAfter 'S9005') -eq 0) 'A finished ticket stayed in the queue file.'
+    Assert-Condition ((Get-RecordPackage -Records $records -Id 'S9005') -eq '41') 'A ticket crossing to the ready side lost its package.'
     Assert-Condition (@($queueAfter | Where-Object { $_ -match '^S9001_alpha\s+\d{2}-\d{2}-\d{2} \d{2}:\d{2}\s' }).Count -eq 1) 'The changed column lost its minute precision.'
 
     # Idempotent: a second pass over the repaired files finds nothing left to drop.
-    Sync-ReleaseQueue -Records ([object[]]$records)
+    Invoke-SandboxQueueSync -Records ([object[]]$records)
     Assert-Condition ((Get-ReleaseQueueDuplicatesDropped) -eq 0) 'Second reconcile still reported duplicates.'
 
     # ── S2921: where a brand-new row lands ──────────────────────────────────────────────────
@@ -213,7 +240,6 @@ try {
                 (Format-ReleaseQueueLine -Ticket 'S9103_later' -Changed '26-08-01 09:00' -Status 'Draft')
             )
             [System.IO.File]::WriteAllLines($script:ReleaseQueuePath, $placementQueue)
-            [System.IO.File]::WriteAllLines($script:ReleaseReadyPath, @('# sandbox ready', '', '50'))
 
             $placementRecords = @(
                 [pscustomobject]@{ id = 'S9101'; status = 'Draft'; file = 'PLAN/S9101_ordinary.md'; updated = '2026-08-01 10:00' },
@@ -221,7 +247,7 @@ try {
                 [pscustomobject]@{ id = 'S9103'; status = 'Draft'; file = 'PLAN/S9103_later.md';    updated = '2026-08-01 10:00' },
                 [pscustomobject]@{ id = 'S9104'; status = 'Draft'; file = 'PLAN/S9104_fresh.md';    updated = '2026-09-11 10:00' }
             )
-            Sync-ReleaseQueue -Records ([object[]]$placementRecords)
+            Invoke-SandboxQueueSync -Records ([object[]]$placementRecords)
             $placed = @(Get-Content -LiteralPath $script:ReleaseQueuePath)
 
             $indexOf = {
@@ -250,8 +276,7 @@ try {
                 (Format-ReleaseQueueLine -Ticket 'S9103_later' -Changed '26-08-01 09:00' -Status 'Draft')
             )
             [System.IO.File]::WriteAllLines($script:ReleaseQueuePath, $emptyQueue)
-            [System.IO.File]::WriteAllLines($script:ReleaseReadyPath, @('# sandbox ready', '', '50'))
-            Sync-ReleaseQueue -Records ([object[]]@(
+            Invoke-SandboxQueueSync -Records ([object[]]@(
                     [pscustomobject]@{ id = 'S9103'; status = 'Draft'; file = 'PLAN/S9103_later.md'; updated = '2026-08-01 10:00' },
                     [pscustomobject]@{ id = 'S9104'; status = 'Draft'; file = 'PLAN/S9104_fresh.md'; updated = '2026-09-11 10:00' }
                 ))

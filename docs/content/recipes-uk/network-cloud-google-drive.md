@@ -6,13 +6,13 @@ description: "Вхід у Google Drive і додавання папки з Ди�
 category: Мережеві папки та хмари
 category_slug: network
 ticket: S2950
-availability_note: Редакції Standard, noLegal, Photos, Legacy та VR - не Lite, не FOSS. Потрібен акаунт Google.
+availability_note: Редакції Standard, noLegal, Photos, Legacy та VR - не Lite. Потрібен акаунт Google.
 recipe_number: "05"
 canonical_url: documentation/network/cloud-google-drive-uk.html
 why: |
   Значна частина вашої фототеки вже зберігається в Google Drive, і зручніше переглядати її в тому самому застосунку, яким ви користуєтеся для всього іншого, а не перемикатися на окремий застосунок Drive. Увійдіть один раз - і папки Drive відкриються поруч із локальними, а той самий вхід непомітно робить більше, ніж просто відкриває папки: він резервно копіює ваші налаштування і дає змогу телефону та планшету обмінюватися файлами через ваш приватний куточок Drive.
 ingredients:
-  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Photos, Legacy або VR - не Lite, не FOSS. Див. [Сім редакцій](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Photos, Legacy або VR - не Lite. Див. [Шість редакцій](page:flavors.overview-and-comparison)."
   - "Обліковий запис Google і встановлений браузер, здатний відкрити вікно входу (підійде будь-який звичайний браузер)."
 steps:
   - number: 1
@@ -48,6 +48,14 @@ steps:
     title: Резервуйте налаштування в той самий обліковий запис
     text: |
       Щойно ви ввійшли, та сама вкладка **Налаштування**, **Загальні** отримує пункти **Копіювати налаштування в Google Drive** і **Відновити налаштування з Google Drive** у картці **Резервні копії, відновлення й експорт** - повна копія ваших налаштувань, ресурсів та обраного, що зберігається на вашому власному Drive і відновлюється на будь-якому пристрої з тим самим обліковим записом. Повний огляд, включно з тим, що саме резервується, є в рецепті [Резервне копіювання налаштувань і синхронізація пристроїв](page:settings.backup-and-device-sync).
+    image_bookmark:
+      shot_id: network.cloud-google-drive-drive-backup
+      device_profile: phone
+      screen_state: network-cloud-google-drive-drive-backup
+      alt: "Екран Fast Media Sorter & Organizer: Резервуйте налаштування в той самий обліковий запис"
+      caption: "Резервуйте налаштування в той самий обліковий запис."
+      title: "Знімок екрана: Резервуйте налаштування в той самий обліковий запис"
+      desc: "Інтерфейс застосунку для кроку: Резервуйте налаштування в той самий обліковий запис (phone)."
   - number: 4
     id: cross-device-transfer
     title: Надсилайте файли та налаштування на інші пристрої

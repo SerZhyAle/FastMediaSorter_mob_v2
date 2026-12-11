@@ -27,6 +27,9 @@ class BrowseScrollButtonManager(
     private val barScrollBottom: ActionBarView
 ) {
 
+    /** Mid-scroll notifies queued for the SCROLL_STATE_IDLE drain, coalesced onto one listener. */
+    private val pendingIdleDispatches = mutableListOf<() -> Unit>()
+
     /**
      * Update scroll buttons visibility based on file count and current scroll position.
      * All four buttons are hidden when all items fit on screen.
@@ -96,21 +99,53 @@ class BrowseScrollButtonManager(
      * inside the next layout pass reaches RecyclerViewDataObserver.assertNotInLayoutOrScroll, and a
      * notify issued mid-fling leaves a pending adapter op for the layout step to reorder. The busy
      * state is re-read on every attempt instead, and the notify waits for an idle frame.
+     *
+     * S5269: the retry used post(), which re-runs inside the same frame, so the five-attempt budget
+     * burned in a couple of milliseconds and the notify was dropped while a fling still had hundreds
+     * of milliseconds to run. The layout-computing retry now rides postOnAnimation() (one attempt
+     * per animation frame), and a notify that arrives mid-scroll is coalesced onto the scroll-idle
+     * listener instead of consuming attempts, so a scroll can never exhaust the frame budget.
      */
     private fun dispatchWhenIdle(start: Int, count: Int, payload: Any, source: String, attempt: Int) {
         if (activity.isDestroyed || activity.isFinishing) {
             Timber.w("$source: Activity destroyed/finishing, skipping notifyItemRangeChanged")
             return
         }
-        val busy = recyclerView.isComputingLayout ||
-            recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE
-        if (!busy) {
-            notifyRangeNow(start, count, payload, source)
-        } else if (attempt >= MAX_DEFER_ATTEMPTS) {
-            Timber.w("$source: RecyclerView still busy after $attempt attempts, dropping notify")
-        } else {
-            Timber.d("$source: RecyclerView busy, re-posting notify (attempt ${attempt + 1})")
-            recyclerView.post { dispatchWhenIdle(start, count, payload, source, attempt + 1) }
+        when {
+            recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE ->
+                deferUntilScrollIdle(start, count, payload, source)
+            recyclerView.isComputingLayout -> {
+                if (attempt >= MAX_DEFER_ATTEMPTS) {
+                    Timber.w("$source: RecyclerView still computing layout after $attempt attempts, dropping notify")
+                } else {
+                    Timber.d("$source: RecyclerView busy, re-posting notify on next frame (attempt ${attempt + 1})")
+                    recyclerView.postOnAnimation { dispatchWhenIdle(start, count, payload, source, attempt + 1) }
+                }
+            }
+            else -> notifyRangeNow(start, count, payload, source)
+        }
+    }
+
+    /**
+     * A notify asked for mid-scroll is queued, not counted against the frame budget: the queue
+     * drains through [dispatchWhenIdle] the moment the scroll reaches SCROLL_STATE_IDLE, so a long
+     * fling can no longer starve the retry loop into dropping thumbnail updates.
+     */
+    private fun deferUntilScrollIdle(start: Int, count: Int, payload: Any, source: String) {
+        if (pendingIdleDispatches.isEmpty()) {
+            recyclerView.addOnScrollListener(scrollIdleDrainListener)
+        }
+        pendingIdleDispatches += { dispatchWhenIdle(start, count, payload, source, attempt = 0) }
+        Timber.d("$source: RecyclerView scrolling, deferring notify until idle (${pendingIdleDispatches.size} queued)")
+    }
+
+    private val scrollIdleDrainListener = object : RecyclerView.OnScrollListener() {
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            if (newState != RecyclerView.SCROLL_STATE_IDLE) return
+            recyclerView.removeOnScrollListener(this)
+            val queued = pendingIdleDispatches.toList()
+            pendingIdleDispatches.clear()
+            queued.forEach { it() }
         }
     }
 

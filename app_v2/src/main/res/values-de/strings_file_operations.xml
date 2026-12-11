@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">Es ist keine App zum Teilen des Protokollarchivs verfügbar.</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer Debug-Protokolle</string>
     <string name="export_settings">Alle Einstellungen in Datei exportieren</string>
-    <string name="export_settings_confirm_message">Exportdatei mit den aktuellen Einstellungen erstellen? Netzwerkpasswörter, SSH-Schlüssel, Website-Anmeldungen und Quellen-PINs sind nicht enthalten - nach einer Wiederherstellung gibst du sie erneut ein.</string>
+    <string name="export_settings_confirm_message">Exportdatei mit den aktuellen Einstellungen erstellen? Netzwerkpasswörter, SSH-Schlüssel, Website-Anmeldungen und Quellen-PINs sind nicht enthalten - Sie geben sie nach einer Wiederherstellung erneut ein. Die Datei ist unverschlüsselt, und gespeicherte Einstellungen können dennoch persönliche Informationen enthalten.</string>
     <string name="export_settings_confirm_title">Exporteinstellungen</string>
     <string name="export_success">Einstellungen nach Downloads/FastMediaSorter_backup.json exportiert</string>
     <string name="delete">Löschen</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">Alte Dateien löschen</string>
     <string name="delete_permanently">Endgültig löschen</string>
     <string name="delete_permission_denied">Keine Berechtigung zum Löschen dieser Datei</string>
-    <string name="delete_resource_message">Möchten Sie %1$s wirklich löschen?</string>
-    <string name="delete_resource_title">Ressource löschen</string>
+    <string name="delete_resource_message">%1$s wird aus der Liste entfernt. Die Dateien im Ordner bleiben, wo sie sind.</string>
+    <string name="delete_resource_title">Aus der Liste entfernen?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Der Papierkorb ist für einige Dateien nicht verfügbar - sie wurden endgültig gelöscht.</string>
     <string name="deleted_n_file_s">%1$d-Datei(en) gelöscht</string>
     <string name="deleted_n_files">%1$d-Dateien gelöscht.</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">Deine aktuellen Einstellungen konnten nicht vorher gespeichert werden, deshalb wurde nichts geändert. Schaffe etwas Speicherplatz und versuche es erneut.</string>
     <string name="restore_error_rollback">Die Änderung ist fehlgeschlagen, und einige Einstellungen sind jetzt vielleicht anders. Um sie zurückzuholen, importiere die Einstellungen von vor der letzten Wiederherstellung.</string>
     <string name="restore_preview_secrets_excluded">Nicht wiederhergestellt: Netzwerkpasswörter, SSH-Schlüssel, Website-Anmeldungen und Quellen-PINs. Gib sie erneut ein; eine geschützte Quelle bleibt gesperrt, bis ihre PIN festgelegt ist.</string>
+    <string name="delete_file_confirm">„%1$s“ löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete_file_trash_confirm">„%1$s“ löschen? Es wird in den Papierkorb verschoben und nicht endgültig gelöscht.</string>
+    <string name="rename_pattern_label">Namensmuster (optional)</string>
+    <string name="rename_pattern_helper">{name} - alter Name, {n} - Nummer, {nnn} - 001. Die Dateiendung bleibt erhalten.</string>
+    <string name="addresource_connection_auth_failed">Der Server hat die Anmeldung nicht akzeptiert. Prüfe Benutzername und Passwort oder Schlüssel.</string>
+    <string name="addresource_connection_unreachable">Server nicht erreichbar. Prüfe Adresse und Port und ob der Server eingeschaltet ist.</string>
+    <string name="addresource_connection_host_not_found">Servername nicht gefunden. Prüfe, wie die Adresse geschrieben ist.</string>
 </resources>

@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns
 import com.sza.fastmediasorter.ui.main.ResourceAdapter
 
 private const val PAYLOAD_SELECTION = "payload_selection"
+private const val PAYLOAD_SIZE_FILTERED = "payload_size_filtered"
 private const val CHIP_STROKE_ACTIVE_DP = 1.5f
 private const val CHIP_STROKE_INACTIVE_DP = 1f
 private const val CHIP_ALPHA_ACTIVE = 1.0f
@@ -39,6 +40,16 @@ class ResourceToAddAdapter(
 ) : ListAdapter<MediaResource, ResourceToAddAdapter.ViewHolder>(ResourceDiffCallback()) {
 
     private var selectedPaths: Set<String> = emptySet()
+    private var sizeFilteredOutByPath: Map<String, Int> = emptyMap()
+
+    fun setSizeFilteredOutByPath(counts: Map<String, Int>) {
+        if (counts == sizeFilteredOutByPath) return
+        val oldCounts = sizeFilteredOutByPath
+        sizeFilteredOutByPath = counts
+        notifyChangedRuns(PAYLOAD_SIZE_FILTERED) { resource ->
+            oldCounts[resource.path] != counts[resource.path]
+        }
+    }
 
     fun setSelectedPaths(paths: Set<String>) {
         val oldSelected = selectedPaths
@@ -65,8 +76,13 @@ class ResourceToAddAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: List<Any>) {
-        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_SELECTION }) {
-            holder.bindSelection(getItem(position))
+        if (payloads.isNotEmpty()) {
+            val resource = getItem(position)
+            if (PAYLOAD_SELECTION in payloads) holder.bindSelection(resource)
+            if (PAYLOAD_SIZE_FILTERED in payloads) holder.bindFileCount(resource)
+            if (payloads.any { it != PAYLOAD_SELECTION && it != PAYLOAD_SIZE_FILTERED }) {
+                super.onBindViewHolder(holder, position, payloads)
+            }
         } else {
             super.onBindViewHolder(holder, position, payloads)
         }
@@ -127,14 +143,7 @@ class ResourceToAddAdapter(
                 etName.addTextChangedListener(nameWatcher)
 
                 tvPath.text = ResourceAdapter.displayPath(resource)
-                tvFileCount.text = when {
-                    resource.fileCount >= 1000 -> itemView.context.getString(R.string.file_count_over_1000)
-                    else -> itemView.resources.getQuantityString(
-                        R.plurals.file_count_format_plural,
-                        resource.fileCount,
-                        resource.fileCount
-                    )
-                }
+                bindFileCount(resource)
 
                 // --- Media Type Toggles ---
                 val downloadsPath = android.os.Environment
@@ -177,6 +186,28 @@ class ResourceToAddAdapter(
                 cbAllFiles.setOnCheckedChangeListener { _, isChecked ->
                     onAllFilesChanged?.invoke(resource, isChecked)
                 }
+            }
+        }
+
+        fun bindFileCount(resource: MediaResource) {
+            val base = when {
+                resource.fileCount >= 1000 -> itemView.context.getString(R.string.file_count_over_1000)
+                else -> itemView.resources.getQuantityString(
+                    R.plurals.file_count_format_plural,
+                    resource.fileCount,
+                    resource.fileCount
+                )
+            }
+            val hidden = sizeFilteredOutByPath[resource.path] ?: 0
+            binding.tvFileCount.text = if (hidden > 0) {
+                val hint = itemView.resources.getQuantityString(
+                    R.plurals.staging_hidden_by_size_filter,
+                    hidden,
+                    hidden
+                )
+                "$base ($hint)"
+            } else {
+                base
             }
         }
 

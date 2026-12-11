@@ -7,13 +7,13 @@ category: Network & Cloud
 category_slug: network
 ticket: S2950
 availability: SUPPORT_CLOUD
-availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite, not FOSS. Needs a Dropbox and/or Microsoft account.
+availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite. Needs a Dropbox and/or Microsoft account.
 recipe_number: "06"
 canonical_url: documentation/network/cloud-dropbox-onedrive.html
 why: |
   Work files live in OneDrive, personal photos are backed up to Dropbox, and you would rather browse both from inside Fast Media Sorter & Organizer than juggle two more apps. Sign in to either one, or both, and their folders sit in the resource list next to everything else.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite, not FOSS. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "A [Dropbox](term:dropbox) account, a Microsoft account for [OneDrive](term:onedrive), or both."
 steps:
   - number: 1
@@ -23,6 +23,8 @@ steps:
       In the resource list tap **Add**, then **Cloud Storage**, and choose **Dropbox** on the **Select Cloud Provider** screen. Dropbox's own sign-in window opens; approve it there, and the app shows "Signed in: " with your account. A folder picker - Dropbox's own - opens next so you can choose the folder to add.
 
       Each folder becomes its own [resource](term:resource) in the resource list. Tap **Dropbox** again later, once you are already signed in, and a dialog offers **Select Folder** to add another one or **Sign out** to end the session; **Cancel** just backs out.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Dropbox OAuth sign-in authorization page in external browser/WebView (third-party vendor UI)"
   - number: 2
     id: onedrive
     title: Add a OneDrive folder
@@ -43,6 +45,14 @@ steps:
     title: What the app says when a sign-in does not go through
     text: |
       Close the sign-in window before finishing and the app says "Dropbox authentication canceled" or "OneDrive authentication canceled" - nothing is added, and you can just try again. A sign-in that fails outright is reported as "Dropbox authentication failed" or "OneDrive authentication failed" rather than a bare error, and if a folder you already added stops answering, the app names it: "Connection failed: " with the reason.
+    image_bookmark:
+      shot_id: network.cloud-dropbox-onedrive-sign-in-problems
+      device_profile: phone
+      screen_state: network-cloud-dropbox-onedrive-sign-in-problems
+      alt: "Fast Media Sorter & Organizer screen showing What the app says when a sign-in does not go through"
+      caption: "What the app says when a sign-in does not go through."
+      title: "Screenshot: What the app says when a sign-in does not go through"
+      desc: "App UI demonstrating What the app says when a sign-in does not go through (phone)."
 outcome: |
   Dropbox and OneDrive folders sit in the resource list next to your local and Google Drive ones, sign-in and sign-out work the same simple way for both, and a canceled or failed sign-in tells you plainly instead of leaving you guessing.
 tips:

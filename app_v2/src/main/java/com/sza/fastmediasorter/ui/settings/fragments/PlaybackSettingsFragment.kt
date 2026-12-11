@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -49,6 +50,11 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
     @Inject
     @IoDispatcher
     lateinit var ioDispatcher: CoroutineDispatcher
+
+    @Inject lateinit var mediaCapabilities: com.sza.fastmediasorter.core.capability.MediaCapabilities
+
+    // One lookup at a time: an older one finishing late would overwrite the label with a stale name.
+    private var musicSourceLabelJob: Job? = null
 
     // S0439: player rotation toggle is hidden on devices without an orientation sensor.
     private val hasAccelerometer: Boolean by lazy {
@@ -102,7 +108,46 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
         observeData()
     }
 
+    // Slideshow music sits next to the interval since S5338; it was on the Media tab before.
+    private fun setupSlideshowMusicRows() {
+        binding.rowSlideshowBackgroundMusic.isVisible = mediaCapabilities.supportsAudio
+        binding.rowSlideshowBackgroundMusic.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            viewModel.updateSettings { it.copy(enableSlideshowBackgroundMusic = isChecked) }
+        }
+        binding.rowMusicSource.setOnRowClickListener {
+            com.sza.fastmediasorter.ui.dialog.ResourcePickerDialog(
+                context = requireContext(),
+                lifecycleOwner = viewLifecycleOwner,
+                getResourcesUseCase = viewModel.getResourcesUseCase,
+                currentSelection = viewModel.settings.value.slideshowMusicResourceId,
+                title = getString(R.string.select_music_source),
+                allowClear = true,
+                onResourceSelected = { resource ->
+                    viewModel.updateSettings { current -> current.copy(slideshowMusicResourceId = resource?.id) }
+                }
+            ).show()
+        }
+    }
+
+    private fun applySlideshowMusicRows(enabled: Boolean, resourceId: Long?) {
+        if (binding.rowSlideshowBackgroundMusic.isChecked != enabled) {
+            binding.rowSlideshowBackgroundMusic.setCheckedSilently(enabled)
+        }
+        binding.rowMusicSource.isVisible = mediaCapabilities.supportsAudio && enabled
+        musicSourceLabelJob?.cancel()
+        if (resourceId == null) {
+            binding.rowMusicSource.setValue(getString(R.string.no_music_source_selected))
+            return
+        }
+        musicSourceLabelJob = viewLifecycleOwner.lifecycleScope.launch {
+            val resource = viewModel.resourceRepository.getResourceById(resourceId)
+            _binding?.rowMusicSource?.setValue(resource?.name ?: getString(R.string.resource_not_found))
+        }
+    }
+
     override fun onDestroyView() {
+        musicSourceLabelJob = null
         sectionsManager.clear()
         super.onDestroyView()
         _binding = null
@@ -140,6 +185,7 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.copy(playToEndInSlideshow = isChecked) }
         }
+        setupSlideshowMusicRows()
 
         binding.rowAllowRename.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
@@ -301,6 +347,7 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
             if (binding.rowPlayToEnd.isChecked != settings.playToEndInSlideshow) {
                 binding.rowPlayToEnd.setCheckedSilently(settings.playToEndInSlideshow)
             }
+            applySlideshowMusicRows(settings.enableSlideshowBackgroundMusic, settings.slideshowMusicResourceId)
             if (binding.rowAllowRename.isChecked != settings.allowRename) {
                 binding.rowAllowRename.setCheckedSilently(settings.allowRename)
             }

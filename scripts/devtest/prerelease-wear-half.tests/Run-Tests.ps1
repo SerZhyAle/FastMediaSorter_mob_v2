@@ -92,6 +92,38 @@ try {
     Assert-Equal -Label 'script: a physical watch serial is refused with exit 2' -Expected 2 -Actual $LASTEXITCODE
     $null = & pwsh -NoProfile -File $half -SmallDeviceId 'emulator-5560' -LargeDeviceId 'emulator-5560' -OutRoot $scratch -Json 2>&1
     Assert-Equal -Label 'script: one emulator for both shapes is refused with exit 2' -Expected 2 -Actual $LASTEXITCODE
+
+    $missingReport = Save-ConnectedTestReport -XmlDir (Join-Path $scratch 'no-xml') -HtmlDir (Join-Path $scratch 'no-html') -DestDir (Join-Path $scratch 'out-missing')
+    Assert-Equal -Label 'report: missing dirs return Copied=false' -Expected $false -Actual $missingReport.Copied
+    Assert-Equal -Label 'report: missing dirs return 0 failures' -Expected 0 -Actual $missingReport.FailedTests.Count
+
+    $xmlSrc = Join-Path $scratch 'xml-src'
+    $htmlSrc = Join-Path $scratch 'html-src'
+    New-Item -ItemType Directory -Path $xmlSrc, $htmlSrc -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $htmlSrc 'index.html') -Value '<html><body>report</body></html>' -Encoding utf8NoBOM
+    @'
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.sza.fastmediasorter.wear.data.db.WearVoiceNoteMigrationTest" tests="3" failures="1" errors="1" skipped="0">
+  <testcase name="passingTest" classname="com.sza.fastmediasorter.wear.data.db.WearVoiceNoteMigrationTest" time="0.05" />
+  <testcase name="failedMigration" classname="com.sza.fastmediasorter.wear.data.db.WearVoiceNoteMigrationTest" time="0.10">
+    <failure message="expected 1 but was 0">stack</failure>
+  </testcase>
+  <testcase name="erroredMigration" classname="com.sza.fastmediasorter.wear.data.db.WearVoiceNoteDatabaseMigrationChainTest" time="0.12">
+    <error message="IllegalStateException">stack</error>
+  </testcase>
+</testsuite>
+'@ | Set-Content -LiteralPath (Join-Path $xmlSrc 'TEST-emulator-5578.xml') -Encoding utf8NoBOM
+
+    $outReport = Join-Path $scratch 'out-copy'
+    $savedReport = Save-ConnectedTestReport -XmlDir $xmlSrc -HtmlDir $htmlSrc -DestDir $outReport
+    Assert-Equal -Label 'report: copies XML and HTML' -Expected $true -Actual $savedReport.Copied
+    Assert-Equal -Label 'report: XmlCount is 1' -Expected 1 -Actual $savedReport.XmlCount
+    Assert-Equal -Label 'report: HtmlCopied is true' -Expected $true -Actual $savedReport.HtmlCopied
+    Assert-Equal -Label 'report: copied XML exists' -Expected $true -Actual (Test-Path -LiteralPath (Join-Path $outReport 'xml/TEST-emulator-5578.xml'))
+    Assert-Equal -Label 'report: copied HTML exists' -Expected $true -Actual (Test-Path -LiteralPath (Join-Path $outReport 'html/index.html'))
+    Assert-Equal -Label 'report: extracts 2 failing tests' -Expected 2 -Actual $savedReport.FailedTests.Count
+    Assert-Equal -Label 'report: names failing test' -Expected 'com.sza.fastmediasorter.wear.data.db.WearVoiceNoteMigrationTest.failedMigration' -Actual $savedReport.FailedTests[0]
+    Assert-Equal -Label 'report: names errored test' -Expected 'com.sza.fastmediasorter.wear.data.db.WearVoiceNoteDatabaseMigrationChainTest.erroredMigration' -Actual $savedReport.FailedTests[1]
 }
 finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue

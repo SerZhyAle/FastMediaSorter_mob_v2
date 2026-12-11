@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S0473 Phase 04/05: statistics dashboard host. Toolbar + up-nav over a RecyclerView that renders
-     summary cards, the type-distribution bar, collapsible category sections, the empty state and the
-     privacy note (last list item, so it stays visible above the action bar). Phase 05 adds the bottom
+     summary cards, the type-distribution bar, collapsible category sections and the empty state; the
+     privacy note is pinned under the list. Phase 05 adds the bottom
      action bar: "Send to author" + "Export" (no "Reset" - ADR-4). The RecyclerView takes weight=1 and
      the bar is pinned below it inside a vertical container that carries the appbar scrolling behavior,
      so the bar never overlaps the last rows. Summary-card reflow between portrait and landscape is
@@ -44,6 +44,9 @@
             android:nextFocusUp="@id/toolbar"
             android:nextFocusDown="@id/btnSendToAuthor"
             android:paddingBottom="@dimen/margin_large" />
+
+        <!-- S5349: pinned beside the actions it explains; as the last list item it sat below the fold. -->
+        <include layout="@layout/item_stats_privacy_note" />
 
         <LinearLayout
             android:id="@+id/statisticsActionBar"

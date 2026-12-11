@@ -86,6 +86,14 @@ steps:
       Your home server moved to another address? The phone sends every address it knows for a resource and marks the one that answers now, and the watch tries them in turn, so an [SFTP](term:sftp) share made on the phone keeps working on the watch.
 
       Updated only one of the two apps? A sync between an older phone app and a newer watch app, or the other way round, still goes through: anything the older side does not know about is simply treated as not set, and every resource in the batch arrives.
+    image_bookmark:
+      shot_id: wear.companion-data-sync-edits-both-sides
+      device_profile: watch
+      screen_state: wear-companion-data-sync-edits-both-sides
+      alt: "Fast Media Sorter & Organizer screen showing Edit on either side - the later edit wins"
+      caption: "Edit on either side - the later edit wins."
+      title: "Screenshot: Edit on either side - the later edit wins"
+      desc: "App UI demonstrating Edit on either side - the later edit wins (watch)."
   - number: 5
     id: exchange-folders
     title: Folders from the exchange server
@@ -97,6 +105,14 @@ steps:
       A protected folder opens on the watch without typing anything: the PIN you entered on the phone travels with it, and the watch never shows it. A folder set to view-only on the phone offers no delete on the watch. Untick a folder, and it leaves the watch together with its PIN.
 
       No phone nearby? On the watch, open **Settings**, **Exchange servers**, tap a server and choose **Account folders**. The watch lists the folders of that account by itself; tap one to add it to **Resources**. A protected one is added locked and opens once the phone hands over its PIN.
+    image_bookmark:
+      shot_id: wear.companion-data-sync-exchange-folders
+      device_profile: watch
+      screen_state: wear-companion-data-sync-exchange-folders
+      alt: "Fast Media Sorter & Organizer screen showing Folders from the exchange server"
+      caption: "Folders from the exchange server."
+      title: "Screenshot: Folders from the exchange server"
+      desc: "App UI demonstrating Folders from the exchange server (watch)."
   - number: 6
     id: watch-settings-groups
     title: Set up the watch from the phone

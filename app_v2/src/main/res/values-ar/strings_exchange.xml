@@ -402,4 +402,14 @@
     <string name="remote_control_log_verb_unknown">أمر غير معروف</string>
     <string name="remote_control_outcome_refused">مرفوض</string>
     <string name="exchange_failure_settings_not_addressed">أُضيف هذا الجهاز بعد حفظ الإعدادات القياسية، لذا لا يمكنه فتحها. احفظ الإعدادات القياسية من جديد من جهاز يملك تلك الإعدادات بالفعل.</string>
+    <string name="exchange_failure_unavailable_command">الجهاز الآخر غير متاح الآن. لا يمكن سؤال برنامج إلا وهو قيد التشغيل ومتصل بالإنترنت.</string>
+    <string name="exchange_failure_unsupported_command">لا يقبل هذا البرنامج أوامر من أجهزة أخرى.</string>
+    <string name="exchange_failure_not_permitted_command">لا يقبل هذا البرنامج هذا الأمر من هذا الجهاز. فعّل الاستماع واسمح لهذا الجهاز في إعدادات ذلك البرنامج.</string>
+    <string name="exchange_failure_declined_command">لم يقبل الجهاز الآخر هذا الأمر.</string>
+    <string name="exchange_failure_expired_command">وصل الأمر متأخرًا ولم يُنفَّذ. تحقق من ساعة الجهازين ثم أرسله مرة أخرى.</string>
+    <string name="exchange_failure_timeout_command">لم يستجب الجهاز الآخر في الوقت المناسب. إذا كان ينتظر تأكيدًا، فأكّده على ذلك الجهاز.</string>
+    <string name="remote_command_verb_playback_play_pause">إيقاف الصوت الذي يُشغَّل مؤقتًا أو استئنافه</string>
+    <string name="remote_command_verb_playback_next">الانتقال إلى العنصر التالي في قائمة التشغيل</string>
+    <string name="remote_command_verb_playback_previous">العودة إلى العنصر السابق في قائمة التشغيل</string>
+    <string name="remote_command_verb_playback_start">بدء التشغيل في هذا التطبيق: %1$s</string>
 </resources>

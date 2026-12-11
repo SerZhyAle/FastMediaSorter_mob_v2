@@ -54,6 +54,7 @@ import com.sza.fastmediasorter.ui.player.helpers.applyConfiguredVideoEffects
 import com.sza.fastmediasorter.ui.player.helpers.brightnessProgressToAdjustment
 import com.sza.fastmediasorter.ui.player.helpers.cancelPlaybackHealthCheck
 import com.sza.fastmediasorter.ui.player.helpers.formatTime
+import com.sza.fastmediasorter.ui.player.helpers.hasPreparedDynamicWindow
 import com.sza.fastmediasorter.ui.player.helpers.playCloudVideo
 import com.sza.fastmediasorter.ui.player.helpers.playFtpVideo
 import com.sza.fastmediasorter.ui.player.helpers.playLocalVideoInternal
@@ -145,6 +146,11 @@ class VideoPlayerManager(
         fun showFileNotFound(fileName: String)
         fun isActivityDestroyed(): Boolean
         fun showUnsupportedFormatError(message: String, filePath: String, isLocalFile: Boolean)
+        fun onUnplayableMediaError(
+            reason: com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason,
+            filePath: String,
+            isLocalFile: Boolean,
+        ) {}
         fun onBdTsFormatError()
 
         /** Fired when a network VOB/DVD route error is detected; bypasses generic auto-next skip. */
@@ -896,7 +902,7 @@ class VideoPlayerManager(
                 // dynamic timeline - otherwise an unset position would be persisted and restored.
                 val isDynamicStream = resourceType == ResourceType.HTTP_STREAM ||
                     resourceType == ResourceType.RTSP_STREAM ||
-                    exoPlayer?.isCurrentMediaItemDynamic == true
+                    exoPlayer?.hasPreparedDynamicWindow() == true
 
                 if (savedPosition != null && savedPosition > 0 && !isUsingMediaPlayer && !isDynamicStream) {
                     withContext(Dispatchers.Main) {

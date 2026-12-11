@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,8 +111,8 @@ private val CHIP_CORNER = 4.dp
 private val CHIP_HORIZONTAL_PADDING = 8.dp
 private val CHIP_VERTICAL_PADDING = 6.dp
 
-/** The items above the report rows once it has loaded: the title, Refresh and Send to phone. */
-private const val SYSTEM_INFO_LEADING_ITEMS = 3
+/** The items above the report rows once it has loaded: title, Refresh, Send to phone, and Battery. */
+private const val SYSTEM_INFO_LEADING_ITEMS = 4
 
 /**
  * What the watch can say about itself, in the same shape the phone's report uses: a section title, then
@@ -123,6 +124,7 @@ private const val SYSTEM_INFO_LEADING_ITEMS = 3
  */
 @Composable
 fun SystemInfoScreen(
+    onOpenBatteryStatus: () -> Unit = {},
     viewModel: SystemInfoViewModel = hiltViewModel(),
     listState: ScalingLazyListState = rememberWearListState(
         positionKey = SYSTEM_INFO_SCREEN_KEY,
@@ -177,27 +179,9 @@ fun SystemInfoScreen(
                 )
             }
             if (uiState.loading) {
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Text(
-                            text = stringResource(R.string.system_info_loading),
-                            style = MaterialTheme.typography.caption1,
-                            modifier = Modifier.padding(top = ROW_VERTICAL_PADDING),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
+                item { SystemInfoLoadingRow() }
             } else {
-                item {
-                    RefreshButton(enabled = !uiState.refreshing, onClick = viewModel::refresh)
-                }
+                item { RefreshButton(enabled = !uiState.refreshing, onClick = viewModel::refresh) }
                 item {
                     SendToPhoneButton(
                         enabled = !uiState.sending && uiState.sections.isNotEmpty(),
@@ -206,6 +190,7 @@ fun SystemInfoScreen(
                         onClick = viewModel::sendToPhone
                     )
                 }
+                item { BatteryStatusButton(onClick = onOpenBatteryStatus) }
             }
             itemsIndexed(rows) { rowIndex, row ->
                 WearSettingsRow(row = row, rowIndex = rowIndex)
@@ -273,6 +258,37 @@ private fun SystemInfoViewportEffects(
                     store.save(SYSTEM_INFO_SCREEN_KEY, WearViewportAnchor(key, listState.centerItemScrollOffset))
                 }
             }
+    }
+}
+
+@Composable
+private fun SystemInfoLoadingRow() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.dp
+        )
+        Text(
+            text = stringResource(R.string.system_info_loading),
+            style = MaterialTheme.typography.caption1,
+            modifier = Modifier.padding(top = ROW_VERTICAL_PADDING),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun BatteryStatusButton(onClick: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        WearActionButton(
+            label = stringResource(R.string.wear_battery_status_title),
+            icon = Icons.Default.BatteryStd,
+            enabled = true,
+            onClick = onClick
+        )
     }
 }
 

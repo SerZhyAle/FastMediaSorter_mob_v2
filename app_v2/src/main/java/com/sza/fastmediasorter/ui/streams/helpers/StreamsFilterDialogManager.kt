@@ -18,142 +18,202 @@ import java.util.Locale
 
 /**
  * Hosts the streams filter dialog so [com.sza.fastmediasorter.ui.streams.StreamsActivity] stays free of
- * dialog logic (Rule 3/5). Presents the All/Audio/Video/Own media-kind toggle on top, then the curated
- * collection row (S2669), then category and language as two tappable columns, then full-width topic
- * (S1168) and country (S0761) rows; each opens a [SearchableOptionPickerDialog]. "Clear filters" lives in
- * the dialog button bar (neutral) next to OK and resets in place without dismissing. Selections are applied
- * live through [onApply] (the ViewModel owns the actual filtering). Category and topic options are
- * flag-less; language options carry a flag where the name resolves to a known language
- * ([StreamLanguageOptionMapper]); country options carry a flag from the ISO code ([StreamCountryOptionMapper]).
+ * dialog logic (Rule 3/5). Presents the All/Audio/Video/Own/Recent media-kind toggle on top, then the
+ * curated collection row (S2669), then category and language as two tappable columns, then full-width
+ * topic (S1168), then country (S0761) and domain (TLD, e.g. `.ua`) as two tappable columns; each opens a
+ * [SearchableOptionPickerDialog]. "Clear filters" lives in the dialog button bar (neutral) next to OK and
+ * resets in place without dismissing. Selections are applied live through [onApply] (the ViewModel owns
+ * the actual filtering).
  *
- * Each of the five pickers reports back under its own FragmentResult key, so one FragmentManager can
- * carry all five without a pick reaching the wrong filter.
+ * Each of the six pickers reports back under its own FragmentResult key, so one FragmentManager can
+ * carry all six without a pick reaching the wrong filter.
  */
 class StreamsFilterDialogManager(
     private val activity: FragmentActivity,
 ) {
 
+    /** Snapshot of every facet controlled by the streams filter dialog. */
+    data class FilterSelection(
+        val collectionId: String?,
+        val category: String?,
+        val topic: String?,
+        val language: String?,
+        val country: String?,
+        val domain: String?,
+        val mediaKind: StreamsViewModel.MediaKindFilter,
+        val pinnedOnly: Boolean,
+    )
+
     fun show(
         state: StreamsViewModel.StreamsUiState,
-        onApply: (
-            collectionId: String?,
-            category: String?,
-            topic: String?,
-            language: String?,
-            country: String?,
-            mediaKind: StreamsViewModel.MediaKindFilter,
-            pinnedOnly: Boolean,
-        ) -> Unit,
+        onApply: (FilterSelection) -> Unit,
     ) {
         val binding = DialogStreamsFilterBinding.inflate(activity.layoutInflater)
-        var collection = state.filter.collectionId
-        var category = state.filter.category
-        var topic = state.filter.topic
-        var language = state.filter.language
-        var country = state.filter.country
-        var mediaKind = state.filter.mediaKind
-        var pinnedOnly = state.filter.pinnedOnly
+        var selection = FilterSelection(
+            collectionId = state.filter.collectionId,
+            category = state.filter.category,
+            topic = state.filter.topic,
+            language = state.filter.language,
+            country = state.filter.country,
+            domain = state.filter.domain,
+            mediaKind = state.filter.mediaKind,
+            pinnedOnly = state.filter.pinnedOnly,
+        )
 
-        fun renderValues() {
-            binding.tvCollectionValue.text = collectionLabel(state.collections, collection)
-            binding.tvCategoryValue.text = StreamCategoryOptionMapper.label(activity, category)
-                ?: activity.getString(R.string.streams_filter_all)
-            // S1477: the picked rubric is shown localized; `topic` itself stays the catalog id.
-            binding.tvTopicValue.text = StreamTopicRubricCatalog.label(activity, topic)
-                ?: activity.getString(R.string.streams_filter_all)
-            binding.tvLanguageValue.text = languageLabel(language)
-            binding.tvCountryValue.text = countryLabel(country)
+        fun applySelection(next: FilterSelection) {
+            selection = next
+            renderValues(binding, state, selection)
+            onApply(selection)
         }
 
-        fun applyFilters() {
-            renderValues()
-            onApply(collection, category, topic, language, country, mediaKind, pinnedOnly)
-        }
-        renderValues()
+        renderValues(binding, state, selection)
         // A catalog without collections has nothing to pick, so the row is hidden rather than dead.
         binding.rowCollection.isVisible = state.collections.isNotEmpty()
         // A catalog without topics would open an empty picker, so the row is hidden rather than dead.
         binding.rowTopic.isVisible = state.facets.topics.isNotEmpty()
         renderFacetAvailability(binding, state.facets)
-        binding.toggleMediaKind.check(mediaKindButtonId(binding, mediaKind))
-        binding.checkPinnedOnly.isChecked = pinnedOnly
+        binding.toggleMediaKind.check(mediaKindButtonId(binding, selection.mediaKind))
+        binding.checkPinnedOnly.isChecked = selection.pinnedOnly
 
-        // Registered per show() because a pick lands in these locals: this parent is a plain AlertDialog,
-        // not a DialogFragment, so it dies with the Activity. The FragmentManager holds the pending
-        // result, so a pick made after recreation applies the next time the filter dialog is opened.
-        // A null id is the picker's leading "All" reset row and reads as "filter cleared".
-        val fragmentManager = activity.supportFragmentManager
-        fragmentManager.setFragmentResultListener(KEY_COLLECTION, activity) { _, bundle ->
-            collection = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
-            applyFilters()
-        }
-        fragmentManager.setFragmentResultListener(KEY_CATEGORY, activity) { _, bundle ->
-            category = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
-            applyFilters()
-        }
-        fragmentManager.setFragmentResultListener(KEY_TOPIC, activity) { _, bundle ->
-            topic = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
-            applyFilters()
-        }
-        fragmentManager.setFragmentResultListener(KEY_LANGUAGE, activity) { _, bundle ->
-            language = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
-            applyFilters()
-        }
-        fragmentManager.setFragmentResultListener(KEY_COUNTRY, activity) { _, bundle ->
-            country = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
-            applyFilters()
-        }
-
-        binding.rowCollection.setOnClickListener {
-            val options = collectionOptions(state.collections)
-            openPicker(R.string.streams_filter_collection, options, collection, KEY_COLLECTION, TAG_COLLECTION)
-        }
-        binding.rowCategory.setOnClickListener {
-            val options = StreamCategoryOptionMapper.categoryOptions(activity, state.facets.categories)
-            openPicker(R.string.streams_filter_category, options, category, KEY_CATEGORY, TAG_CATEGORY)
-        }
-        binding.rowTopic.setOnClickListener {
-            val options = StreamLanguageOptionMapper.rubricOptions(activity, state.facets.topics)
-            openPicker(R.string.streams_filter_topic, options, topic, KEY_TOPIC, TAG_TOPIC)
-        }
-        binding.rowLanguage.setOnClickListener {
-            val options = StreamLanguageOptionMapper.languageOptions(activity, state.facets.languages)
-            openPicker(R.string.streams_filter_language, options, language, KEY_LANGUAGE, TAG_LANGUAGE)
-        }
-        binding.rowCountry.setOnClickListener {
-            val options = StreamCountryOptionMapper.countryOptions(activity, state.facets.countries)
-            openPicker(R.string.streams_filter_country, options, country, KEY_COUNTRY, TAG_COUNTRY)
-        }
+        registerPickerListeners { update -> applySelection(update(selection)) }
+        bindPickerRows(binding, state) { selection }
 
         binding.toggleMediaKind.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            mediaKind = mediaKindOf(binding, checkedId)
-            applyFilters()
+            applySelection(selection.copy(mediaKind = mediaKindOf(binding, checkedId)))
         }
 
         binding.checkPinnedOnly.setOnCheckedChangeListener { _, isChecked ->
-            pinnedOnly = isChecked
-            applyFilters()
+            applySelection(selection.copy(pinnedOnly = isChecked))
         }
 
         buildDialog(binding) {
-            collection = null
-            category = null
-            topic = null
-            language = null
-            country = null
-            mediaKind = StreamsViewModel.MediaKindFilter.ALL
-            pinnedOnly = false
+            val cleared = FilterSelection(
+                collectionId = null,
+                category = null,
+                topic = null,
+                language = null,
+                country = null,
+                domain = null,
+                mediaKind = StreamsViewModel.MediaKindFilter.ALL,
+                pinnedOnly = false,
+            )
             binding.toggleMediaKind.check(binding.btnMediaAll.id)
             binding.checkPinnedOnly.isChecked = false
-            applyFilters()
+            applySelection(cleared)
         }.show()
     }
 
+    private fun renderValues(
+        binding: DialogStreamsFilterBinding,
+        state: StreamsViewModel.StreamsUiState,
+        selection: FilterSelection,
+    ) {
+        binding.tvCollectionValue.text = collectionLabel(state.collections, selection.collectionId)
+        binding.tvCategoryValue.text = StreamCategoryOptionMapper.label(activity, selection.category)
+            ?: activity.getString(R.string.streams_filter_all)
+        // S1477: the picked rubric is shown localized; `topic` itself stays the catalog id.
+        binding.tvTopicValue.text = StreamTopicRubricCatalog.label(activity, selection.topic)
+            ?: activity.getString(R.string.streams_filter_all)
+        binding.tvLanguageValue.text = languageLabel(selection.language)
+        binding.tvCountryValue.text = countryLabel(selection.country)
+        binding.tvDomainValue.text = selection.domain ?: activity.getString(R.string.streams_filter_all)
+    }
+
+    // Registered per show() because a pick lands in these locals: this parent is a plain AlertDialog,
+    // not a DialogFragment, so it dies with the Activity. The FragmentManager holds the pending
+    // result, so a pick made after recreation applies the next time the filter dialog is opened.
+    // A null id is the picker's leading "All" reset row and reads as "filter cleared".
+    private fun registerPickerListeners(onUpdate: ((FilterSelection) -> FilterSelection) -> Unit) {
+        val fragmentManager = activity.supportFragmentManager
+        fragmentManager.setFragmentResultListener(KEY_COLLECTION, activity) { _, bundle ->
+            val picked = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
+            onUpdate { it.copy(collectionId = picked) }
+        }
+        fragmentManager.setFragmentResultListener(KEY_CATEGORY, activity) { _, bundle ->
+            val picked = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
+            onUpdate { it.copy(category = picked) }
+        }
+        fragmentManager.setFragmentResultListener(KEY_TOPIC, activity) { _, bundle ->
+            val picked = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
+            onUpdate { it.copy(topic = picked) }
+        }
+        fragmentManager.setFragmentResultListener(KEY_LANGUAGE, activity) { _, bundle ->
+            val picked = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
+            onUpdate { it.copy(language = picked) }
+        }
+        fragmentManager.setFragmentResultListener(KEY_COUNTRY, activity) { _, bundle ->
+            val picked = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
+            onUpdate { it.copy(country = picked) }
+        }
+        fragmentManager.setFragmentResultListener(KEY_DOMAIN, activity) { _, bundle ->
+            val picked = bundle.getString(SearchableOptionPickerDialog.RESULT_OPTION_ID)
+            onUpdate { it.copy(domain = picked) }
+        }
+    }
+
+    private fun bindPickerRows(
+        binding: DialogStreamsFilterBinding,
+        state: StreamsViewModel.StreamsUiState,
+        currentSelection: () -> FilterSelection,
+    ) {
+        binding.rowCollection.setOnClickListener {
+            val options = collectionOptions(state.collections)
+            openPicker(
+                R.string.streams_filter_collection,
+                options,
+                currentSelection().collectionId,
+                KEY_COLLECTION,
+                TAG_COLLECTION,
+            )
+        }
+        binding.rowCategory.setOnClickListener {
+            val options = StreamCategoryOptionMapper.categoryOptions(activity, state.facets.categories)
+            openPicker(
+                R.string.streams_filter_category,
+                options,
+                currentSelection().category,
+                KEY_CATEGORY,
+                TAG_CATEGORY,
+            )
+        }
+        binding.rowTopic.setOnClickListener {
+            val options = StreamLanguageOptionMapper.rubricOptions(activity, state.facets.topics)
+            openPicker(R.string.streams_filter_topic, options, currentSelection().topic, KEY_TOPIC, TAG_TOPIC)
+        }
+        binding.rowLanguage.setOnClickListener {
+            val options = StreamLanguageOptionMapper.languageOptions(activity, state.facets.languages)
+            openPicker(
+                R.string.streams_filter_language,
+                options,
+                currentSelection().language,
+                KEY_LANGUAGE,
+                TAG_LANGUAGE,
+            )
+        }
+        binding.rowCountry.setOnClickListener {
+            val options = StreamCountryOptionMapper.countryOptions(activity, state.facets.countries)
+            openPicker(
+                R.string.streams_filter_country,
+                options,
+                currentSelection().country,
+                KEY_COUNTRY,
+                TAG_COUNTRY,
+            )
+        }
+        binding.rowDomain.setOnClickListener {
+            val options = domainOptions(state.facets.domains)
+            openPicker(R.string.streams_filter_domain, options, currentSelection().domain, KEY_DOMAIN, TAG_DOMAIN)
+        }
+    }
+
+    private fun domainOptions(domains: List<String>): List<SearchableOptionPickerDialog.Option> =
+        domains.map { tld -> SearchableOptionPickerDialog.Option(id = tld, label = tld) }
+
     /**
-     * Category, language and country share a two-column row, so hiding one would leave its neighbour at half
-     * width; a facet with nothing to pick dims and disables its row instead, because the picker closes itself
-     * when it has no options and the tap would read as dead.
+     * Category/language and country/domain share two-column rows, so hiding one would leave its neighbour at
+     * half width; a facet with nothing to pick dims and disables its row instead, because the picker closes
+     * itself when it has no options and the tap would read as dead.
      */
     private fun renderFacetAvailability(
         binding: DialogStreamsFilterBinding,
@@ -162,6 +222,7 @@ class StreamsFilterDialogManager(
         setRowAvailable(binding.rowCategory, facets.categories.isNotEmpty())
         setRowAvailable(binding.rowLanguage, facets.languages.isNotEmpty())
         setRowAvailable(binding.rowCountry, facets.countries.isNotEmpty())
+        setRowAvailable(binding.rowDomain, facets.domains.isNotEmpty())
     }
 
     private fun setRowAvailable(row: View, available: Boolean) {
@@ -282,11 +343,13 @@ class StreamsFilterDialogManager(
         const val KEY_TOPIC = "streams_filter_topic_pick"
         const val KEY_LANGUAGE = "streams_filter_language_pick"
         const val KEY_COUNTRY = "streams_filter_country_pick"
+        const val KEY_DOMAIN = "streams_filter_domain_pick"
 
         const val TAG_COLLECTION = "streams_collection_picker"
         const val TAG_CATEGORY = "streams_category_picker"
         const val TAG_TOPIC = "streams_topic_picker"
         const val TAG_LANGUAGE = "streams_language_picker"
         const val TAG_COUNTRY = "streams_country_picker"
+        const val TAG_DOMAIN = "streams_domain_picker"
     }
 }

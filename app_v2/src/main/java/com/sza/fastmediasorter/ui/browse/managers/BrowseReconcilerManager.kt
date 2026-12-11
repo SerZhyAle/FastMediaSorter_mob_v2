@@ -193,6 +193,7 @@ class BrowseReconcilerManager @Inject constructor(
         visibleCanonical: MutableList<String>
     ): Int {
         return when (val mutation = entry.mutation) {
+            is Mutation.Modify -> applyModify(mutation, resourceId, visibleList, visibleCanonical)
             is Mutation.Delete -> {
                 removeByCanonical(visibleList, visibleCanonical, mutation.canonicalPath)
                 if (!MediaFilesCacheManager.removeFile(resourceId, mutation.canonicalPath)) 1 else 0
@@ -261,6 +262,28 @@ class BrowseReconcilerManager @Inject constructor(
                 }
             }
         }
+    }
+
+    // The new size also changes the thumbnail signature, so the row reloads its picture.
+    private fun applyModify(
+        mutation: Mutation.Modify,
+        resourceId: Long,
+        visibleList: MutableList<MediaFile>,
+        visibleCanonical: List<String>
+    ): Int {
+        fun MediaFile.rewritten() = copy(
+            size = mutation.size,
+            width = mutation.width,
+            height = mutation.height,
+            lastModified = mutation.timestampMs
+        )
+        val idx = visibleCanonical.indexOf(mutation.canonicalPath)
+        if (idx >= 0) visibleList[idx] = visibleList[idx].rewritten()
+        val cached = MediaFilesCacheManager.getCachedList(resourceId)
+            ?.firstOrNull { it.path == mutation.canonicalPath }
+        val updated = cached != null &&
+            MediaFilesCacheManager.updateFile(resourceId, cached.path, cached.rewritten())
+        return if (updated) 0 else 1
     }
 
     private fun removeByCanonical(

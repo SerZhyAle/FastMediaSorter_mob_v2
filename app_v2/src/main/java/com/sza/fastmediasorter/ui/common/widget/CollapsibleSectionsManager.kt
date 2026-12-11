@@ -37,6 +37,13 @@ class CollapsibleSectionsManager(
      */
     var onAnyExpandedChanged: ((Boolean) -> Unit)? = null
 
+    /**
+     * S5255: invoked with the page's aggregate collapsed state at the same moments as
+     * [onAnyExpandedChanged] - the toolbar's expand-all affordance tracks this, so a page whose
+     * sections are all collapsed shows it without waiting for the first user toggle.
+     */
+    var onAnyCollapsedChanged: ((Boolean) -> Unit)? = null
+
     constructor(context: Context) : this(SharedPreferencesCollapsibleSectionStore(context)) {
         // Fold the legacy per-screen namespaces into the consolidated store once, before any
         // register() reads state. Guarded + idempotent, so later screens pay only one boolean read.
@@ -76,6 +83,7 @@ class CollapsibleSectionsManager(
         // S4394: a restore-only register still moves the aggregate state, so the host hears it
         // without waiting for the first user toggle.
         onAnyExpandedChanged?.invoke(hasExpandedSection())
+        onAnyCollapsedChanged?.invoke(hasCollapsedSection())
         header.setOnExpandedChangeListener { isExpanded ->
             onExpandedChanged?.invoke(isExpanded)
             (container.parent as? ViewGroup)?.let { parent ->
@@ -90,6 +98,7 @@ class CollapsibleSectionsManager(
                 store.setExpanded(key, isExpanded)
             }
             onAnyExpandedChanged?.invoke(hasExpandedSection())
+            onAnyCollapsedChanged?.invoke(hasCollapsedSection())
         }
     }
 
@@ -105,6 +114,16 @@ class CollapsibleSectionsManager(
     }
 
     /**
+     * S5255: expands every registered section, the mirror of [collapseAll]: the same per-header
+     * listener path animates and persists each expansion exactly as a user tap would.
+     */
+    fun expandAll() {
+        for (header in registeredHeaders) {
+            header.setExpanded(true)
+        }
+    }
+
+    /**
      * The saved state of a section whose header is not a [CollapsibleSectionHeader] - a group row inside a list
      * draws its own header, so it cannot be [register]ed and reads and writes its state directly.
      */
@@ -116,6 +135,9 @@ class CollapsibleSectionsManager(
 
     /** S4394: whether at least one registered section is expanded right now. */
     fun hasExpandedSection(): Boolean = registeredHeaders.any { it.isExpanded() }
+
+    /** S5255: whether at least one registered section is collapsed right now. */
+    fun hasCollapsedSection(): Boolean = registeredHeaders.any { !it.isExpanded() }
 
     /**
      * S1967: expands whichever registered section encloses a row, named by that row's ancestor view

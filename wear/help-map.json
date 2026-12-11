@@ -122,6 +122,8 @@
     { "id": "WearRoutes.TOURIST", "name": "Tourist", "form": "none",
       "reason": "A dashboard of labelled readings and tiles; each tile is named by what it shows." },
     { "id": "WearRoutes.TOURIST_COUNTER", "name": "Counter", "form": "none",
-      "reason": "One counter with plus, minus and reset controls." }
+      "reason": "One counter with plus, minus and reset controls." },
+    { "id": "WearRoutes.BATTERY_STATUS", "name": "Battery", "form": "none",
+      "reason": "Shows watch and paired phone battery drain and remaining time overview." }
   ]
 }

@@ -94,6 +94,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
 $root = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
 $inventoryRel = 'scripts/quality/baseline-inventory.jsonl'
 $journalRel = 'scripts/quality/set-baseline-accepted.jsonl'
 $gateRel = 'scripts/quality/assert-set-baseline-rise.ps1'
@@ -181,8 +182,8 @@ foreach ($row in $setRows) {
 
 if ($Accept) {
     $target = ($File -replace '\\', '/')
-    if ([string]::IsNullOrWhiteSpace($target) -or [string]::IsNullOrWhiteSpace($Reason) -or $Ticket -notmatch '^S\d{4}$') {
-        Stop-CouldNotVerify '-Accept needs -File, -Reason and -Ticket Sxxxx.'
+    if ([string]::IsNullOrWhiteSpace($target) -or [string]::IsNullOrWhiteSpace($Reason) -or -not (Test-TicketId -Id $Ticket -RepoRoot $root)) {
+        Stop-CouldNotVerify ("-Accept needs -File, -Reason and -Ticket ({0})." -f (Get-TicketIdDisplay -RepoRoot $root))
     }
     if (@($setRows | Where-Object { ((Get-RowText $_ 'file') -replace '\\', '/') -eq $target }).Count -eq 0) {
         Stop-CouldNotVerify "-File $target is not a set baseline judged here (not in the inventory as shape set, or owned by an absorption gate)."

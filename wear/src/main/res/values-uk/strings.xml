@@ -1195,4 +1195,27 @@
     <string name="phone_resource_pin_locked">Під PIN-кодом</string>
     <string name="system_info_state_expanded">Розгорнуто</string>
     <string name="system_info_state_collapsed">Згорнуто</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">Батарея: годинник %1$s, телефон %2$s</string>
+    <string name="wear_battery_slot_phone_unknown">--</string>
+    <string name="wear_battery_status_title">Батарея</string>
+    <string name="wear_battery_device_watch">Годинник</string>
+    <string name="wear_battery_device_phone">Телефон</string>
+    <string name="wear_battery_state_charging">Заряджання</string>
+    <string name="wear_battery_state_discharging">Розряджання</string>
+    <string name="wear_battery_state_full">Заряджена</string>
+    <string name="wear_battery_remaining_fmt">Залишилось: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">До повної: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">Витрата: %1$s</string>
+    <string name="wear_battery_current_fmt">Струм: %1$d мА</string>
+    <string name="wear_battery_updated_fmt">Оновлено: %1$s</string>
+    <string name="wear_battery_unavailable">Розрахунок недоступний</string>
+    <string name="wear_battery_phone_missing">Поки немає даних від телефону..</string>
+    <string name="wear_battery_phone_stale">Дані телефону застаріли (&gt;1 год)</string>
+    <string name="wear_battery_refresh">Оновити</string>
+    <string name="wear_battery_duration_hm">%1$d год %2$d хв</string>
+    <string name="wear_battery_duration_m">%1$d хв</string>
+    <string name="wear_battery_duration_lt1m">&lt; 1 хв</string>
+    <string name="wear_battery_just_now">щойно</string>
+    <string name="wear_image_decode_format_failed">%1$s не вдалося показати на годиннику. Відкрийте його на телефоні.</string>
+    <string name="wear_image_decode_failed">Не вдалося показати це зображення. Відкрийте його на телефоні.</string>
 </resources>

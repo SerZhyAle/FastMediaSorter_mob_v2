@@ -156,12 +156,18 @@ class SearchableLanguagePickerDialog : DialogFragment() {
             }
         )
 
+        val listLayoutManager = LinearLayoutManager(requireContext())
         binding.recyclerLanguages.apply {
-            layoutManager = LinearLayoutManager(requireContext())
+            layoutManager = listLayoutManager
             adapter = languageAdapter
             isFocusable = true
         }
         languageAdapter.submit(languages)
+        // The lists are long: without this the current choice and its mark open off screen.
+        val selectedIndex = languages.indexOfFirst { it.code == selectedCode }
+        if (selectedIndex > 0) {
+            listLayoutManager.scrollToPositionWithOffset(selectedIndex, 0)
+        }
 
         binding.editLanguageSearch.doOnTextChanged { text, _, _, _ ->
             languageAdapter.filter(text?.toString().orEmpty()) { isEmpty ->
@@ -396,6 +402,7 @@ class SearchableLanguagePickerDialog : DialogFragment() {
                 binding.tvLanguageCapabilities.isVisible = capabilityLabel.isNotBlank()
                 binding.root.isSelected = selected
                 binding.root.isActivated = selected
+                binding.ivLanguageSelected.isVisible = selected
                 val accessibleLabel = listOf(name, capabilityLabel)
                     .filter { it.isNotBlank() }
                     .joinToString(separator = ", ")
@@ -425,11 +432,10 @@ class SearchableLanguagePickerDialog : DialogFragment() {
                     "$localizedName ($nativeName)"
                 }
 
+            // Only source rows differ in what they can do; a target list would repeat "Translation".
             private fun LanguageItem.capabilityLabel(context: Context, mode: Mode): String {
+                if (mode != Mode.SOURCE) return ""
                 return capabilities
-                    .filter { capability ->
-                        capability == LanguageCapability.TRANSLATION || mode == Mode.SOURCE
-                    }
                     .distinct()
                     .joinToString(separator = " · ") { capability ->
                         context.getString(capability.labelResId)

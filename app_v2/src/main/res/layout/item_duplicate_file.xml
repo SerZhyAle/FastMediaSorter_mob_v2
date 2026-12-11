@@ -44,7 +44,6 @@
         android:id="@+id/cbSelect"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:buttonTint="?attr/colorPrimary"
         android:layout_gravity="center_vertical" />
 
 </LinearLayout>

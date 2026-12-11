@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.settings.helpers
 
 import android.content.Intent
 import android.view.View
+import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -39,6 +40,7 @@ class GeneralSettingsLauncherHelperTest {
     private val binding = mockk<FragmentSettingsGeneralBinding>(relaxed = true)
     private val rowLauncherPrimaryWindow = mockk<SettingsDropdownRow>(relaxed = true)
     private val rowLauncherSettings = mockk<MaterialButton>(relaxed = true)
+    private val textLauncherPrimaryHint = mockk<TextView>(relaxed = true)
     private val fragment = mockk<Fragment>(relaxed = true)
     private val activity = mockk<FragmentActivity>(relaxed = true)
     private val launcherModeContract = mockk<LauncherModeContract>()
@@ -52,6 +54,7 @@ class GeneralSettingsLauncherHelperTest {
     fun setUp() {
         setBindingField("rowLauncherPrimaryWindow", rowLauncherPrimaryWindow)
         setBindingField("rowLauncherSettings", rowLauncherSettings)
+        setBindingField("textLauncherPrimaryHint", textLauncherPrimaryHint)
         every { launcherModeContract.isAvailableInBuild } returns true
         every { launcherPrimaryWindowManager.getCurrentChoice() } returns LauncherPrimaryWindow.DESKTOP
         mockkObject(XrDeviceProbe)
@@ -128,6 +131,8 @@ class GeneralSettingsLauncherHelperTest {
         verify { launcherRoleManager.enableModeForRequest() }
         verify { launcherRoleLauncher.launch(roleIntent) }
         verify { rowLauncherSettings.isEnabled = true }
+        verify { launcherRoleManager.recordRoleRequestAttempt() }
+        verify(exactly = 0) { textLauncherPrimaryHint.visibility = View.VISIBLE }
     }
 
     @Test
@@ -145,7 +150,10 @@ class GeneralSettingsLauncherHelperTest {
 
         verify { launcherPrimaryWindowManager.applyChoice(LauncherPrimaryWindow.DESKTOP) }
         verify(exactly = 0) { launcherRoleManager.enableModeForRequest() }
+        verify(exactly = 0) { launcherRoleManager.recordRoleRequestAttempt() }
         verify { rowLauncherSettings.isEnabled = true }
+        // The next-start note is the only line shown for Desktop.
+        verify { textLauncherPrimaryHint.visibility = View.VISIBLE }
     }
 
     @Test
@@ -164,6 +172,7 @@ class GeneralSettingsLauncherHelperTest {
         verify { launcherPrimaryWindowManager.applyChoice(LauncherPrimaryWindow.RESOURCE_MANAGER) }
         verify(exactly = 0) { launcherRoleManager.enableModeForRequest() }
         verify { rowLauncherSettings.isEnabled = false }
+        verify { textLauncherPrimaryHint.visibility = View.VISIBLE }
     }
 
     @Test
@@ -229,5 +238,20 @@ class GeneralSettingsLauncherHelperTest {
         verify(exactly = 0) { launcherRoleManager.disableModeForBackgroundRefresh() }
         verify { rowLauncherPrimaryWindow.setSelection(LauncherPrimaryWindow.RESOURCE_MANAGER.ordinal) }
         verify { rowLauncherSettings.isEnabled = false }
+        verify { textLauncherPrimaryHint.visibility = View.VISIBLE }
+    }
+
+    @Test
+    fun `refreshState shows no hint for a Desktop choice made in an earlier visit`() = runTest(
+        dispatcherRule.testDispatcher
+    ) {
+        every { launcherRoleManager.readState() } returns LauncherRoleManager.LauncherModeState(false, false, false)
+        every { launcherPrimaryWindowManager.getCurrentChoice() } returns LauncherPrimaryWindow.DESKTOP
+
+        helper.refreshState()
+        advanceUntilIdle()
+
+        verify { rowLauncherSettings.isEnabled = true }
+        verify(exactly = 0) { textLauncherPrimaryHint.visibility = View.VISIBLE }
     }
 }

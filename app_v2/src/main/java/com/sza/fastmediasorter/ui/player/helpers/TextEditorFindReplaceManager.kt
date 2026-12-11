@@ -26,7 +26,8 @@ import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
 class TextEditorFindReplaceManager(
     private val context: Context,
     private val safeViews: PlayerBindingSafeViews,
-    private val undoRedoProvider: () -> TextUndoRedoManager?
+    private val undoRedoProvider: () -> TextUndoRedoManager?,
+    private val isCursorPositionSuppressed: () -> Boolean = { false },
 ) {
 
     // Find & Replace state
@@ -134,6 +135,8 @@ class TextEditorFindReplaceManager(
     }
 
     fun updateCursorPosition() {
+        // Checklist mode owns tvEditorCursorPos for done/total; skip posted or span-driven Ln/Col refreshes.
+        if (isCursorPositionSuppressed()) return
         val text = safeViews.etTextContent.text ?: return
         val pos = safeViews.etTextContent.selectionStart.coerceIn(0, text.length)
         var line = 1

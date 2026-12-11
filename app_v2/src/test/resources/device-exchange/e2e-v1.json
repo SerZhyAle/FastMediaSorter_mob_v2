@@ -190,6 +190,64 @@
           }
         ]
       }
+    },
+    {
+      "name": "command",
+      "context": "command:drive-cmd-req-0001",
+      "from": "phone",
+      "to": [
+        "tablet"
+      ],
+      "payload": {
+        "v": 1,
+        "verb": "status",
+        "args": {},
+        "issuedAt": "2027-01-15T08:00:00Z",
+        "ttlSeconds": 900
+      },
+      "box": {
+        "v": 1,
+        "from": "dev-phone",
+        "fromKey": "BMHBNOi24fTvs6FVK82lwF9b1Kmd1yjW_czRpmXYba0FIgE5tdQz6-ECIg4o1ZsDxuymoQC3aCvBDvmY6UO4iZw",
+        "n": "z9kwg8kuR8l0D0FQ",
+        "ct": "2ePg27RrvajtLG9d-eJ1tTnWU6QqSSNODcm581DmDiuCKTy_OdS63zZ-p_uGGbeN0iidzU9YerW9gUGBNnmsURhyxz521SSiuf6JFek9xvNcLfkEieDgstB0pJsnwt-mqzv4AQ",
+        "keys": [
+          {
+            "to": "dev-tablet",
+            "enc": "BOW3Efs9GuBBhgyGfLD3x2pbPpv3U_vUIEJx8ZMvbZip0Lv48O6yFjI4JiIgZj8nDXnPVp5bDJi4ow1xRO23xx8",
+            "wk": "VQ6btHVaG8nKeU4iK_xpkL_d5LFyK8J1t8BXhx1rPCKvDGFr8O6C-2zw_hHD7RWo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "command-result",
+      "context": "command-result:drive-cmd-req-0001",
+      "from": "phone",
+      "to": [
+        "tablet"
+      ],
+      "payload": {
+        "status": "done",
+        "exit": 0,
+        "message": "",
+        "data": {},
+        "truncated": false
+      },
+      "box": {
+        "v": 1,
+        "from": "dev-phone",
+        "fromKey": "BMHBNOi24fTvs6FVK82lwF9b1Kmd1yjW_czRpmXYba0FIgE5tdQz6-ECIg4o1ZsDxuymoQC3aCvBDvmY6UO4iZw",
+        "n": "zqVBvJmnuFcEu_yB",
+        "ct": "2kNNphTUmUz5lLVwq7hiIZyVoc8hEGSTLrElnTF0dR4Mk_o00KYNvYef7cQtomXzqFncs5LY3EhVwNJ1WUXylxG2yBHxp-kNsEHkdpEutanpW0E",
+        "keys": [
+          {
+            "to": "dev-tablet",
+            "enc": "BNkR6jTnqDRkz0bVyQUCGk2Lm0cBPSLh2Q5Q73P6IA8HBKkjy9WtLHmnR7pXSgN4n2u0Hk4PjOEzggP7gKaCDPk",
+            "wk": "XkdbPcICv72IejnWlb92tioHmig25m3MRNvpbcUpyovR015O6TqUZlGaOtbXpDUh"
+          }
+        ]
+      }
     }
   ],
   "failing": [

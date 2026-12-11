@@ -92,15 +92,15 @@ steps:
     id: watch-logs
     title: A watch's log report travels with the phone's own logs
     text: |
-      *Standard and noLegal editions, with [Wear Companion](term:wear-companion).* A log report your paired [watch](term:watch) sends over lands beside the phone's own logs, and it stays reachable even after you dismiss its arrival notification: both **Share Debug Logs** and **Save Debug Logs**, in **Settings**, on the **General** tab under **Backups, restore and settings export**, fold it into the archive they produce.
+      *Standard and noLegal editions, with [Wear Companion](term:wear-companion).* A log report your paired [watch](term:watch) sends over lands beside the phone's own logs, and it stays reachable even after you dismiss its arrival notification: both **Share Debug Logs** and **Save Debug Logs**, in **Settings**, on the **General** tab under **Statistics and debug logs**, fold it into the archive they produce.
     image_bookmark:
       shot_id: settings.watch-log-in-export
       device_profile: phone
       screen_state: settings-debug-logs-watch-report-included
-      alt: The Backups, restore and settings export section in General settings showing the Share Debug Logs and Save Debug Logs buttons
+      alt: The Statistics and debug logs section in General settings showing the Share Debug Logs and Save Debug Logs buttons
       caption: "A watch's log report, folded into the phone's own export."
       title: "Screenshot: Watch logs in export"
-      desc: Settings, General tab, Backups, restore and settings export section showing the Share Debug Logs and Save Debug Logs buttons.
+      desc: Settings, General tab, Statistics and debug logs section showing the Share Debug Logs and Save Debug Logs buttons.
 outcome: |
   You know who's still signed in and what's gone stale, password screens stay out of the Recents preview, a diagnostic report is one tap away before you ask for help, and a crash report reaches the author - automatically after a restart or by hand from any error dialog, watch logs included.
 tips:
@@ -125,6 +125,6 @@ next_recipes:
     description: Remapping keys, D-pad and gamepad navigation, and the travelling focus frame.
 ---
 
-<sub class="doc-stamp">26.11.30 20:45</sub>
+<sub class="doc-stamp">26.12.10 06:51</sub>
 
 Review and clear saved sign-ins and unused network credentials, keep password screens out of the Recents preview, open and share a system diagnostic report before you ask for help, and send a crash report - automatically after a restart, by hand from any error dialog, or one that arrived from your [watch](term:watch). This page covers all of it, from [Settings](term:settings), **General** and **Management**.

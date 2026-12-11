@@ -2,10 +2,14 @@ package com.sza.fastmediasorter.core.db
 
 import android.app.Activity
 import android.content.Context
+import android.database.sqlite.SQLiteAccessPermException
 import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabaseLockedException
+import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
+import android.database.sqlite.SQLiteOutOfMemoryException
+import android.database.sqlite.SQLiteReadOnlyDatabaseException
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
@@ -13,6 +17,8 @@ import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.util.showBoundToHost
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.util.Locale
 
 /**
  * Records when the local Room database had to be destructively reset (open/migration failure) and
@@ -34,14 +40,40 @@ object DatabaseResetNotice {
     // schema wrong, and an identity-hash mismatch.
     private val ROOM_SCHEMA_MARKERS = listOf("migration", "data integrity")
 
+    private val ENVIRONMENT_FAILURES = listOf(
+        SQLiteFullException::class.java,
+        SQLiteDiskIOException::class.java,
+        SQLiteDatabaseLockedException::class.java,
+        SQLiteCantOpenDatabaseException::class.java,
+        SQLiteAccessPermException::class.java,
+        SQLiteReadOnlyDatabaseException::class.java,
+        SQLiteOutOfMemoryException::class.java,
+        IOException::class.java,
+    )
+
+    // SQLite result-code names and texts that describe the device, not the file content.
+    private val ENVIRONMENT_MARKERS = listOf(
+        "disk i/o error",
+        "sqlite_ioerr",
+        "sqlite_full",
+        "disk is full",
+        "sqlite_cantopen",
+        "sqlite_readonly",
+        "sqlite_perm",
+        "sqlite_nomem",
+        "sqlite_busy",
+        "sqlite_locked",
+    )
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /**
      * Whether an exception from the first open means the stored schema cannot be used - a migration
      * Room could not find or apply, an integrity mismatch, a corrupt file - so a reset is the only way
-     * to a working database. Anything in the cause chain that is a full disk, a lock or a file that
-     * could not be opened vetoes the reset: those pass, and the data behind them is intact.
+     * to a working database. Anything in the cause chain that is a full disk, a disk I/O error, a lock,
+     * a permission or read-only refusal, out of memory or a file that could not be opened vetoes the
+     * reset: those pass, and the data behind them is intact.
      */
     fun isResettableOpenFailure(error: Throwable): Boolean {
         val chain = generateSequence(error) { it.cause }.take(MAX_CAUSE_DEPTH).toList()
@@ -49,10 +81,16 @@ object DatabaseResetNotice {
         return chain.any { it is SQLiteException || isRoomSchemaFailure(it) }
     }
 
+    // A full disk on open arrives as SQLiteDiskIOException (SQLITE_IOERR_SHMSIZE), not SQLiteFullException
+    // (S5405), and a driver may report any of these codes as a plain SQLiteException, hence the text check.
     private fun isTransientOpenFailure(error: Throwable): Boolean =
-        error is SQLiteFullException ||
-            error is SQLiteDatabaseLockedException ||
-            error is SQLiteCantOpenDatabaseException
+        ENVIRONMENT_FAILURES.any { it.isInstance(error) } ||
+            (error is SQLiteException && hasEnvironmentMarker(error))
+
+    private fun hasEnvironmentMarker(error: SQLiteException): Boolean {
+        val message = error.message.orEmpty().lowercase(Locale.ROOT)
+        return ENVIRONMENT_MARKERS.any { message.contains(it) }
+    }
 
     private fun isRoomSchemaFailure(error: Throwable): Boolean {
         val message = (error as? IllegalStateException)?.message.orEmpty()

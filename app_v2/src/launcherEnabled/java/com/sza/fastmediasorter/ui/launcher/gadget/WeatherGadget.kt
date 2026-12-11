@@ -142,8 +142,10 @@ private class WeatherGadgetView(
 
     private fun showSnapshot(snapshot: WeatherSnapshot, stale: Boolean) {
         binding.gadgetWeatherIcon.setImageResource(iconFor(snapshot.condition, snapshot.isDay))
+        binding.gadgetWeatherIcon.alpha = FULL_ICON_ALPHA
         binding.gadgetWeatherIcon.isVisible = true
         binding.gadgetWeatherCaption.isVisible = false
+        binding.gadgetWeatherTemperature.isVisible = true
         binding.gadgetWeatherTemperature.text = formatTemperature(snapshot)
         binding.gadgetWeatherPlace.text = snapshot.location.label
         binding.gadgetWeatherPlace.isVisible = true
@@ -162,10 +164,16 @@ private class WeatherGadgetView(
         binding.gadgetWeatherMessage.setText(messageRes)
         binding.gadgetWeatherMessage.isVisible = true
         val hasReading = binding.gadgetWeatherTemperature.text.isNotEmpty()
+        binding.gadgetWeatherTemperature.isVisible = hasReading
         binding.gadgetWeatherPlace.isVisible = hasReading
-        // S1587: with no reading the icon holds a third of the card for an empty image, which is what
-        // pushed the message text into the middle of a first-run card; the name takes that role instead.
-        binding.gadgetWeatherIcon.isVisible = hasReading
+        // S5320: show a soft placeholder weather icon and center caption + prompt when unconfigured.
+        if (!hasReading) {
+            binding.gadgetWeatherIcon.setImageResource(R.drawable.ic_weather_partly_cloudy)
+            binding.gadgetWeatherIcon.alpha = UNCONFIGURED_ICON_ALPHA
+        } else {
+            binding.gadgetWeatherIcon.alpha = FULL_ICON_ALPHA
+        }
+        binding.gadgetWeatherIcon.isVisible = true
         binding.gadgetWeatherCaption.isVisible = !hasReading
     }
 
@@ -203,6 +211,8 @@ private class WeatherGadgetView(
 
     private companion object {
         val REFRESH_INTERVAL_MS = TimeUnit.MINUTES.toMillis(20)
+        const val FULL_ICON_ALPHA = 1.0f
+        const val UNCONFIGURED_ICON_ALPHA = 0.65f
         const val TEMPERATURE_FORMAT = "%.0f"
         const val CELSIUS_SUFFIX = "°"
         const val FAHRENHEIT_SUFFIX = "°F"

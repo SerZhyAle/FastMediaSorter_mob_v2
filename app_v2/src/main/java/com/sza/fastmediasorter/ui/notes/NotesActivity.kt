@@ -83,6 +83,10 @@ class NotesActivity : AppCompatActivity() {
             true
         }
         binding.notesNewButton.setOnClickListener { viewModel.createNote() }
+        binding.notesDraftCard.setOnClickListener { viewModel.resumeDraft() }
+        binding.notesDraftDiscard.setOnClickListener {
+            rowActions.confirmDiscardDraft(viewModel::discardDraft)
+        }
         binding.notesSearchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean = false
 
@@ -96,8 +100,9 @@ class NotesActivity : AppCompatActivity() {
             adapter.tooLarge = state.tooLarge
             adapter.selected = state.selected
             adapter.submitList(state.notes)
-            val empty = !state.loading && state.notes.isEmpty()
+            val empty = !state.loading && state.notes.isEmpty() && state.activeDraft == null
             binding.notesEmptyText.visibility = if (empty) View.VISIBLE else View.GONE
+            renderDraft(state.activeDraft, selecting = state.selected.isNotEmpty())
             renderSelection(state.selected.size)
             renderSync(state.sync, selecting = state.selected.isNotEmpty())
         }
@@ -108,6 +113,17 @@ class NotesActivity : AppCompatActivity() {
         super.onResume()
         // Returning from the editor is the moment a note was created or changed, so the list is re-read.
         viewModel.start(getString(R.string.notes_title))
+    }
+
+    private fun renderDraft(
+        draft: com.sza.fastmediasorter.domain.notes.ActiveNoteDraft?,
+        selecting: Boolean,
+    ) {
+        val show = draft != null && !selecting
+        binding.notesDraftCard.visibility = if (show) View.VISIBLE else View.GONE
+        if (draft != null) {
+            binding.notesDraftPreview.text = draft.previewLine()
+        }
     }
 
     /** S4865: the title bar, the New note button and the back gesture follow the selection mode. */

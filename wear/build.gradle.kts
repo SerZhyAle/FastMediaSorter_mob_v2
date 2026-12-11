@@ -4,6 +4,7 @@ import java.io.File
 import java.time.Duration
 import java.util.Properties
 import org.gradle.api.GradleException
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.tasks.PathSensitivity
 
 plugins {
@@ -333,8 +334,8 @@ kotlin {
 
 dependencies {
     lintChecks(project(":lint-rules"))
-    // S2913: Wear OS Compose - Using compatible BOM version for wear-compose 1.4.1
-    // compose-bom 2024.12.01 includes Compose UI 1.7.6 compatible with wear-compose 1.4.x
+    // S5245: Wear OS Compose - compose-bom 2026.09.00 (Compose UI 1.12.1, minSdk 23 ceiling)
+    // paired with wear-compose 1.7.2.
     val wearComposeBom = platform(libs.androidx.compose.bom)
     implementation(wearComposeBom)
     
@@ -394,8 +395,7 @@ dependencies {
     //   2. The library declares minSdk 30 against this module's floor of 28, so the noLegal manifest
     //      carries a tools:overrideLibrary entry and the data source guards on SDK_INT at runtime.
     //      Raising the floor is not available: minSdk 28 is pinned above as a support commitment.
-    //   3. The version is an RC because the Health Services line has never shipped a stable release -
-    //      1.0.0 stopped at beta02 and the maintained branch is 1.1.0-rc02.
+    //   3. S5245: bumped from 1.1.0-rc02 to the 1.1.0 stable release.
     // Quoted, not the accessor form: Kotlin DSL generates type-safe accessors for the base
     // configurations only, never for a product flavor's, so `noLegalImplementation(..)` is an
     // unresolved reference that fails SCRIPT COMPILATION - which breaks configuration for every
@@ -414,6 +414,15 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.session)
+    // S5243: patch transitive guava 33.3.1-android (GHSA-xxph-c9ww-hj94 / CVE-2026-102554) pulled by
+    // media3-common 1.11.1.
+    constraints {
+        "implementation"(libs.guava)
+        // room-testing 2.8.5 (androidTest) is compiled against kotlinx-serialization 1.8.1, but the
+        // test APK runs on the app's copy, which the wear libraries alone resolve to 1.7.3; on that
+        // runtime every MigrationTestHelper call fails with AbstractMethodError in FieldBundle.
+        "implementation"(libs.kotlinx.serialization.json)
+    }
     
     // Coil for image loading (Compose-friendly)
     implementation(libs.coil.coil.compose)
@@ -500,20 +509,50 @@ dependencies {
 // unasserted edge lets the crypto library move under a frozen container format unnoticed. The scope
 // is a whitelist of variant runtime classpaths, which is exactly "what ships in the APK": lint's own
 // tool runtime pulls a different BouncyCastle, and S1636 recorded what including it costs.
-val expectedBouncyCastleVersion = "1.85.2"
+// Checks the post-conflict-resolution version via incoming.afterResolve so an explicit higher
+// libs.bouncycastle.bcprov upgrades smbj's older transitive request while still failing on drift.
+val expectedBouncyCastleVersion = "1.87"
 
 configurations.matching {
     it.name.endsWith("RuntimeClasspath") && !it.name.contains("test", ignoreCase = true)
 }.configureEach {
-    resolutionStrategy.eachDependency {
-        if (requested.group == "org.bouncycastle" && requested.version != expectedBouncyCastleVersion) {
-            throw GradleException(
-                "BouncyCastle version drift in :wear: ${requested.group}:${requested.name} resolved " +
-                    "to ${requested.version}, expected $expectedBouncyCastleVersion. Re-check the " +
-                    "org/bouncycastle/** entries in packaging against the new layout, then raise " +
-                    "expectedBouncyCastleVersion in wear/build.gradle.kts and app_v2/build.gradle.kts " +
-                    "together - the two modules compile the same FD-SEC source."
-            )
+    val expected = expectedBouncyCastleVersion
+    incoming.afterResolve {
+        resolutionResult.allComponents.forEach { component ->
+            val id = component.id as? ModuleComponentIdentifier ?: return@forEach
+            if (id.group == "org.bouncycastle" && id.version != expected) {
+                throw GradleException(
+                    "BouncyCastle version drift in :wear: ${id.group}:${id.module} resolved " +
+                        "to ${id.version}, expected $expected. Re-check the " +
+                        "org/bouncycastle/** entries in packaging against the new layout, then raise " +
+                        "expectedBouncyCastleVersion in wear/build.gradle.kts and app_v2/build.gradle.kts " +
+                        "together - the two modules compile the same FD-SEC source."
+                )
+            }
+        }
+    }
+}
+
+// S5529: watch half of the OkHttp resolution guard in app_v2/build.gradle.kts so no transitive
+// dependency can silently bump OkHttp past the gradle/libs.versions.toml pin.
+val expectedOkHttpVersion = libs.versions.okhttp.okhttp.get()
+val guardedOkHttpModules = setOf("okhttp", "okhttp-android", "okhttp-jvm", "mockwebserver")
+
+configurations.matching {
+    (it.name.endsWith("CompileClasspath") || it.name.endsWith("RuntimeClasspath")) &&
+        !it.name.contains("test", ignoreCase = true)
+}.configureEach {
+    val expected = expectedOkHttpVersion
+    val configName = name
+    incoming.afterResolve {
+        resolutionResult.allComponents.forEach { component ->
+            val id = component.id as? ModuleComponentIdentifier ?: return@forEach
+            if (id.group == "com.squareup.okhttp3" && id.module in guardedOkHttpModules && id.version != expected) {
+                throw GradleException(
+                    "OkHttp version drift in :wear ($configName): ${id.group}:${id.module} " +
+                        "resolved to ${id.version}, expected $expected (gradle/libs.versions.toml)."
+                )
+            }
         }
     }
 }

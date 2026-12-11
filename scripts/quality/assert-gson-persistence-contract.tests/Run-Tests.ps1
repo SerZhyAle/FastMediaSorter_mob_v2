@@ -526,6 +526,37 @@ class BackedFlagsStore(private val gson: Gson, private val context: Context) {
     Assert-That 'the getter-only property is not named among the unannotated fields' `
     ($result.text -notmatch 'unannotated:[^\r\n]*\blabel\b') "getter-only label was reported: $($result.text)"
 
+    # Release 51 sweep: `toJson(change(entries))` invokes a lambda parameter in place. The declaration index
+    # ignores case, so the constructor-form branch read `change(` as a construction of the module's enum
+    # `Change`, reported that enum's constants as persisted, and never judged the model the lambda returns.
+    $lambdaInvoke = @'
+package com.fixture.s0484
+
+import android.content.Context
+import com.google.gson.Gson
+
+enum class Change {
+    INSTALLED,
+    REMOVED,
+}
+
+data class JournalEntry(
+    val uri: String
+)
+
+class Journal(private val gson: Gson, private val context: Context) {
+    private fun mutate(change: (List<JournalEntry>) -> List<JournalEntry>) {
+        val prefs = context.getSharedPreferences("fixture", Context.MODE_PRIVATE)
+        prefs.edit().putString("entries", gson.toJson(change(emptyList()))).apply()
+    }
+}
+'@
+    $result = Invoke-Gate -Root (New-Fixture -Suffix 'lambda-invoke' -Source $lambdaInvoke)
+    Assert-That 'a lowercase lambda invoked inside toJson is not read as a same-named enum' `
+    ($result.text -notmatch 'com\.fixture\.s0484\.Change') "the enum was reported as persisted: $($result.text)"
+    Assert-That 'the model the lambda returns is judged and its missing annotations reported' `
+    ($result.text -match 'annotated-none\s+com\.fixture\.s0484\.JournalEntry') "expected an annotated-none line for JournalEntry: $($result.text)"
+
     Write-Host ''
     Write-Host "assert-gson-persistence-contract.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 }

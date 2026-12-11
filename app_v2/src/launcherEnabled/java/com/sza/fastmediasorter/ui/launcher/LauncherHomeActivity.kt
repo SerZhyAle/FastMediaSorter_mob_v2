@@ -108,7 +108,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
 
-    protected open val isHomeSurface: Boolean get() = true
+    // Public so the Start menu can tell the in-app desktop from the device home screen (S5319).
+    open val isHomeSurface: Boolean get() = true
 
     private val viewModel: LauncherHomeViewModel by viewModels()
 
@@ -180,7 +181,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
     // the Activity is STARTED throws. The activity only owns the launcher; whether and when to ask is the
     // tray manager's decision (Rule 3). S5040, S5067: how the question is put - explanation first, one
     // permission at a time - is this manager's, for the SIM and the Bluetooth ask alike.
-    private val trayPermissionManager = LauncherTrayPermissionManager(this)
+    private val trayPermissionManager = LauncherTrayPermissionManager(this) { isHomeSurface }
 
     // S1179: a field initialiser for the same reason as the two above - it registers a permission
     // contract. Which gadget needs which permission, and whether to ask at all, is the manager's
@@ -687,6 +688,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             snackbarAnchor = binding.launcherRoot,
             viewModel = viewModel,
             activeScreenIndex = { pagingManager.activeScreenIndex },
+            snackbarAnchorView = binding.launcherTaskbar.root,
             actions = LauncherDesktopActions(
                 addItem = {
                     addFlowManager.openContentPicker(
@@ -752,6 +754,17 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         // Entering/leaving edit mode adds or drops the empty slots and remove badges on the desktop and
         // the unpin "X" / trailing "+" on the taskbar, so re-render both.
         collectOnLifecycle(viewModel.editMode) { editMode ->
+            val bottomPadding = if (editMode) {
+                resources.getDimensionPixelSize(R.dimen.launcher_edit_grid_bottom_padding)
+            } else {
+                0
+            }
+            binding.launcherGridScroll.setPaddingRelative(
+                binding.launcherGridScroll.paddingStart,
+                binding.launcherGridScroll.paddingTop,
+                binding.launcherGridScroll.paddingEnd,
+                bottomPadding,
+            )
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
             taskbarManager.setEditMode(editMode)
         }
@@ -795,6 +808,8 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                 }
                 is LauncherHomeEvent.PerformLauncherAction -> performLauncherAction(event.actionKey)
                 LauncherHomeEvent.DesktopReseeded -> pagingManager.show(0)
+                is LauncherHomeEvent.CellRemoved ->
+                    editModeManager.showCellRemovedUndo(event.label) { geometryManager.currentColumns() }
                 is LauncherHomeEvent.ConfirmScheduledOp -> {
                     // Buttons are theme-styled (S0538 confirm/cancel pair via materialAlertDialogTheme),
                     // not per-call, matching the launcher exit-confirm dialog.

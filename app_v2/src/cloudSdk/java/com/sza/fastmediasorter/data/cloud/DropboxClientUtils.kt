@@ -2,7 +2,8 @@ package com.sza.fastmediasorter.data.cloud
 
 import android.os.Build
 import com.dropbox.core.DbxException
-import com.dropbox.core.RateLimitException
+import com.dropbox.core.NetworkIOException
+import com.dropbox.core.RetryException
 import com.dropbox.core.ServerException
 import com.dropbox.core.oauth.DbxCredential
 import com.dropbox.core.v2.files.FileMetadata
@@ -195,12 +196,31 @@ object DropboxClientUtils {
         repeat(maxAttempts) { attempt ->
             try {
                 return block()
-            } catch (e: RateLimitException) {
+            } catch (e: RetryException) {
                 lastException = e
-                val delayMs = e.backoffMillis.coerceIn(MIN_RATE_LIMIT_DELAY_MS, MAX_RATE_LIMIT_DELAY_MS)
+                val rawBackoff = e.backoffMillis
+                val delayMs = if (rawBackoff > 0L) {
+                    rawBackoff.coerceIn(MIN_RATE_LIMIT_DELAY_MS, MAX_RATE_LIMIT_DELAY_MS)
+                } else {
+                    retryDelayMs
+                }
                 if (attempt < maxAttempts - 1) {
-                    Timber.w(e, "$operation rate-limited (attempt ${attempt + 1}/$maxAttempts); waiting ${delayMs}ms")
+                    Timber.w(
+                        e,
+                        "$operation rate-limited (attempt ${attempt + 1}/$maxAttempts); waiting ${delayMs}ms"
+                    )
                     delay(delayMs)
+                } else {
+                    throw e
+                }
+            } catch (e: NetworkIOException) {
+                lastException = e
+                if (attempt < maxAttempts - 1) {
+                    Timber.w(
+                        e,
+                        "$operation network I/O error (attempt ${attempt + 1}/$maxAttempts). Retrying.."
+                    )
+                    delay(retryDelayMs)
                 } else {
                     throw e
                 }

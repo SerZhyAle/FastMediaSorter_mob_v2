@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.DownloadCloudFileToCacheUseCase
 import com.sza.fastmediasorter.domain.usecase.DownloadNetworkFileUseCase
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.domain.usecase.ObserveTvProfileUseCase
 import com.sza.fastmediasorter.domain.usecase.SearchAudioCoverUseCase
 import com.sza.fastmediasorter.domain.usecase.SearchLyricsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
@@ -57,6 +58,7 @@ class PlayerHostFactory @Inject constructor(
     val downloadCloudFileToCache: Lazy<DownloadCloudFileToCacheUseCase>,
     val searchLyrics: SearchLyricsUseCase,
     val fileOperation: FileOperationUseCase,
+    val observeTvProfile: ObserveTvProfileUseCase,
 ) {
     val credentialsRepository: Lazy<NetworkCredentialsRepository> get() = repositories.credentials
     val settingsRepository: SettingsRepository get() = repositories.settings

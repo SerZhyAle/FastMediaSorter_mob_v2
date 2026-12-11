@@ -71,7 +71,6 @@ class WaterFlashlightActivity : BaseActivity<ActivityWaterFlashlightBinding>() {
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     // Swallowed on purpose: only the hardware keys leave this screen.
-                    Timber.d("S4905: water flashlight swallowed a dispatcher Back")
                 }
             },
         )
@@ -136,7 +135,6 @@ class WaterFlashlightActivity : BaseActivity<ActivityWaterFlashlightBinding>() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isBack = event.keyCode == KeyEvent.KEYCODE_BACK
         if (!isBack && event.keyCode !in EXIT_KEYS) return super.dispatchKeyEvent(event)
-        Timber.d("S4905: lamp key=%d virtual=%s flags=%d", event.keyCode, event.device?.isVirtual, event.flags)
         if (!isBack || WaterFlashlightExitGate.isIdentifiedHardwareKey(event.device?.isVirtual, event.flags)) {
             leaveIfGateAllows(event)
         }

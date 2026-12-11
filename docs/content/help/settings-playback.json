@@ -5,6 +5,7 @@
     { "id": "default-sort", "viewId": "spinnerSortMode", "labelKey": "default_sort_mode" },
     { "id": "slideshow-interval", "viewId": "etSlideshowInterval", "labelKey": "slideshow_interval_inline" },
     { "id": "play-to-end", "viewId": "rowPlayToEnd", "labelKey": "play_video_to_end" },
+    { "id": "slideshow-music", "viewId": "rowSlideshowBackgroundMusic", "labelKey": "enable_slideshow_background_music" },
     { "id": "allow-rename", "viewId": "rowAllowRename", "labelKey": "allow_rename" },
     { "id": "allow-delete", "viewId": "rowAllowDelete", "labelKey": "allow_delete" },
     { "id": "confirm-delete", "viewId": "rowConfirmDelete", "labelKey": "confirm_delete" },
@@ -41,7 +42,7 @@
       "purpose": "Player holds the settings for viewing and playing your files: default order, slideshow timing, what you may do to a file while viewing it, player controls, touch zones and background audio.",
       "orderNote": "There is no fixed order here - every option works on its own. They are grouped below by the same section headers you see on the tab.",
       "groups": [
-        { "title": "Sorting, slideshow and playback order", "elements": ["default-sort", "slideshow-interval", "play-to-end"] },
+        { "title": "Sorting, slideshow and playback order", "elements": ["default-sort", "slideshow-interval", "play-to-end", "slideshow-music"] },
         { "title": "Deletion and renaming in player", "elements": ["allow-rename", "allow-delete", "confirm-delete"] },
         { "title": "Player interface and commands", "elements": ["hide-system-ui", "follow-rotation", "show-command-panel", "panel-auto-hide", "black-screen", "pip", "big-buttons", "small-controls"] },
         { "title": "Touch zones and on-screen hints", "elements": ["disable-nine-zone", "show-hint", "always-show-zones", "show-hint-now"] },
@@ -60,6 +61,10 @@
         "play-to-end": {
           "summary": "Lets video and audio in a slideshow finish before moving on.",
           "details": "Without it, the slideshow interval decides when to move to the next file."
+        },
+        "slideshow-music": {
+          "summary": "Plays music while a slideshow runs.",
+          "details": "Tracks from the resource you choose play in random order during image and GIF slideshows. Pick a resource that holds your music; the picker appears when the option is on."
         },
         "allow-rename": {
           "summary": "Allows renaming a file from inside the player.",
@@ -145,7 +150,7 @@
       "purpose": "На вкладке «Плеер» собраны настройки просмотра и воспроизведения файлов: порядок по умолчанию, время слайд-шоу, что можно делать с файлом во время просмотра, управление плеером, сенсорные зоны и фоновое аудио.",
       "orderNote": "Единого порядка здесь нет - каждый параметр работает сам по себе. Ниже они сгруппированы по тем же заголовкам разделов, что и на вкладке.",
       "groups": [
-        { "title": "Сортировка, слайд-шоу и порядок запуска", "elements": ["default-sort", "slideshow-interval", "play-to-end"] },
+        { "title": "Сортировка, слайд-шоу и порядок запуска", "elements": ["default-sort", "slideshow-interval", "play-to-end", "slideshow-music"] },
         { "title": "Удаление и переименование в плеере", "elements": ["allow-rename", "allow-delete", "confirm-delete"] },
         { "title": "Интерфейс и команды плеера", "elements": ["hide-system-ui", "follow-rotation", "show-command-panel", "panel-auto-hide", "black-screen", "pip", "big-buttons", "small-controls"] },
         { "title": "Сенсорные зоны и экранные подсказки", "elements": ["disable-nine-zone", "show-hint", "always-show-zones", "show-hint-now"] },
@@ -164,6 +169,10 @@
         "play-to-end": {
           "summary": "Даёт видео и аудио в слайд-шоу доиграть до конца.",
           "details": "Без этого параметра к следующему файлу переходят по интервалу слайд-шоу."
+        },
+        "slideshow-music": {
+          "summary": "Включает музыку во время слайд-шоу.",
+          "details": "Во время показа изображений и GIF играют треки из выбранного ресурса в случайном порядке. Выберите ресурс с вашей музыкой; выбор появляется, когда параметр включён."
         },
         "allow-rename": {
           "summary": "Разрешает переименовывать файл прямо в плеере.",
@@ -249,7 +258,7 @@
       "purpose": "На вкладці «Плеєр» зібрано налаштування перегляду й відтворення файлів: порядок за замовчуванням, час слайдшоу, що можна робити з файлом під час перегляду, керування плеєром, сенсорні зони та фонове аудіо.",
       "orderNote": "Єдиного порядку тут немає - кожен параметр працює сам по собі. Нижче їх згруповано за тими самими заголовками розділів, що й на вкладці.",
       "groups": [
-        { "title": "Сортування, слайд-шоу й порядок запуску", "elements": ["default-sort", "slideshow-interval", "play-to-end"] },
+        { "title": "Сортування, слайд-шоу й порядок запуску", "elements": ["default-sort", "slideshow-interval", "play-to-end", "slideshow-music"] },
         { "title": "Видалення й перейменування у плеєрі", "elements": ["allow-rename", "allow-delete", "confirm-delete"] },
         { "title": "Інтерфейс і команди плеєра", "elements": ["hide-system-ui", "follow-rotation", "show-command-panel", "panel-auto-hide", "black-screen", "pip", "big-buttons", "small-controls"] },
         { "title": "Сенсорні зони й екранні підказки", "elements": ["disable-nine-zone", "show-hint", "always-show-zones", "show-hint-now"] },
@@ -268,6 +277,10 @@
         "play-to-end": {
           "summary": "Дає відео й аудіо в слайдшоу дограти до кінця.",
           "details": "Без цього параметра до наступного файлу переходять за інтервалом слайдшоу."
+        },
+        "slideshow-music": {
+          "summary": "Вмикає музику під час слайд-шоу.",
+          "details": "Під час показу зображень і GIF грають треки з вибраного ресурсу у випадковому порядку. Виберіть ресурс зі своєю музикою; вибір з’являється, коли параметр увімкнено."
         },
         "allow-rename": {
           "summary": "Дозволяє перейменовувати файл просто в плеєрі.",

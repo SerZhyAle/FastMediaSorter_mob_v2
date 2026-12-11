@@ -26,7 +26,6 @@ app_v2|main|strings_link_auth.xml|s0155_pick_account_title
 app_v2|main|strings_reader.xml|text_note_save_success_remote
 app_v2|main|strings_scheduled.xml|scheduled_op_schedule_summary
 app_v2|main|strings_video_player.xml|playback_resumed_from
-app_v2|main|strings_video_player.xml|player_health_fallback_failed
 app_v2|main|strings.xml|auth_offer_dialog_message
 app_v2|main|strings.xml|browse_empty_filtered_out
 app_v2|main|strings.xml|delivery_offer_message

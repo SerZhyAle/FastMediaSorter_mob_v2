@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityGameHelpBinding
 import com.sza.fastmediasorter.domain.game.GameMode
+import com.sza.fastmediasorter.ui.game.helpers.GameModeMenuManager
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -37,9 +38,11 @@ class GameHelpActivity : BaseActivity<ActivityGameHelpBinding>() {
         binding.txtGameHelpIntro.setText(
             if (kryvavitsa) R.string.game_help_intro_kryvavitsa else R.string.game_help_intro
         )
-        binding.txtGameHelpRules.setText(
+        val rules = getString(
             if (kryvavitsa) R.string.game_help_rules_kryvavitsa else R.string.game_help_rules
         )
+        val modes = GameMode.entries.joinToString("\n") { GameModeMenuManager.describe(this, it) }
+        binding.txtGameHelpRules.text = listOf(rules, getString(R.string.game_help_notes), modes).joinToString("\n")
         val legend = binding.gameHelpLegend
         legend.icLegendPlayer.setBackgroundResource(
             if (kryvavitsa) R.drawable.ic_game_fig_monster else R.drawable.bg_game_ball_player

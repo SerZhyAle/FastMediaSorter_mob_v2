@@ -23,8 +23,18 @@ class CloudFileOperationPathUtilsTest {
         )
 
     @Test
-    fun `normalizeNetworkPath strips leading slash`() {
-        assertEquals("local/path", utils.normalizeNetworkPath("/local/path"))
+    fun `normalizeNetworkPath keeps the leading slash of a local path`() {
+        assertEquals("/local/path", utils.normalizeNetworkPath("/local/path"))
+        assertEquals("/storage/emulated/0/Download", utils.normalizeNetworkPath("/storage/emulated/0/Download"))
+    }
+
+    @Test
+    fun `normalizeNetworkPath strips the leading slash before a uri scheme`() {
+        assertEquals("smb://srv/share", utils.normalizeNetworkPath("/smb:/srv/share"))
+        assertEquals("sftp://srv/p", utils.normalizeNetworkPath("/sftp://srv/p"))
+        assertEquals("ftp://srv/p", utils.normalizeNetworkPath("/ftp:/srv/p"))
+        assertEquals("cloud://x/y", utils.normalizeNetworkPath("/cloud:/x/y"))
+        assertEquals("content:/media/1", utils.normalizeNetworkPath("/content:/media/1"))
     }
 
     @Test

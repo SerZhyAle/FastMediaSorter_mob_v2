@@ -25,6 +25,10 @@ object NotesFolderPolicy {
      */
     fun isNotesDirectory(path: String): Boolean = File(path).path == notesDirectory().path
 
+    /** Whether [path] refers to a note file directly inside the notes folder. */
+    fun isNotePath(path: String): Boolean =
+        path.isNotBlank() && File(path).parentFile?.let { isNotesDirectory(it.path) } == true
+
     fun ensureNotesDirectory(): Result<File> {
         val dir = notesDirectory()
         if (dir.isDirectory) return Result.success(dir)

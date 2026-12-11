@@ -113,7 +113,7 @@ class KeybindingListAdapter(
         val resetIcon = ImageView(ctx).apply {
             layoutParams = ViewGroup.LayoutParams(target, target)
             setPadding(inset, inset, inset, inset)
-            setImageResource(R.drawable.ic_refresh)
+            setImageResource(R.drawable.ic_restore_defaults)
             val attrs = intArrayOf(android.R.attr.selectableItemBackgroundBorderless)
             background = ctx.obtainStyledAttributes(attrs).run { getDrawable(0).also { recycle() } }
             isClickable = true

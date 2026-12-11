@@ -22,20 +22,16 @@ appId: com.sza.fastmediasorter.debug
     timeout: 10000
 - runFlow: ../../_shared/settings_select_general_tab.yaml
 
-# The statistics row lives inside the COLLAPSIBLE "System" section (headerSystem in
-# fragment_settings_general.xml), which ships collapsed. While it is collapsed the row is absent
-# from the view tree entirely, so scrolling for it can never find it - measured 2026-08-13, the
-# first version of this flow failed exactly there. Expand the section first, guarded so an
-# already-expanded section is not toggled shut.
-# The guard names actvNetworkParallelism, the FIRST row of containerSystem (portrait and land), not
-# rowEnableStatistics: that row sits at the bottom of the section, so in an expanded section it is
-# below the fold, reads as notVisible, and the tap then collapsed the section (S5216, an earlier flow
-# on the shard had left it expanded). With the header centred, the first row is on screen whenever
-# the section is expanded.
+# The statistics row lives inside the COLLAPSIBLE "Statistics and debug logs" section
+# (headerStatisticsLogs in fragment_settings_general.xml), which ships collapsed. While it is collapsed
+# the row is absent from the view tree entirely, so scrolling for it can never find it. Expand the
+# section first, guarded so an already-expanded section is not toggled shut (S5216).
+# The guard names rowEnableStatistics, the FIRST row of containerStatisticsLogs (portrait and land):
+# with the header centred it is on screen whenever the section is expanded.
 - scrollUntilVisible:
     element:
-      id: "com.sza.fastmediasorter.debug:id/headerSystem"
-    # headerSystem sits below Interface and File browser, whose expanded state persists; the
+      id: "com.sza.fastmediasorter.debug:id/headerStatisticsLogs"
+    # The header sits below Interface and File browser, whose expanded state persists; the
     # pre-release checklist expands both (theme, grid mode) and 15 s at speed 40 then ran out
     # before the header came into view (S0484 sweep 2026-10-29).
     timeout: 45000
@@ -44,12 +40,12 @@ appId: com.sza.fastmediasorter.debug
 - runFlow:
     when:
       notVisible:
-        id: "com.sza.fastmediasorter.debug:id/actvNetworkParallelism"
+        id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
     commands:
       - tapOn:
           id: "com.sza.fastmediasorter.debug:id/csh_headerRow"
           childOf:
-            id: "com.sza.fastmediasorter.debug:id/headerSystem"
+            id: "com.sza.fastmediasorter.debug:id/headerStatisticsLogs"
       - waitForAnimationToEnd
 
 - scrollUntilVisible:

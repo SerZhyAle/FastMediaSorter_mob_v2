@@ -519,7 +519,7 @@ foreach ($p in $scriptIndex.ByPath.Keys) {
 }
 
 $liveFiles = Get-CorpusFiles -Roots ($liveRoots + @('dev')) `
-    -ExtraFiles ($rootFiles + @('PLAN/RELEASE_QUEUE.md', 'PLAN/RELEASE_READY.md')) `
+    -ExtraFiles ($rootFiles + @('PLAN/RELEASE_QUEUE.md')) `
     -Skip $devLiveExclusions
 $historicalFiles = Get-CorpusFiles -Roots $historicalRoots -ExtraFiles @('dev/CHANGELOG.md')
 

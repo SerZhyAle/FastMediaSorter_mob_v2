@@ -4,15 +4,20 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorToolsBinding
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.renderToolsConsole
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.renderToolsProgressLabel
+import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -26,6 +31,8 @@ class ToolsSectionFragment : Fragment() {
     private val viewModel: ToolsSectionViewModel by viewModels()
 
     private var renderedTargets: List<String>? = null
+
+    private var probeWarningDialog: AlertDialog? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,24 +52,28 @@ class ToolsSectionFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         renderedTargets = null
+        probeWarningDialog = null
         _binding = null
     }
 
     private fun bindActions() {
         binding.btnToolsPing.setOnClickListener {
             val host = binding.toolsHostInput.text?.toString().orEmpty()
-            viewModel.startPing(host, getNetworkLabel())
+            hideKeyboard()
+            viewModel.startPing(host)
         }
 
         binding.btnToolsTraceroute.setOnClickListener {
             val host = binding.toolsHostInput.text?.toString().orEmpty()
-            viewModel.startTraceRoute(host, getNetworkLabel())
+            hideKeyboard()
+            viewModel.startTraceRoute(host)
         }
 
         binding.btnToolsScanSubnet.setOnClickListener {
             val first = binding.toolsRangeFirst.text?.toString().orEmpty()
             val last = binding.toolsRangeLast.text?.toString().orEmpty()
-            viewModel.startSubnetScan(first, last, getNetworkLabel())
+            hideKeyboard()
+            viewModel.requestSubnetScan(first, last)
         }
 
         binding.btnToolsCancel.setOnClickListener {
@@ -76,6 +87,12 @@ class ToolsSectionFragment : Fragment() {
         binding.btnToolsCopyConsole.setOnClickListener {
             copyConsoleToClipboard()
         }
+    }
+
+    /** The keyboard covers the blocks below the fields, including the console the user is waiting for. */
+    private fun hideKeyboard() {
+        WindowCompat.getInsetsController(requireActivity().window, binding.root)
+            .hide(WindowInsetsCompat.Type.ime())
     }
 
     private fun render(state: ToolsSectionUiState) {
@@ -99,6 +116,31 @@ class ToolsSectionFragment : Fragment() {
         }
 
         renderTargetChips(state.targets)
+        renderProbeWarning(state.isProbeWarning)
+    }
+
+    /**
+     * S5470: the question before the first subnet scan of a screen. A builder dialog, as in the Resource Speed
+     * section, so it inherits the named confirm and cancel styles from the theme.
+     */
+    private fun renderProbeWarning(isWarning: Boolean) {
+        if (!isWarning) {
+            probeWarningDialog?.dismiss()
+            probeWarningDialog = null
+            return
+        }
+        // Rebuilding on every emission would tear the open dialog down mid-answer, so an existing one stands.
+        if (probeWarningDialog != null) return
+
+        probeWarningDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.network_monitor_warn_subnet_title)
+            .setMessage(R.string.network_monitor_warn_subnet_message)
+            .setPositiveButton(R.string.network_monitor_action_continue) { _, _ ->
+                viewModel.onProbeWarningAccepted()
+            }
+            .setNegativeButton(R.string.cancel) { _, _ -> viewModel.onProbeWarningDismissed() }
+            .setOnCancelListener { viewModel.onProbeWarningDismissed() }
+            .showBoundTo(this)
     }
 
     private fun renderTargetChips(targets: List<String>) {
@@ -129,6 +171,4 @@ class ToolsSectionFragment : Fragment() {
             requireContext().copyTextToClipboard(getString(R.string.network_monitor_console_heading), text)
         }
     }
-
-    private fun getNetworkLabel(): String = getString(R.string.network_monitor_section_tools)
 }

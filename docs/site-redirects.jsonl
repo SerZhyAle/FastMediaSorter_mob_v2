@@ -58,3 +58,7 @@
 {"from_path":"PRIVACY_POLICY.uk.html","to_path":"docs/PRIVACY_POLICY-uk.html","reason":"Root privacy page opened by app builds before 2026-03-14, now under docs/ (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
 {"from_path":"TERMS_OF_SERVICE.html","to_path":"docs/TERMS_OF_SERVICE.html","reason":"Root terms page moved under docs/ on 2026-02-20 (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
 {"from_path":"docs/DOWLOADS_EN.html","to_path":"docs/DOWNLOADS.html","reason":"Misspelt downloads address renamed on 2026-03-10 (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
+{"from_path":"docs/SMB_SETUP_GUIDE.html","to_path":null,"reason":"English-only guide retired in favour of multilingual portal recipes and how-to scenarios (S1268 F45)","ticket":"S1268","date":"2026-12-05"}
+{"from_path":"docs/WEAR_OS_SMB_SETUP.html","to_path":null,"reason":"English-only guide retired in favour of multilingual portal recipe wear.phone-and-network-folders-on-watch and scenario-watch-network (S1268 F45)","ticket":"S1268","date":"2026-12-05"}
+{"from_path":"docs/WEAR_OS_SMB_QUICK_REF.html","to_path":null,"reason":"English-only guide retired in favour of multilingual portal recipe wear.phone-and-network-folders-on-watch and scenario-watch-network (S1268 F45)","ticket":"S1268","date":"2026-12-05"}
+{"from_path":"docs/BUILD_AND_VERIFICATION.html","to_path":null,"reason":"Developer-only build document excluded from the public site (S1268 F10)","ticket":"S1268","date":"2026-12-05"}

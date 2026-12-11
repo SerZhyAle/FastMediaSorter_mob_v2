@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackSendResult
 import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
+import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
@@ -146,6 +147,17 @@ class FeedbackComposerViewModelTest {
         viewModel.removeAttachment(picture.uri)
 
         assertEquals(listOf(archive), viewModel.state.value.attachments)
+    }
+
+    @Test
+    fun `choosing ExchangeDirect saves the direct destination`() = runTest {
+        coEvery { selectFolder(TicketDestination.ExchangeDirect) } returns Unit
+        val viewModel = viewModel()
+
+        viewModel.chooseFolder(TicketDestination.ExchangeDirect)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { selectFolder(TicketDestination.ExchangeDirect) }
     }
 
     private fun sends(result: Result<FeedbackSendResult>) {

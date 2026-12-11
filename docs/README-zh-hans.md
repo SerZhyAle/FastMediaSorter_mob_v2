@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 description: "适用于 Android 的 Fast Media Sorter & Organizer：主屏幕启动器、媒体播放器，以及管理本地存储、SMB、SFTP、FTP 和云端的文件管理器。"
 permalink: /docs/README-zh-hans.html
 ---
-<sub class="doc-stamp">26.12.01 18:01</sub>
+<sub class="doc-stamp">26.12.08 22:20</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
@@ -12,7 +12,7 @@ permalink: /docs/README-zh-hans.html
 
 # Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
@@ -446,7 +446,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **数据库：** Room 2.7.0
 - **导航：** AndroidX Navigation Component
 - **媒体：** ExoPlayer（Media3 1.2.1）
-- **图片加载：** Glide 5.0.9，配合自定义的 NetworkFileModelLoader
+- **图片加载：** Glide 5.0.10，配合自定义的 NetworkFileModelLoader
 - **网络协议：**
   - SMB：SMBJ 0.15.0，附带 BouncyCastle（传递依赖）
   - SFTP：JSch 0.2.26（com.github.mwiede 分支，内置 Ed25519）

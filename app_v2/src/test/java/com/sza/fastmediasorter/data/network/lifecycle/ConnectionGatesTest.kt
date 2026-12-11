@@ -1,17 +1,21 @@
 package com.sza.fastmediasorter.data.network.lifecycle
 
+import androidx.lifecycle.LifecycleOwner
+import com.sza.fastmediasorter.core.lifecycle.NetworkLifecycleObserver
 import com.sza.fastmediasorter.data.network.SmbConnectionManager
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
+import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -22,6 +26,11 @@ import org.junit.Test
  * only closeFor (UI vs worker split) and lastRecreateMs (tracker delegation) carry behaviour.
  */
 class ConnectionGatesTest {
+
+    // NetworkLifecycleObserver builds its scope on Dispatchers.Main.immediate in the constructor; once a
+    // TestScope exists, kotlinx-coroutines-test refuses an unset Main instead of deferring the failure.
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
 
     // ── SmbConnectionGate ────────────────────────────────────────────────────
 
@@ -70,7 +79,7 @@ class ConnectionGatesTest {
     fun `sftp gate closeFor UI disconnects pool`() {
         val client = mockk<SftpClient>(relaxed = true)
         coEvery { client.disconnectUiPool() } returns Unit
-        val gate = SftpConnectionGate(client, SftpRecreateTracker(), CoroutineScope(Dispatchers.Unconfined), ConnectionDiagnostics())
+        val gate = SftpConnectionGate(client, SftpRecreateTracker(), unconfinedTestScope(), ConnectionDiagnostics())
         gate.closeFor(ConsumerType.UI_PLAYER)
         coVerify(exactly = 1) { client.disconnectUiPool() }
     }
@@ -78,7 +87,7 @@ class ConnectionGatesTest {
     @Test
     fun `sftp gate closeFor worker is a no-op`() {
         val client = mockk<SftpClient>(relaxed = true)
-        val gate = SftpConnectionGate(client, SftpRecreateTracker(), CoroutineScope(Dispatchers.Unconfined), ConnectionDiagnostics())
+        val gate = SftpConnectionGate(client, SftpRecreateTracker(), unconfinedTestScope(), ConnectionDiagnostics())
         gate.closeFor(ConsumerType.BACKGROUND_WORKER)
         coVerify(exactly = 0) { client.disconnectUiPool() }
     }
@@ -87,7 +96,7 @@ class ConnectionGatesTest {
     fun `sftp gate swallows disconnect failure`() {
         val client = mockk<SftpClient>()
         coEvery { client.disconnectUiPool() } throws RuntimeException("boom")
-        val gate = SftpConnectionGate(client, SftpRecreateTracker(), CoroutineScope(Dispatchers.Unconfined), ConnectionDiagnostics())
+        val gate = SftpConnectionGate(client, SftpRecreateTracker(), unconfinedTestScope(), ConnectionDiagnostics())
         // closeFor must not propagate the exception.
         gate.closeFor(ConsumerType.UI_OPERATION)
     }
@@ -132,4 +141,37 @@ class ConnectionGatesTest {
         tracker.recordRecreate("cloud://gdrive")
         assertEquals(tracker.lastRecreateMs("cloud://gdrive"), gate.lastRecreateMs("cloud://gdrive"))
     }
+
+    // -- NetworkLifecycleObserver --------------------------------------------
+
+    @Test
+    fun `networkLifecycleObserver onStop closes each gate UI once`() {
+        val manager = mockk<SmbConnectionManager>(relaxed = true)
+        val client = mockk<SftpClient>(relaxed = true)
+        coEvery { client.disconnectUiPool() } returns Unit
+        val diagnostics = ConnectionDiagnostics()
+        val registry = ConnectionGateRegistry().apply {
+            register(SmbConnectionGate(manager, SmbRecreateTracker(), diagnostics))
+            register(
+                SftpConnectionGate(
+                    client,
+                    SftpRecreateTracker(),
+                    unconfinedTestScope(),
+                    diagnostics
+                )
+            )
+            register(FtpConnectionGate(FtpRecreateTracker(), diagnostics))
+            register(CloudConnectionGate(CloudRecreateTracker(), diagnostics))
+        }
+        val observer = NetworkLifecycleObserver(registry, diagnostics)
+
+        observer.onStop(mockk<LifecycleOwner>(relaxed = true))
+
+        verify(exactly = 1) { manager.closeUiConnections() }
+        coVerify(exactly = 1) { client.disconnectUiPool() }
+    }
+
+    // Eager like Dispatchers.Unconfined, so closeFor's fire-and-forget launch has run before the verify,
+    // but on a test scheduler, so the launch cannot outlive the test on a real dispatcher (S2748).
+    private fun unconfinedTestScope() = TestScope(UnconfinedTestDispatcher())
 }

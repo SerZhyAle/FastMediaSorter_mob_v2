@@ -18,7 +18,8 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.sza.fastmediasorter.core.debug.MemoryEnduranceTracker
 import com.sza.fastmediasorter.core.playback.MediaControllerRelease
 import com.sza.fastmediasorter.core.playback.StreamFailureSignal
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
 import com.sza.fastmediasorter.ui.player.AudioPlaybackService
 import com.sza.fastmediasorter.ui.player.model.MediaItemWithMeta
@@ -51,10 +52,10 @@ class AudioServiceController(
     private var ownsEnduranceScenario = false
 
     /**
-     * S4641: called on the main thread with the reason and url of a stream the service ended in failure
-     * ([StreamFailureSignal]). Set by the inline audio host; null ignores the signal.
+     * S4641/S5508: called on the main thread with the detail and url of a stream the service ended in
+     * failure ([StreamFailureSignal]). Set by the inline audio host; null ignores the signal.
      */
-    var onStreamFailure: ((reason: StreamFailureReason?, url: String) -> Unit)? = null
+    var onStreamFailure: ((detail: StreamFailureDetail?, url: String) -> Unit)? = null
 
     private val controllerListener = object : MediaController.Listener {
         override fun onCustomCommand(
@@ -66,7 +67,16 @@ class AudioServiceController(
                 return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             val url = StreamFailureSignal.urlOf(args)
-            if (url != null) onStreamFailure?.invoke(StreamFailureSignal.reasonOf(args), url)
+            if (url != null) {
+                val reason = StreamFailureSignal.reasonOf(args)
+                val detail = reason?.let {
+                    val code = StreamFailureSignal.codeOf(args)
+                        ?: StreamFailureCode.fromReason(it)
+                        ?: StreamFailureCode.UNREACHABLE
+                    StreamFailureDetail(reason = it, code = code)
+                }
+                onStreamFailure?.invoke(detail, url)
+            }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
     }

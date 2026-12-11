@@ -16,7 +16,7 @@ why: |
   This page shows three tools that deal with it: a finder for identical files, a way to delete files by size, and a ZIP packer that turns a pile of small files into one tidy archive.
 ingredients:
   - "Finding duplicates and deleting by size: the Standard, noLegal, Legacy and VR [editions](term:edition)."
-  - "ZIP archives: every edition - Standard, noLegal, Lite, Photos, Legacy, VR and FOSS."
+  - "ZIP archives: every edition - Standard, noLegal, Lite, Photos, Legacy and VR."
   - "A [resource](term:resource) you can write to. ZIP archives are made from files on this device only."
 steps:
   - number: 1
@@ -56,6 +56,14 @@ steps:
       Change the ticks if you want to keep a different copy - you can also drag across several files to tick them at once - or delete one file with its own delete button. Then tap **Delete Selected**, which shows how many files and how much space it will free. Confirm, and the selected copies are deleted for good.
 
       In a hurry? **Find and Delete Duplicates** in the same menu opens the same screen, ready to delete right after the scan.
+    image_bookmark:
+      shot_id: storage.cleaning-up-space-delete-duplicates
+      device_profile: phone
+      screen_state: storage-cleaning-up-space-delete-duplicates
+      alt: "Fast Media Sorter & Organizer screen showing Delete the extra copies"
+      caption: "Delete the extra copies."
+      title: "Screenshot: Delete the extra copies"
+      desc: "App UI demonstrating Delete the extra copies (phone)."
     callout:
       type: warning
       title: This deletion cannot be undone

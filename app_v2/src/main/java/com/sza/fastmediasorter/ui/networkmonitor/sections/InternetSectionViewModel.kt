@@ -2,28 +2,23 @@ package com.sza.fastmediasorter.ui.networkmonitor.sections
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.networkmonitor.ActiveLink
 import com.sza.fastmediasorter.domain.model.networkmonitor.MonitorSection
 import com.sza.fastmediasorter.domain.model.networkmonitor.NetworkMonitorSnapshot
-import com.sza.fastmediasorter.domain.model.networkmonitor.NetworkTransport
 import com.sza.fastmediasorter.domain.model.networkmonitor.SignalSample
 import com.sza.fastmediasorter.domain.model.networkmonitor.SignalSeries
 import com.sza.fastmediasorter.domain.model.networkmonitor.TrafficRate
+import com.sza.fastmediasorter.domain.model.networkmonitor.historyNetworkLabel
 import com.sza.fastmediasorter.domain.repository.NetworkMonitorRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
-import com.sza.fastmediasorter.domain.usecase.NetworkHost
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.CgnatVerdict
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.CheckSelectedResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ExternalIpState
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.MeasureThroughputUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ObserveTrafficRateUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ResolveExternalIpUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ResourceCheckState
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.ScanSubnetUseCase
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanState
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanTarget
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputMode
-import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputState
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ChartWindowEvent
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ChartWindowResetManager
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ExternalIpSessionStore
@@ -38,7 +33,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
@@ -47,19 +41,14 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-/** S1433: the four manual operations the Internet section offers. */
-enum class InternetAction { RESOURCE_CHECK, SUBNET_SCAN, EXTERNAL_IP, SPEED_TEST }
+/** S1433: the manual checks the Internet section runs itself. */
+enum class InternetAction { RESOURCE_CHECK, EXTERNAL_IP }
 
-/** S1433: what the section must say before it spends the user's traffic or reveals their address. */
-enum class InternetConfirmation {
-    SPEED_TEST_TRAFFIC,
-    SUBNET_SCAN_TRAFFIC,
-    EXTERNAL_IP_DISCLOSURE,
-    METERED_NETWORK,
-}
+/** S1433: what the section must say before it reveals the user's address. */
+enum class InternetConfirmation { EXTERNAL_IP_DISCLOSURE }
 
-/** S1433: one saved resource the resource-aware actions can be pointed at. */
-data class InternetResource(val id: Long, val name: String)
+/** S1433: one saved resource the resource check can be pointed at. */
+data class InternetResource(val id: Long, val name: String, val isPinProtected: Boolean = false)
 
 /** S1433: how the last finished operation ended. */
 sealed interface InternetActionResult {
@@ -69,36 +58,17 @@ sealed interface InternetActionResult {
     /** No echo service answered, so there is no address and no CGNAT comparison to report. */
     data object ExternalIpUnavailable : InternetActionResult
 
-    data class SubnetScan(
-        val hostsFound: Int,
-        val probed: Int,
-        val hosts: List<NetworkHost>,
-    ) : InternetActionResult
-
-    data class SubnetRefused(val reason: SubnetRefusal, val cap: Int?) : InternetActionResult
-
-    data class SpeedTest(val downMbps: Double, val upMbps: Double?) : InternetActionResult
+    data class ResourceReachable(val detail: String) : InternetActionResult
 
     /**
-     * Carries no reason text. The underlying failure is an `IOException` message, which
+     * Carries no reason text. The repository's raw failure text is a developer's message, which
      * `COMMUNICATION_POLICY` §2.2 keeps out of the headline; it is logged instead, where a developer
      * reading a bug report can still find it.
      */
-    data object SpeedTestFailed : InternetActionResult
-
-    /** The network started charging between the warning and the run, so no bytes were moved. */
-    data object SpeedTestMetered : InternetActionResult
-
-    data class ResourceReachable(val detail: String) : InternetActionResult
-
-    /** Same reasoning as [SpeedTestFailed]: the repository's raw failure text is logged, not shown. */
     data object ResourceUnreachable : InternetActionResult
 
     data object ResourceMissing : InternetActionResult
 }
-
-/** S1433: why a scan never started. Each has its own sentence; none is an exception message. */
-enum class SubnetRefusal { PERMISSION, SUBNET_UNKNOWN, RANGE_TOO_LARGE, RANGE_INVALID }
 
 /**
  * S1433: the live half of the section - the path diagram's facts and the traffic chart.
@@ -127,30 +97,28 @@ data class InternetSectionUiState(
 /** S1433: what the manual half of the section is doing right now. */
 data class InternetActionState(
     val running: InternetAction? = null,
-    val progressFraction: Float? = null,
     val result: InternetActionResult? = null,
     val confirmation: InternetConfirmation? = null,
+    val pinPromptResource: MediaResource? = null,
 )
 
 /**
- * S1433: composes the Internet and resources subscreen and owns its four manual operations.
+ * S1433: composes the Internet and resources subscreen and owns its two manual checks.
  *
  * One operation at a time, by construction: every action replaces [activeJob], so a second tap cannot leave
- * a scan running behind a speed test and the cancel affordance always refers to something unambiguous.
+ * one check running behind another and the cancel affordance always refers to something unambiguous.
  *
  * Nothing here starts on its own. The tactical plan's "no automatic traffic" invariant is kept by there
- * being no automatic caller at all - each `run*` is reachable only from [onActionRequested], and the ones
- * that spend traffic pass through [confirmationFor] first.
+ * being no automatic caller at all - each `run*` is reachable only from [onActionRequested], and the one
+ * that reveals the address passes through [confirmationFor] first.
  */
 @HiltViewModel
 class InternetSectionViewModel @Inject constructor(
     repository: NetworkMonitorRepository,
     observeTrafficRate: ObserveTrafficRateUseCase,
-    resourceRepository: ResourceRepository,
+    private val resourceRepository: ResourceRepository,
     private val resolveExternalIp: ResolveExternalIpUseCase,
     private val externalIpSessionStore: ExternalIpSessionStore,
-    private val scanSubnet: ScanSubnetUseCase,
-    private val measureThroughput: MeasureThroughputUseCase,
     private val checkSelectedResource: CheckSelectedResourceUseCase,
 ) : ViewModel() {
 
@@ -183,7 +151,10 @@ class InternetSectionViewModel @Inject constructor(
     }
 
     val resources: StateFlow<List<InternetResource>> = resourceRepository.getAllResources()
-        .map { saved -> saved.map { InternetResource(it.id, it.name) } }
+        .map { saved ->
+            saved.filter { it.type in CHECKABLE_TYPES }
+                .map { InternetResource(it.id, it.name, it.isPinProtected) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
 
     private val _actionState = MutableStateFlow(InternetActionState())
@@ -198,19 +169,6 @@ class InternetSectionViewModel @Inject constructor(
     var selectedResourceId: Long? = null
         private set
 
-    private var subnetRange: SubnetScanTarget = SubnetScanTarget.DeviceSubnet
-
-    /**
-     * S1617: the range a scan with untouched fields would use, so the screen can show it.
-     *
-     * Resolved once per screen rather than observed: it changes only when the device changes network, and
-     * a value that rewrote itself under a user mid-edit would be worse than a stale one. Null means the
-     * device has no usable IPv4 address, which is also the case where the scan itself refuses.
-     */
-    val deviceSubnetRange: StateFlow<SubnetScanTarget.AddressRange?> =
-        flow { emit(scanSubnet.deviceSubnetRange()) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
-
     private var activeJob: Job? = null
 
     private var pendingAction: InternetAction? = null
@@ -218,39 +176,57 @@ class InternetSectionViewModel @Inject constructor(
     /**
      * Which actions have already shown their one-time warning this session.
      *
-     * Per open screen rather than persisted: the warning exists so nobody spends traffic without meaning
-     * to, and a flag stored across installs would silence it for a user who has forgotten it.
+     * Per open screen rather than persisted: the warning exists so nobody reveals their address without
+     * meaning to, and a flag stored across installs would silence it for a user who has forgotten it.
      */
     private val warned = mutableSetOf<InternetAction>()
 
-    private var allowMetered = false
+    // Per-session verified source ids (SOURCE-PIN 0.1 rule 2): never shared across sources or new screens.
+    private val unlockedResourceIds = mutableSetOf<Long>()
 
     fun onResourceSelected(resourceId: Long?) {
         selectedResourceId = resourceId
-    }
-
-    /** Blank ends mean "this device's own subnet"; anything else is taken as an explicit range. */
-    fun onSubnetRangeEntered(firstAddress: String, lastAddress: String) {
-        subnetRange = if (firstAddress.isBlank() || lastAddress.isBlank()) {
-            SubnetScanTarget.DeviceSubnet
-        } else {
-            SubnetScanTarget.AddressRange(firstAddress.trim(), lastAddress.trim())
-        }
+        _actionState.update { it.copy(pinPromptResource = null) }
     }
 
     fun onActionRequested(action: InternetAction) {
         val confirmation = confirmationFor(action)
-        if (confirmation == null) {
-            start(action)
-            return
+        when {
+            confirmation != null -> {
+                pendingAction = action
+                _actionState.update { it.copy(confirmation = confirmation) }
+            }
+            action == InternetAction.RESOURCE_CHECK -> requestResourceCheck()
+            else -> start(action)
         }
-        pendingAction = action
-        _actionState.update { it.copy(confirmation = confirmation) }
+    }
+
+    fun onPinValidated(resourceId: Long) {
+        unlockedResourceIds += resourceId
+        _actionState.update { it.copy(pinPromptResource = null) }
+        if (selectedResourceId == resourceId) {
+            start(InternetAction.RESOURCE_CHECK)
+        }
+    }
+
+    fun onPinDismissed() {
+        _actionState.update { it.copy(pinPromptResource = null) }
+    }
+
+    private fun requestResourceCheck() {
+        val resourceId = selectedResourceId ?: return
+        viewModelScope.launch {
+            val resource = resourceRepository.getResourceById(resourceId)
+            if (resource != null && resource.isPinProtected && resource.id !in unlockedResourceIds) {
+                _actionState.update { it.copy(pinPromptResource = resource) }
+            } else {
+                start(InternetAction.RESOURCE_CHECK)
+            }
+        }
     }
 
     fun onConfirmationAccepted() {
         val action = pendingAction ?: return
-        allowMetered = _actionState.value.confirmation == InternetConfirmation.METERED_NETWORK
         pendingAction = null
         warned += action
         _actionState.update { it.copy(confirmation = null) }
@@ -266,7 +242,7 @@ class InternetSectionViewModel @Inject constructor(
     fun onCancelRequested() {
         activeJob?.cancel()
         activeJob = null
-        _actionState.update { it.copy(running = null, progressFraction = null) }
+        _actionState.update { it.copy(running = null) }
     }
 
     private fun start(action: InternetAction) {
@@ -276,21 +252,19 @@ class InternetSectionViewModel @Inject constructor(
             try {
                 run(action)
             } finally {
-                _actionState.update { it.copy(running = null, progressFraction = null) }
+                _actionState.update { it.copy(running = null) }
             }
         }
     }
 
     private suspend fun run(action: InternetAction) = when (action) {
         InternetAction.EXTERNAL_IP -> runExternalIp()
-        InternetAction.SUBNET_SCAN -> runSubnetScan()
-        InternetAction.SPEED_TEST -> runSpeedTest()
         InternetAction.RESOURCE_CHECK -> runResourceCheck()
     }
 
     private suspend fun runExternalIp() = resolveExternalIp(networkLabel()).collect { state ->
         when (state) {
-            ExternalIpState.Resolving -> setProgress(null)
+            ExternalIpState.Resolving -> Unit
             is ExternalIpState.Resolved -> {
                 externalIpSessionStore.update(state.address)
                 setResult(InternetActionResult.ExternalIp(state.address, state.verdict))
@@ -302,43 +276,11 @@ class InternetSectionViewModel @Inject constructor(
         }
     }
 
-    private suspend fun runSubnetScan() {
-        val found = mutableListOf<NetworkHost>()
-        scanSubnet(subnetRange, networkLabel()).collect { state ->
-            when (state) {
-                is SubnetScanState.Started -> setProgress(0f)
-                is SubnetScanState.Progress -> setProgress(fractionOf(state.probed, state.total))
-                is SubnetScanState.HostFound -> found += state.host
-                is SubnetScanState.Finished ->
-                    setResult(InternetActionResult.SubnetScan(state.hostsFound, state.probed, found.toList()))
-                SubnetScanState.LocalNetworkPermissionMissing -> refuse(SubnetRefusal.PERMISSION, null)
-                SubnetScanState.SubnetUnknown -> refuse(SubnetRefusal.SUBNET_UNKNOWN, null)
-                is SubnetScanState.RangeTooLarge -> refuse(SubnetRefusal.RANGE_TOO_LARGE, state.cap)
-                is SubnetScanState.RangeInvalid -> refuse(SubnetRefusal.RANGE_INVALID, null)
-            }
-        }
-    }
-
-    private suspend fun runSpeedTest() =
-        measureThroughput(speedTestMode(), networkLabel(), allowMetered).collect { state ->
-            when (state) {
-                ThroughputState.MeteredNetwork -> setResult(InternetActionResult.SpeedTestMetered)
-                is ThroughputState.Progress -> setProgress(state.fraction)
-                is ThroughputState.Complete ->
-                    setResult(InternetActionResult.SpeedTest(state.downMbps, state.upMbps))
-                ThroughputState.ResourceMissing -> setResult(InternetActionResult.ResourceMissing)
-                is ThroughputState.Failed -> {
-                    Timber.i("Network Monitor speed test did not finish: %s", state.reason)
-                    setResult(InternetActionResult.SpeedTestFailed)
-                }
-            }
-        }
-
     private suspend fun runResourceCheck() {
         val resourceId = selectedResourceId ?: return
         checkSelectedResource(resourceId, networkLabel()).collect { state ->
             when (state) {
-                ResourceCheckState.Checking -> setProgress(null)
+                ResourceCheckState.Checking -> Unit
                 is ResourceCheckState.Reachable ->
                     setResult(InternetActionResult.ResourceReachable(state.detail))
                 is ResourceCheckState.Unreachable -> {
@@ -350,63 +292,30 @@ class InternetSectionViewModel @Inject constructor(
         }
     }
 
-    private fun speedTestMode(): ThroughputMode =
-        selectedResourceId?.let { ThroughputMode.Resource(it) } ?: ThroughputMode.Internet
-
-    /**
-     * The metered warning is raised every time, the other three only once each.
-     *
-     * A metered network keeps costing money on the second run as much as on the first, while the traffic
-     * notice and the address disclosure are facts the user has already been told once this session.
-     */
+    /** The address disclosure is a fact the user needs to hear once per session; a resource check needs none. */
     private fun confirmationFor(action: InternetAction): InternetConfirmation? = when (action) {
-        InternetAction.SPEED_TEST -> when {
-            isMetered() -> InternetConfirmation.METERED_NETWORK
-            action in warned -> null
-            else -> InternetConfirmation.SPEED_TEST_TRAFFIC
-        }
-        InternetAction.SUBNET_SCAN ->
-            if (action in warned) null else InternetConfirmation.SUBNET_SCAN_TRAFFIC
         InternetAction.EXTERNAL_IP ->
             if (action in warned) null else InternetConfirmation.EXTERNAL_IP_DISCLOSURE
         InternetAction.RESOURCE_CHECK -> null
     }
 
-    private fun isMetered(): Boolean =
-        snapshot.value?.networks?.firstOrNull { it.isActive }?.isMetered == true
-
     /**
      * The label the history row carries, built here because this screen already holds the snapshot -
      * resolving it inside a use case would start device observation for the length of one measurement.
      */
-    private fun networkLabel(): String {
-        val active = snapshot.value?.networks?.firstOrNull { it.isActive } ?: return UNKNOWN_NETWORK
-        return if (active.transport == NetworkTransport.WIFI) {
-            snapshot.value?.wifi?.data?.ssid ?: active.transport.name
-        } else {
-            active.transport.name
-        }
-    }
-
-    private fun setProgress(fraction: Float?) {
-        _actionState.update { it.copy(progressFraction = fraction) }
-    }
+    private fun networkLabel(): String = snapshot.value.historyNetworkLabel()
 
     private fun setResult(result: InternetActionResult) {
-        _actionState.update { it.copy(result = result, progressFraction = null) }
+        _actionState.update { it.copy(result = result) }
     }
-
-    private fun refuse(reason: SubnetRefusal, cap: Int?) {
-        setResult(InternetActionResult.SubnetRefused(reason, cap))
-    }
-
-    private fun fractionOf(probed: Int, total: Int): Float? =
-        if (total > 0) probed.toFloat() / total else null
 
     private companion object {
 
-        /** Written into the exported history, never shown - hence a literal rather than a string key. */
-        const val UNKNOWN_NETWORK = "unknown"
+        /**
+         * The types `testConnection` really tests. Every other one answers "success" without touching a
+         * network, which this screen would then report and store as a check that happened.
+         */
+        val CHECKABLE_TYPES = setOf(ResourceType.SMB, ResourceType.SFTP, ResourceType.FTP)
     }
 }
 

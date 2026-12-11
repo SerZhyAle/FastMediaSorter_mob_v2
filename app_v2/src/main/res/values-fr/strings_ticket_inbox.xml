@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">Soumettre un ticket</string>
-    <string name="ticket_inbox_row_subtitle">Envoyez une tâche avec une note vocale, des captures d\'écran et des journaux à la boîte de réception de tickets SZA sur votre Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Envoyez-vous une tâche avec une note vocale, des captures d\'écran et des journaux - elle arrive sur votre ordinateur via votre Google Drive</string>
     <string name="ticket_inbox_text_hint">Ce qu\'il faut faire</string>
     <string name="ticket_inbox_project_label">Projet</string>
     <string name="ticket_inbox_project_none">Aucun projet - à trier sur le PC</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">Enregistrer</string>
     <string name="ticket_inbox_attach_caption">Fichier</string>
     <string name="ticket_inbox_logs_caption">Journal</string>
+    <string name="ticket_inbox_destination_exchange_direct">Cet ordinateur (compte d\'échange)</string>
+    <string name="ticket_inbox_state_direct_sent">Sur le serveur - en attente de l\'ordinateur</string>
+    <string name="ticket_inbox_state_direct_received">Reçu par l\'ordinateur</string>
+    <string name="ticket_inbox_state_direct_waiting">En attente d\'envoi à l\'ordinateur : %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">Aucun de vos ordinateurs ne reçoit encore de tickets via ce compte. Activez la réception des tickets dans le programme sur l\'ordinateur.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">Le serveur ne peut pas conserver ce ticket : il dépasse sa limite ou la file d\'attente est pleine. Retirez les fichiers volumineux ou réessayez plus tard.</string>
+    <string name="ticket_inbox_direct_reason_capacity">Le serveur est occupé pour le moment. Le ticket reste sur votre téléphone et sera renvoyé.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">Ce serveur d\'échange ne prend pas encore en charge les tickets directs. Mettez le serveur à jour ou choisissez une autre destination.</string>
+    <string name="ticket_inbox_direct_reason_guest">Un compte invité ne peut pas envoyer de tickets directs. Connectez-vous avec votre propre compte ou choisissez une autre destination.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Impossible de joindre le serveur d\'échange - vérifiez votre connexion et réessayez plus tard.</string>
+    <string name="ticket_inbox_refusal_expired">le ticket a expiré avant que l\'ordinateur ne l\'ouvre - appuyez sur Renvoyer pour en envoyer un nouveau</string>
+    <string name="ticket_inbox_intro">Une tâche pour vous-même : elle est livrée sur votre ordinateur. Pour écrire à quelqu\'un d\'autre, utilisez Envoyer des commentaires.</string>
+    <string name="ticket_inbox_account">Compte Google : %1$s</string>
+    <string name="ticket_inbox_account_none">Aucun compte Google n\'est encore connecté. Le ticket attend sur ce téléphone jusqu\'à ce que vous autorisiez l\'accès à Google Drive.</string>
 </resources>

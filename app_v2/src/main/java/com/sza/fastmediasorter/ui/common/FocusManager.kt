@@ -196,6 +196,29 @@ class FocusManager(
 
     fun getCurrentPosition(): Int = currentFocusPosition
 
+    /** Sync tracked position to an already-focused item without scrolling or re-focusing. */
+    fun syncPosition(position: Int) {
+        val itemCount = callbacks.getItemCount()
+        if (position in 0 until itemCount) {
+            currentFocusPosition = position
+            rangeAnchorPosition = position
+        }
+    }
+
+    /** True when [position] sits on the top visual row (index 0 in a list, or 0 until spanCount in a grid). */
+    fun isTopRow(position: Int): Boolean {
+        val spanCount = recyclerView.layoutManager?.let(::getSpanCount) ?: 1
+        return position in 0 until spanCount
+    }
+
+    /** True when [position] sits on the final visual row (no item directly below in the list/grid). */
+    fun isBottomRow(position: Int): Boolean {
+        val itemCount = callbacks.getItemCount()
+        if (itemCount == 0 || position !in 0 until itemCount) return false
+        val spanCount = recyclerView.layoutManager?.let(::getSpanCount) ?: 1
+        return position + spanCount >= itemCount
+    }
+
     /** Programmatic focus move. */
     fun setPosition(position: Int) {
         val itemCount = callbacks.getItemCount()

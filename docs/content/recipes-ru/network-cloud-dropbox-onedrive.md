@@ -6,13 +6,13 @@ description: Как войти в учетные записи Dropbox и OneDriv
 category: Сеть и облачные хранилища
 category_slug: network
 ticket: S2950
-availability_note: Редакции Standard, noLegal, Photos, Legacy и VR (кроме Lite и FOSS). Требуется учетная запись Dropbox и/или Microsoft.
+availability_note: Редакции Standard, noLegal, Photos, Legacy и VR (кроме Lite). Требуется учетная запись Dropbox и/или Microsoft.
 recipe_number: "06"
 canonical_url: documentation/network/cloud-dropbox-onedrive-ru.html
 why: |
   Рабочие документы часто хранятся в OneDrive, личные фотографии выгружаются в Dropbox, и гораздо удобнее просматривать обе коллекции прямо в Fast Media Sorter & Organizer, чем переключаться между отдельными приложениями. Войдите в один или оба сервиса - и выбранные папки появятся в списке ресурсов рядом с остальными ресурсами.
 ingredients:
-  - "Fast Media Sorter & Organizer в [редакции](term:edition) Standard, noLegal, Photos, Legacy или VR (кроме Lite и FOSS). См. рецепт [Обзор и сравнение семи редакций](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в [редакции](term:edition) Standard, noLegal, Photos, Legacy или VR (кроме Lite). См. рецепт [Обзор и сравнение шести редакций](page:flavors.overview-and-comparison)."
   - "Учетная запись [Dropbox](term:dropbox), учетная запись Microsoft для [OneDrive](term:onedrive) или обе."
 steps:
   - number: 1
@@ -22,6 +22,8 @@ steps:
       В списке ресурсов нажмите **Добавить**, затем **Облачное хранилище** и выберите **Dropbox** на экране выбора облачного провайдера. Откроется окно авторизации Dropbox: подтвердите вход, после чего приложение покажет статус «Вход выполнен: » с вашим аккаунтом. Следом откроется диалог выбора папки Dropbox, где вы сможете указать нужный каталог.
 
       Каждая добавленная папка становится отдельным [ресурсом](term:resource) в списке ресурсов. Если нажать **Dropbox** повторно, когда вход уже выполнен, появится диалог с кнопками **Выбрать папку** (для добавления еще одного каталога) и **Выйти** (для завершения сеанса); кнопка **Отмена** просто закрывает окно.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Dropbox OAuth sign-in authorization page in external browser/WebView (third-party vendor UI)"
   - number: 2
     id: onedrive
     title: Добавьте папку OneDrive
@@ -42,6 +44,14 @@ steps:
     title: Что сообщает приложение при неполадках со входом
     text: |
       Если закрыть окно авторизации до завершения входа, приложение покажет понятное сообщение: «Авторизация в Dropbox отменена» или «Авторизация в OneDrive отменена» - ничего лишнего добавлено не будет, и вы сможете попробовать снова. При сбое авторизации выдается прямое сообщение «Сбой авторизации в Dropbox» или «Сбой авторизации в OneDrive», а если ранее добавленная папка перестает отвечать, приложение указывает ресурс по имени: «Сбой подключения: » с точной причиной.
+    image_bookmark:
+      shot_id: network.cloud-dropbox-onedrive-sign-in-problems
+      device_profile: phone
+      screen_state: network-cloud-dropbox-onedrive-sign-in-problems
+      alt: "Экран Fast Media Sorter & Organizer: Что сообщает приложение при неполадках со входом"
+      caption: "Что сообщает приложение при неполадках со входом."
+      title: "Скриншот: Что сообщает приложение при неполадках со входом"
+      desc: "Интерфейс приложения для шага: Что сообщает приложение при неполадках со входом (phone)."
 outcome: |
   Папки Dropbox и OneDrive отображаются в списке ресурсов наравне с локальными каталогами и Google Диском, вход и выход устроены предельно просто и одинаково для обоих сервисов, а при отмене или ошибке приложение сразу объясняет причину понятным языком.
 tips:

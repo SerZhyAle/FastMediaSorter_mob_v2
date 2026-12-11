@@ -34,6 +34,7 @@ import com.sza.fastmediasorter.ui.common.OverlayFocusTrap
 import com.sza.fastmediasorter.ui.common.permissions.PermissionDenialHandler
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.common.widget.StandardToolbar
+import com.sza.fastmediasorter.util.focusPositiveButtonByDefault
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
@@ -269,13 +270,15 @@ class PermissionsManagementFragment : Fragment() {
             return
         }
         val context = requireContext()
+        val negativeLabel = if (grantAllInProgress) R.string.welcome_skip else R.string.cancel
         MaterialAlertDialogBuilder(context)
             .setTitle(entry.titleRes)
             .setMessage(context.permissionRationale(entry.manifestName))
             .setPositiveButton(R.string.grant_permission) { _, _ -> launchSpecialGrantSettings(entry) }
-            .setNegativeButton(R.string.cancel) { _, _ -> onDeclined() }
+            .setNegativeButton(negativeLabel) { _, _ -> onDeclined() }
             .setOnCancelListener { onDeclined() }
             .showBoundTo(viewLifecycleOwner)
+            ?.focusPositiveButtonByDefault()
     }
 
     private fun launchSpecialGrantSettings(entry: PermissionEntry) {
@@ -301,7 +304,7 @@ class PermissionsManagementFragment : Fragment() {
         val viewBinding = FragmentPermissionsManagementBinding.bind(view)
         val toolbarContainer = viewBinding.toolbarContainer
         val rvPermissions = viewBinding.rvPermissions
-        val baseRvBottom = rvPermissions.paddingBottom
+        val baseRootBottom = view.paddingBottom
         val baseToolbarLeft = toolbarContainer.paddingLeft
         val baseToolbarRight = toolbarContainer.paddingRight
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
@@ -313,11 +316,9 @@ class PermissionsManagementFragment : Fragment() {
                 top = bars.top,
                 right = baseToolbarRight + bars.right
             )
-            rvPermissions.updatePadding(
-                left = bars.left,
-                right = bars.right,
-                bottom = baseRvBottom + bars.bottom
-            )
+            rvPermissions.updatePadding(left = bars.left, right = bars.right)
+            // The root, not the list: list padding lets rows scroll under the gesture handle.
+            view.updatePadding(bottom = baseRootBottom + bars.bottom)
             insets
         }
         ViewCompat.requestApplyInsets(view)

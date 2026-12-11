@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,7 +18,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
-import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
@@ -144,7 +145,7 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
 
         // Step 4 - open output stream.
         val outputStream = try {
-            context.contentResolver.openOutputStream(insertedUri)
+            context.contentResolver.openSyncedOutputStream(insertedUri, "w")
         } catch (e: Exception) {
             Timber.e(e, "MediaStoreLocalDestinationWriter: openOutputStream failed uri=$insertedUri")
             context.contentResolver.delete(insertedUri, null, null)
@@ -162,14 +163,19 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
     /**
      * MediaProvider makes an inserted name unique on its own (`name (1).ext`) when a file of that name is
      * already on disk, one this app cannot see included. A caller that forbade overwriting chose its name
-     * on purpose (CAPTURE-OUTPUT rule 6), so a renamed row is a collision, not a success. A row whose name
-     * cannot be read back is accepted: failing every write on such a provider would lose the capture.
+     * on purpose (CAPTURE-OUTPUT rule 6), so a renamed row is a collision, not a success. MediaProvider
+     * also appends a MIME-matching extension (`foo.heic` -> `foo.heic.jpg`) when the requested extension
+     * differs from the MIME type; that prefix match is not a collision and must not trigger retry loops.
+     * A row whose name cannot be read back is accepted: failing every write on such a provider would lose
+     * the capture.
      */
     private fun keptRequestedName(itemUri: Uri, displayName: String): Boolean {
         val storedName = runCatching { queryDisplayName(itemUri) }
             .onFailure { Timber.w(it, "MediaStoreLocalDestinationWriter: name read-back failed for %s", itemUri) }
             .getOrNull()
-        return storedName == null || storedName == displayName
+        return storedName == null ||
+            storedName == displayName ||
+            storedName.startsWith("$displayName.")
     }
 
     // The row is still IS_PENDING = 1 here, and a plain query filters pending rows out.
@@ -251,7 +257,7 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
                     FileExistsException(destination.displayName, destination.absolutePath, isMove = false)
                 )
             }
-            FileOutputStream(file)
+            SyncedFileOutputStream(file)
         } catch (e: FileNotFoundException) {
             // EACCES from scoped storage typically surfaces as FileNotFoundException.
             Timber.e(e, "MediaStoreLocalDestinationWriter: cannot open ${destination.absolutePath} (EACCES likely)")

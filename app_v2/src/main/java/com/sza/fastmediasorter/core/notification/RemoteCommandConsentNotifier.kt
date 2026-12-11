@@ -45,6 +45,8 @@ internal fun RemoteRiskClass.externalControlLabel(): Int = when (this) {
     RemoteRiskClass.READS_USER_DATA -> R.string.external_control_class_reads_user_data
     RemoteRiskClass.WRITES_USER_DATA -> R.string.external_control_class_writes_user_data
     RemoteRiskClass.LEAVES_MACHINE -> R.string.external_control_class_leaves_machine
+    RemoteRiskClass.DEVICE_POWER -> R.string.external_control_class_device_power
+    RemoteRiskClass.RUNS_CODE -> R.string.external_control_class_runs_code
 }
 
 /**

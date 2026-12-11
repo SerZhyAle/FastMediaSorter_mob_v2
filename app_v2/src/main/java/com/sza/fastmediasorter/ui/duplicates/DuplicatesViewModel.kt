@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.domain.model.DuplicateDetectionResult
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.DuplicateScanProgress
@@ -16,6 +17,7 @@ import com.sza.fastmediasorter.domain.repository.DuplicateHashRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.DeleteFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.DetectDuplicatesUseCase
+import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
@@ -49,6 +51,7 @@ sealed class ScanState {
 
 sealed class DuplicatesEvent {
     data class ShowNetworkWarning(val networkResourceCount: Int) : DuplicatesEvent()
+    data class RequestResourcePin(val resource: MediaResource) : DuplicatesEvent()
     data class ShowError(val message: String) : DuplicatesEvent()
     data class FileDeleted(val path: String) : DuplicatesEvent()
     object ScanComplete : DuplicatesEvent()
@@ -73,6 +76,10 @@ class DuplicatesViewModel @Inject constructor(
     /** Установлен из Fragment при запуске с EXTRA_RESOURCE_ID. */
     private var pendingPinnedResourceId: Long? = null
 
+    // Per-session verified source ids (SOURCE-PIN 0.1 rule 2): never shared across sources or new screens.
+    private val unlockedResourceIds = mutableSetOf<Long>()
+    private var pendingScanNetworkConfirmed = false
+
     /** true - после завершения скана автоматически удалить выбранные дубликаты. */
     var autoDeleteMode: Boolean = false
         private set
@@ -85,9 +92,12 @@ class DuplicatesViewModel @Inject constructor(
      * Вызывается из Fragment при наличии EXTRA_RESOURCE_ID / EXTRA_AUTO_DELETE.
      * Предвыбирает переданный ресурс и помечает его как «прикреплённый» (отображается первым).
      */
-    fun initWithResource(resourceId: Long, autoDelete: Boolean) {
+    fun initWithResource(resourceId: Long, autoDelete: Boolean, launchProof: String? = null) {
         autoDeleteMode = autoDelete
         pendingPinnedResourceId = resourceId
+        if (SourcePinProofs.redeem(launchProof, resourceId)) {
+            unlockedResourceIds += resourceId
+        }
         // Если ресурсы уже загружены - применяем сразу
         if (_state.value.availableResources.isNotEmpty()) {
             applyPinnedResource(resourceId)
@@ -129,28 +139,60 @@ class DuplicatesViewModel @Inject constructor(
     fun startScan() {
         val selectedIds = _state.value.selectedResourceIds.toList()
         if (selectedIds.isEmpty()) return
+        pendingScanNetworkConfirmed = false
+        proceedWithScan(selectedIds)
+    }
 
-        val networkCount = _state.value.availableResources
-            .filter { it.id in selectedIds && it.type.isNetworkResource }
-            .size
-
-        if (networkCount > 0) {
-            viewModelScope.launch {
-                _events.send(DuplicatesEvent.ShowNetworkWarning(networkCount))
-            }
-            return
+    fun onResourcePinValidated(resourceId: Long) {
+        unlockedResourceIds += resourceId
+        val selectedIds = _state.value.selectedResourceIds.toList()
+        if (selectedIds.isNotEmpty()) {
+            proceedWithScan(selectedIds)
         }
-        doStartScan(selectedIds)
+    }
+
+    fun onResourcePinCancelled() {
+        pendingScanNetworkConfirmed = false
     }
 
     fun startScanConfirmed() {
-        doStartScan(_state.value.selectedResourceIds.toList())
+        val selectedIds = _state.value.selectedResourceIds.toList()
+        if (selectedIds.isEmpty()) return
+        pendingScanNetworkConfirmed = true
+        proceedWithScan(selectedIds)
     }
+
+    private fun proceedWithScan(selectedIds: List<Long>) {
+        val lockedResource = nextLockedSelectedResource(selectedIds)
+        val networkCount = selectedNetworkResourceCount(selectedIds)
+        when {
+            lockedResource != null -> viewModelScope.launch {
+                _events.send(DuplicatesEvent.RequestResourcePin(lockedResource))
+            }
+            !pendingScanNetworkConfirmed && networkCount > 0 -> viewModelScope.launch {
+                _events.send(DuplicatesEvent.ShowNetworkWarning(networkCount))
+            }
+            else -> doStartScan(selectedIds)
+        }
+    }
+
+    private fun nextLockedSelectedResource(selectedIds: List<Long>): MediaResource? =
+        _state.value.availableResources.firstOrNull { resource ->
+            resource.id in selectedIds && resource.isPinProtected && resource.id !in unlockedResourceIds
+        }
+
+    private fun selectedNetworkResourceCount(selectedIds: List<Long>): Int =
+        _state.value.availableResources.count { it.id in selectedIds && it.type.isNetworkResource }
 
     private var scanJob: kotlinx.coroutines.Job? = null
 
     private fun doStartScan(resourceIds: List<Long>) {
         val resources = _state.value.availableResources.filter { it.id in resourceIds }
+        // Defense in depth: never list or hash a PIN-protected source without session proof.
+        if (resources.any { it.isPinProtected && it.id !in unlockedResourceIds }) {
+            Timber.w("DuplicatesViewModel: blocked scan of unverified PIN-protected resource")
+            return
+        }
         scanJob?.cancel()
         scanJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
@@ -160,14 +202,10 @@ class DuplicatesViewModel @Inject constructor(
                             _state.update { it.copy(scanState = ScanState.Running(emission)) }
                         }
                         is DuplicateDetectionResult -> {
-                            // Auto-select duplicates: preserve the oldest file in each group
-                            val initialSelection = mutableSetOf<String>()
-                            emission.groups.forEach { group ->
-                                val sorted = group.files.sortedBy { it.lastModified }
-                                if (sorted.size > 1) {
-                                    initialSelection.addAll(sorted.drop(1).map { it.path })
-                                }
-                            }
+                            // Only "find and delete" preselects: otherwise one tap on Delete
+                            // would remove files from collapsed groups the user never opened.
+                            val initialSelection =
+                                if (autoDeleteMode) extraCopyPaths(emission.groups) else emptySet()
                             _state.update {
                                 it.copy(
                                     scanState = ScanState.Idle,
@@ -206,6 +244,24 @@ class DuplicatesViewModel @Inject constructor(
         }
     }
 
+    /** Clears any selection; with nothing selected, selects every extra copy. */
+    fun toggleExtraCopiesSelection() {
+        _state.update { current ->
+            val selection = if (current.selectedFilePaths.isEmpty()) {
+                extraCopyPaths(current.result?.groups.orEmpty())
+            } else {
+                emptySet()
+            }
+            current.copy(selectedFilePaths = selection)
+        }
+    }
+
+    /** Every file but the oldest of each group, so one copy of each always survives. */
+    private fun extraCopyPaths(groups: List<DuplicateGroup>): Set<String> =
+        groups.flatMap { group -> group.files.sortedBy { it.lastModified }.drop(1) }
+            .map { it.path }
+            .toSet()
+
     /**
      * S0512: additive range selection for within-group drag-select. Unions [paths] into the
      * current selection in a single state mutation - additive (never deselects) so sweeping back
@@ -229,14 +285,15 @@ class DuplicatesViewModel @Inject constructor(
         
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                val ioFiles = filesToDelete.map { File(it.path) }
-                deleteFilesUseCase(ioFiles)
-                filesToDelete.forEach { hashRepository.deleteHashEntry(it) }
-                
+                val outcome = deleteFilesUseCase(filesToDelete.map { it.toDeletableFile() })
+                val confirmed = confirmedDeletedPaths(outcome, filesToDelete)
+                val confirmedFiles = filesToDelete.filter { it.path in confirmed }
+                confirmedFiles.forEach { hashRepository.deleteHashEntry(it) }
+
                 _state.update { current ->
                     val updatedResult = current.result?.let { oldResult ->
                         val updatedGroups = oldResult.groups.mapNotNull { g ->
-                            val remaining = g.files.filter { it.path !in selectedPaths }
+                            val remaining = g.files.filter { it.path !in confirmed }
                             if (remaining.size >= 2) g.copy(files = remaining) else null
                         }
                         oldResult.copy(
@@ -247,10 +304,18 @@ class DuplicatesViewModel @Inject constructor(
                     current.copy(
                         scanState = ScanState.Idle,
                         result = updatedResult,
-                        selectedFilePaths = emptySet()
+                        selectedFilePaths = current.selectedFilePaths - confirmed
                     )
                 }
-                _events.send(DuplicatesEvent.BatchDeletionComplete)
+                if (confirmedFiles.size == filesToDelete.size) {
+                    _events.send(DuplicatesEvent.BatchDeletionComplete)
+                } else {
+                    // BatchDeletionComplete finishes the screen; a partial delete must keep the failed rows visible.
+                    Timber.w(
+                        "DuplicatesViewModel: batch delete confirmed ${confirmedFiles.size} of ${filesToDelete.size}"
+                    )
+                    _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
+                }
             } catch (e: Exception) {
                 Timber.e(e, "DuplicatesViewModel: deleteSelectedFiles failed")
                 _state.update { it.copy(scanState = ScanState.Idle) }
@@ -259,10 +324,42 @@ class DuplicatesViewModel @Inject constructor(
         }
     }
 
+    // java.io.File collapses the "//" of content://, smb:// and other scheme paths.
+    private fun MediaFile.toDeletableFile(): File {
+        val original = path
+        return object : File(original) {
+            override fun getPath(): String = original
+            override fun getAbsolutePath(): String = original
+        }
+    }
+
+    /**
+     * Paths the delete operation confirmed as gone. A Success covers every requested file, unless the
+     * aggregating handler reports fewer processed than requested (a permission prompt in one batch part),
+     * in which case only its copied paths count. A PartialSuccess names its deleted subset; a Failure,
+     * a re-auth or a permission prompt confirms nothing, so the rows stay listed.
+     */
+    private fun confirmedDeletedPaths(outcome: FileOperationResult, requested: List<MediaFile>): Set<String> =
+        when (outcome) {
+            is FileOperationResult.Success ->
+                if (outcome.processedCount >= requested.size) {
+                    requested.mapTo(mutableSetOf()) { it.path }
+                } else {
+                    outcome.copiedFilePaths.toSet()
+                }
+            is FileOperationResult.PartialSuccess -> outcome.deletedPaths.toSet()
+            else -> emptySet()
+        }
+
     fun deleteFile(file: MediaFile, group: DuplicateGroup) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                deleteFilesUseCase(listOf(File(file.path)))
+                val outcome = deleteFilesUseCase(listOf(file.toDeletableFile()))
+                if (file.path !in confirmedDeletedPaths(outcome, listOf(file))) {
+                    Timber.w("DuplicatesViewModel: deleteFile not confirmed for ${file.path}")
+                    _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
+                    return@launch
+                }
                 hashRepository.deleteHashEntry(file)
                 // Remove file from result in memory
                 _state.update { current ->

@@ -13,6 +13,7 @@ import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.capture.CameraCaptureTarget
 import com.sza.fastmediasorter.data.capture.SaveResult
@@ -22,6 +23,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureActivity
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureContract
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraCaptureMode
@@ -31,6 +33,7 @@ import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +61,7 @@ class CameraQuickCaptureLaunchManager(
     private val cameraCaptureSaver: CameraCaptureSaver,
     private val saveFallbackNotifier: SaveFallbackNotifier,
     private val fileOperationHandler: UnifiedFileOperationHandler,
+    private val refreshResourceFileCounts: dagger.Lazy<RefreshResourceFileCountsUseCase>,
     private val coroutineScope: CoroutineScope,
     private val requestPermission: () -> Unit,
     private val launchCapture: (Intent) -> Unit,
@@ -253,6 +257,16 @@ class CameraQuickCaptureLaunchManager(
             uploadToNetworkTarget(temp, fileName, resource)
         }
         pendingTempFile = null
+        if (result is SaveResult.Success) {
+            withContext(NonCancellable) {
+                runCatching {
+                    refreshResourceFileCounts.get().refreshLocalAndVirtualCounts(listOf(result.savedPath))
+                }.onFailure { error ->
+                    error.rethrowIfCancellation()
+                    Timber.w(error, "CameraQuickCapture: post-capture count refresh failed")
+                }
+            }
+        }
         withContext(Dispatchers.Main) {
             when (result) {
                 is SaveResult.Success -> {

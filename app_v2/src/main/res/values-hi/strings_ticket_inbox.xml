@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">टिकट दर्ज करें</string>
-    <string name="ticket_inbox_row_subtitle">वॉइस नोट, स्क्रीनशॉट और लॉग के साथ कोई कार्य अपने Google Drive में SZA टिकट इनबॉक्स में भेजें</string>
+    <string name="ticket_inbox_row_subtitle">खुद को वॉइस नोट, स्क्रीनशॉट और लॉग के साथ कोई कार्य भेजें - वह आपके Google Drive के ज़रिए आपके PC तक पहुँचता है</string>
     <string name="ticket_inbox_text_hint">क्या करना है</string>
     <string name="ticket_inbox_project_label">प्रोजेक्ट</string>
     <string name="ticket_inbox_project_none">कोई प्रोजेक्ट नहीं - इसे PC पर छाँटें</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">रिकॉर्ड</string>
     <string name="ticket_inbox_attach_caption">फ़ाइल</string>
     <string name="ticket_inbox_logs_caption">लॉग</string>
+    <string name="ticket_inbox_destination_exchange_direct">यह PC (एक्सचेंज खाता)</string>
+    <string name="ticket_inbox_state_direct_sent">सर्वर पर - PC की प्रतीक्षा में</string>
+    <string name="ticket_inbox_state_direct_received">PC को मिल गया</string>
+    <string name="ticket_inbox_state_direct_waiting">PC को भेजे जाने की प्रतीक्षा में: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">आपका कोई भी PC अभी इस खाते से टिकट नहीं लेता। PC पर प्रोग्राम में टिकट प्राप्त करना चालू करें।</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">सर्वर यह टिकट नहीं रख सकता: यह उसकी सीमा से बड़ा है या कतार भरी हुई है। बड़ी फ़ाइलें हटाएँ या बाद में फिर कोशिश करें।</string>
+    <string name="ticket_inbox_direct_reason_capacity">सर्वर अभी व्यस्त है। टिकट आपके फ़ोन पर रहेगा और फिर से भेजा जाएगा।</string>
+    <string name="ticket_inbox_direct_reason_not_supported">यह एक्सचेंज सर्वर अभी सीधे टिकट का समर्थन नहीं करता। सर्वर अपडेट करें या कोई दूसरा गंतव्य चुनें।</string>
+    <string name="ticket_inbox_direct_reason_guest">अतिथि खाता सीधे टिकट नहीं भेज सकता। अपने खाते से साइन इन करें या कोई दूसरा गंतव्य चुनें।</string>
+    <string name="ticket_inbox_direct_reason_unavailable">एक्सचेंज सर्वर तक पहुँचा नहीं जा सका - अपना कनेक्शन जाँचें और बाद में फिर कोशिश करें।</string>
+    <string name="ticket_inbox_refusal_expired">PC के खोलने से पहले टिकट की समय-सीमा खत्म हो गई - नया भेजने के लिए \"फिर से भेजें\" पर टैप करें</string>
+    <string name="ticket_inbox_intro">अपने लिए एक कार्य: यह आपके PC तक पहुँचाया जाता है। किसी और को लिखने के लिए फ़ीडबैक भेजें का उपयोग करें।</string>
+    <string name="ticket_inbox_account">Google खाता: %1$s</string>
+    <string name="ticket_inbox_account_none">अभी कोई Google खाता साइन इन नहीं है। जब तक आप Google Drive तक पहुँच की अनुमति नहीं देते, टिकट इस फ़ोन पर इंतज़ार करता है।</string>
 </resources>

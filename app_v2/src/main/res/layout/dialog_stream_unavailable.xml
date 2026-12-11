@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/dialog_padding_large">
+
+        <TextView
+            android:id="@+id/tvUnavailableMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_normal"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCopyReport"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusDown="@+id/btnKeep"
+            android:text="@string/streams_unavailable_copy_report" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHide"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusUp="@+id/btnCopyReport"
+            android:nextFocusDown="@+id/btnKeep"
+            android:text="@string/streams_unavailable_hide"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDelete"
+            style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusUp="@+id/btnCopyReport"
+            android:nextFocusDown="@+id/btnKeep"
+            android:text="@string/streams_unavailable_delete"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnKeep"
+                style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/margin_small"
+                android:clickable="true"
+                android:focusable="true"
+                android:nextFocusUp="@+id/btnCopyReport"
+                android:nextFocusRight="@+id/btnRetry"
+                android:text="@string/streams_unavailable_keep" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRetry"
+                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusedByDefault="true"
+                android:nextFocusLeft="@+id/btnKeep"
+                android:nextFocusUp="@+id/btnCopyReport"
+                android:text="@string/retry" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

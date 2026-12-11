@@ -8,7 +8,7 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Настройки лаунчера: навигация.. - Fast Media Sorter</title>
+    <title>Настройки лаунчера.. - Fast Media Sorter &amp; Organizer</title>
     <meta name="description" content="Как структурированы параметры лаунчера по группам, что именно сбрасывает и сохраняет полный сброс настроек, как формируется начальный рабочий стол..">
     <link rel="canonical" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/launcher/launcher-settings-and-reset-ru.html">
     <link rel="alternate" hreflang="en" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/launcher/launcher-settings-and-reset.html">
@@ -17,16 +17,16 @@ layout: null
     <link rel="alternate" hreflang="x-default" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/launcher/launcher-settings-and-reset.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/launcher/launcher-settings-and-reset-ru.html">
-    <meta property="og:title" content="Настройки лаунчера: навигация.. - Fast Media Sorter">
+    <meta property="og:title" content="Настройки лаунчера.. - Fast Media Sorter &amp; Organizer">
     <meta property="og:description" content="Как структурированы параметры лаунчера по группам, что именно сбрасывает и сохраняет полный сброс настроек, как формируется начальный рабочий стол..">
     <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Настройки лаунчера: навигация.. - Fast Media Sorter">
+    <meta name="twitter:title" content="Настройки лаунчера.. - Fast Media Sorter &amp; Organizer">
     <meta name="twitter:description" content="Как структурированы параметры лаунчера по группам, что именно сбрасывает и сохраняет полный сброс настроек, как формируется начальный рабочий стол..">
     <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -123,7 +124,7 @@ layout: null
         <div class="doc-header-inner">
             <div class="doc-header-start">
                 <button class="doc-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h2v2H3v-2zm0 4h2v2H3v-2zm0 4h2v2H3v-2zm4-8h14v2H7V7zm0 4h14v2H7v-2zm0 4h14v2H7v-2z"/></svg></button>
-                <a class="doc-header-brand" href="../../index-ru.html">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="../../index-ru.html">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="../index-ru.html" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -358,7 +359,7 @@ layout: null
                 <div class="doc-sidebar-section">
                     <div class="doc-sidebar-title">Редакции, расширения и языки</div>
                     <ul class="doc-sidebar-list">
-                        <li><a href="../flavors/overview-and-comparison-ru.html" class="doc-sidebar-link">Семь редакций</a></li>
+                        <li><a href="../flavors/overview-and-comparison-ru.html" class="doc-sidebar-link">Шесть редакций</a></li>
                         <li><a href="../flavors/extensions-and-plugins-ru.html" class="doc-sidebar-link">Загружаемые расширения</a></li>
                         <li><a href="../flavors/multilingual-support-ru.html" class="doc-sidebar-link">Язык и единицы измерения</a></li>
                     </ul>
@@ -455,7 +456,7 @@ layout: null
                 </div>
 
                 <!-- Step 3 -->
-                <div class="doc-step" id="what-survives">
+                <div class="doc-step" id="what-survives" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">3</span>
                         <h2 class="doc-step-title">Автоматическое восстановление внешних ярлыков</h2>
@@ -507,6 +508,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>В режиме редактирования стола перетаскивание заголовка секции перемещает всю секцию вместе со всеми вложенными ячейками. Меню <strong>Действия с секцией</strong> (содержащее <strong>Переименовать секцию</strong>, <strong>Сортировать секцию</strong> и <strong>Удалить секцию</strong>) также предлагает команды <strong>Переместить выше</strong> и <strong>Переместить ниже</strong> для удобного управления с клавиатуры, пульта или через TalkBack, и пункт <strong>Убрать только заголовок</strong>, который снимает один заголовок и оставляет его ярлыки (см. <a href="desktop-folders-and-pages-ru.html" class="doc-link">Организация рабочего стола</a>).</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.launcher-settings-and-reset-reorder-sections"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-launcher-settings-and-reset-reorder-sections"
+                             data-alt="Экран Fast Media Sorter & Organizer: Перемещение секций целиком"
+                             data-caption="Перемещение секций целиком."
+                             data-title="Скриншот: Перемещение секций целиком"
+                             data-desc="Интерфейс приложения для шага: Перемещение секций целиком (phone)."></div>
                     </div>
                 </div>
 
@@ -518,6 +527,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Иконки рабочего стола, меню выбора гаджетов и функций содержат светлые и темные варианты, сохраняя контрастность при любой <span class="doc-link-term" data-term="color-theme">цветовой теме</span>. Параметр <strong>Прозрачность фона виджетов</strong> в группе <strong>Внешний вид</strong> регулирует плотность подложки карточек, подписей, заголовков и панели «Пуск» от <strong>0% (Прозрачный)</strong> до <strong>100% (Непрозрачный)</strong> (по умолчанию <strong>25%</strong>). Смена системной темы во время редактирования стола не сбивает режим настройки.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.launcher-settings-and-reset-legible-surfaces"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-launcher-settings-and-reset-legible-surfaces"
+                             data-alt="Экран Fast Media Sorter & Organizer: Контрастные значки и настраиваемая прозрачность"
+                             data-caption="Контрастные значки и настраиваемая прозрачность."
+                             data-title="Скриншот: Контрастные значки и настраиваемая прозрачность"
+                             data-desc="Интерфейс приложения для шага: Контрастные значки и настраиваемая прозрачность (phone)."></div>
                     </div>
                 </div>
 
@@ -529,6 +546,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Пункт справки в настройках лаунчера открывает интерактивное онлайн-руководство на вашем языке со скриншотами и специализированными советами для смартфонов, планшетов и автомагнитол.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.launcher-settings-and-reset-web-portal"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-launcher-settings-and-reset-web-portal"
+                             data-alt="Экран Fast Media Sorter & Organizer: Интерактивное руководство онлайн"
+                             data-caption="Интерактивное руководство онлайн."
+                             data-title="Скриншот: Интерактивное руководство онлайн"
+                             data-desc="Интерфейс приложения для шага: Интерактивное руководство онлайн (phone)."></div>
                     </div>
                 </div>
 
@@ -596,7 +621,7 @@ layout: null
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.</div>
+            <div>Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.</div>
             <div class="doc-footer-links">
                 <a href="../../docs/PRIVACY_POLICY-ru.html">Политика конфиденциальности</a>
                 <a href="../../docs/TERMS_OF_SERVICE-ru.html">Условия использования</a>

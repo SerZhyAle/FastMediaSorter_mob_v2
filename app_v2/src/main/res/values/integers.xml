@@ -18,6 +18,9 @@
     <!-- S1161: settings group cards per row. Portrait stays 1 on every device - a sw600dp override
          here would silently give portrait tablets two columns, which the ticket rules out. -->
     <integer name="settings_group_columns">1</integer>
+    <!-- S5255: ceiling the settings group grid never exceeds, whatever the window width. Wide VR and
+         desktop windows grow the column count with the content width up to this cap. -->
+    <integer name="settings_group_max_columns">4</integer>
 
     <!-- Input field length limits -->
     <integer name="input_max_length_tiny">2</integer>

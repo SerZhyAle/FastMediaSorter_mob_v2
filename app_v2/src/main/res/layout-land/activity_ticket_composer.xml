@@ -66,8 +66,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingEnd="@dimen/padding_normal"
+                android:paddingHorizontal="@dimen/padding_normal"
                 android:paddingTop="@dimen/padding_normal">
+
+                <include
+                    android:id="@+id/target"
+                    layout="@layout/include_ticket_composer_target" />
 
                 <include
                     android:id="@+id/outbox"

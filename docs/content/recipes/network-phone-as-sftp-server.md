@@ -27,6 +27,14 @@ steps:
       A phone with no Wi-Fi connection can still switch the server on, but it says so plainly: "Running, but the phone is not on Wi-Fi - other devices reach it through the exchange server or via Google Drive." A foreground notification, "SFTP server is on", stays up the whole time with the address to connect to and a one-tap **Stop** button; when the phone moves to another Wi-Fi network, the address shown follows it.
 
       Sharing stays on until you switch it off yourself. It starts again on its own every time the app is opened - including when the app is your home screen - and Android 15 and newer may pause it after about 6 hours in the background in one day: the notification "Sharing paused" says so, and opening the app continues it. There is no start after the phone reboots until the app is opened. Sharing over mobile internet uses mobile traffic.
+    image_bookmark:
+      shot_id: network.phone-as-sftp-server-turn-on
+      device_profile: phone
+      screen_state: network-phone-as-sftp-server-turn-on
+      alt: "Fast Media Sorter & Organizer screen showing Turn the server on"
+      caption: "Turn the server on."
+      title: "Screenshot: Turn the server on"
+      desc: "App UI demonstrating Turn the server on (phone)."
   - number: 2
     id: pick-folders
     title: Choose which folders to share
@@ -57,7 +65,15 @@ steps:
     id: change-while-running
     title: Change a setting without losing the connection
     text: |
-      The **Port** field defaults to a free one and can be changed - a port already used by another app is refused, for example "Port 2222 is taken by another app - choose another port", and a value outside the allowed range with "Use a port from 1024 to 65535." Changing the port, the sign-in mode or the keys while the server is already running does not restart it on its own: "Turn the server off and on again to apply the change" - so a client already connected is not dropped by a setting you are still adjusting.
+      The **Port** field picks a free port and can be changed (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)) - a port already used by another app is refused, for example "Port 2222 is taken by another app - choose another port", and a value outside the allowed range with "Use a port from 1024 to 65535." Changing the port, the sign-in mode or the keys while the server is already running does not restart it on its own: "Turn the server off and on again to apply the change" - so a client already connected is not dropped by a setting you are still adjusting.
+    image_bookmark:
+      shot_id: network.phone-as-sftp-server-change-while-running
+      device_profile: phone
+      screen_state: network-phone-as-sftp-server-change-while-running
+      alt: "Fast Media Sorter & Organizer screen showing Change a setting without losing the connection"
+      caption: "Change a setting without losing the connection."
+      title: "Screenshot: Change a setting without losing the connection"
+      desc: "App UI demonstrating Change a setting without losing the connection (phone)."
   - number: 5
     id: pair-by-qr
     title: Pair another Fast Media Sorter & Organizer with a scan
@@ -77,11 +93,19 @@ steps:
     id: reach-from-anywhere
     title: Reach the phone from another network
     text: |
-      The **Access from anywhere** group next to it can register the phone's server on an exchange server, so devices on any network reach it without a VPN or port forwarding. Switch on **Exchange server** - "Reach this server from any network through your exchange server" - fill in the **Exchange server address**, the **Exchange server port** and the **Exchange server password** (at least 10 characters with upper- and lower-case Latin letters and digits), and tap **Save server**. The status line moves from "Only reachable on the local network" to "Reachable from anywhere through" and the server's name once the exchange server accepts the phone. The section is off by default.
+      The **Access from anywhere** group next to it can register the phone's server on an exchange server, so devices on any network reach it without a VPN or port forwarding. Switch on **Exchange server** - "Reach this server from any network through your exchange server" - fill in the **Exchange server address**, the **Exchange server port** and the **Exchange server password** (at least 10 characters with upper- and lower-case Latin letters and digits), and tap **Save server**. The status line moves from "Only reachable on the local network" to "Reachable from anywhere through" and the server's name once the exchange server accepts the phone.
 
       A pairing code shown afterwards carries the exchange server too: a phone that scans it falls back to the relayed connection when no direct address answers, still checking the same host key. **New access link** makes every code shared earlier stop opening this server. To reach the phone from any network with no port forwarded, run your own exchange server or join one a person you know runs - see the [media exchange portal](../../docs/media-exchange-portal/exchange-server.html).
 
-      **Signed in to Google Drive on both devices?** Switch on **Share access through Google Drive** in the **Access from anywhere** group - it is off by default. While the server runs, the phone then keeps its current address and sign-in details in the app's private space of your Drive, so another device on the same Google account opens the paired share at its new address after a network change, without scanning the code again - as long as it can reach the phone at all.
+      **Signed in to Google Drive on both devices?** Switch on **Share access through Google Drive** in the **Access from anywhere** group (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). While the server runs, the phone then keeps its current address and sign-in details in the app's private space of your Drive, so another device on the same Google account opens the paired share at its new address after a network change, without scanning the code again - as long as it can reach the phone at all.
+    image_bookmark:
+      shot_id: network.phone-as-sftp-server-reach-from-anywhere
+      device_profile: phone
+      screen_state: network-phone-as-sftp-server-reach-from-anywhere
+      alt: "Fast Media Sorter & Organizer screen showing Reach the phone from another network"
+      caption: "Reach the phone from another network."
+      title: "Screenshot: Reach the phone from another network"
+      desc: "App UI demonstrating Reach the phone from another network (phone)."
 outcome: |
   The phone shares exactly the folders you picked, with everyone else needing either a password or an accepted SSH key to get in, and pairing another Fast Media Sorter & Organizer takes one scan instead of typing an address by hand. A tap on Stop, in the app or the notification, ends it until you turn it on again.
 tips:

@@ -94,6 +94,9 @@ class PlayerUiStateCoordinator(
         /** Takes down a hint that is up without waiting for its dismiss tap. */
         fun dismissTouchZoneHintOverlay()
 
+        /** True on TV / remote-only experience where touch-zone tap hints do not apply. */
+        fun isTvExperience(): Boolean = false
+
         fun showSlideshowEnabledMessage()
         fun toggleSlideShow()
         fun startSlideshow(intervalSeconds: Int)
@@ -184,7 +187,7 @@ class PlayerUiStateCoordinator(
         // S0620: the hint type depends on the nine-zone-grid flag, so resolve it after reading
         // settings (the flag is only available there).
         val hintFile = state.currentFile
-        if (hintFile != null && !hintFile.type.isDocumentFile()) {
+        if (hintFile != null && !hintFile.type.isDocumentFile() && !callback.isTvExperience()) {
             coroutineScope.launch {
                 val settings = settingsRepository.getSettings().first()
                 val hintType = determineTouchZoneHintType(

@@ -39,6 +39,7 @@ import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLensSwitchManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLocationProvider
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOrientationManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOverlayRotationManager
+import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraPortraitNoticeManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraProfilePresentation
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraRecordingFinalizePolicy
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraSettingsCallbackHandler
@@ -173,6 +174,7 @@ class CameraCaptureActivity :
 
     override fun setupViews() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        CameraPortraitNoticeManager.showIfRotationLockedToLandscape(this)
         // Permanently dark camera surface: force light system-bar icons in light theme (S4994).
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         sessionManager = CameraCaptureSessionManager(this)

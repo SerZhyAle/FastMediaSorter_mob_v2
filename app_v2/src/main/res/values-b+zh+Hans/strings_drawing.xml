@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">无法覆盖保存此格式。请改为保存一份 PNG 副本。</string>
     <string name="draw_close_editor_first">请先关闭绘图编辑器</string>
     <string name="draw_save_file_changed">屏幕上的文件已更改。请关闭编辑器，然后在你需要的文件上重新打开。</string>
+    <string name="draw_save_full_size_unavailable">无法以完整分辨率保存原图。请改为保存副本。</string>
 </resources>

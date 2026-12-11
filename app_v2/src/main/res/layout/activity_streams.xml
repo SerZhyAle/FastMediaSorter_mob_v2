@@ -41,6 +41,7 @@
     </com.google.android.material.appbar.AppBarLayout>
 
     <LinearLayout
+        android:id="@+id/streamsContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
@@ -150,7 +151,7 @@
                 android:insetRight="@dimen/dimension_zero"
                 android:insetBottom="@dimen/dimension_zero"
                 android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_edit"
+                app:icon="@drawable/ic_contact"
                 app:iconGravity="textStart"
                 app:iconPadding="@dimen/spacing_none"
                 app:iconTint="?attr/colorControlNormal"
@@ -182,38 +183,27 @@
                 android:nextFocusDown="@id/rvStreams"
                 android:contentDescription="@string/streams_media_filter_recent" />
 
-            <!-- S4752 over S3249: Filter keeps the quiet background in place of the token's own. A
-                 MaterialButton ripple paints its highlight for state_focused, so the parked launch focus
-                 would bring the grey disc back; backgroundTint is nulled so the inherited tint cannot
-                 recolour the custom drawable. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFilter"
                 style="@style/Widget.FastMediaSorter.Button.Icon"
                 android:layout_width="@dimen/touch_target_min_height"
                 android:layout_height="@dimen/touch_target_min_height"
                 android:layout_marginStart="4dp"
+                android:insetLeft="@dimen/dimension_zero"
+                android:insetTop="@dimen/dimension_zero"
+                android:insetRight="@dimen/dimension_zero"
+                android:insetBottom="@dimen/dimension_zero"
                 android:padding="@dimen/dimension_zero"
-                android:background="@drawable/bg_icon_button_focus_quiet"
-                app:backgroundTint="@null"
                 app:icon="@drawable/ic_filter"
                 app:iconGravity="textStart"
                 app:iconPadding="@dimen/spacing_none"
                 app:iconTint="?attr/colorControlNormal"
                 android:focusable="true"
-                android:focusableInTouchMode="true"
                 android:nextFocusUp="@id/toolbar"
                 android:nextFocusLeft="@id/btnMediaKindRecent"
                 android:nextFocusRight="@id/btnSort"
                 android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_filter">
-
-                <!-- First touch-mode focus parks on Filter, not etSearch, so the soft keyboard
-                     does not auto-open on launch and cover short landscape screens. S4752: the quiet
-                     background keeps that parked focus from leaving a grey ripple circle behind.
-                     S4756: StreamsActivity clears the touch-focusable flag after the first layout, because
-                     a touch-focusable button that lost focus spends its next tap on regaining it. -->
-                <requestFocus />
-            </com.google.android.material.button.MaterialButton>
+                android:contentDescription="@string/streams_filter" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSort"
@@ -396,7 +386,8 @@
 
             <!-- S0673: empty state pairs the message with an icon + primary "add" and secondary
                  "import" actions so the recovery path is one tap, not a hunt for unlabeled toolbar
-                 glyphs. Buttons reuse the toolbar handlers (showSourceDialog / showImportChooser). -->
+                 glyphs. Both buttons reuse the toolbar commands; StreamsEmptyStateManager turns the second
+                 one into "show all" when a filter, not an empty catalog, emptied the list. -->
             <LinearLayout
                 android:id="@+id/emptyStateView"
                 android:layout_width="wrap_content"
@@ -439,7 +430,7 @@
                     style="@style/Widget.FastMediaSorter.Button.Text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/streams_import"
+                    android:text="@string/streams_import_catalog"
                     android:focusable="true"
                     android:nextFocusUp="@id/btnEmptyAddUrl" />
             </LinearLayout>
@@ -525,7 +516,7 @@
 
         <LinearLayout
             android:id="@+id/streamMiniControl"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/streams_mini_control_min_height"
             android:orientation="horizontal"
@@ -562,7 +553,8 @@
 
             <TextView
                 android:id="@+id/tvMiniTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:maxLines="@integer/streams_mini_title_max_lines"

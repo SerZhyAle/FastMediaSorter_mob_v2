@@ -15,7 +15,6 @@ import androidx.fragment.app.setFragmentResultListener
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -28,6 +27,7 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
 import com.sza.fastmediasorter.ui.applaunchpanel.edit.ResourcePickerDialogFragment
 import com.sza.fastmediasorter.ui.common.dialog.BaseAppBottomSheet
+import com.sza.fastmediasorter.ui.launcher.LauncherHomeActivity
 import com.sza.fastmediasorter.ui.launcher.LauncherHomeViewModel
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherModalSurfaceManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResourceCreateManager
@@ -197,6 +197,9 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
         binding.rowShutdown.isVisible = powerMenuAvailable
         binding.rowReboot.setOnClickListener { confirmReboot() }
         binding.rowShutdown.setOnClickListener { confirmShutdown() }
+        // Hidden on the in-app desktop: the app is not the device home screen there, so "exit launcher mode"
+        // would open the system home chooser for a role this app never held. Open app and Back leave it.
+        binding.rowExitMode.isVisible = (activity as? LauncherHomeActivity)?.isHomeSurface ?: true
         binding.rowExitMode.setOnClickListener { confirmExit() }
 
         listenForPickedResource()
@@ -217,7 +220,6 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
 
     override fun onStart() {
         super.onStart()
-        expandSheet()
         wrapPanelToContentWidth()
         capTopPanelToAvailableHeight()
         binding.rowOpenApp.requestFocus()
@@ -238,23 +240,6 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
         )
-    }
-
-    // S1588: left collapsed, the sheet's visible height is Material's auto-peek formula
-    // max(peekHeightMin, parentHeight - parentWidth * 9 / 16), which covers the rows in portrait by
-    // accident and collapses to a single row in landscape. Expanding explicitly drops that dependency
-    // on screen geometry; skipCollapsed keeps a downward swipe from parking at the peek height.
-    private fun expandSheet() {
-        val bottomSheetDialog = dialog as? BottomSheetDialog ?: return
-        val behavior = bottomSheetDialog.behavior
-        behavior.skipCollapsed = true
-        behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        // BottomSheetDialog can restore its initial state while it completes the first layout pass.
-        // Re-applying after that pass prevents the Start panel from waiting for a user drag to expand.
-        bottomSheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.post {
-                if (isAdded) behavior.state = BottomSheetBehavior.STATE_EXPANDED
-            }
     }
 
     /**

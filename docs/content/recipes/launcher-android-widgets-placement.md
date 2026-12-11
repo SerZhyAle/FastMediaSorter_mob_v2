@@ -24,6 +24,14 @@ steps:
       Touch and hold an empty square, tap **Add an item..**, choose **Gadget** and pick one. It lands where you pressed, at its starting size. What each gadget does is described in [Desktop gadgets](page:launcher.built-in-gadgets).
 
       No empty square in sight? Tap **Edit the desktop** in the long-press menu, then the **+** button next to **Done** on the [taskbar](term:taskbar): the new item goes into the first free place, or into a new row below everything.
+    image_bookmark:
+      shot_id: launcher.android-widgets-placement-add-gadget
+      device_profile: phone
+      screen_state: launcher-android-widgets-placement-add-gadget
+      alt: "Fast Media Sorter & Organizer screen showing Put a gadget on the desktop"
+      caption: "Put a gadget on the desktop."
+      title: "Screenshot: Put a gadget on the desktop"
+      desc: "App UI demonstrating Put a gadget on the desktop (phone)."
   - number: 2
     id: make-room
     title: Let the desktop make room
@@ -31,6 +39,14 @@ steps:
       A gadget often needs more than one square. When you add it to a spot that is too small, the squares below slide down to make room - nothing is covered and nothing is lost.
 
       If there is truly no way to fit it, you are told so instead of nothing happening: **No room on the launcher desktop. Free a spot and try again.** Remove or move something, or add another screen - see [Arranging the desktop](page:launcher.desktop-folders-and-pages).
+    image_bookmark:
+      shot_id: launcher.android-widgets-placement-make-room
+      device_profile: phone
+      screen_state: launcher-android-widgets-placement-make-room
+      alt: "Fast Media Sorter & Organizer screen showing Let the desktop make room"
+      caption: "Let the desktop make room."
+      title: "Screenshot: Let the desktop make room"
+      desc: "App UI demonstrating Let the desktop make room (phone)."
   - number: 3
     id: add-widget
     title: Bring one of the app's widgets to the desktop
@@ -67,7 +83,7 @@ steps:
     id: backdrop
     title: Choose how solid the gadget card is
     text: |
-      Behind each gadget there is a light card. To make it lighter or heavier, open the launcher settings - from the long-press menu, from the Start menu, or through **Settings**, **General**, **System launcher settings** - and in the **Appearance** group tap **Widget backdrop opacity**. Pick from **0% (Transparent)**, which lets the wallpaper show through, to **100% (Opaque)**; **25% (Default)** is the starting value.
+      Behind each gadget there is a light card. To make it lighter or heavier, open the launcher settings - from the long-press menu, from the Start menu, or through **Settings**, **General**, **System launcher settings** - and in the **Appearance** group tap **Widget backdrop opacity**. Pick from **0% (Transparent)**, which lets the wallpaper show through, to **100% (Opaque)** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
 
       The choice stays after a restart. While you arrange the desktop every square shows the full card anyway, so its edges are easy to see.
     image_bookmark:
@@ -85,6 +101,14 @@ steps:
       In the **System** group of the launcher settings, **Reset launcher settings** returns the desktop to its first state after a confirmation. It asks how densely to lay the icons out (**Grid density**: **Sparse**, **Standard**, **Dense** or **Very dense**) and opens on the choice that suits your [device profile](term:device-profile).
 
       The starter **Gadgets** section is filled for your kind of device too: a photo frame gets an **Image window**, an e-book reader a **Document window**, a [VR headset](term:vr-headset) a **Battery** square. The settings of widgets you had placed are cleared with the reset, so nothing is left behind.
+    image_bookmark:
+      shot_id: launcher.android-widgets-placement-reset
+      device_profile: phone
+      screen_state: launcher-android-widgets-placement-reset
+      alt: "Fast Media Sorter & Organizer screen showing Start again with a fresh set of gadgets"
+      caption: "Start again with a fresh set of gadgets."
+      title: "Screenshot: Start again with a fresh set of gadgets"
+      desc: "App UI demonstrating Start again with a fresh set of gadgets (phone)."
 outcome: |
   Every gadget and widget sits where you want it, at the size you chose, with as much or as little card behind it as you like - and it stays that way after a restart.
 tips:

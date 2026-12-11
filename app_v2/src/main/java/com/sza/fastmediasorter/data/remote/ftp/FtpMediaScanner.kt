@@ -425,7 +425,7 @@ class FtpMediaScanner @Inject constructor(
                     }
 
                     val childCount = childCounts[fileName] ?: 0
-                    val fullPath = "ftp://${connectionInfo.host}:${connectionInfo.port}${connectionInfo.remotePath}/$fileName"
+                    val fullPath = buildFullFtpPath(connectionInfo, fileName)
                     val safeFields = MediaFileIntegrity.sanitize(
                         name = fileName,
                         path = fullPath,
@@ -449,7 +449,7 @@ class FtpMediaScanner @Inject constructor(
                     if (mediaType != null && supportedTypes.contains(mediaType)) {
                         val fileSize = ftpFile.size
                         if (sizeFilter == null || MediaTypeUtils.isFileSizeInRange(fileSize, mediaType, sizeFilter)) {
-                            val fullPath = "ftp://${connectionInfo.host}:${connectionInfo.port}${connectionInfo.remotePath}/$fileName"
+                            val fullPath = buildFullFtpPath(connectionInfo, fileName)
                             val safeFields = MediaFileIntegrity.sanitize(
                                 name = fileName,
                                 path = fullPath,
@@ -552,14 +552,16 @@ class FtpMediaScanner @Inject constructor(
     }
 
     private fun buildFullFtpPath(connectionInfo: ConnectionInfo, fileName: String): String {
-        val cleanRemotePath = connectionInfo.remotePath.trimEnd('/')
+        val cleanRemotePath = connectionInfo.remotePath.trim('/')
         val cleanFileName = fileName.trimStart('/')
 
         // If remotePath is empty (was "/"), don't add extra slash
+        // The slash after the port is required even when the path is set: parseFtpPath strips the leading
+        // slash, so a bare concatenation yields "host:2121big/..." and the port falls back to 21 on copy.
         val fullPath = if (cleanRemotePath.isEmpty()) {
             "ftp://${connectionInfo.host}:${connectionInfo.port}/$cleanFileName"
         } else {
-            "ftp://${connectionInfo.host}:${connectionInfo.port}$cleanRemotePath/$cleanFileName"
+            "ftp://${connectionInfo.host}:${connectionInfo.port}/$cleanRemotePath/$cleanFileName"
         }
 
         // Verbose logging - too noisy for large file lists

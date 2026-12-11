@@ -1,11 +1,13 @@
 package com.sza.fastmediasorter.ui.dialog
 
 import android.content.Context
+import android.content.res.Configuration
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -21,7 +23,9 @@ import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.ui.common.dialog.AppDialog
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
+import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -75,7 +79,38 @@ class RenameDialog(
             setupUI()
         }
         dialog.window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
+        // The landscape layout is two columns; the shared phone ceiling squeezes both to a few letters.
+        if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            DialogWindowSizer.applyTo(dialog, wide = true)
+        }
+        // Without a resize the window only pans to the field and the keyboard covers Cancel and Apply.
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         return dialog
+    }
+
+    /** Current text of the single-file field, for a host that saves it across process death. */
+    fun typedName(): String = binding.etFileName.text?.toString().orEmpty()
+
+    /** Puts a saved single-file name back into the field. Call after [show]. */
+    fun restoreTypedName(name: String) {
+        binding.etFileName.setText(name)
+        binding.etFileName.setSelection(binding.etFileName.length())
+    }
+
+    // A SAF or cloud address cannot be derived from the old one - only the rename result knows it.
+    private fun renamedFile(source: File, newName: String, resultPath: String?): File {
+        val path = source.path
+        val address = when {
+            SafHelper.isContentUri(path) || path.startsWith("cloud://") -> resultPath
+            path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") ->
+                "${path.substringBeforeLast('/')}/$newName"
+            else -> null
+        } ?: return File(source.parent, newName)
+        return object : File(address) {
+            override fun getPath(): String = address
+            override fun getAbsolutePath(): String = address
+            override fun getName(): String = newName
+        }
     }
 
     private fun setupUI() {
@@ -172,21 +207,7 @@ class RenameDialog(
                             Toast.LENGTH_SHORT
                         ).show()
 
-                        // For network paths, manually construct new path
-                        val filePath = file.path
-                        val newFile = if (filePath.startsWith("smb://") || filePath.startsWith("sftp://") || filePath.startsWith("ftp://")) {
-                            val lastSlashIndex = filePath.lastIndexOf('/')
-                            val parentPath = filePath.substring(0, lastSlashIndex)
-                            val newPath = "$parentPath/$newName"
-                            object : File(newPath) {
-                                override fun getPath(): String = newPath
-                                override fun getAbsolutePath(): String = newPath
-                                override fun getName(): String = newName
-                            }
-                        } else {
-                            File(file.parent, newName)
-                        }
-                        onComplete(oldPath, newFile)
+                        onComplete(oldPath, renamedFile(file, newName, result.copiedFilePaths.firstOrNull()))
 
                         dialog.dismiss()
                     }

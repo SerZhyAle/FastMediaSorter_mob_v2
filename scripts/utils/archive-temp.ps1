@@ -73,6 +73,7 @@ if (-not (Test-Path -LiteralPath $selectCli)) {
 # the roster Rule 35 reads, which is idle for a week in normal use and so was squarely in reach of
 # the age rule below.
 . (Join-Path $PSScriptRoot 'temp-root-inventory.ps1')
+. (Join-Path $PSScriptRoot 'ticket-id-grammar.ps1')
 $tempRootInventory = Get-TempRootInventory -RepoRoot $repoRoot
 
 $protectedDirs = @($tempRootInventory.FixedDirs)
@@ -88,9 +89,17 @@ $protectedFilePatterns = @($tempRootInventory.FixedFilePatterns)
 Write-Host 'Reading spec catalog..'
 $specs = & $selectCli -Format json | ConvertFrom-Json
 # A ticket absent from the catalog output is Archived or gone - either way its scratch is stale.
-$liveIds = [System.Collections.Generic.HashSet[string]]::new(
-    [string[]]($specs | Where-Object { $_.status -ne 'Verified' } | ForEach-Object { $_.id })
-)
+$liveIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($spec in $specs) {
+    if ($spec.status -eq 'Verified') { continue }
+    [void]$liveIds.Add([string]$spec.id)
+    if ($spec.PSObject.Properties['formerIds'] -and $null -ne $spec.formerIds) {
+        foreach ($former in @($spec.formerIds)) {
+            if (-not [string]::IsNullOrWhiteSpace([string]$former)) { [void]$liveIds.Add([string]$former) }
+        }
+    }
+}
+$ticketPrefixRx = Get-TicketIdPrefixRegex -RepoRoot $repoRoot -IgnoreCase
 Write-Host "  live tickets: $($liveIds.Count) of $($specs.Count) catalog rows"
 
 if (-not $Stamp) { $Stamp = (Get-Date).ToString('yyyyMMdd_HHmmss') }
@@ -118,8 +127,9 @@ foreach ($item in Get-ChildItem -LiteralPath $temp -Force) {
     if ($item.PSIsContainer) {
         if ($protectedDirs -contains $name) { continue }
 
-        if ($name -match '^[Ss](?<id>\d{4})') {
-            $id = 'S' + $Matches['id']
+        $prefixMatch = $ticketPrefixRx.Match($name)
+        if ($prefixMatch.Success) {
+            $id = $prefixMatch.Groups['id'].Value.ToUpperInvariant()
             if ($liveIds.Contains($id)) { continue }
             $plan.Add([pscustomobject]@{ Item = $item; Category = "tickets/$id"; Reason = 'ticket not live' })
             continue

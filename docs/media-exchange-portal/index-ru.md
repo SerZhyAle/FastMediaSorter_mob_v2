@@ -1,12 +1,12 @@
 ---
-source_sha256: 1322534fd08d23feff049611ec74286cbef800731b143181dc03c46531267e44
+source_sha256: a2b91ea64fb112f5c0f8597263e084a752c7e3e4ef3a3c2851088cd96d63c98b
 layout: doc
 title: "Обмен медиа между вашими устройствами"
 description: "Фото, видео и музыка одного вашего устройства открываются на других ваших устройствах, буфер передаётся между ними, а трансляции идут вживую."
 category: "Обмен медиа"
 permalink: /docs/media-exchange-portal/index-ru.html
 ---
-<sub class="doc-stamp">26.11.23 11:23</sub>
+<sub class="doc-stamp">26.12.06 06:22</sub>
 
 <a id="обмен-медиа-между-вашими-устройствами"></a>
 # Ваши файлы на всех ваших устройствах
@@ -47,6 +47,7 @@ permalink: /docs/media-exchange-portal/index-ru.html
 - **VR-шлем** - Fast Media Sorter & Organizer, редакция VR, открывает ваши папки и облака и воспроизводит трансляции и интернет-потоки внутри шлема.
 - **ПК с Windows** - у [Fast Media Sorter & Sharing for Windows](windows-servers-ru.html) [три необязательные части](windows-servers-ru.html#three-parts): просмотрщик и сортировщик фото и видео; раздача папок, которая раздаёт выбранные папки на ваши телефоны и привязывает телефон по QR-коду или файлу настроек; и сервер обмена - место встречи ваших устройств в одном аккаунте. Начните [с просмотрщика](windows-servers-ru.html#viewer-first) или, для ПК, который только раздаёт, без вошедшего пользователя, [с сервера](windows-servers-ru.html#server-first).
 - **ПК с Windows** - [STREAMS Player](https://serzhyale.github.io/StreamsPlayer/) воспроизводит живые трансляции с телефона или часов. [Руководство по обмену медиа в STREAMS Player](streamsplayer-ru.html).
+- **Телефон Android и часы Wear OS** - [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/) воспроизводит живые трансляции и ведёт вещание с микрофона или камеры телефона и с микрофона часов.
 - **Браузер** - [FastMediaSorter for Web](https://serzhyale.github.io/FastMediaSorter_WEB/) подключается к той же учётной записи обмена как ещё одно устройство в браузере и использует тот же протокол обмена, что и установленные программы.
 
 <a id="пошаговые-инструкции-по-сценариям"></a>
@@ -82,5 +83,6 @@ permalink: /docs/media-exchange-portal/index-ru.html
 - [Fast Media Sorter & Sharing for Windows](https://serzhyale.github.io/FastMediaSorter_Lite/) - на ПК: просмотрщик и сортировщик, раздача папок и сервер обмена, каждая часть необязательна; [что это за части](windows-servers-ru.html#three-parts).
 - [FastMediaSorter for Web](https://serzhyale.github.io/FastMediaSorter_WEB/) - в браузере, как ещё одно устройство вашей учётной записи.
 - [STREAMS Player](https://serzhyale.github.io/StreamsPlayer/) - живые потоки и трансляции на Windows.
+- [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/) - интернет-радио, живые потоки и трансляции на телефоне Android и часах Wear OS.
 
 Подробные инструкции приложения для Android - в его [документации](../../documentation/index-ru.html).

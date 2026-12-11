@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.network.ConnectionTestFailureResolver
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.AddResourceUseCase
@@ -61,7 +62,7 @@ internal class AddResourceSftpFtpCoordinator(
         } else {
             bridge.emit(
                 AddResourceEvent.ShowTestResult(
-                    context.getString(R.string.addresource_connection_failed),
+                    context.getString(ConnectionTestFailureResolver.resolve(e)),
                     isSuccess = false
                 )
             )
@@ -121,7 +122,7 @@ internal class AddResourceSftpFtpCoordinator(
                         Timber.e(e, "FTP test connection failed")
                         bridge.emit(
                             AddResourceEvent.ShowTestResult(
-                                context.getString(R.string.addresource_connection_failed),
+                                context.getString(ConnectionTestFailureResolver.resolve(e)),
                                 isSuccess = false
                             )
                         )

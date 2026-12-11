@@ -224,6 +224,7 @@ class BrowseLoadingManager(
                 isScanCancellable = false
             )
             callbacks.setLoading(false)
+            recordEmptyRootScan(request, callbacks)
             return
         }
 
@@ -264,9 +265,29 @@ class BrowseLoadingManager(
         val subfolderCount = countDiscoveredSubfolders(request.resource, sortedFiles)
         Timber.d("BrowseLoadingManager: Discovered $subfolderCount subfolders during scan")
 
-        callbacks.updateResourceMetadata(request.resource, sortedFiles.size, subfolderCount)
+        // A nested-folder scan counts one folder; writing it would replace the resource-wide statistics.
+        if (scanCoversRoot(request)) {
+            callbacks.updateResourceMetadata(request.resource, sortedFiles.size, subfolderCount)
+        }
         callbacks.onFilesLoaded(request.resource, finalFiles)
         callbacks.startFileObserver()
+    }
+
+    /**
+     * An empty resource is a scan result too: left unwritten, the counts of the last non-empty
+     * scan stay in the resource statistics. An empty nested folder or a stopped scan says nothing
+     * about the resource as a whole.
+     */
+    private suspend fun recordEmptyRootScan(request: StandardScanRequest, callbacks: LoadingCallbacks) {
+        if (scanCoversRoot(request) && !request.shouldStopScan.get()) {
+            callbacks.updateResourceMetadata(request.resource, 0, 0)
+        }
+    }
+
+    /** True when the scan lists the resource root, so its result is the resource-wide statistic. */
+    private fun scanCoversRoot(request: StandardScanRequest): Boolean {
+        val path = request.currentPath
+        return path == null || path.trimEnd('/') == request.resource.path.trimEnd('/')
     }
 
     /**

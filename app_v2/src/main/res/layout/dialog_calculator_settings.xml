@@ -23,6 +23,7 @@
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/touch_target_min_height"
                 android:text="@string/calculator_settings_group_thousands"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
                 android:textColor="?android:attr/textColorPrimary" />
 
             <TextView
@@ -31,16 +32,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_medium"
                 android:text="@string/calculator_settings_group_thousands_summary"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_size_small" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
+                android:textColor="?android:attr/textColorSecondary" />
 
             <TextView
                 android:id="@+id/labelCalculatorTextSize"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/calculator_settings_text_size"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="@dimen/text_size_normal" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
+                android:textColor="?android:attr/textColorPrimary" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/sliderCalculatorTextSize"
@@ -48,6 +49,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_medium"
                 android:contentDescription="@string/calculator_settings_text_size"
+                app:labelBehavior="visible"
                 android:stepSize="2"
                 android:valueFrom="16"
                 android:valueTo="72" />
@@ -57,8 +59,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/calculator_settings_keypad_mode"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="@dimen/text_size_normal" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
+                android:textColor="?android:attr/textColorPrimary" />
 
             <RadioGroup
                 android:id="@+id/radioCalculatorKeypadMode"

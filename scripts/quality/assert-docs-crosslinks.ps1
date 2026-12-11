@@ -154,7 +154,9 @@ $validLinks = 0
 $bookmarks = [System.Collections.Generic.List[object]]::new()
 $broken = [ordered]@{}
 $resolved = @{}
-$externalPattern = '^(https?:|mailto:|javascript:|tel:|data:|#|\{\{|\{%)'
+# obtainium: is the app-install deep link of the landing "Add to Obtainium" button - an address the
+# Obtainium app answers, never a page of this site, so it is not looked up in the address set.
+$externalPattern = '^(https?:|mailto:|javascript:|tel:|data:|obtainium:|#|\{\{|\{%)'
 $sitePrefix = [regex]::Escape("$siteHost/$siteBase")
 
 foreach ($file in $docFiles) {

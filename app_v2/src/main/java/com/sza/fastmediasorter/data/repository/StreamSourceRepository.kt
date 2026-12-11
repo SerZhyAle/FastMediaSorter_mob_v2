@@ -6,6 +6,8 @@ import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec.Protection
 import com.sza.fastmediasorter.data.broadcast.BroadcastSecretStorageException
 import com.sza.fastmediasorter.data.local.db.AppDatabase
+import com.sza.fastmediasorter.data.local.db.StreamHiddenChannelDao
+import com.sza.fastmediasorter.data.local.db.StreamHiddenChannelEntity
 import com.sza.fastmediasorter.data.local.db.StreamQualityMemoryDao
 import com.sza.fastmediasorter.data.local.db.StreamQualityMemoryEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceDao
@@ -38,7 +40,15 @@ class StreamSourceRepository @Inject constructor(
     @ApplicationScope appScope: CoroutineScope,
 ) {
 
+    // Resolved from AppDatabase rather than added as a constructor parameter so existing repository tests
+    // keep their exact signature while exercising the real hidden-channel table.
+    private val streamHiddenChannelDao: StreamHiddenChannelDao
+        get() = db.streamHiddenChannelDao()
+
     fun observeSources(): Flow<List<StreamSourceEntity>> = dao.observeAll()
+
+    /** S5508, STREAM-BANK 2.17: currently hidden catalog channels, alphabetical for restore UI. */
+    fun observeHiddenSources(): Flow<List<StreamSourceEntity>> = dao.observeHidden()
 
     /**
      * S2021: one shared read of the whole catalog for the screens that pick a channel out of it.
@@ -74,7 +84,8 @@ class StreamSourceRepository @Inject constructor(
     fun observePinnedSources(): Flow<List<StreamSourceEntity>> = dao.observePinned()
 
     /** S4675: throws [BroadcastSecretStorageException] rather than write a clear relay key or tunnel pin. */
-    suspend fun add(source: StreamSourceEntity) = dao.upsert(source.withIdentity().withProtectedEndpoints())
+    suspend fun add(source: StreamSourceEntity) =
+        dao.upsert(protectSourceEndpoints(source.copy(identityKey = StreamChannelIdentity.of(source.url))))
 
     /**
      * Inserts new sources, ignoring duplicates; returns how many were actually inserted.
@@ -91,7 +102,8 @@ class StreamSourceRepository @Inject constructor(
             var inserted = 0
             for (source in sources) {
                 val isNew = knownKeys.add(PlaylistDuplicateKey.of(source.url))
-                if (isNew && dao.insertIgnore(source.withIdentity().withProtectedEndpoints()) != -1L) inserted++
+                val normalized = source.copy(identityKey = StreamChannelIdentity.of(source.url))
+                if (isNew && dao.insertIgnore(protectSourceEndpoints(normalized)) != -1L) inserted++
             }
             inserted
         }
@@ -266,6 +278,10 @@ class StreamSourceRepository @Inject constructor(
                     atMillis = now
                 )
             }
+            val playedAt = carried.lastPlayedAt
+            if (playedAt != null) {
+                streamUserStateDao.setLastPlayedAt(nextIdentity, playedAt, now)
+            }
             streamUserStateDao.deleteByIdentity(previousIdentity)
         }
 
@@ -289,7 +305,24 @@ class StreamSourceRepository @Inject constructor(
         return byIdentity ?: dao.getById(key)
     }
 
-    suspend fun markPlayed(id: String, atMillis: Long) = dao.markPlayed(id, atMillis)
+    suspend fun markPlayed(id: String, atMillis: Long) =
+        db.withTransaction {
+            dao.markPlayed(id, atMillis)
+            dao.identityOf(id)?.let { identity ->
+                streamUserStateDao.setLastPlayedAt(identity, atMillis, atMillis)
+            }
+        }
+
+    /** S5508, STREAM-BANK 2.17: reversibly hide a catalog channel while keeping all user state intact. */
+    suspend fun hideByIdentity(identityKey: String) {
+        if (identityKey.isBlank()) return
+        streamHiddenChannelDao.hide(StreamHiddenChannelEntity(identityKey, System.currentTimeMillis()))
+    }
+
+    /** S5508, STREAM-BANK 2.17: restore one hidden catalog channel, or all when [identityKey] is null. */
+    suspend fun unhide(identityKey: String? = null) {
+        if (identityKey == null) streamHiddenChannelDao.unhideAll() else streamHiddenChannelDao.unhide(identityKey)
+    }
 
     /** S0593: persist the last local play outcome ("OK"/"FAIL") for the streams-list status bullet. */
     suspend fun recordPlayOutcome(id: String, outcome: String) {
@@ -319,7 +352,23 @@ class StreamSourceRepository @Inject constructor(
             // channel on the next import.
             val identities = dao.downloadedIdentities()
             val removed = dao.deleteAllDownloaded()
-            identities.forEach { streamUserStateDao.deleteByIdentity(it) }
+            identities.forEach {
+                streamUserStateDao.deleteByIdentity(it)
+                streamHiddenChannelDao.unhide(it)
+            }
+            removed
+        }
+
+    /**
+     * Removes every stream channel and its companion user state and quality memory atomically so no
+     * orphaned pins, play outcomes, or learned quality rungs linger after a full streams DB wipe.
+     */
+    suspend fun deleteAll(): Int =
+        db.withTransaction {
+            val removed = dao.deleteAll()
+            streamUserStateDao.deleteAll()
+            streamHiddenChannelDao.unhideAll()
+            streamQualityMemoryDao.deleteAll()
             removed
         }
 
@@ -392,7 +441,7 @@ class StreamSourceRepository @Inject constructor(
                         access = entry.access
                     )
                     updated++
-                } else if (dao.insertIgnore(entry.withIdentity()) != -1L) {
+                } else if (dao.insertIgnore(entry.copy(identityKey = StreamChannelIdentity.of(entry.url))) != -1L) {
                     added++
                 }
                 // insertIgnore == -1 means the url is owned by a non-CATALOG row; leave the user row alone.
@@ -412,27 +461,14 @@ class StreamSourceRepository @Inject constructor(
             // S1832: this replaces S1826's unconditional orphan purge, which was the mechanism actively
             // deleting the history this ticket exists to keep. State for an absent channel is now kept on
             // purpose; what is bounded is the part the user never asked for - an unpinned row carrying a
-            // stale OK/FAIL bullet. A pinned row is never pruned, whatever its age.
-            pruneStaleUserState()
+            // stale OK/FAIL bullet. A pinned or hidden row is never pruned, whatever its age.
+            val cutoff = System.currentTimeMillis() - USER_STATE_RETENTION_MILLIS
+            val pruned = streamUserStateDao.pruneUnpinnedOlderThan(cutoff)
+            if (pruned > 0) {
+                Timber.i("Stream user state: pruned %d stale unpinned rows", pruned)
+            }
             CatalogMergeResult(added = added, updated = updated, removed = urlsToDelete.size)
         }
-
-    /**
-     * S1832: bound `stream_user_state`, which by design outlives the catalog rows pointing at it and would
-     * otherwise grow without limit as the published bank churns. Callers must already be inside a
-     * transaction.
-     *
-     * Only unpinned rows age out. A pin is the user saying "keep this", so it is kept regardless of when
-     * it was last touched; what expires is an OK/FAIL bullet for a channel nobody pinned and nobody has
-     * played in half a year.
-     */
-    private suspend fun pruneStaleUserState() {
-        val cutoff = System.currentTimeMillis() - USER_STATE_RETENTION_MILLIS
-        val pruned = streamUserStateDao.pruneUnpinnedOlderThan(cutoff)
-        if (pruned > 0) {
-            Timber.i("Stream user state: pruned %d stale unpinned rows", pruned)
-        }
-    }
 
     /**
      * S1832: every row reaches the table through this repository, so deriving the identity here is
@@ -440,8 +476,12 @@ class StreamSourceRepository @Inject constructor(
      * convention each caller has to remember. The entity keeps a Kotlin default so its many
      * construction sites stay readable; this is the only place that default is meant to be overwritten.
      */
-    private suspend fun StreamSourceEntity.withProtectedEndpoints(): StreamSourceEntity =
-        if (broadcastEndpoints == null) this else copy(broadcastEndpoints = protectedEndpoints(broadcastEndpoints))
+    private suspend fun protectSourceEndpoints(source: StreamSourceEntity): StreamSourceEntity =
+        if (source.broadcastEndpoints == null) {
+            source
+        } else {
+            source.copy(broadcastEndpoints = protectedEndpoints(source.broadcastEndpoints))
+        }
 
     // S4675: the one gate in front of every write of the column; a value with no clear secret passes through as is.
     private suspend fun protectedEndpoints(endpoints: String?): String? =
@@ -450,9 +490,6 @@ class StreamSourceRepository @Inject constructor(
             is Protection.Protected -> outcome.value
             Protection.Failed -> throw BroadcastSecretStorageException()
         }
-
-    private fun StreamSourceEntity.withIdentity(): StreamSourceEntity =
-        copy(identityKey = StreamChannelIdentity.of(url))
 
     /** S0570: outcome of a [mergeCatalog] run. */
     data class CatalogMergeResult(val added: Int, val updated: Int, val removed: Int)

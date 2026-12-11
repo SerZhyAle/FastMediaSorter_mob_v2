@@ -14,7 +14,7 @@
         app:constraint_referenced_ids="btnPlus3,btnPlus5,btnPlus10,btnPlus50,btnPlus100,btnPlus1000"
         app:flow_wrapMode="chain"
         app:flow_horizontalStyle="packed"
-        app:flow_horizontalBias="0"
+        app:flow_horizontalBias="0.5"
         app:flow_verticalAlign="top"
         app:flow_horizontalGap="@dimen/token_spacing_8"
         app:flow_verticalGap="@dimen/token_spacing_8"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S4184: landscape puts counting on the left and the reset, starting number and history on the right. -->
+<!-- S4184/S5346: landscape centers a two-pane grid - counting on the left, starting number / reset and history on the right. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -24,155 +24,145 @@
         android:layout_weight="1"
         android:fillViewport="true">
 
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:orientation="horizontal"
-            android:padding="@dimen/padding_normal">
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:padding="@dimen/padding_normal"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_bias="0.35"
+                app:layout_constraintWidth_max="@dimen/tourist_counter_land_max_width">
 
-                <TextView
-                    android:id="@+id/tvCounterValue"
-                    android:layout_width="match_parent"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:accessibilityLiveRegion="polite"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textAppearance="?attr/textAppearanceDisplayLarge"
-                    android:textStyle="bold"
-                    tools:text="128" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tvCounterStart"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    tools:text="@string/tourist_counter_start_label" />
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_normal">
-
-                    <androidx.constraintlayout.helper.widget.Flow
-                        android:id="@+id/flowCounterSteps"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/tvCounterValue"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:constraint_referenced_ids="btnMinusOne,btnPlusOne"
-                        app:flow_wrapMode="chain"
-                        app:flow_horizontalStyle="packed"
-                        app:flow_horizontalBias="0"
-                        app:flow_verticalAlign="top"
-                        app:flow_horizontalGap="@dimen/token_spacing_8"
-                        app:flow_verticalGap="@dimen/token_spacing_8"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent" />
+                        android:accessibilityLiveRegion="polite"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textAppearance="?attr/textAppearanceDisplayLarge"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textStyle="bold"
+                        tools:text="128" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnMinusOne"
-                        style="@style/Widget.FastMediaSorter.Button.Command.Tonal"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/tourist_counter_plus_height"
-                        android:contentDescription="@string/tourist_counter_minus_one_description"
+                    <TextView
+                        android:id="@+id/tvCounterStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        tools:text="@string/tourist_counter_start_label" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_normal"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnMinusOne"
+                            style="@style/Widget.FastMediaSorter.Button.Command.Tonal"
+                            android:layout_width="@dimen/tourist_counter_minus_width"
+                            android:layout_height="@dimen/tourist_counter_plus_height"
+                            android:contentDescription="@string/tourist_counter_minus_one_description"
+                            android:focusable="true"
+                            android:nextFocusRight="@id/btnPlusOne"
+                            tools:text="-1" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPlusOne"
+                            style="@style/Widget.FastMediaSorter.Button.Filled"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/tourist_counter_plus_height"
+                            android:layout_marginStart="@dimen/token_spacing_8"
+                            android:layout_weight="1"
+                            android:contentDescription="@string/tourist_counter_plus_one_description"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/btnMinusOne"
+                            android:textAppearance="?attr/textAppearanceHeadlineLarge"
+                            tools:text="+1">
+
+                            <requestFocus />
+                        </com.google.android.material.button.MaterialButton>
+                    </LinearLayout>
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                        android:id="@+id/switchExtraSteps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_normal"
                         android:focusable="true"
-                        android:nextFocusRight="@id/btnPlusOne"
-                        tools:text="-1" />
+                        app:str_icon="@drawable/ic_add"
+                        app:str_title="@string/tourist_counter_extra_steps" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPlusOne"
-                        style="@style/Widget.FastMediaSorter.Button.Filled"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/tourist_counter_plus_height"
-                        android:contentDescription="@string/tourist_counter_plus_one_description"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/btnMinusOne"
-                        tools:text="+1"
-                        android:textAppearance="?attr/textAppearanceHeadlineLarge">
+                    <include
+                        android:id="@+id/extraSteps"
+                        layout="@layout/include_tourist_counter_extra_steps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+                </LinearLayout>
 
-                        <requestFocus />
-                    </com.google.android.material.button.MaterialButton>
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
-                    android:id="@+id/switchExtraSteps"
-                    android:layout_width="match_parent"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_normal"
-                    android:focusable="true"
-                    app:str_icon="@drawable/ic_add"
-                    app:str_title="@string/tourist_counter_extra_steps" />
+                    android:layout_marginStart="@dimen/margin_large"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <include
-                    android:id="@+id/extraSteps"
-                    layout="@layout/include_tourist_counter_extra_steps"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnStartValue"
+                            style="@style/Widget.FastMediaSorter.Button.Command"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:focusable="true"
+                            android:nextFocusRight="@id/btnReset"
+                            android:text="@string/tourist_counter_set_start" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnReset"
+                            style="@style/Widget.FastMediaSorter.Button.Command"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/token_spacing_8"
+                            android:layout_weight="1"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/btnStartValue"
+                            android:text="@string/tourist_counter_reset" />
+                    </LinearLayout>
+
+                    <include
+                        android:id="@+id/history"
+                        layout="@layout/include_tourist_counter_history"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_normal" />
+                </LinearLayout>
             </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_large"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <androidx.constraintlayout.helper.widget.Flow
-                        android:id="@+id/flowCounterValueActions"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:constraint_referenced_ids="btnStartValue,btnReset"
-                        app:flow_wrapMode="chain"
-                        app:flow_horizontalStyle="packed"
-                        app:flow_horizontalBias="0"
-                        app:flow_verticalAlign="top"
-                        app:flow_horizontalGap="@dimen/token_spacing_8"
-                        app:flow_verticalGap="@dimen/token_spacing_8"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnStartValue"
-                        style="@style/Widget.FastMediaSorter.Button.Command"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:text="@string/tourist_counter_set_start" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnReset"
-                        style="@style/Widget.FastMediaSorter.Button.Command"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:text="@string/tourist_counter_reset" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <include
-                    android:id="@+id/history"
-                    layout="@layout/include_tourist_counter_history"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_normal" />
-            </LinearLayout>
-        </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

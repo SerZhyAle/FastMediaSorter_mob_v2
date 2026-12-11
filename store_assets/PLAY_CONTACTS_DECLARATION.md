@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 23:27</sub>
+<sub class="doc-stamp">26.12.10 01:30</sub>
 
 # Play Console - Contacts Permission declaration (S4030)
 
@@ -195,7 +195,13 @@ Android 17 device.
 
 ## If the declaration is rejected
 
-The rollback is prepared and ships switched off: `fms.readContacts` in `gradle.properties` is `on`.
+**Verdict 2026-12-09: Play found an issue with the declaration** (`Switch to Contact Picker`, versionCode
+`261204013`, automated decision). The rollback below was applied on 2026-12-10 (S5364):
+`fms.readContacts` in `gradle.properties` is `off`. Console wording and dates:
+`docs/PLAY_PUBLISHING_STATE.md`. To restore the permission, resubmit this declaration or appeal, and set the
+switch back to `on` only after Play accepts.
+
+The procedure:
 
 - Set `fms.readContacts=off` in `gradle.properties`. The `standard` build then drops
   `READ_CONTACTS` from its merged manifest, hides the permission row in Settings, skips the explanation

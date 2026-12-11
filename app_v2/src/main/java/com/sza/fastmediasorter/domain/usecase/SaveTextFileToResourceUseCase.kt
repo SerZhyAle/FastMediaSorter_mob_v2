@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
@@ -15,6 +16,7 @@ import javax.inject.Inject
 class SaveTextFileToResourceUseCase @Inject constructor(
     private val fileOperationHandler: UnifiedFileOperationHandler,
     private val saveTextNoteUseCase: SaveTextNoteUseCase,
+    private val stagingRegistry: LocalStagingRegistry,
 ) {
     private val forbiddenChars = setOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
 
@@ -56,6 +58,9 @@ class SaveTextFileToResourceUseCase @Inject constructor(
         if (outcome.remoteFailureMessage != null) {
             return Result.failure(IllegalStateException(outcome.remoteFailureMessage))
         }
+
+        // One-shot save: no editor stays on the file, so the upload must not leave a registry entry behind.
+        outcome.editableLocalPath?.let { stagingRegistry.unregister(File(it)) }
 
         return Result.success(outcome.finalPath)
     }

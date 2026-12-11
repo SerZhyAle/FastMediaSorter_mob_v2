@@ -3,6 +3,7 @@
 
     <LinearLayout
         android:id="@+id/touchZonesOverlay"
+        android:layoutDirection="ltr"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
@@ -25,6 +26,7 @@
 
     <LinearLayout
         android:id="@+id/touchZones3Overlay"
+        android:layoutDirection="ltr"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"

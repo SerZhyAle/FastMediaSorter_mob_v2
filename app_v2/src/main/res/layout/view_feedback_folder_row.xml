@@ -21,7 +21,15 @@
         android:contentDescription="@string/feedback_folder_label"
         android:focusable="true"
         android:minHeight="@dimen/token_touch_target_min"
-        android:nextFocusDown="@id/feedbackSendButton" />
+        android:nextFocusDown="@+id/feedbackSendButton" />
+
+    <TextView
+        android:id="@+id/feedbackFolderAddHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/compose_destination_add_hint"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/feedbackFolderState"

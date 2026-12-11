@@ -549,6 +549,7 @@ class StandaloneViewManager(
             ): Boolean {
                 // LETTERBOX-BARS rule 9: a failed decode shows no bars, never the previous photo's.
                 dynamicBackground.clear()
+                showToastError(activity.getString(R.string.error_invalid_format))
                 return false
             }
 
@@ -601,7 +602,10 @@ class StandaloneViewManager(
                     model: Any?,
                     target: Target<com.bumptech.glide.load.resource.gif.GifDrawable>,
                     isFirstResource: Boolean,
-                ): Boolean = false
+                ): Boolean {
+                    showToastError(activity.getString(R.string.error_invalid_format))
+                    return false
+                }
 
                 override fun onResourceReady(
                     resource: com.bumptech.glide.load.resource.gif.GifDrawable,
@@ -740,6 +744,7 @@ class StandaloneViewManager(
     fun showPdfPreviousPage() { _pdfViewerManager?.showPreviousPage() }
     fun showPdfNextPage()     { _pdfViewerManager?.showNextPage() }
     fun showPdfFirstPage()    { _pdfViewerManager?.showFirstPage() }
+    fun showPdfLastPage() { _pdfViewerManager?.showLastPage() }
 
     // ── EPUB ─────────────────────────────────────────────────────────────────
 
@@ -751,8 +756,8 @@ class StandaloneViewManager(
     fun showEpubNextChapter()     { _epubViewerManager?.showNextChapter() }
     fun showEpubFirstChapter()    { _epubViewerManager?.showFirstChapter() }
     fun showEpubTableOfContents() { _epubViewerManager?.showTableOfContents() }
-    fun decreaseEpubFontSize()    { _epubViewerManager?.decreaseFontSize() }
-    fun increaseEpubFontSize()    { _epubViewerManager?.increaseFontSize() }
+    fun decreaseEpubFontSize()    { _epubViewerManager?.decreaseFontSizeStep() }
+    fun increaseEpubFontSize()    { _epubViewerManager?.increaseFontSizeStep() }
     fun showEpubReaderSettings()  { _epubViewerManager?.showReaderSettingsDialog() }
     fun showEpubCrossSearch()     { _epubViewerManager?.showCrossChapterSearch() }
     fun toggleEpubTranslation()   { _epubViewerManager?.toggleTranslation() }

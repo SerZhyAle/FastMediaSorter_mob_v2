@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5361: where the ticket goes - project, destination and the account behind Google Drive. Portrait
+     puts it under the composer form, landscape above the outbox. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:labelFor="@+id/spinnerTicketProject"
+        android:text="@string/ticket_inbox_project_label" />
+
+    <Spinner
+        android:id="@+id/spinnerTicketProject"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/ticket_inbox_project_label"
+        android:focusable="true"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:nextFocusDown="@+id/spinnerTicketDestination"
+        android:nextFocusUp="@+id/btnTicketAttachLogs" />
+
+    <TextView
+        android:id="@+id/tvTicketProjectsHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/ticket_inbox_projects_unavailable"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/ticketDestinationRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/spinnerTicketDestination"
+            android:text="@string/ticket_inbox_destination_label" />
+
+        <Spinner
+            android:id="@+id/spinnerTicketDestination"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/ticket_inbox_destination_label"
+            android:focusable="true"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:nextFocusDown="@+id/btnTicketRefresh"
+            android:nextFocusUp="@+id/spinnerTicketProject" />
+
+        <TextView
+            android:id="@+id/tvTicketDestinationAddHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/compose_destination_add_hint"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTicketDriveAccount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+        android:visibility="gone" />
+</LinearLayout>

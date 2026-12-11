@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScheduledRunStatus
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.ui.scheduledops.helpers.ScheduledRunHistoryDialogManager
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -52,6 +53,7 @@ class ScheduledOperationsScreenManager(
         imagePickerLauncher = imagePickerLauncher,
     )
     private val runHistoryDialogManager = ScheduledRunHistoryDialogManager(activity)
+    private val pinPrompt by lazy { ResourcePasswordManager(activity, activity.layoutInflater) }
     private lateinit var scheduledAdapter: ScheduledOperationsAdapter
     private var reconcileJob: Job? = null
     private var historyJob: Job? = null
@@ -62,10 +64,10 @@ class ScheduledOperationsScreenManager(
         activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(activity)
         scheduledAdapter = ScheduledOperationsAdapter(
-            onToggle = scheduledViewModel::toggleEnabled,
+            onToggle = ::onToggleOperation,
             onEdit = ::showScheduledOperationDialog,
             onDelete = ::confirmDeleteScheduledOp,
-            onRunNow = { op -> scheduledViewModel.runNow(op.id) },
+            onRunNow = ::onRunOperationNow,
             onHistory = ::showRunHistory,
             onRunStatus = ::showLastRun,
             resourceNameProvider = scheduledViewModel::resourceNameOf,
@@ -110,13 +112,16 @@ class ScheduledOperationsScreenManager(
             binding.btnTogglePauseScheduled.setIconResource(
                 if (paused) R.drawable.ic_play else R.drawable.ic_pause,
             )
-            binding.btnTogglePauseScheduled.contentDescription = activity.getString(
+            val label = activity.getString(
                 if (paused) {
                     R.string.scheduled_ops_action_resume_all
                 } else {
                     R.string.scheduled_ops_action_pause_all
                 },
             )
+            binding.btnTogglePauseScheduled.contentDescription = label
+            // Only the landscape layout labels this button; the portrait one is icon-only and must stay so.
+            if (binding.btnTogglePauseScheduled.text.isNotEmpty()) binding.btnTogglePauseScheduled.text = label
         }
     }
 
@@ -278,6 +283,41 @@ class ScheduledOperationsScreenManager(
             .setPositiveButton(R.string.delete) { _, _ -> scheduledViewModel.delete(op.id) }
             .setNegativeButton(R.string.cancel, null)
             .showBoundTo(activity)
+    }
+
+    private fun onToggleOperation(op: ScheduledOperation) {
+        if (op.isEnabled) {
+            scheduledViewModel.toggleEnabled(op)
+            return
+        }
+        // SOURCE-PIN 0.1 rule 2: re-enabling a schedule on a protected source requires its PIN.
+        activity.lifecycleScope.launch {
+            val source = op.sourceResourceId?.let { scheduledViewModel.resolveResourceById(it) }
+            if (source?.isPinProtected == true) {
+                pinPrompt.checkResourcePin(
+                    resource = source,
+                    onDismissedWithoutPin = {
+                        val index = scheduledAdapter.currentList.indexOfFirst { it.id == op.id }
+                        if (index >= 0) scheduledAdapter.notifyItemChanged(index)
+                    },
+                    onPasswordValidated = { scheduledViewModel.toggleEnabled(op) },
+                )
+            } else {
+                scheduledViewModel.toggleEnabled(op)
+            }
+        }
+    }
+
+    private fun onRunOperationNow(op: ScheduledOperation) {
+        // SOURCE-PIN 0.1 rule 2: manual execution on a protected source asks for its PIN first.
+        activity.lifecycleScope.launch {
+            val source = op.sourceResourceId?.let { scheduledViewModel.resolveResourceById(it) }
+            if (source?.isPinProtected == true) {
+                pinPrompt.runBehindPin(source) { scheduledViewModel.runNow(op.id) }
+            } else {
+                scheduledViewModel.runNow(op.id)
+            }
+        }
     }
 
     private fun showScheduledOperationDialog(existing: ScheduledOperation?) {

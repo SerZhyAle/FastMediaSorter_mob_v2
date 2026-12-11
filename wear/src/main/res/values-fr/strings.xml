@@ -299,7 +299,7 @@
     <string name="wear_voice_note_policy_automatic">Notes : envoyer au téléphone</string>
     <string name="wear_voice_note_policy_manual">Remarques : restez aux aguets</string>
     <string name="wear_voice_recorder_notification_sending_title">Envoi d\'une note vocale</string>
-    <string name="wear_brand_wordmark">Trieur de médias rapide</string>
+    <string name="wear_brand_wordmark">Fast Media Sorter</string>
     <string name="wear_select_all">Tout sélectionner</string>
     <string name="wear_file_selected">Choisi</string>
     <string name="wear_state_back">Dos</string>
@@ -1123,4 +1123,22 @@
     <string name="phone_resource_pin_locked">Verrouillé par PIN</string>
     <string name="system_info_state_expanded">Développé</string>
     <string name="system_info_state_collapsed">Réduit</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">Batterie : montre %1$s, téléphone %2$s</string>
+    <string name="wear_battery_status_title">Batterie</string>
+    <string name="wear_battery_device_watch">Montre</string>
+    <string name="wear_battery_device_phone">Téléphone</string>
+    <string name="wear_battery_state_charging">En charge</string>
+    <string name="wear_battery_state_discharging">En décharge</string>
+    <string name="wear_battery_state_full">Pleine</string>
+    <string name="wear_battery_remaining_fmt">Reste : ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">Pleine dans : ~%1$s</string>
+    <string name="wear_battery_rate_fmt">Décharge : %1$s</string>
+    <string name="wear_battery_current_fmt">Courant : %1$d mA</string>
+    <string name="wear_battery_updated_fmt">Mis à jour : %1$s</string>
+    <string name="wear_battery_unavailable">Estimation indisponible</string>
+    <string name="wear_battery_phone_missing">Aucun rapport du téléphone associé pour l\'instant..</string>
+    <string name="wear_battery_refresh">Actualiser</string>
+    <string name="wear_battery_just_now">à l\'instant</string>
+    <string name="wear_image_decode_format_failed">Impossible d\'afficher %1$s sur la montre. Ouvrez-le sur votre téléphone.</string>
+    <string name="wear_image_decode_failed">Impossible d\'afficher cette image. Ouvrez-la sur votre téléphone.</string>
 </resources>

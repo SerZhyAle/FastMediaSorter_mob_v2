@@ -34,7 +34,7 @@ class SafOperationStrategyTest {
     private val context: Context = mockk(relaxed = true) {
         every { this@mockk.contentResolver } returns this@SafOperationStrategyTest.contentResolver
     }
-    private val strategy = SafOperationStrategy(context)
+    private val strategy = SafOperationStrategy(context, mockk(relaxed = true))
 
     @Test
     fun `supportsProtocol accepts a document-tree address`() {

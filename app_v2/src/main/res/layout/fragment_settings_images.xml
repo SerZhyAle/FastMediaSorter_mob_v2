@@ -135,23 +135,6 @@
 
     </LinearLayout>
 
-    <!-- Slideshow Background Music - help payload folded into the row -->
-    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
-        android:id="@+id/rowSlideshowBackgroundMusic"
-        app:str_icon="@drawable/ic_audio"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_small"
-        app:str_title="@string/enable_slideshow_background_music"
-        app:str_subtitle="@string/setting_slideshow_background_music_desc"
-        app:str_showHelp="true"
-        app:str_helpTitle="@string/tooltip_slideshow_music_title"
-        app:str_helpMessage="@string/tooltip_slideshow_music_message" />
-
-    <!-- Select Music Source Resource -->
-    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow android:id="@+id/rowMusicSource" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="@dimen/settings_nested_margin_start" android:layout_marginBottom="@dimen/margin_small" android:visibility="gone" app:ssr_icon="@drawable/ic_resource" app:ssr_title="@string/music_resource_label" app:ssr_value="@string/no_music_source_selected" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSetDefaultImageViewer"
         style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"

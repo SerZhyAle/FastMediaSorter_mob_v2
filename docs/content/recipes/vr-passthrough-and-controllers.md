@@ -24,6 +24,14 @@ steps:
     title: The banner that always tells you what is playing
     text: |
       A banner stays locked to your head rather than to the scene, so it is always readable no matter which way you turn: the current filename, the projection Fast Media Sorter & Organizer detected - 360°, 180°, cylinder or flat - and the stereo layout it is using. If something about the file goes wrong, the same banner turns red instead of silently vanishing, so you always know at a glance whether what you are looking at is actually working.
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-head-locked-banner
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-head-locked-banner
+      alt: "Fast Media Sorter & Organizer screen showing The banner that always tells you what is playing"
+      caption: "The banner that always tells you what is playing."
+      title: "Screenshot: The banner that always tells you what is playing"
+      desc: "App UI demonstrating The banner that always tells you what is playing (phone)."
   - number: 2
     id: floating-panel
     title: The floating control panel
@@ -42,11 +50,27 @@ steps:
     title: It only shows what applies
     text: |
       The panel does not show every control for every file. An audio-track picker appears only when a file actually has more than one track to choose from; a subtitle picker appears only when subtitles exist; the stereo depth slider appears only for stereo content. Whatever controls do not apply simply are not there, and the remaining ones spread out to use the width that frees up, so the panel never looks half-empty or crowded depending on what you happen to be watching.
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-adaptive-controls
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-adaptive-controls
+      alt: "Fast Media Sorter & Organizer screen showing It only shows what applies"
+      caption: "It only shows what applies."
+      title: "Screenshot: It only shows what applies"
+      desc: "App UI demonstrating It only shows what applies (phone)."
   - number: 4
     id: seek-bar
     title: A seek bar you can actually drag
     text: |
       The panel carries a position bar with the elapsed and total time shown beside it - point the controller ray at it and drag to seek anywhere in the film, the same way you would drag a seek bar with a finger on a phone.
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-seek-bar
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-seek-bar
+      alt: "Fast Media Sorter & Organizer screen showing A seek bar you can actually drag"
+      caption: "A seek bar you can actually drag."
+      title: "Screenshot: A seek bar you can actually drag"
+      desc: "App UI demonstrating A seek bar you can actually drag (phone)."
   - number: 5
     id: session-settings-panel
     title: Session settings, without pausing anything
@@ -67,21 +91,53 @@ steps:
       The HUD strip carries **HIDE** and **EXIT** buttons at opposite ends, so a slip of the ray never triggers the wrong one. **HIDE** removes the whole strip from view, and a single trigger pull - pointed at nothing in particular - summons it straight back, no need to aim at where it used to be.
 
       Left alone, the strip does the same thing on its own: after 15 seconds with no ray hovering over it, it fades away so it does not sit between you and the film; any hover or click resets that countdown, and the same trigger-pull summon brings it back exactly as if you had pressed HIDE yourself.
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-hide-exit-and-idle
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-hide-exit-and-idle
+      alt: "Fast Media Sorter & Organizer screen showing Hide it, summon it, or let it hide itself"
+      caption: "Hide it, summon it, or let it hide itself."
+      title: "Screenshot: Hide it, summon it, or let it hide itself"
+      desc: "App UI demonstrating Hide it, summon it, or let it hide itself (phone)."
   - number: 7
     id: thumbstick-and-grip
     title: Thumbstick seeking, and the grip modifier
     text: |
       Push the thumbstick and the film seeks ten seconds a step - no need to aim at the seek bar for a quick nudge forward or back. Hold the grip button while you push the same stick and it steps between files instead, so you can flip through a folder with the same hand motion you already use to seek, without ever reaching for the panel's PREV/NEXT buttons.
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-thumbstick-and-grip
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-thumbstick-and-grip
+      alt: "Fast Media Sorter & Organizer screen showing Thumbstick seeking, and the grip modifier"
+      caption: "Thumbstick seeking, and the grip modifier."
+      title: "Screenshot: Thumbstick seeking, and the grip modifier"
+      desc: "App UI demonstrating Thumbstick seeking, and the grip modifier (phone)."
   - number: 8
     id: haptics-and-hands
     title: Haptics, and playing hands-free
     text: |
       Every click on the panel gives the controller a short vibration, and hovering the ray over a button gives it a lighter one - a bit of feedback that does not depend on looking at exactly the right pixel. Set the controllers aside and Fast Media Sorter & Organizer still works: hand tracking recognizes a pinch as a click, aiming the ray with your hand the same way you would with a controller, and it processes hand gestures for leaving the session too, so nothing here strictly requires holding anything.
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-haptics-and-hands
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-haptics-and-hands
+      alt: "Fast Media Sorter & Organizer screen showing Haptics, and playing hands-free"
+      caption: "Haptics, and playing hands-free."
+      title: "Screenshot: Haptics, and playing hands-free"
+      desc: "App UI demonstrating Haptics, and playing hands-free (phone)."
   - number: 9
     id: fps-overlay
     title: Curious how smooth it is? Turn on the FPS overlay
     text: |
-      **Show FPS overlay**, in the same VR settings block covered in [setting up your headset and OpenXR](page:vr.headset-setup-and-openxr), draws a live, smoothed frame-rate counter over the immersive view - a diagnostic for the curious rather than something you need in everyday use, and it is off by default so it never gets in the way of the film.
+      **Show FPS overlay**, in the same VR settings block covered in [setting up your headset and OpenXR](page:vr.headset-setup-and-openxr), draws a live, smoothed frame-rate counter over the immersive view - an optional diagnostic for the curious rather than something you need in everyday use (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
+    image_bookmark:
+      shot_id: vr.passthrough-and-controllers-fps-overlay
+      device_profile: phone
+      screen_state: vr-passthrough-and-controllers-fps-overlay
+      alt: "Fast Media Sorter & Organizer screen showing Curious how smooth it is? Turn on the FPS overlay"
+      caption: "Curious how smooth it is? Turn on the FPS overlay."
+      title: "Screenshot: Curious how smooth it is? Turn on the FPS overlay"
+      desc: "App UI demonstrating Curious how smooth it is? Turn on the FPS overlay (phone)."
 outcome: |
   Every control VR Cinema offers has a place on the floating panel or the session settings behind it, reachable with a controller ray, a hand-tracked pinch, or a thumbstick nudge, adapting itself to what is actually playing and staying out of your view until you ask for it.
 tips:

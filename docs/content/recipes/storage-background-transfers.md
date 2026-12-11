@@ -25,6 +25,14 @@ steps:
       Start a copy or move in the [file browser](term:file-browser), and in the progress window tap **Background**. The app says "Transfer continues in the background." and you are free: open another folder, sort photos in the player, or leave the app.
 
       Transfers started with [Quick Sort](term:quick-sort) in the player run in the background from the start. One transfer runs at a time; if you start another while one is still going, the app says "A file transfer is already running."
+    image_bookmark:
+      shot_id: storage.background-transfers-send-to-background
+      device_profile: phone
+      screen_state: storage-background-transfers-send-to-background
+      alt: "Fast Media Sorter & Organizer screen showing Send a transfer to the background"
+      caption: "Send a transfer to the background."
+      title: "Screenshot: Send a transfer to the background"
+      desc: "App UI demonstrating Send a transfer to the background (phone)."
   - number: 2
     id: notification
     title: Follow it in the notification
@@ -45,11 +53,27 @@ steps:
     title: The thin progress line at the bottom of the screen
     text: |
       As long as a transfer runs, a thin line along the very bottom edge of the app fills up from left to right, on every screen - so you always know that something is still being copied. In the file browser it also shows a short text such as "Copying 42% - IMG_2031.jpg". Tap it to open the full progress window again.
+    image_bookmark:
+      shot_id: storage.background-transfers-hairline
+      device_profile: phone
+      screen_state: storage-background-transfers-hairline
+      alt: "Fast Media Sorter & Organizer screen showing The thin progress line at the bottom of the screen"
+      caption: "The thin progress line at the bottom of the screen."
+      title: "Screenshot: The thin progress line at the bottom of the screen"
+      desc: "App UI demonstrating The thin progress line at the bottom of the screen (phone)."
   - number: 4
     id: folder-updates
     title: Folders stay up to date by themselves
     text: |
       When a background task changes a folder while you are looking at something else - a [scheduled operation](term:scheduled-operation) moved files away, or the watch asked to delete a file - the folder's list catches up the moment you return to it. You do not see files that are no longer there, and you do not have to refresh by hand.
+    image_bookmark:
+      shot_id: storage.background-transfers-folder-updates
+      device_profile: phone
+      screen_state: storage-background-transfers-folder-updates
+      alt: "Fast Media Sorter & Organizer screen showing Folders stay up to date by themselves"
+      caption: "Folders stay up to date by themselves."
+      title: "Screenshot: Folders stay up to date by themselves"
+      desc: "App UI demonstrating Folders stay up to date by themselves (phone)."
   - number: 5
     id: share-in
     title: Receive files from other apps
@@ -70,16 +94,40 @@ steps:
     title: When the server cannot be reached
     text: |
       Before copying to a network folder, the app checks in a couple of seconds whether the computer or NAS answers. If it does not - it is switched off, or the phone left the home Wi-Fi - the transfer stops right away with "Destination server is unreachable - transfer aborted", instead of hanging for minutes. Your files stay where they were. Wake the computer and try again.
+    image_bookmark:
+      shot_id: storage.background-transfers-unreachable
+      device_profile: phone
+      screen_state: storage-background-transfers-unreachable
+      alt: "Fast Media Sorter & Organizer screen showing When the server cannot be reached"
+      caption: "When the server cannot be reached."
+      title: "Screenshot: When the server cannot be reached"
+      desc: "App UI demonstrating When the server cannot be reached (phone)."
   - number: 7
     id: cloud-sign-in
     title: When the cloud asks you to sign in again
     text: |
       Cloud services end a sign-in from time to time. If that happens during a copy or move, the app shows **Authentication Required** - "Cloud authentication required. Please go to Resources and sign in to this Cloud resource." Tap **Sign In** to sign in to that provider right there, then start the transfer again. In the background the notification says "Sign in required - Open Fast Media Sorter & Organizer to sign in and continue".
+    image_bookmark:
+      shot_id: storage.background-transfers-cloud-sign-in
+      device_profile: phone
+      screen_state: storage-background-transfers-cloud-sign-in
+      alt: "Fast Media Sorter & Organizer screen showing When the cloud asks you to sign in again"
+      caption: "When the cloud asks you to sign in again."
+      title: "Screenshot: When the cloud asks you to sign in again"
+      desc: "App UI demonstrating When the cloud asks you to sign in again (phone)."
   - number: 8
     id: fallback
     title: A new file is never lost
     text: |
       When the app saves a new file - a photo from its camera, a voice note, a download - into a network folder or the cloud, and that place cannot be reached, it saves the file on the phone instead and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". Camera photos and videos go to the camera folder, other files to the matching standard folder. Move them to their place later - see [Photos, videos and voice notes into a folder](page:storage.capture-to-destination).
+    image_bookmark:
+      shot_id: storage.background-transfers-fallback
+      device_profile: phone
+      screen_state: storage-background-transfers-fallback
+      alt: "Fast Media Sorter & Organizer screen showing A new file is never lost"
+      caption: "A new file is never lost."
+      title: "Screenshot: A new file is never lost"
+      desc: "App UI demonstrating A new file is never lost (phone)."
 outcome: |
   The two hundred videos arrived on the home computer while you kept sorting photos, the notification told you when they were done, and nothing got lost on the way - not even when the Wi-Fi dropped for a moment.
 tips:

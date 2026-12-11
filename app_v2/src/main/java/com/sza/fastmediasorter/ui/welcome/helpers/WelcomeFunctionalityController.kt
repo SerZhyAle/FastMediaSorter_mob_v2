@@ -33,6 +33,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 
 /**
@@ -74,6 +75,10 @@ class WelcomeFunctionalityController @Inject constructor(
     // recreation. The manager is rebuilt on every page bind, so the result callback routes through it.
     private var gesturePermissionLauncher: ActivityResultLauncher<Intent>? = null
     private var gesturesManager: WelcomeGesturesManager? = null
+    private var isTvMode: Boolean = false
+    private var boundBinding: WeakReference<PageWelcomeFunctionalityBinding>? = null
+    private var boundOwner: WeakReference<LifecycleOwner>? = null
+    private var lastSettings: AppSettings? = null
 
     fun attachGesturePermissionLauncher(launcher: ActivityResultLauncher<Intent>) {
         gesturePermissionLauncher = launcher
@@ -83,7 +88,21 @@ class WelcomeFunctionalityController @Inject constructor(
         gesturesManager?.onOverlayPermissionResult()
     }
 
+    /** Refreshes the edge-swipe gestures row when the user switches device profile on page 2. */
+    fun setTvMode(isTv: Boolean) {
+        if (isTvMode == isTv) return
+        isTvMode = isTv
+        val binding = boundBinding?.get()
+        val owner = boundOwner?.get()
+        val settings = lastSettings
+        if (binding != null && owner != null && settings != null) {
+            bindGesturesRow(binding, owner, settings)
+        }
+    }
+
     fun bind(binding: PageWelcomeFunctionalityBinding, owner: LifecycleOwner) {
+        boundBinding = WeakReference(binding)
+        boundOwner = WeakReference(owner)
         ocrProgressJob?.cancel()
         translationProgressJob?.cancel()
         ocrProgressJob = null
@@ -95,6 +114,7 @@ class WelcomeFunctionalityController @Inject constructor(
         // needed and would fight the "enable only after install" rule for OCR/translation rows.
         owner.lifecycleScope.launch {
             val settings = settingsRepository.getSettings().first()
+            lastSettings = settings
             bindRows(binding, owner, settings)
         }
     }
@@ -124,6 +144,11 @@ class WelcomeFunctionalityController @Inject constructor(
         owner: LifecycleOwner,
         settings: AppSettings,
     ) {
+        if (isTvMode) {
+            gesturesManager = null
+            binding.rowGestures.visibility = View.GONE
+            return
+        }
         val activity = owner as? FragmentActivity
         val launcher = gesturePermissionLauncher
         if (activity == null || launcher == null) {

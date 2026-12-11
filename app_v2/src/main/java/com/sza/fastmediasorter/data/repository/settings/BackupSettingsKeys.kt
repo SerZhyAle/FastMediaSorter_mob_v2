@@ -125,6 +125,8 @@ object BackupSettingsKeys {
         "link_download_audio_only",
         "link_download_login_wall_heuristic_enabled",
         "link_download_max_resolution",
+        "link_download_suppress_success_notification",
+        "link_download_without_asking",
         // MediaSizeFilterSettingsStore
         "image_size_max",
         "image_size_min",
@@ -143,6 +145,7 @@ object BackupSettingsKeys {
         "enable_system_info",
         "enable_tourist",
         "enable_wear_companion",
+        "feedback_direct_channel",
         "feedback_inbox_resource_id",
         "flashlight_shortcut_notification_enabled",
         "front_flashlight_color",

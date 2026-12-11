@@ -22,6 +22,7 @@
 #>
 
 . (Join-Path $PSScriptRoot 'invoke-child-pwsh.ps1')
+. (Join-Path $PSScriptRoot 'rotation-lock.ps1')
 
 $script:consoleGone = $false
 
@@ -117,7 +118,8 @@ function Read-UiDumpFast {
         $script:adbExe = $candidate
     }
     try {
-        $raw = (& $script:adbExe -s $script:dev exec-out uiautomator dump /dev/tty 2>$null | Out-String)
+        $runAdb = { param([string[]]$a) & $script:adbExe -s $script:dev @a 2>$null | Out-String }
+        $raw = Invoke-WithRotationLockKept -Adb $runAdb -Body { & $runAdb @('exec-out', 'uiautomator', 'dump', '/dev/tty') }
         $start = $raw.IndexOf('<?xml')
         $end = $raw.LastIndexOf('</hierarchy>')
         if ($start -lt 0 -or $end -lt 0) { return $null }

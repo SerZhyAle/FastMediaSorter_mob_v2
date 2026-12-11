@@ -88,6 +88,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 if (-not $TempRoot) { $TempRoot = Join-Path $repoRoot 'temp' }
 
 if (-not (Test-Path -LiteralPath $TempRoot -PathType Container)) {
@@ -133,7 +134,7 @@ function Get-RelativeTempPath {
 function Get-SourceTicket {
     param([string]$RelativePath)
     $firstSegment = ($RelativePath -split '/')[0]
-    if ($firstSegment -match '^S\d{4}$') { return $firstSegment }
+    if (Test-TicketId -Id $firstSegment -RepoRoot $repoRoot) { return $firstSegment }
     return $null
 }
 

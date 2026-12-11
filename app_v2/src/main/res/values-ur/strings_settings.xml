@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">لاگ پڑھا نہ جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="settings_manage_permissions">اجازتوں کا انتظام</string>
     <string name="settings_manage_permissions_desc">ایپ کی اجازتیں دیکھیں اور دیں</string>
-    <string name="settings_mic_recording_ask_filename_desc">ریکارڈنگ محفوظ کرنے سے پہلے نام بدلنے کا ڈائیلاگ دکھائیں</string>
+    <string name="settings_mic_recording_ask_filename_desc">فائل براؤزر میں کی گئی ریکارڈنگز کے لیے نام بدلنے کا ڈائیلاگ دکھائیں۔ فوری ریکارڈنگ اور ویجٹ انہیں خود بخود نام دیتے ہیں</string>
     <string name="settings_mic_recording_ask_filename_title">فائل کا نام پوچھیں</string>
     <string name="settings_mic_recording_enable_desc">فائل براؤزر میں مائیکروفون بٹن دکھائیں تاکہ منتخب ذریعے یا ڈاؤن لوڈ فولڈر میں آواز ریکارڈ ہو</string>
     <string name="settings_mic_recording_enable_title">مائیکروفون ریکارڈنگ فعال کریں</string>
@@ -149,9 +149,9 @@
     <string name="setting_enable_moving_desc">منزل فولڈروں میں فائلیں منتقل کرنے کی اجازت دیں</string>
     <string name="setting_enable_pip">تصویر در تصویر فعال کریں</string>
     <string name="setting_enable_pip_desc">پلیئر میں PiP بٹن دکھائیں اور ہوم دبانے پر خودکار طور پر PiP میں جائیں (Android 12+)</string>
-    <string name="setting_enable_translation_desc">OCR کے ذریعے متن کا ترجمہ فعال کریں</string>
+    <string name="setting_enable_translation_desc">دستاویزات اور تصاویر میں متن کا ترجمہ کریں</string>
     <string name="setting_file_ops_in_overflow_menu_desc">کاپی/منتقل/نام تبدیل/حذف کو ہر قطار کے ⋮ مینو میں سمیٹیں</string>
-    <string name="setting_follow_system_rotation_summary">فعال ہونے پر پلیئر کے سوا ایپ کی تمام ونڈوز نظام کی خودکار گردش کی ترتیب کی پیروی کرتی ہیں۔ بند ہونے پر وہ نظام کی ترتیب سے قطع نظر آلے کے سینسر کی پیروی کرتی ہیں۔</string>
+    <string name="setting_follow_system_rotation_summary">آن ہونے پر ایپ کی ونڈوز سسٹم کی آٹو روٹیٹ سیٹنگ کے مطابق چلتی ہیں؛ آف ہونے پر وہ آلے کے سینسر کے مطابق چلتی ہیں۔ پلیئر اور نشریات کی اسکرین پلیئر کی روٹیشن سیٹنگ استعمال کرتی ہیں، اور کیمرا ہمیشہ پورٹریٹ میں رہتا ہے۔</string>
     <string name="setting_follow_system_rotation_title">نظام کی خودکار گردش کے ساتھ اسکرین گھمائیں (پلیئر کے سوا)</string>
     <string name="setting_follow_system_rotation_player_title">نظام کی خودکار گردش کے ساتھ پلیئر کی اسکرین گھمائیں</string>
     <string name="setting_follow_system_rotation_player_summary">پلیئر کو ایپ کی عمومی ترتیب سے آزادانہ طور پر نظام کی خودکار گردش کی پیروی کرنے دیتا ہے۔</string>
@@ -303,4 +303,6 @@
     <string name="settings_profile_confirm_title">\"%1$s\" پروفائل پر سوئچ کریں؟</string>
     <string name="settings_profile_confirm_apply">سوئچ کریں</string>
     <string name="setting_video_recording_destination_default_camera">ڈیفالٹ: اگر موجودہ وسیلہ دستیاب نہ ہو تو ڈیوائس کا کیمرہ فولڈر</string>
+    <string name="setting_translation_desc_without_ocr">دستاویزات اور کتابوں میں متن کا ترجمہ کرتا ہے۔ اس آلے پر کیمرا مترجم دستیاب نہیں ہے۔</string>
+    <string name="settings_category_statistics_logs">اعداد و شمار اور ڈیبگ لاگز</string>
 </resources>

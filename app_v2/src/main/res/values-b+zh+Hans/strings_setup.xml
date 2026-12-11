@@ -12,7 +12,7 @@
     <string name="welcome_description_1">一体化的媒体管理工具。\n浏览、整理和管理本地、网络与云端存储中的文件，全部通过直观的触摸手势完成。</string>
     <string name="welcome_description_1_details">Fast Media Sorter &amp; Organizer 把各类媒体汇集到一处。可以打开设备、网络共享或云存储中的照片、视频、GIF 和音乐，用轻点代替长按菜单来整理它们。\n\n这里设置的一切之后都能在“设置”中修改，所以本页面没有错误选项 - 点“下一步”继续即可。</string>
     <string name="welcome_description_3" formatted="false">播放器使用9个触控区域（3×3网格）进行快速操作。点击区域可导航、复制、移动、删除文件或打开命令面板。详情请参见上方示意图。</string>
-    <string name="welcome_language_picker_hint">选择应用语言</string>
+    <string name="welcome_language_picker_hint">选择界面语言</string>
     <string name="welcome_profile_audio_player_desc">适合纯音频设备或 MP3 播放器。隐藏照片和视频；优化后台播放与正在播放界面。</string>
     <string name="welcome_profile_audio_player_title">音频播放器</string>
     <string name="welcome_profile_car_head_unit_desc">适合 Android 车机。使用超大按钮，保持屏幕常亮，并让媒体播放优先于文件操作。</string>
@@ -128,7 +128,7 @@
     <string name="welcome_func_documents">文档</string>
     <string name="welcome_func_ocr">文字识别（OCR）</string>
     <string name="welcome_func_translation">翻译</string>
-    <string name="welcome_func_file_manager_desc">允许使用“所有文件”模式。仍需为每个资源单独开启。</string>
+    <string name="welcome_func_file_manager_desc">同时显示非媒体文件 - 压缩包、安装程序和其他类型。需按资源分别开启。</string>
     <string name="welcome_func_audio_desc">播放音乐和音频，把曲目整理到文件夹中。</string>
     <string name="welcome_func_video_desc">播放视频，用内置播放器整理片段。</string>
     <string name="welcome_func_documents_desc">打开 PDF、文本、电子书和办公文件。</string>
@@ -272,4 +272,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU 单线程</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU 多线程</string>
     <string name="welcome_skip">跳过</string>
+    <string name="welcome_default_player_hint_tv">选择其中一个按钮 - 将出现一个对话框。选择 Fast Media Sorter &amp; Organizer，然后按<b>始终</b>。</string>
+    <string name="welcome_language_button_label">语言：%1$s</string>
+    <string name="welcome_enable_all_hint">开启所有功能和权限，并完成设置</string>
 </resources>

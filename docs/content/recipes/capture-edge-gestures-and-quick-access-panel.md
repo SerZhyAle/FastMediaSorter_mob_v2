@@ -65,6 +65,14 @@ steps:
     title: Give each direction a job
     text: |
       In a band's tab, set **Down gesture action**, **Right gesture action** and **Up gesture action** independently, each opening the same **Gesture action** picker. The list covers a lot of ground: the [screenshot](term:screenshot) actions from [Taking screenshots and what happens next](page:capture.screenshot-annotation), camera actions (take a photo, and send it, edit it, or run OCR translation on it), starting or stopping [screen recording](term:screen-recording) or a quick voice note, launching a chosen app, opening the quick-access panel, and a long list of device shortcuts such as the flashlight, volume and brightness. Leave a direction on **Do not use** and that swipe does nothing.
+    image_bookmark:
+      shot_id: capture.edge-gestures-and-quick-access-panel-assign-an-action
+      device_profile: phone
+      screen_state: capture-edge-gestures-and-quick-access-panel-assign-an-action
+      alt: "Fast Media Sorter & Organizer screen showing Give each direction a job"
+      caption: "Give each direction a job."
+      title: "Screenshot: Give each direction a job"
+      desc: "App UI demonstrating Give each direction a job (phone)."
     callout:
       type: tip
       title: Recording and audio in depth
@@ -74,6 +82,14 @@ steps:
     title: Bring Fast Media Sorter & Organizer forward without capturing anything
     text: |
       Set a direction to **Launch a chosen app** and pick any installed app - that swipe opens it, or brings it to the front if it is already running, with no screenshot and no consent prompt along the way. Leave no app chosen and the gesture opens Fast Media Sorter & Organizer itself instead.
+    image_bookmark:
+      shot_id: capture.edge-gestures-and-quick-access-panel-open-app-or-come-forward
+      device_profile: phone
+      screen_state: capture-edge-gestures-and-quick-access-panel-open-app-or-come-forward
+      alt: "Fast Media Sorter & Organizer screen showing Bring Fast Media Sorter & Organizer forward without capturing anything"
+      caption: "Bring Fast Media Sorter & Organizer forward without capturing anything."
+      title: "Screenshot: Bring Fast Media Sorter & Organizer forward without capturing anything"
+      desc: "App UI demonstrating Bring Fast Media Sorter & Organizer forward without capturing anything (phone)."
   - number: 6
     id: open-the-panel
     title: Open the quick-access panel
@@ -92,11 +108,13 @@ steps:
     title: Reach it without a gesture at all
     text: |
       Every edition, including the ones without screen capture, can add a **Quick launch** tile to the Android Quick Settings shade - pull it down, tap Edit, and drag it in. Tapping that tile opens the same quick-access panel as the gesture, so it works even where the edge gesture itself is not offered.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android Quick Settings shade and tile editor (third-party OS UI)"
   - number: 8
     id: fill-the-panel
     title: Fill the panel with your own tiles
     text: |
-      Open the panel's **Edit** screen - or **Edit quick-access panel** in the edge-gesture window - and tap any tile, filled or empty, to put something there. Touch and hold a filled tile to **Move**, **Replace** or **Remove** it. A tile can point to an **Android app**, an **Android OS settings** screen (Wi-Fi, Bluetooth, Display, Sound, Battery and more, whichever exist on your phone), a **Fast Media Sorter & Organizer feature** (the calculator, the mini-game, [Camera OCR](term:camera-ocr) translation, Streams, Favorites and others), or a **Fast Media Sorter & Organizer [resource](term:resource)**. The panel ships already filled in with the app's own features first and Android settings after, leaving the remaining slots open for whatever you add; **Reset panel** puts that starting layout back at any time.
+      Open the panel's **Edit** screen - or **Edit quick-access panel** in the edge-gesture window - and tap an empty tile to put something there. Tap a filled tile to **Move**, **Replace** or **Remove** it; a removal can be undone. A tile can point to an **Android app**, an **Android OS settings** screen (Wi-Fi, Bluetooth, Display, Sound, Battery and more, whichever exist on your phone), a **Fast Media Sorter & Organizer feature** (the calculator, the mini-game, [Camera OCR](term:camera-ocr) translation, Streams, Favorites and others), or a **Fast Media Sorter & Organizer [resource](term:resource)**. The panel ships already filled in with the app's own features first and Android settings after, leaving the remaining slots open for whatever you add; **Reset panel** puts that starting layout back at any time.
     image_bookmark:
       shot_id: capture.quick-access-panel-edit
       device_profile: phone
@@ -110,6 +128,14 @@ steps:
     title: Your programs, on the panel too
     text: |
       **Quick capture**, **Voice recording**, **Screen video recording** and **Download by link** - the same items already in the main window's Programs menu - can sit on the panel as their own tiles, so a swipe or a Quick Settings tap reaches them directly. Screen video recording and Download by link still need the Standard or noLegal edition, the same as everywhere else on this page; the camera and voice tiles are not tied to screen capture and follow their own, wider set of editions.
+    image_bookmark:
+      shot_id: capture.edge-gestures-and-quick-access-panel-your-programs-on-the-panel
+      device_profile: phone
+      screen_state: capture-edge-gestures-and-quick-access-panel-your-programs-on-the-panel
+      alt: "Fast Media Sorter & Organizer screen showing Your programs, on the panel too"
+      caption: "Your programs, on the panel too."
+      title: "Screenshot: Your programs, on the panel too"
+      desc: "App UI demonstrating Your programs, on the panel too (phone)."
 outcome: |
   A swipe at the edge of the screen can now take a screenshot, snap a photo, start or stop a recording, launch an app, or open a panel of your own shortcuts - and that panel is one Quick Settings tap away in every edition, filled with exactly the apps, settings and features you put there.
 tips:

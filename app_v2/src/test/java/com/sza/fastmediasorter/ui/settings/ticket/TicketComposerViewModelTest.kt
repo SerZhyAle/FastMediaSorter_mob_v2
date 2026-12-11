@@ -14,8 +14,10 @@ import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
+import com.sza.fastmediasorter.domain.usecase.ticket.FileTicketUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GetTicketProjectsUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCase
+import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.Runs
@@ -43,6 +45,7 @@ class TicketComposerViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
     private val outboxRows = MutableStateFlow<List<TicketOutboxEntry>>(emptyList())
+    private val fileTicket = mockk<FileTicketUseCase>()
     private val getProjects = mockk<GetTicketProjectsUseCase>()
     private val observeOutbox = mockk<ObserveTicketOutboxUseCase>()
     private val grantAccess = mockk<GrantTicketDriveAccessUseCase>()
@@ -51,17 +54,18 @@ class TicketComposerViewModelTest {
     private val activity = mockk<Activity>()
 
     private fun viewModel(): TicketComposerViewModel {
-        coEvery { getProjects() } returns null
+        coEvery { getProjects(any()) } returns null
         every { observeOutbox() } returns outboxRows
         coEvery { observeOutbox.refresh() } just Runs
         every { observeFolders() } returns flowOf(FeedbackFolderChoice())
         return TicketComposerViewModel(
-            mockk(),
+            fileTicket,
             getProjects,
             observeOutbox,
             grantAccess,
             attachFeedbackLogs,
-            observeFolders
+            observeFolders,
+            mockk<ObserveTicketDriveAccountUseCase> { every { this@mockk.invoke() } returns flowOf(null) }
         )
     }
 
@@ -118,7 +122,7 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.DriveAccessGranted, viewModel.state.value.notice)
         assertFalse(viewModel.state.value.busy)
-        coVerify(exactly = 2) { getProjects() }
+        coVerify(exactly = 2) { getProjects(TicketDestination.Drive) }
         coVerify(exactly = 2) { observeOutbox.refresh() }
     }
 
@@ -133,7 +137,7 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.DriveAccessDeclined, viewModel.state.value.notice)
         assertFalse(viewModel.state.value.busy)
-        coVerify(exactly = 1) { getProjects() }
+        coVerify(exactly = 1) { getProjects(TicketDestination.Drive) }
         coVerify(exactly = 1) { observeOutbox.refresh() }
     }
 
@@ -272,10 +276,22 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.Restored, viewModel.state.value.notice)
         assertEquals(listOf(shot), viewModel.state.value.attachments)
-        assertEquals(42L, viewModel.state.value.destinationId)
+        assertEquals(TicketDestination.Folder(42L), viewModel.state.value.destination)
         assertEquals("Restored body", viewModel.state.value.restoredForm?.text)
         assertEquals("fms-a", viewModel.state.value.restoredForm?.project)
         assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `choosing ExchangeDirect reloads projects for that destination`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.chooseDestination(TicketDestination.ExchangeDirect)
+        advanceUntilIdle()
+
+        assertEquals(TicketDestination.ExchangeDirect, viewModel.state.value.destination)
+        coVerify(exactly = 1) { getProjects(TicketDestination.ExchangeDirect) }
     }
 
     @Test
@@ -289,5 +305,47 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.RestoreFailed("gone"), viewModel.state.value.notice)
         assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `sending with blank text and an audio attachment stages the draft without requiring text`() = runTest {
+        val voice = TicketAttachmentSource(
+            uri = "file:///cache/voice-note-1.m4a",
+            displayName = "voice-note-1.m4a",
+            mimeType = "audio/mp4",
+            role = TicketAttachmentRole.VOICE
+        )
+        coEvery { fileTicket(any()) } returns Result.success("packet-voice-1")
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.addAttachments(listOf(voice))
+        viewModel.send("   ", 0)
+        advanceUntilIdle()
+
+        assertEquals(TicketComposerNotice.Queued, viewModel.state.value.notice)
+        assertTrue(viewModel.state.value.attachments.isEmpty())
+        assertEquals(1, viewModel.state.value.sentCount)
+        assertFalse(viewModel.state.value.busy)
+        coVerify(exactly = 1) {
+            fileTicket(
+                match { draft ->
+                    draft.text.isBlank() && draft.attachments == listOf(voice)
+                }
+            )
+        }
+    }
+
+    @Test
+    fun `sending with blank text and no attachments posts EmptyDraft`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.send("   ", 0)
+        advanceUntilIdle()
+
+        assertEquals(TicketComposerNotice.EmptyDraft, viewModel.state.value.notice)
+        assertEquals(0, viewModel.state.value.sentCount)
+        coVerify(exactly = 0) { fileTicket(any()) }
     }
 }

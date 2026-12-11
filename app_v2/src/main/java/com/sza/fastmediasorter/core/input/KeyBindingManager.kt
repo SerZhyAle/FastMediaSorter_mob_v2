@@ -49,7 +49,7 @@ class KeyBindingManager @Inject constructor(
     fun resolve(trigger: InputTrigger, surface: InputSurface): String? {
         val candidates = triggerToCommands[trigger] ?: return null
         if (candidates.size == 1) return candidates.first()
-        return candidates.firstOrNull { surfaceOf(it) == surface } ?: candidates.first()
+        return candidates.firstOrNull { InputSurface.of(it) == surface } ?: candidates.first()
     }
 
     fun resolveKeyAction(keyCode: Int, modifiers: Int, surface: InputSurface): String? {
@@ -58,13 +58,4 @@ class KeyBindingManager @Inject constructor(
 
     /** Triggers currently bound to [commandId] (default + overrides). Used to label slot shortcuts with their real key. */
     fun triggersFor(commandId: String): List<InputTrigger> = commandToTriggers[commandId] ?: emptyList()
-
-    // Surface a commandId belongs to, inferred from its namespace prefix:
-    // browser.* is browser-only, vr.* is VR-only, everything else is player-surface.
-    // Used only to disambiguate a trigger shared across surfaces.
-    private fun surfaceOf(commandId: String): InputSurface = when {
-        commandId.startsWith("browser.") -> InputSurface.BROWSER
-        commandId.startsWith("vr.") -> InputSurface.VR
-        else -> InputSurface.PLAYER
-    }
 }

@@ -26,10 +26,10 @@
 
 [CmdletBinding()]
 param(
-    [string] $Version = '3.7.5',
+    [string] $Version = '3.7.8',
     [string] $Abi = 'arm64-v8a',
     [string] $Tag = 'delivery-so-v1',
-    [string] $Rev = 'v1',
+    [string] $Rev = 'v2',
     [switch] $WhatIf
 )
 
@@ -40,11 +40,12 @@ $projectRoot = $PSScriptRoot | Split-Path | Split-Path
 # a payload whose hash differs from the pin fails verification on every device,
 # and the device is a far more expensive place to discover it than this script.
 $expected = [ordered]@{
-    'libvlc.so'    = @{ Size = 46087168L; Sha256 = '5ab99a7cb793a0df95d60551f04f254c6d8314dc26d4b0ef5b4feac5a2f3615f' }
-    'libvlcjni.so' = @{ Size = 94440L; Sha256 = 'b2137913ed5ec1dd2a2cc07565534c854ec4d32445b1d28f2544d0de252116f2' }
+    'libvlc.so'    = @{ Size = 45875392L; Sha256 = 'ff467e3014a794bd97e59bf0088180588014b76bad8e40cc08aa32df22fe9d45' }
+    'libvlcjni.so' = @{ Size = 101104L; Sha256 = '956cc34ec81f798accb84fce707267d0247821a29af64ab20e129ff320f90c4c' }
 }
 
-$cacheRoot = Join-Path $env:USERPROFILE ".gradle\caches\modules-2\files-2.1\org.videolan.android\libvlc-all\$Version"
+$gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
+$cacheRoot = Join-Path $gradleHome "caches\modules-2\files-2.1\org.videolan.android\libvlc-all\$Version"
 if (-not (Test-Path -LiteralPath $cacheRoot)) {
     Write-Error "libvlc-all $Version is not resolved in the Gradle cache ($cacheRoot). Run a noLegal build first." -ErrorAction Continue
     exit 2

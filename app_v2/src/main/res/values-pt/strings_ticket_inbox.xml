@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">Abrir um ticket</string>
-    <string name="ticket_inbox_row_subtitle">Envie uma tarefa com nota de voz, capturas de tela e logs para a caixa de tickets da SZA no seu Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Envie para você mesmo uma tarefa com nota de voz, capturas de tela e logs - ela chega ao seu computador pelo seu Google Drive</string>
     <string name="ticket_inbox_text_hint">O que precisa ser feito</string>
     <string name="ticket_inbox_project_label">Projeto</string>
     <string name="ticket_inbox_project_none">Sem projeto - classifique no PC</string>
@@ -56,4 +56,18 @@
     <string name="ticket_inbox_restore_confirm_action">Substituir</string>
     <string name="ticket_inbox_voice_caption">Gravar</string>
     <string name="ticket_inbox_attach_caption">Arquivo</string>
+    <string name="ticket_inbox_destination_exchange_direct">Este computador (conta de intercâmbio)</string>
+    <string name="ticket_inbox_state_direct_sent">No servidor - aguardando o computador</string>
+    <string name="ticket_inbox_state_direct_received">Recebido pelo computador</string>
+    <string name="ticket_inbox_state_direct_waiting">Aguardando envio ao computador: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">Nenhum dos seus computadores recebe tickets por esta conta ainda. Ative o recebimento de tickets no programa do computador.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">O servidor não pode guardar este ticket: ele é maior que o limite ou a fila está cheia. Remova arquivos grandes ou tente novamente mais tarde.</string>
+    <string name="ticket_inbox_direct_reason_capacity">O servidor está ocupado no momento. O ticket fica no seu telefone e será enviado novamente.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">Este servidor de intercâmbio ainda não oferece suporte a tickets diretos. Atualize o servidor ou escolha outro destino.</string>
+    <string name="ticket_inbox_direct_reason_guest">Uma conta de convidado não pode enviar tickets diretos. Entre com a sua própria conta ou escolha outro destino.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Não foi possível alcançar o servidor de intercâmbio - verifique sua conexão e tente novamente mais tarde.</string>
+    <string name="ticket_inbox_refusal_expired">o ticket expirou antes de o computador abri-lo - toque em Reenviar para enviar um novo</string>
+    <string name="ticket_inbox_intro">Uma tarefa para você mesmo: ela é entregue ao seu computador. Para escrever a outra pessoa, use Enviar feedback.</string>
+    <string name="ticket_inbox_account">Conta do Google: %1$s</string>
+    <string name="ticket_inbox_account_none">Nenhuma conta do Google está conectada ainda. O ticket aguarda neste telefone até você permitir o acesso ao Google Drive.</string>
 </resources>

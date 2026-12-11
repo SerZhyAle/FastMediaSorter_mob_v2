@@ -1,0 +1,357 @@
+package com.sza.fastmediasorter.data.ticket
+
+import android.content.Context
+import android.util.Log
+import com.sza.fastmediasorter.data.transfer.DirectoryTreeTransferManager
+import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
+import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
+import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
+import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
+import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
+import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketCodec
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketFile
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketRefusal
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketResult
+import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import com.sza.fastmediasorter.domain.repository.TicketChannelPutOutcome
+import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
+import com.sza.fastmediasorter.domain.repository.TicketChannelResultOutcome
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import timber.log.Timber
+import java.io.File
+import java.io.IOException
+import java.net.SocketTimeoutException
+
+/**
+ * S4806: unit tests for [TicketInboxRepositoryImpl] routing across Drive, Folder and ExchangeDirect,
+ * the `QUEUED -> SENT -> RECEIVED -> PROCESSED` / `FAILED` state walk, failure retention and mutex lock.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TicketInboxRepositoryImplTest {
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val context = mockk<Context>(relaxed = true)
+    private val store = mockk<TicketOutboxStore>()
+    private val driveInbox = mockk<GoogleDriveTicketInboxDataSource>()
+    private val folderInbox = mockk<ResourceTicketInboxDataSource>()
+
+    private fun staged(
+        packetId: String,
+        destination: TicketDestination,
+        state: TicketOutboxState = TicketOutboxState.QUEUED,
+    ): StagedTicketPacket {
+        val dir = temp.newFolder(packetId)
+        val manifest = TicketPacketManifest(
+            packetId = packetId,
+            createdAtEpochMs = CREATED_AT_MS,
+            senderDeviceName = "Phone",
+            senderDeviceId = "phone-1",
+            targetDeviceName = null,
+            files = emptyList<TicketPacketFile>(),
+            project = null,
+            text = "body",
+        )
+        File(dir, TicketPacketManifest.MANIFEST_FILE_NAME)
+            .writeText(TicketPacketCodec.manifestToJson(manifest), Charsets.UTF_8)
+        val entry = TicketOutboxEntry(
+            packetId = packetId,
+            createdAtEpochMs = CREATED_AT_MS,
+            title = "body",
+            project = null,
+            state = state,
+            destination = destination,
+            origin = TicketOrigin.TICKET,
+        )
+        return StagedTicketPacket(dir, manifest, entry)
+    }
+
+    private fun fakeRemote(
+        onPut: suspend (File, ByteArray) -> TicketChannelPutOutcome = { _, _ ->
+            TicketChannelPutOutcome.Stored("2026-12-05T10:00:00Z")
+        },
+        onResult: suspend (String) -> TicketChannelResultOutcome = { TicketChannelResultOutcome.NotFound },
+        onProjects: suspend () -> List<TicketProject>? = { null },
+    ): TicketChannelRemote = object : TicketChannelRemote {
+        override val available: Flow<Boolean> = MutableStateFlow(true)
+        override suspend fun put(packetFolder: File, manifestBytes: ByteArray): TicketChannelPutOutcome =
+            onPut(packetFolder, manifestBytes)
+        override suspend fun readResult(packetId: String): TicketChannelResultOutcome = onResult(packetId)
+        override suspend fun readProjects(): List<TicketProject>? = onProjects()
+    }
+
+    private fun repo(
+        dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+        remote: TicketChannelRemote,
+    ) = TicketInboxRepositoryImpl(
+        context = context,
+        store = store,
+        inbox = driveInbox,
+        folderInbox = folderInbox,
+        exchangeInbox = ExchangeTicketInboxDataSource(remote),
+        io = dispatcher,
+    )
+
+    @Test
+    fun `ExchangeDirect packet uploads through exchange source without asking Drive sign-in`() = runTest {
+        val packet = staged("pkt-direct", TicketDestination.ExchangeDirect)
+        var putCalls = 0
+        val updated = slot<TicketOutboxEntry>()
+        every { store.list() } returns listOf(packet)
+        every { store.update(packet, capture(updated)) } answers { Unit }
+
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(onPut = { _, _ ->
+                putCalls++
+                TicketChannelPutOutcome.Stored("2026-12-05T10:00:00Z")
+            }),
+        )
+
+        val report = repository.deliverQueued()
+
+        assertEquals(1, report.delivered)
+        assertEquals(0, report.waiting)
+        assertEquals(1, putCalls)
+        assertEquals(TicketOutboxState.SENT, updated.captured.state)
+        assertNull(updated.captured.failure)
+        coVerify(exactly = 0) { driveInbox.ensureSignedIn() }
+        coVerify(exactly = 0) { driveInbox.upload(any(), any()) }
+        coVerify(exactly = 0) { folderInbox.upload(any(), any(), any()) }
+    }
+
+    @Test
+    fun `Drive and Folder packets deliver through their own sources unchanged`() = runTest {
+        val drivePacket = staged("pkt-drive", TicketDestination.Drive)
+        val folderPacket = staged("pkt-folder", TicketDestination.Folder(FOLDER_ID))
+        every { store.list() } returns listOf(drivePacket, folderPacket)
+        every { store.update(any(), any()) } answers { Unit }
+        coEvery { driveInbox.ensureSignedIn() } returns true
+        coEvery { driveInbox.upload(drivePacket.folder, drivePacket.manifest) } answers { Unit }
+        coEvery { folderInbox.upload(FOLDER_ID, folderPacket.folder, folderPacket.manifest) } answers { Unit }
+
+        val repository = repo(StandardTestDispatcher(testScheduler), fakeRemote())
+        val report = repository.deliverQueued()
+
+        assertEquals(2, report.delivered)
+        coVerify(exactly = 1) { driveInbox.upload(drivePacket.folder, drivePacket.manifest) }
+        coVerify(exactly = 1) { folderInbox.upload(FOLDER_ID, folderPacket.folder, folderPacket.manifest) }
+    }
+
+    @Test
+    fun `state walk follows SENT to RECEIVED to PROCESSED`() = runTest {
+        var current = staged("pkt-walk", TicketDestination.ExchangeDirect, state = TicketOutboxState.SENT)
+        every { store.list() } answers { listOf(current) }
+        every { store.update(any(), any()) } answers {
+            val next = secondArg<TicketOutboxEntry>()
+            current = current.copy(entry = next)
+        }
+        var stageIndex = 0
+        val outcomes = listOf(
+            TicketChannelResultOutcome.Received,
+            TicketChannelResultOutcome.Answered(TicketPacketResult(listOf("S4806"), "filed")),
+        )
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(onResult = { outcomes[stageIndex++] }),
+        )
+
+        repository.syncStatuses()
+        assertEquals(TicketOutboxState.RECEIVED, current.entry.state)
+
+        repository.syncStatuses()
+        assertEquals(TicketOutboxState.PROCESSED, current.entry.state)
+        assertEquals(listOf("S4806"), current.entry.tickets)
+    }
+
+    @Test
+    fun `PacketExpired verdict transitions SENT to FAILED with refusal line`() = runTest {
+        var current = staged("pkt-expired", TicketDestination.ExchangeDirect, state = TicketOutboxState.SENT)
+        every { store.list() } answers { listOf(current) }
+        every { store.update(any(), any()) } answers {
+            current = current.copy(entry = secondArg())
+        }
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(
+                onResult = {
+                    TicketChannelResultOutcome.Refused(TicketPacketRefusal("PacketExpired", "Lifetime ended"))
+                },
+            ),
+        )
+
+        repository.syncStatuses()
+
+        assertEquals(TicketOutboxState.FAILED, current.entry.state)
+        assertEquals("PacketExpired: Lifetime ended", current.entry.failure)
+    }
+
+    @Test
+    fun `unavailable direct channel keeps entry waiting with typed reason and same destination`() = runTest {
+        val packet = staged("pkt-wait", TicketDestination.ExchangeDirect)
+        val updated = slot<TicketOutboxEntry>()
+        every { store.list() } returns listOf(packet)
+        every { store.update(packet, capture(updated)) } answers { Unit }
+
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(onPut = { _, _ -> TicketChannelPutOutcome.NoReceiver }),
+        )
+
+        val report = repository.deliverQueued()
+
+        assertEquals(0, report.delivered)
+        assertEquals(1, report.waiting)
+        assertEquals(0, report.blocked)
+        assertEquals(TicketOutboxState.WAITING, updated.captured.state)
+        assertEquals(TicketDestination.ExchangeDirect, updated.captured.destination)
+        assertEquals(TicketDirectFailureCodes.NO_RECEIVER, updated.captured.failure)
+    }
+
+    @Test
+    fun `concurrent deliverQueued passes upload packet once under mutex`() = runTest {
+        var current = staged("pkt-mutex", TicketDestination.ExchangeDirect)
+        var uploads = 0
+        val firstEntered = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        every { store.list() } answers { listOf(current) }
+        every { store.update(any(), any()) } answers {
+            current = current.copy(entry = secondArg())
+        }
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(onPut = { _, _ ->
+                uploads++
+                firstEntered.complete(Unit)
+                releaseFirst.await()
+                TicketChannelPutOutcome.Stored("2026-12-05T10:00:00Z")
+            }),
+        )
+
+        val first = async { repository.deliverQueued() }
+        firstEntered.await()
+        val second = async { repository.deliverQueued() }
+        releaseFirst.complete(Unit)
+
+        assertEquals(1, first.await().delivered)
+        assertEquals(0, second.await().delivered)
+        assertEquals(1, uploads)
+    }
+
+    @Test
+    fun `loadProjects reads from exchange source for ExchangeDirect and returns null for Folder`() = runTest {
+        val list = listOf(TicketProject("fms-a", "FMS Android"))
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(onProjects = { list }),
+        )
+
+        assertEquals(list, repository.loadProjects(TicketDestination.ExchangeDirect))
+        assertNull(repository.loadProjects(TicketDestination.Folder(FOLDER_ID)))
+    }
+
+    @Test
+    fun `syncStatuses skips remaining packets on unreachable folder while polling exchange`() = runTest {
+        val folderA = staged("pkt-f1", TicketDestination.Folder(FOLDER_ID), state = TicketOutboxState.SENT)
+        val folderB = staged("pkt-f2", TicketDestination.Folder(FOLDER_ID), state = TicketOutboxState.SENT)
+        var direct = staged("pkt-ex", TicketDestination.ExchangeDirect, state = TicketOutboxState.SENT)
+        every { store.list() } answers { listOf(folderA, folderB, direct) }
+        every { store.update(any(), any()) } answers {
+            val next = secondArg<TicketOutboxEntry>()
+            if (next.packetId == direct.entry.packetId) direct = direct.copy(entry = next)
+        }
+        coEvery { folderInbox.readVerdict(FOLDER_ID, any()) } throws
+            IOException("timeout", SocketTimeoutException("socket is not established"))
+
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(onResult = { TicketChannelResultOutcome.Received }),
+        )
+        val outcome = repository.syncStatuses()
+
+        assertTrue(outcome.isFailure)
+        assertEquals(TicketOutboxState.RECEIVED, direct.entry.state)
+        coVerify(exactly = 1) { folderInbox.readVerdict(FOLDER_ID, any()) }
+    }
+
+    @Test
+    fun `ResourceTicketInboxDataSource readVerdict propagates exists transport failure`() = runTest {
+        val resource = mockk<MediaResource> {
+            every { path } returns "sftp://192.168.1.100:61423/ticket-inbox"
+            every { isReadOnly } returns false
+            every { name } returns "Inbox"
+        }
+        val resources = mockk<ResourceRepository> {
+            coEvery { getResourceById(FOLDER_ID) } returns resource
+        }
+        val strategy = mockk<FileOperationStrategy> {
+            coEvery { exists(any()) } returns
+                Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+        }
+        val dataSource = ResourceTicketInboxDataSource(
+            resources = resources,
+            transfer = mockk<DirectoryTreeTransferManager>(relaxed = true),
+            strategies = mapOf("sftp" to strategy),
+        )
+
+        val thrown = runCatching { dataSource.readVerdict(FOLDER_ID, "pkt-1") }.exceptionOrNull()
+
+        assertTrue(thrown is IOException)
+        coVerify(exactly = 1) { strategy.exists(any()) }
+    }
+
+    @Test
+    fun `syncStatuses suppresses repeated signed-out Drive warnings until sign-in succeeds`() = runTest {
+        val drivePacket = staged("pkt-drive", TicketDestination.Drive, state = TicketOutboxState.SENT)
+        every { store.list() } returns listOf(drivePacket)
+        coEvery { driveInbox.ensureSignedIn() } returnsMany listOf(false, false, true, false)
+        coEvery { driveInbox.readVerdict("pkt-drive") } returns TicketInboxVerdict.Pending
+        val warnings = mutableListOf<String>()
+        val tree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= Log.WARN) warnings.add(message)
+            }
+        }
+        val repository = repo(StandardTestDispatcher(testScheduler), fakeRemote())
+
+        Timber.plant(tree)
+        try {
+            assertTrue(repository.syncStatuses().isFailure)
+            assertTrue(repository.syncStatuses().isFailure)
+            assertEquals(1, warnings.size)
+
+            assertTrue(repository.syncStatuses().isSuccess)
+            assertTrue(repository.syncStatuses().isFailure)
+            assertEquals(2, warnings.size)
+        } finally {
+            Timber.uproot(tree)
+        }
+    }
+
+    private companion object {
+        const val CREATED_AT_MS = 1_794_389_400_000L
+        const val FOLDER_ID = 42L
+    }
+}

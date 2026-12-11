@@ -18,7 +18,7 @@ steps:
     id: set-timeout
     title: Choose when the screen turns off
     text: |
-      Open the launcher settings - **Launcher settings** in the long-press menu, or **Settings**, **General**, **System launcher settings** - and in the **Desktop** group find **Screen timeout**. Pick **Off (never)**, one of the presets from **5 seconds** to **300 seconds (5 min)**, or type your own number of seconds. Where the device supports it, the countdown locks the device the same way pressing the power button would, and a device with an Always On Display keeps showing it; where a lock is out of reach, the desktop instead falls back to its own black screen, and the setting's own subtitle says so. On by default, at 30 seconds.
+      Open the launcher settings - **Launcher settings** in the long-press menu, or **Settings**, **General**, **System launcher settings** - and in the **Desktop** group find **Screen timeout**. Pick **Off (never)**, one of the presets, or type your own number of seconds (see the [settings reference](../../docs/SETTINGS_REFERENCE.html) for presets and initial values). Where the device supports it, the countdown locks the device the same way pressing the power button would, and a device with an Always On Display keeps showing it; where a lock is out of reach, the desktop instead falls back to its own black screen, and the setting's own subtitle says so.
     image_bookmark:
       shot_id: launcher.screen-timeout-dialog
       device_profile: phone
@@ -32,6 +32,14 @@ steps:
     title: A brief dim before it goes dark
     text: |
       A few seconds before the countdown ends, the desktop dims instead of cutting straight to black, so a glance at the screen is enough to notice it is about to go, and a tap keeps it awake.
+    image_bookmark:
+      shot_id: launcher.screen-dimming-and-timeout-dim-warning
+      device_profile: phone
+      screen_state: launcher-screen-dimming-and-timeout-dim-warning
+      alt: "Fast Media Sorter & Organizer screen showing A brief dim before it goes dark"
+      caption: "A brief dim before it goes dark."
+      title: "Screenshot: A brief dim before it goes dark"
+      desc: "App UI demonstrating A brief dim before it goes dark (phone)."
   - number: 3
     id: dim-face
     title: What the dimmed screen shows
@@ -55,23 +63,39 @@ steps:
       device_profile: phone
       screen_state: launcher-settings-screen-timeout-charging
       alt: The Screen timeout when on charge dialog in the Desktop group, defaulting to Off
-      caption: "Screen timeout when on charge - off by default."
+      caption: "Screen timeout when on charge."
       title: "Screenshot: Screen timeout when on charge"
       desc: System launcher settings, Desktop group, Screen timeout when on charge dialog open, Off selected.
   - number: 5
     id: profile-defaults
     title: Where each device profile starts
     text: |
-      A car head unit or a photo-frame [device profile](term:device-profile) starts with **Screen timeout** already set to **Off (never)**, since those devices are meant to stay lit and visible. Every other profile starts at the default 30 seconds. Change either default any time from the same **Screen timeout** row.
+      A car head unit or a photo-frame [device profile](term:device-profile) sets **Screen timeout** to **Off (never)**, since those devices are meant to stay lit and visible, while other profiles use their preset timeout (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). Change it any time from the same **Screen timeout** row.
+    image_bookmark:
+      shot_id: launcher.screen-dimming-and-timeout-profile-defaults
+      device_profile: phone
+      screen_state: launcher-screen-dimming-and-timeout-profile-defaults
+      alt: "Fast Media Sorter & Organizer screen showing Where each device profile starts"
+      caption: "Where each device profile starts."
+      title: "Screenshot: Where each device profile starts"
+      desc: "App UI demonstrating Where each device profile starts (phone)."
   - number: 6
     id: lock-now
     title: Lock it before the countdown ends
     text: |
       A double tap on empty desktop space locks the screen straight away without waiting out the countdown - the same decision point the idle timeout uses, so it locks the device where possible and blacks the screen out where it cannot. Audio you started earlier keeps playing either way. See [Double-tap to lock the screen](page:launcher.desktop-gestures-and-shortcuts) for how to turn the gesture off.
+    image_bookmark:
+      shot_id: launcher.screen-dimming-and-timeout-lock-now
+      device_profile: phone
+      screen_state: launcher-screen-dimming-and-timeout-lock-now
+      alt: "Fast Media Sorter & Organizer screen showing Lock it before the countdown ends"
+      caption: "Lock it before the countdown ends."
+      title: "Screenshot: Lock it before the countdown ends"
+      desc: "App UI demonstrating Lock it before the countdown ends (phone)."
 outcome: |
   The desktop turns off exactly when you want it to - never, on a fixed clock, or on its own schedule while charging - with a warning dim first and a clock you can still glance at once it goes dark.
 tips:
-  - "**Nothing on the dim screen?** Turn on **Show clock and status while dimmed** in **Screens and wallpaper** (**Appearance** group) - it is off until you switch it on."
+  - "**Nothing on the dim screen?** Turn on **Show clock and status while dimmed** in **Screens and wallpaper** (**Appearance** group) - see the [settings reference](../../docs/SETTINGS_REFERENCE.html)."
   - "**Device without a real lock?** The subtitle under **Screen timeout** says so, and the desktop uses its own black overlay instead - a double tap, a touch and hold, or any key brings it back."
   - "**Want a gesture that locks it instantly?** See [Customizing navigation gestures and shortcuts](page:launcher.desktop-gestures-and-shortcuts)."
 next_recipes:

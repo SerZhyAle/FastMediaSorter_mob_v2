@@ -71,9 +71,9 @@ class ThumbnailPreloadWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        // S0391: defense-in-depth - never preload thumbnails for a disabled source's resource.
-        if (!remoteSourceGate.isEnabled(resource)) {
-            Timber.d("ThumbnailPreloadWorker: resource ${resource.name} source disabled - skipping")
+        // S0391 / SOURCE-PIN 0.1 rule 2: never preload thumbnails for disabled or PIN-protected sources.
+        if (!remoteSourceGate.isEnabled(resource) || resource.isPinProtected) {
+            Timber.d("ThumbnailPreloadWorker: resource ${resource.name} disabled or PIN-protected - skipping")
             return Result.success()
         }
 

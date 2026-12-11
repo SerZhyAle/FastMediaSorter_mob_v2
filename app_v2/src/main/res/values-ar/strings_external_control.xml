@@ -60,4 +60,21 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer لنظام Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip لنظام Windows</string>
     <string name="external_control_program_other">برنامج آخر</string>
+    <string name="external_control_allow_all">السماح لجميع الأجهزة</string>
+    <string name="external_control_c1">الأجهزة التي يمكنك التحكم بها</string>
+    <string name="external_control_c1_empty">لا يوجد جهاز في حسابك يقبل الأوامر بعد. على ذلك الجهاز افتح «التحكم الخارجي» وفعّل الاستماع.</string>
+    <string name="external_control_c2">الأوامر</string>
+    <string name="external_control_send">إرسال</string>
+    <string name="external_control_waiting">بانتظار الرد..</string>
+    <string name="external_control_send_title">إرسال هذا الأمر؟</string>
+    <string name="external_control_c3">الأوامر المرسلة</string>
+    <string name="external_control_c3_empty">لم تُرسَل أي أوامر بعد.</string>
+    <string name="external_control_transport_server">خادم التبادل</string>
+    <string name="external_control_outcome_timeout">لم يصل رد في الوقت المناسب</string>
+    <string name="external_control_outcome_power_cancelled">أُلغي على الجهاز</string>
+    <string name="external_control_answer_truncated">كان الرد أطول من أن يصل كاملًا.</string>
+    <string name="external_control_class_device_power">أوامر تتحكم في الطاقة والشاشة لهذا الجهاز</string>
+    <string name="external_control_transport_via_gd">عبر GD</string>
+    <string name="external_control_waiting_gd">بانتظار الرد عبر GD، حتى %1$d د..</string>
+    <string name="external_control_class_runs_code">أوامر تنفّذ نص الطرفية الخاص بك على هذا الجهاز</string>
 </resources>

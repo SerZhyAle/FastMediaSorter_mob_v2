@@ -51,4 +51,5 @@
     <string name="calculator_prank_title">Опасная системная операция</string>
     <string name="calculator_prank_message">Выполнена опасная системная операция, которая привела к тому, что все данные на этом устройстве удалены.</string>
     <string name="calculator_prank_details">Подробнее..</string>
+    <string name="calculator_history_long_press_hint">Удерживайте клавишу для второго действия</string>
 </resources>

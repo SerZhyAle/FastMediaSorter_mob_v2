@@ -9,6 +9,15 @@ import com.sza.fastmediasorter.ui.player.PlayerViewModel
 // Audio / docs / text / pdf / epub do not benefit from VR.
 private val VR_BUTTON_MEDIA_TYPES = setOf(MediaType.VIDEO, MediaType.IMAGE, MediaType.GIF)
 
+// Touch-only image editing commands hidden on TV hardware and TV / media box profiles.
+private val TV_HIDDEN_IMAGE_COMMANDS = setOf(
+    CommandPanelLayoutPlanner.PlayerCommand.CROP,
+    CommandPanelLayoutPlanner.PlayerCommand.CROP_TO_FILE,
+    CommandPanelLayoutPlanner.PlayerCommand.COMPRESS_COPY,
+    CommandPanelLayoutPlanner.PlayerCommand.DRAW_OVERLAY,
+    CommandPanelLayoutPlanner.PlayerCommand.EDIT,
+)
+
 // S0995: overflow-only priority for ROTATE_CONTENT, one step below DRAW_OVERLAY(650). Named (not a
 // bare literal) so the newest entry passes the detekt MagicNumber gate; the pre-existing entries'
 // literal priorities are already covered by the detekt baseline.
@@ -561,6 +570,20 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             if (isImage || (isVideo && !isAudio)) add(PlayerCommand.ROTATE_CONTENT_CCW)
             add(PlayerCommand.HELP)
         }.sortedBy { it.priority }
+    }
+
+    /** Removes touch-only image editing commands when running in TV mode; video and PDF stay untouched. */
+    fun filterForTvMode(
+        commands: List<PlayerCommand>,
+        state: PlayerViewModel.PlayerState,
+    ): List<PlayerCommand> {
+        val type = state.currentFile?.type
+        val isImage = type == MediaType.IMAGE || type == MediaType.GIF
+        if (!isImage) return commands
+        val keepTextSettings = state.enableOcr || state.enableTranslation
+        return commands.filterNot { cmd ->
+            cmd in TV_HIDDEN_IMAGE_COMMANDS || (!keepTextSettings && cmd == PlayerCommand.IMAGE_TEXT_SETTINGS)
+        }
     }
 
     /**

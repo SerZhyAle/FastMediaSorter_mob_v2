@@ -63,8 +63,18 @@ object AppCategoryColorResources {
     fun tileColor(view: View, color: AppCategoryColor): Int = ContextCompat.getColor(view.context, colorRes(color))
 
     /** A rounded fill with the pressed ripple kept on top, since the fill replaces the ripple background. */
-    fun groupBackground(view: View, color: AppCategoryColor, isBody: Boolean): Drawable {
-        val tone = tileColor(view, color)
+    fun groupBackground(view: View, color: AppCategoryColor, isBody: Boolean): Drawable =
+        tintedRipple(view, tileColor(view, color), isBody)
+
+    /** S5320: neutral rounded card fill for uncategorized ("Other") groups so they match category tiles. */
+    fun neutralGroupBackground(view: View, isBody: Boolean): Drawable =
+        tintedRipple(
+            view,
+            MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceVariant),
+            isBody,
+        )
+
+    private fun tintedRipple(view: View, @ColorInt tone: Int, isBody: Boolean): Drawable {
         val fill = GradientDrawable().apply {
             cornerRadius = view.resources.getDimension(R.dimen.margin_small)
             setColor(if (isBody) ColorUtils.setAlphaComponent(tone, BODY_ALPHA) else tone)

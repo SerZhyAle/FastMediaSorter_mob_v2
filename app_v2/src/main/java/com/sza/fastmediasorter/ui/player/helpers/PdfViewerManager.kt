@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.stats.ViewKind
+import com.sza.fastmediasorter.ui.player.views.ZoomablePageListView
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -581,8 +582,15 @@ class PdfViewerManager(
         }
     }
 
-    /** Navigate to first PDF page (To begin) */
+    /**
+     * Navigate to first PDF page (To begin). Scroll mode moves the list: the page-mode render path
+     * draws into the PhotoView, which scroll mode keeps hidden.
+     */
     fun showFirstPage() {
+        if (isScrollMode) {
+            if (pdfRenderer != null && pdfPageCount > 0) scrollToPdfPage(0)
+            return
+        }
         if (currentPdfPageIndex > 0) {
             // Clear translation overlays before page change
             clearTranslationOverlays()
@@ -590,6 +598,28 @@ class PdfViewerManager(
             showPdfPage(0)
 
             // Re-translate new page if translation was enabled
+            if (translationEnabled) {
+                coroutineScope.launch {
+                    delay(500) // Wait for PDF page to render
+                    translateCurrentPage()
+                }
+            }
+        }
+    }
+
+    /** Navigate to last PDF page (To end); same scroll-mode rule as [showFirstPage]. */
+    fun showLastPage() {
+        if (pdfRenderer == null || pdfPageCount == 0) return
+        val lastIndex = pdfPageCount - 1
+        if (isScrollMode) {
+            scrollToPdfPage(lastIndex)
+            return
+        }
+        if (currentPdfPageIndex < lastIndex) {
+            clearTranslationOverlays()
+            stopTtsOnPageChange()
+            showPdfPage(lastIndex)
+
             if (translationEnabled) {
                 coroutineScope.launch {
                     delay(500) // Wait for PDF page to render
@@ -622,14 +652,24 @@ class PdfViewerManager(
         safeViews.btnPdfNextPage.isVisible = false
         val wrapper = rendererWrapper ?: return
         val cache = bitmapCache ?: return
+        val displayWidth = root.resources.displayMetrics.widthPixels
         val adapter = PdfPageAdapter(
             rendererWrapper = wrapper,
             bitmapCache = cache,
             coroutineScope = coroutineScope,
-            renderWidth = root.resources.displayMetrics.widthPixels,
+            renderWidth = displayWidth,
             pageViewListener = findManager,
         ).also { it.setColorFilter(PdfColorConversion.getColorFilter(currentColorMode)) }
         pdfPageAdapter = adapter
+        (safeViews.pdfScrollRecyclerView as? ZoomablePageListView)?.apply {
+            resetZoom()
+            // Pages render at display width; past 1.5x they would visibly soften, so re-render wider.
+            // PdfRendererWrapper caps either side at its max dimension, which bounds the memory.
+            setOnZoomSettledListener { zoom ->
+                val factor = if (zoom > SCROLL_RERENDER_ZOOM) SCROLL_RENDER_FACTOR else 1
+                pdfPageAdapter?.setRenderWidth(displayWidth * factor)
+            }
+        }
         val layoutManager = LinearLayoutManager(root.context, LinearLayoutManager.VERTICAL, false)
         safeViews.pdfScrollRecyclerView.layoutManager = layoutManager
         safeViews.pdfScrollRecyclerView.adapter = adapter
@@ -1114,9 +1154,15 @@ class PdfViewerManager(
      */
     fun stepPdfZoom(zoomIn: Boolean) {
         if (pdfRenderer == null) return
-        val photoView = safeViews.photoView
         val factor = if (zoomIn) PDF_ZOOM_STEP_FACTOR else 1f / PDF_ZOOM_STEP_FACTOR
-        photoView.setScale((photoView.scale * factor).coerceIn(PDF_MIN_SCALE, PDF_MAX_SCALE), true)
+        val pageList = safeViews.pdfScrollRecyclerView as? ZoomablePageListView
+        if (isScrollMode && pageList != null) {
+            // S5366: the PhotoView is hidden in scroll mode; the page list zooms instead.
+            pageList.stepZoom(factor)
+        } else {
+            val photoView = safeViews.photoView
+            photoView.setScale((photoView.scale * factor).coerceIn(PDF_MIN_SCALE, PDF_MAX_SCALE), true)
+        }
     }
 
     /** Handle long press gesture: open the text-selection overlay for the current page, pre-selecting the word under the long-press point (view coordinates). Returns true if handled (PDF active), false otherwise. */
@@ -1243,6 +1289,8 @@ class PdfViewerManager(
         private const val PDF_MEDIUM_SCALE = 2.0f
         private const val PDF_MAX_SCALE = 10.0f
         private const val PDF_ZOOM_STEP_FACTOR = 1.5f
+        private const val SCROLL_RERENDER_ZOOM = 1.5f
+        private const val SCROLL_RENDER_FACTOR = 2
 
         private const val PDF_SWIPE_THRESHOLD_FRACTION = 0.05f
         private const val PDF_MIN_SWIPE_THRESHOLD_PX = 50

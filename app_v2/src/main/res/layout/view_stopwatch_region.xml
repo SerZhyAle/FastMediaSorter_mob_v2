@@ -48,9 +48,9 @@
             android:id="@+id/stopwatchRegionLaps"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
+            android:gravity="center_horizontal"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="@dimen/text_size_small" />
+            android:textSize="@dimen/stopwatch_lap_text_size" />
     </ScrollView>
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -79,9 +79,11 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true"
-            android:minHeight="@dimen/touch_target_min_height"
+            android:minWidth="@dimen/stopwatch_region_button_min_width"
+            android:minHeight="@dimen/stopwatch_region_button_min_height"
             android:text="@string/stopwatch_action_start"
-            android:textSize="@dimen/text_size_normal" />
+            android:textSize="@dimen/stopwatch_region_button_text_size"
+            app:cornerRadius="@dimen/stopwatch_region_button_corner_radius" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnStopwatchRegionSecondary"
@@ -90,8 +92,10 @@
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true"
-            android:minHeight="@dimen/touch_target_min_height"
+            android:minWidth="@dimen/stopwatch_region_button_min_width"
+            android:minHeight="@dimen/stopwatch_region_button_min_height"
             android:text="@string/stopwatch_action_reset"
-            android:textSize="@dimen/text_size_normal" />
+            android:textSize="@dimen/stopwatch_region_button_text_size"
+            app:cornerRadius="@dimen/stopwatch_region_button_corner_radius" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

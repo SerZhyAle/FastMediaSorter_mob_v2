@@ -14,7 +14,7 @@ why: |
 
   An M3U playlist is a plain text file that lists stream web addresses one after another, usually with a name next to each one - it is one of the oldest and most common ways radio and IPTV providers publish their channel lists. See [M3U on Wikipedia](https://en.wikipedia.org/wiki/M3U) for the full format. Fast Media Sorter & Organizer downloads and reads the file for you; you never need to open or edit it yourself.
 ingredients:
-  - "Fast Media Sorter & Organizer installed in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams and everything on this page is absent from Lite, Photos and FOSS."
+  - "Fast Media Sorter & Organizer installed in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams and everything on this page is absent from Lite and Photos."
   - "The [Streams](term:streams-screen) screen open."
   - "The web address of the stream, or of the M3U playlist, you want to add - copy it from wherever you found it."
   - "Browsing the built-in catalog instead of adding your own? See [Browsing internet stream channels](page:streams.channel-catalog-browsing)."
@@ -95,6 +95,7 @@ tips:
   - "**Not sure whether an address is http, https or rtsp?** Copy it exactly as the station or camera gave it to you - Fast Media Sorter & Organizer accepts all three in the same field."
   - "**Only channels you added yourself can be edited.** A channel from the built-in catalog keeps Edit off its menu; if you want a different title or type for one of those, add it again by hand with the address you want."
   - "**Want to keep your own channels within reach?** Pinning and Favorites work the same for a channel you added as for one from the catalog - see [Pinned and favorite channels](page:streams.favorites-and-epg)."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Browsing internet stream channels
     url: page:streams.channel-catalog-browsing
@@ -113,6 +114,6 @@ next_recipes:
     description: Why a channel shows a live frame, a logo, a flag or a plain icon, and what its status dot means.
 ---
 
-<sub class="doc-stamp">26.11.14 02:56</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Bring your own [channels](term:channel) into [Streams](term:streams-screen): type a web address for a single stream, or import a whole station list from a remote M3U playlist. This page covers adding, importing, editing and the duplicate-address check that keeps one address from ending up in your list twice.

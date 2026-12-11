@@ -192,6 +192,31 @@ class LogExportHelperTest {
         assertEquals("no trailing newline", out.toString(Charsets.UTF_8.name()))
     }
 
+    // S5390: the selected copy drops the left-out file, never the summary, and says how much was dropped.
+    @Test
+    fun `a selected copy lacks the left-out file and counts it in the summary`() {
+        val kept = File(context.cacheDir, "watch_log_selection_kept.txt").apply { writeText("kept") }
+        val dropped = File(context.cacheDir, "watch_log_selection_dropped.txt").apply { writeText("dropped") }
+        val archive = requireNotNull(LogExportHelper.buildArchive(context, listOf(kept, dropped))) {
+            "no archive was built"
+        }
+        val target = File(context.cacheDir, "selected_copy.zip")
+        val leftOut = archive.entries.filter {
+            it.name == dropped.name || it.name == DiagnosticArchive.ENVIRONMENT_ENTRY
+        }
+
+        LogExportHelper.writeSelection(archive.file, target, leftOut)
+
+        ZipFile(target).use { zip ->
+            assertTrue("the left-out file was packed", zip.getEntry(dropped.name) == null)
+            assertTrue("the kept file is missing", zip.getEntry(kept.name) != null)
+            val summary = zip.getInputStream(zip.getEntry(DiagnosticArchive.ENVIRONMENT_ENTRY))
+                .bufferedReader().use { it.readText() }
+            assertTrue(summary.contains("user_excluded_files=1\n"))
+            assertTrue(summary.contains("user_excluded_bytes=${dropped.length()}\n"))
+        }
+    }
+
     private fun writeWatchReport(name: String): File {
         val directory = LoggingHelper.getLogsDirectory(context)
         directory.mkdirs()

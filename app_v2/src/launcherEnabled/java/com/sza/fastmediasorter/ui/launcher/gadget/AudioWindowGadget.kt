@@ -7,7 +7,6 @@ import android.widget.FrameLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.GadgetLauncherMediaAudioWindowBinding
 import com.sza.fastmediasorter.domain.model.MediaType
-import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
 import com.sza.fastmediasorter.domain.usecase.launcher.LoadLauncherGadgetFilesUseCase
@@ -55,7 +54,7 @@ private class AudioWindowGadgetView(
 
     private val ownSession = OwnSessionNowPlayingSource(context)
 
-    /** What a play tap starts when nothing is playing yet - the resource's newest track. */
+    /** What a play tap starts when nothing is playing yet - the resource's first track in its sort order. */
     private var firstTrackName: String? = null
 
     init {
@@ -72,7 +71,7 @@ private class AudioWindowGadgetView(
      */
     override suspend fun CoroutineScope.onActive() {
         val loaded = resourceId?.let {
-            loadFiles(it, limit = MediaWindow.SCAN_LIMIT, sortMode = SortMode.DATE_DESC)
+            loadFiles(it, limit = MediaWindow.SCAN_LIMIT, sortMode = null)
         } as? LoadLauncherGadgetFilesUseCase.Result.Files
         binding.mediaAudioWindowTitle.text = loaded?.resourceName
             ?: context.getString(R.string.launcher_gadget_media_audio_window)

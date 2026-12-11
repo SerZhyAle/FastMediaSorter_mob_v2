@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">এই ফরম্যাটের ওপর সংরক্ষণ করা যায় না। এর বদলে একটি PNG কপি সংরক্ষণ করুন।</string>
     <string name="draw_close_editor_first">আগে অঙ্কন সম্পাদকটি বন্ধ করুন</string>
     <string name="draw_save_file_changed">স্ক্রিনের ফাইলটি বদলে গেছে। সম্পাদক বন্ধ করে প্রয়োজনীয় ফাইলে আবার খুলুন।</string>
+    <string name="draw_save_full_size_unavailable">মূল ছবি সম্পূর্ণ রেজোলিউশনে সংরক্ষণ করা যাচ্ছে না। এর বদলে একটি কপি সংরক্ষণ করুন।</string>
 </resources>

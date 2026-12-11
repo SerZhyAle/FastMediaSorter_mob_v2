@@ -84,6 +84,7 @@ $timingsPath = Join-Path $outBase "wear-prerelease-stages_$Stamp.json"
 $stages = [System.Collections.Generic.List[object]]::new()
 $results = [System.Collections.Generic.List[object]]::new()
 $verdicts = @{}
+$migrationReportHolder = @{ Result = $null; Exit = $null }
 
 $shapes = @(
     [pscustomobject]@{ Profile = 'small-round'; Device = $SmallDeviceId; Out = (Join-Path $outBase 'wear-prerelease-small-round') },
@@ -122,6 +123,9 @@ function Complete-WearHalf {
     $code = Get-WearHalfExitCode -Stages @($results) -Verdicts @($shapes | ForEach-Object { $verdicts[$_.Profile] }) -ExpectedVerdicts $expected
     $summary.exitCode = $code
     if ($Reason) { $summary['reason'] = $Reason }
+    $mr = $migrationReportHolder.Result
+    if ($null -ne $mr -and $mr.Copied) { $summary['migrationReport'] = $mr.DestDir }
+    if ($null -ne $mr -and $mr.FailedTests.Count -gt 0) { $summary['migrationFailures'] = @($mr.FailedTests) }
     if ($Json) { $summary | ConvertTo-Json -Depth 5 -Compress }
     else {
         foreach ($s in $shapes) {
@@ -129,7 +133,17 @@ function Complete-WearHalf {
             $word = if ($null -eq $v) { 'NO VERDICT' } elseif ($v.blocked) { 'BLOCKED' } elseif ($v.pass) { 'PASS' } else { 'FAIL' }
             Write-Host ("  {0,-12} {1,-14} {2}" -f $s.Profile, $s.Device, $word)
         }
-        Write-Host ("WEAR-HALF exit {0} - timings={1}{2}" -f $code, $timingsPath, $(if ($Reason) { " - $Reason" } else { '' }))
+        $extra = [System.Collections.Generic.List[string]]::new()
+        if ($Reason) { $extra.Add($Reason) }
+        if ($null -ne $mr -and $mr.FailedTests.Count -gt 0) {
+            $extra.Add("migration-failed=[$($mr.FailedTests -join ', ')]")
+        }
+        $migFailed = ($null -ne $migrationReportHolder.Exit -and [int]$migrationReportHolder.Exit -ne 0) -or ($null -ne $mr -and $mr.FailedTests.Count -gt 0)
+        if ($null -ne $mr -and $mr.Copied -and $migFailed) {
+            $extra.Add("migration-report=$($mr.DestDir)")
+        }
+        $suffix = if ($extra.Count -gt 0) { ' - ' + ($extra -join ' - ') } else { '' }
+        Write-Host ("WEAR-HALF exit {0} - timings={1}{2}" -f $code, $timingsPath, $suffix)
     }
     exit $code
 }
@@ -182,13 +196,18 @@ function New-ShapeTail {
     $verdictCommand = "& '{0}' -LogFile '{1}' -ArtifactManifest '{2}' -WalkResults '{3}' -Json | Set-Content -LiteralPath '{4}' -Encoding utf8NoBOM; exit `$LASTEXITCODE" -f `
         (Join-Path $RepoRoot 'scripts/devtest/prerelease-verdict.ps1'), (Join-Path $Shape.Out 'wear_session.log'),
         (Join-Path $Shape.Out 'artifact.json'), (Join-Path $Shape.Out 'walk.json'), $verdictFile
+    # The package comes from artifact.json at the moment the walk starts: this argument list is built
+    # before the prepare stage has written that file. A manifest without the field passes no -Package,
+    # and the walk falls back to its own choice.
+    $walkCommand = "`$m = Get-Content -LiteralPath '{0}' -Raw | ConvertFrom-Json; & '{1}' -DeviceId '{2}' -OutDir '{3}' -Package `$m.package; exit `$LASTEXITCODE" -f `
+        (Join-Path $Shape.Out 'artifact.json'), (Join-Path $RepoRoot 'scripts/devtest/wear-prerelease-walk.ps1'), $Shape.Device, $Shape.Out
     return @(
         [pscustomobject]@{ Name = "bench-$($Shape.Profile)"; Device = $Shape.Device; Requires = @($Requires)
             Arguments = (Get-PwshArgs 'scripts/devtest/wear-shape-bench.ps1' @('-Profile', $Shape.Profile, '-Assert', '-DeviceId', $Shape.Device)) },
         # The walk runs even when the bench disagrees: a shape mismatch is a content finding, and the
         # walk's own reading of the same device is evidence for it.
         [pscustomobject]@{ Name = "walk-$($Shape.Profile)"; Device = $Shape.Device; Requires = @($Requires)
-            Arguments = (Get-PwshArgs 'scripts/devtest/wear-prerelease-walk.ps1' @('-DeviceId', $Shape.Device, '-OutDir', $Shape.Out)) },
+            Arguments = @('-NoProfile', '-Command', $walkCommand) },
         [pscustomobject]@{ Name = "verdict-$($Shape.Profile)"; Device = $Shape.Device; Requires = @($Requires)
             Arguments = @('-NoProfile', '-Command', $verdictCommand) }
     )
@@ -200,6 +219,15 @@ $smallLane = @([pscustomobject]@{ Name = 'prepare-build'; Device = $small.Device
 $largeLane = @(
     [pscustomobject]@{ Name = 'migration'; Device = $large.Device; Env = @{ FMS_LOCK_BLOCK = '1' }
         Arguments = (Get-PwshArgs 'a.ps1' @('fwm', '-DeviceId', $large.Device)) },
+    # Copy XML/HTML connected-test reports immediately before prepare-skipbuild or a manual rerun can overwrite them.
+    [pscustomobject]@{ Name = 'migration-report'; Device = $large.Device
+        Action = {
+            $xmlDir = Join-Path $RepoRoot 'wear/build/outputs/androidTest-results/connected/debug/flavors/standard'
+            $htmlDir = Join-Path $RepoRoot 'wear/build/reports/androidTests/connected/debug/flavors/standard'
+            $destDir = Join-Path $ChildDir 'migration-report'
+            $migrationReportHolder.Result = Save-ConnectedTestReport -XmlDir $xmlDir -HtmlDir $htmlDir -DestDir $destDir
+            return 0
+        } },
     # Requires the build only: a failed migration run is a content finding and the install still
     # goes ahead, so the large shape is judged either way.
     [pscustomobject]@{ Name = 'prepare-skipbuild'; Device = $large.Device; Requires = @('prepare-build')
@@ -208,6 +236,7 @@ $largeLane = @(
 
 $codes = Invoke-HalfLanes -Lanes @(, $smallLane, , $largeLane)
 
+$migrationReportHolder.Exit = $codes['migration']
 Add-Result -Kind 'setup' -Exit $codes['prepare-build']
 Add-Result -Kind 'migration' -Exit $codes['migration']
 Add-Result -Kind 'setup' -Exit $codes['prepare-skipbuild']

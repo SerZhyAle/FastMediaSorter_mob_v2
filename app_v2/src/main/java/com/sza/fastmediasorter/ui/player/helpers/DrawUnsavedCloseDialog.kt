@@ -11,12 +11,19 @@ import com.sza.fastmediasorter.util.showBoundToHost
  */
 internal object DrawUnsavedCloseDialog {
 
-    fun show(activity: Activity, deletesFile: Boolean, onSave: () -> Unit, onDiscard: () -> Unit) {
+    fun show(
+        activity: Activity,
+        deletesFile: Boolean,
+        saveBlocked: Boolean = false,
+        onSave: () -> Unit,
+        onDiscard: () -> Unit,
+    ) {
         val message = if (deletesFile) R.string.draw_unsaved_new_message else R.string.draw_unsaved_message
+        val positiveLabel = if (saveBlocked) R.string.draw_overflow_save_new else R.string.save
         MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_UnsavedChanges)
             .setTitle(R.string.draw_unsaved_title)
             .setMessage(message)
-            .setPositiveButton(R.string.save) { _, _ -> onSave() }
+            .setPositiveButton(positiveLabel) { _, _ -> onSave() }
             .setNeutralButton(R.string.draw_unsaved_discard) { _, _ -> onDiscard() }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(activity)

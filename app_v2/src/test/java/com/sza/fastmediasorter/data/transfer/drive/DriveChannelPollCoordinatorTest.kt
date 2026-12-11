@@ -30,6 +30,10 @@ class DriveChannelPollCoordinatorTest {
     private val settings = mockk<DriveChannelSettings>(relaxed = true).also {
         coEvery { it.enabled } returns enabled
     }
+
+    // Relaxed: follow() returns at once, so the own device record never writes to Drive in these tests.
+    private val recordWriter = mockk<DriveDeviceRecordWriter>(relaxed = true)
+
     private val snapshot = CrossDeviceQueueSnapshot(emptyList(), emptyList(), 0L)
 
     @Test
@@ -45,7 +49,7 @@ class DriveChannelPollCoordinatorTest {
     @Test
     fun `two consumers share one listing every ten seconds`() = runTest {
         coEvery { cycle.run() } returns Result.success(snapshot)
-        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(false) }, backgroundScope)
+        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(false) }, recordWriter, backgroundScope)
 
         val first = coordinator.acquire(PollDemand.ACTIVE)
         val second = coordinator.acquire(PollDemand.ACTIVE)
@@ -66,7 +70,7 @@ class DriveChannelPollCoordinatorTest {
             calls++
             if (calls == 1) Result.failure(DriveTemporarilyUnavailable(null)) else Result.success(snapshot)
         }
-        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(false) }, backgroundScope)
+        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(false) }, recordWriter, backgroundScope)
 
         coordinator.acquire(PollDemand.ACTIVE)
         runCurrent()
@@ -80,7 +84,7 @@ class DriveChannelPollCoordinatorTest {
     @Test
     fun `turning the channel off stops polling at once`() = runTest {
         coEvery { cycle.run() } returns Result.success(snapshot)
-        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(false) }, backgroundScope)
+        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(false) }, recordWriter, backgroundScope)
 
         coordinator.acquire(PollDemand.ACTIVE)
         runCurrent()
@@ -95,7 +99,7 @@ class DriveChannelPollCoordinatorTest {
     @Test
     fun `a lost sign-in stops the loop`() = runTest {
         coEvery { cycle.run() } returns Result.failure(DriveSignInRequired())
-        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(true) }, backgroundScope)
+        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(true) }, recordWriter, backgroundScope)
 
         coordinator.start()
         runCurrent()
@@ -108,7 +112,7 @@ class DriveChannelPollCoordinatorTest {
     @Test
     fun `a missing app folder grant stops the loop`() = runTest {
         coEvery { cycle.run() } returns Result.failure(DriveConsentRequired())
-        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(true) }, backgroundScope)
+        val coordinator = DriveChannelPollCoordinator(cycle, settings, { flowOf(true) }, recordWriter, backgroundScope)
 
         coordinator.start()
         runCurrent()

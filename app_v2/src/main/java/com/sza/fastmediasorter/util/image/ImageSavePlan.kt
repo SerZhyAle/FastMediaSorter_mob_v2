@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.data.glide.AnimatedImageHeaderSniffer
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.ReplacementInterruptedException
+import com.sza.fastmediasorter.utils.SafHelper
 import java.io.File
 
 /** Why an edit may not be written over its source (contract IMAGE-EDITOR rule 4). */
@@ -25,6 +26,13 @@ fun Throwable.imageEditFailureText(context: Context, @StringRes fallback: Int): 
     } else {
         context.getString(fallback)
     }
+
+/** The toast for a copy an edit wrote: its name and folder, so the user can find a file the viewer does not show. */
+fun Context.savedCopyText(savedPath: String): String {
+    // A document copy is a content URI whose last segment is an encoded id, so split the readable form.
+    val display = SafHelper.formatDisplayPath(savedPath)
+    return getString(R.string.image_copy_saved, display.substringAfterLast('/'), display.substringBeforeLast('/', ""))
+}
 
 /** Decides, from the name and the header alone, where an image edit may be written. */
 object ImageSavePlan {
@@ -72,9 +80,16 @@ object ImageSavePlan {
     private fun extensionOf(fileName: String): String =
         fileName.substringAfterLast('/').substringAfterLast('.', "").lowercase()
 
+    /** How many leading bytes [isMultiFrameHeader] needs to decide. */
+    const val HEADER_PROBE_BYTES: Int = AnimatedImageHeaderSniffer.HEADER_PROBE_BYTES
+
     internal fun isMultiFrame(file: File): Boolean {
-        val header = ByteArray(AnimatedImageHeaderSniffer.HEADER_PROBE_BYTES)
+        val header = ByteArray(HEADER_PROBE_BYTES)
         val length = file.inputStream().use { it.read(header) }
-        return AnimatedImageHeaderSniffer.isAnimated(header, length)
+        return isMultiFrameHeader(header, length)
     }
+
+    /** True when the first [length] bytes of [header] open an animated (multi-frame) image. */
+    fun isMultiFrameHeader(header: ByteArray, length: Int): Boolean =
+        AnimatedImageHeaderSniffer.isAnimated(header, length)
 }

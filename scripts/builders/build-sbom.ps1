@@ -2,8 +2,12 @@
 .SYNOPSIS
     Produce the CycloneDX SBOM for one module (S3371).
 .DESCRIPTION
-    Uses the shared build-domain lock locally and in CI. CycloneDX 3.x has a direct
-    task per module; its aggregate task is not the contract for a module SBOM.
+    Uses the shared build-domain lock locally and in CI. The lock is the module's own
+    build domain when the active domain table declares it; a checkout without
+    .sza-profile.json (every CI runner, since the public repo no longer carries it) runs
+    on the canon's default table, which names no module, and takes every build domain
+    that table has instead. CycloneDX 3.x has a direct task per module; its aggregate
+    task is not the contract for a module SBOM.
     A fresh report is required, so a stale bom.json cannot certify a failed producer.
 .PARAMETER Module
     The phone or Wear OS module to resolve.
@@ -29,7 +33,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$domain = if ($Module -eq 'wear') { 'Build.Wear' } else { 'Build.Phone' }
+$moduleDomain = if ($Module -eq 'wear') { 'Build.Wear' } else { 'Build.Phone' }
 $wrapperName = if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }
 $gradlew = Join-Path $projectRoot $wrapperName
 if (-not (Test-Path -LiteralPath $gradlew -PathType Leaf)) {
@@ -41,7 +45,11 @@ if (-not (Test-Path -LiteralPath $gradlew -PathType Leaf)) {
 # shared lock's daemon probe needs this explicit on Linux, where USERPROFILE is absent.
 if (-not $env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME = Join-Path $HOME '.gradle' }
 . (Join-Path $PSScriptRoot '../utils/agent-lock.ps1')
-Enter-BuildLockOrExit -Reason "build-sbom.ps1 ($Module)" -Domain $domain
+# HARNESS-PROFILE rule 7: a missing profile means the default domain table, where a module
+# domain is an unknown name and the harness throws before Gradle starts.
+$domains = if (Test-AgentLockDomainName -Name $moduleDomain) { @($moduleDomain) }
+           else { @(Resolve-AgentLockDomains -Name 'Build') }
+Enter-BuildLockOrExit -Reason "build-sbom.ps1 ($Module)" -Domain $domains
 Push-Location $projectRoot
 try {
     $report = Join-Path $projectRoot "$Module/build/reports/cyclonedx-direct/bom.json"
@@ -73,5 +81,5 @@ catch {
 }
 finally {
     Pop-Location
-    Exit-AgentLock -Name 'Build' -Domains @($domain)
+    Exit-AgentLock -Name 'Build' -Domains $domains
 }

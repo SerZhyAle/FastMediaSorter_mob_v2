@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3556: create one Tactical child ticket per audit slice from a partition manifest, idempotent by name.
@@ -101,9 +101,11 @@ trap {
 
 function Write-Refusal([string] $Text) { Write-Host "fanout-audit-slices: $Text" -ForegroundColor Red }
 
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+
 # --- inputs ------------------------------------------------------------------------------------
 
-if ($Parent -notmatch '^S\d{4}$') { Write-Refusal "-Parent '$Parent' is not a ticket id (S####)."; exit 2 }
+if (-not (Test-TicketId -Id $Parent -RepoRoot $RepoRoot)) { Write-Refusal ("-Parent '$Parent' is not a ticket id ({0})." -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)); exit 2 }
 if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
 if (-not (Test-Path -LiteralPath $Manifest -PathType Leaf)) { Write-Refusal "manifest '$Manifest' does not exist."; exit 2 }
 if (-not $Template) { $Template = Join-Path $RepoRoot '.claude/templates/audit-slice-spec.md' }
@@ -218,7 +220,8 @@ foreach ($slice in $considered) {
             continue
         }
         $insertOut = & $pwshExe -NoProfile -File $insertScript -Name $name -Slug $name -Status $Status -Tier $Tier -Priority $Priority 2>&1 | Out-String
-        $id = [regex]::Match($insertOut, 'S\d{4}(?=\s*$)').Value
+        $frag = Get-TicketIdFragment -RepoRoot $RepoRoot
+        $id = [regex]::Match($insertOut, "(?:$frag)(?=\s*$)").Value
         if ($LASTEXITCODE -ne 0 -or -not $id) {
             Write-Refusal "the catalog refused the insert of '$name' (exit $LASTEXITCODE): $($insertOut.Trim())"
             Write-Host "fanout: stopped - created $created, skipped $skipped, of $($considered.Count) slices; re-run to continue."

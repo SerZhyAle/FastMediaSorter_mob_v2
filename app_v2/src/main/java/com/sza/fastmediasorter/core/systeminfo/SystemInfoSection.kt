@@ -18,7 +18,7 @@ data class SystemInfoSection(
 }
 
 /** What a collector writes when it read nothing; masking one would claim a value that is not there. */
-private val UNREAD_VALUES = setOf("unknown", "none", "offline")
+private val UNREAD_VALUES = setOf("unknown", "none", "offline", SYSTEM_INFO_UNAVAILABLE)
 
 /**
  * Replace the values of the fields labelled in [sensitiveLabels] with [REDACTED]. A placeholder such

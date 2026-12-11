@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.testing.createAppSettings
 import com.sza.fastmediasorter.testing.createMediaResource
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -56,6 +57,7 @@ class ResourceEditorUseCaseTest {
     private val smbOperationsUseCase = mockk<SmbOperationsUseCase>(relaxed = true)
     private val persistResourceCredentialsUseCase = mockk<PersistResourceCredentialsUseCase>(relaxed = true)
     private val resolveResourceIconUseCase = mockk<ResolveResourceIconUseCase>(relaxed = true)
+    private val pauseProtectedSourceSchedulesUseCase = mockk<PauseProtectedSourceSchedulesUseCase>(relaxed = true)
     private lateinit var useCase: ResourceEditorUseCase
 
     @Before
@@ -64,7 +66,8 @@ class ResourceEditorUseCaseTest {
         useCase = ResourceEditorUseCase(
             resourceRepository, settingsRepository, cachedFileListRepository,
             addResourceUseCase, updateResourceUseCase, smbOperationsUseCase,
-            persistResourceCredentialsUseCase, resolveResourceIconUseCase, UnconfinedTestDispatcher(),
+            persistResourceCredentialsUseCase, resolveResourceIconUseCase,
+            pauseProtectedSourceSchedulesUseCase, UnconfinedTestDispatcher(),
         )
     }
 
@@ -278,6 +281,25 @@ class ResourceEditorUseCaseTest {
         val saved = copyAndSave(stored) { it.copy(name = "Copy") }
 
         assertTrue(saved.isPinMissing)
+    }
+
+    @Test
+    fun `save EDIT adding a PIN pauses pre-existing schedules for that source`() = runTest {
+        val stored = createMediaResource(id = 15L, name = "Docs", path = "/storage/Docs", accessPin = null)
+
+        val saved = editAndSave(stored) { it.copy(accessPin = "0421") }
+
+        assertTrue(saved.isPinProtected)
+        coVerify(exactly = 1) { pauseProtectedSourceSchedulesUseCase(stored.id) }
+    }
+
+    @Test
+    fun `save EDIT keeping the same PIN does not pause schedules`() = runTest {
+        val stored = createMediaResource(id = 16L, name = "Docs", path = "/storage/Docs", accessPin = "0421")
+
+        editAndSave(stored) { it.copy(name = "Renamed Docs") }
+
+        coVerify(exactly = 0) { pauseProtectedSourceSchedulesUseCase(any()) }
     }
 
     @Test

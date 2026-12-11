@@ -49,9 +49,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
-if ($Id -notmatch '^S\d{4}$') {
-    Write-Error "check-child-context: -Id must match S#### (got '$Id')" -ErrorAction Continue
+if (-not (Test-TicketId -Id $Id)) {
+    Write-Error ("check-child-context: -Id must match {0} (got '{1}')" -f (Get-TicketIdDisplay), $Id) -ErrorAction Continue
     exit 2
 }
 

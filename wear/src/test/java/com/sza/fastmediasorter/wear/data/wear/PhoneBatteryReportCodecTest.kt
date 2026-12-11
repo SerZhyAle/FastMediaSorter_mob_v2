@@ -67,4 +67,28 @@ class PhoneBatteryReportCodecTest {
 
         assertEquals(original, decoded)
     }
+
+    @Test
+    fun `enriched runtime fields decode and round-trip while ignoring invalid values`() {
+        val enriched = PhoneBatteryReport(
+            percent = 45,
+            isCharging = false,
+            timestampMs = 5000L,
+            remainingMillis = 7_200_000L,
+            chargeTimeMillis = null,
+            drainPercentPerHour = 6.25,
+            currentMicroamps = -320_000
+        )
+
+        val decoded = PhoneBatteryReportCodec.decodeEnvelope(
+            packet(PhoneBatteryReportCodec.encode(enriched))
+        )
+
+        assertEquals(enriched, decoded)
+
+        val withZeroDrain = PhoneBatteryReportCodec.decode(
+            """{"percent":45,"isCharging":false,"timestampMs":5000,"remainingMillis":0,"drainPercentPerHour":0}"""
+        )
+        assertEquals(PhoneBatteryReport(percent = 45, isCharging = false, timestampMs = 5000L), withZeroDrain)
+    }
 }

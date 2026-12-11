@@ -228,15 +228,16 @@ class SettingsDropdownRow @JvmOverloads constructor(
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (valueAsText && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-            val gap = resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
-            val glyph = resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) + gap
+            val iconGap = resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+            val valueGap = resources.getDimensionPixelSize(R.dimen.settings_value_gap)
+            val glyph = resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) + iconGap
             val content = MeasureSpec.getSize(widthMeasureSpec) - paddingStart - paddingEnd
             val label = if (labelColumnWidthPx > 0) {
                 labelColumnWidthPx + resources.getDimensionPixelSize(R.dimen.margin_medium)
             } else {
                 measureLabelNaturalWidth()
             }
-            val besideRoom = content - label - glyph - gap
+            val besideRoom = content - label - glyph - valueGap
             val stack = labelColumnWidthPx <= 0 && SettingsValueStackPolicy.shouldStack(
                 content,
                 besideRoom,
@@ -244,7 +245,7 @@ class SettingsDropdownRow @JvmOverloads constructor(
                 valueTextView.widestUnbreakableRunPx(),
             )
             setValueStacked(stack)
-            val room = if (stack) content - glyph - gap else besideRoom
+            val room = if (stack) content - glyph else besideRoom
             val cap = room.coerceAtLeast(0)
             if (valueTextView.maxWidth != cap) {
                 valueTextView.maxWidth = cap
@@ -310,10 +311,9 @@ class SettingsDropdownRow @JvmOverloads constructor(
         // S4837: the single-choice layout is what carries the checked state that marks the current entry.
         val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_single_choice, entries)
         val popup = ListPopupWindow(context).apply {
-            anchorView = if (valueAsText) this@SettingsDropdownRow else inputLayout
-            // The row anchor spans the whole row while a value-as-text value sits at its end, so the
-            // default start alignment opened the list at the far side from the value.
-            if (valueAsText) setDropDownGravity(Gravity.END)
+            // Anchor to valueTextView in value-as-text mode so the popup opens directly under the
+            // value instead of the far end of a full-width row on wide landscape screens.
+            anchorView = if (valueAsText) valueTextView else inputLayout
             isModal = true
             width = measurePopupContentWidth(context, adapter, minWidthPx = if (valueAsText) 0 else inputLayout.width)
             height = ListPopupWindow.WRAP_CONTENT
@@ -413,6 +413,8 @@ class SettingsDropdownRow @JvmOverloads constructor(
     private fun applyValueAsTextLayout() {
         orientation = HORIZONTAL
         gravity = android.view.Gravity.CENTER_VERTICAL
+        // The whole row is the trigger here, so a single caption line is too short a target.
+        minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
         syncValueAsTextTextGroup()
         inputLayout.visibility = View.GONE
         valueTextView.visibility = View.VISIBLE
@@ -465,7 +467,7 @@ class SettingsDropdownRow @JvmOverloads constructor(
         valueStacked = stacked
         binding.sdrTitleLine.orientation = if (stacked) VERTICAL else HORIZONTAL
         valueTextView.updateLayoutParams<LinearLayout.LayoutParams> {
-            marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+            marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_value_gap)
         }
         syncValueAsTextTextGroup()
         binding.sdrTitleLineSpacer.visibility =
@@ -511,7 +513,8 @@ class SettingsDropdownRow @JvmOverloads constructor(
             // Read off the paint rather than by measuring the view, which already carries the cap
             // onMeasure put on it - feeding that cap back would let the group size a column that only
             // fits because the value was truncated to make it fit.
-            width += measureValueNaturalWidth()
+            width += resources.getDimensionPixelSize(R.dimen.settings_value_gap) +
+                measureValueNaturalWidth()
         }
         if (valueTextIcon.visibility != View.GONE) {
             width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +

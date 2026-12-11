@@ -74,6 +74,8 @@ Set-StrictMode -Version Latest
 # second name that would only look separate.
 if (-not $repoRoot) {
     $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+$ticketNoteRx = [regex]::new('^Ticket:\s+' + (Get-TicketIdFragment -RepoRoot $repoRoot))
 }
 # Normalised because a relative or trailing-separator root handed in by a test would throw off the
 # Substring that turns each scanned file into a repo-relative path.
@@ -399,8 +401,12 @@ function Resolve-CallModel {
             # site, so there is no identifier anywhere to look up. Falling through to the declaration search
             # reported a fully annotated model as unresolvable, which is the same false red the receiver
             # case produced (S2325). Restricted to a declared model of this module: the constructor form is
-            # the only shape where a bare token is the type itself rather than a value.
-            if ($argument.Trim() -match "^(?:\w+\s*=\s*)?$token\s*\(" -and (Test-ModelName -ModuleName $ModuleName -Name $token -PreferFile $File)) {
+            # the only shape where a bare token is the type itself rather than a value. The head must be
+            # capitalised, tested case-sensitively: the declaration index is a PowerShell hashtable, whose
+            # keys ignore case, so `toJson(change(entries))` - a lambda parameter invoked in place - resolved
+            # to an unrelated enum `Change` and reported it as persisted, while the model the lambda really
+            # returns was never judged (release 51 sweep, SafTrashJournal).
+            if ($token -cmatch '^[A-Z]' -and $argument.Trim() -match "^(?:\w+\s*=\s*)?$token\s*\(" -and (Test-ModelName -ModuleName $ModuleName -Name $token -PreferFile $File)) {
                 $names.Add($token)
                 continue
             }
@@ -810,7 +816,7 @@ foreach ($verdict in $verdicts) {
         $suppressedCount++
         # A justification that opens with an owning ticket records a live defect instead of excusing it,
         # so a green run has to say how many of those it is still carrying.
-        if ($exemptions[$key] -match '^Ticket: S\d{4}') { $trackedCount++ }
+        if ($ticketNoteRx.IsMatch($exemptions[$key])) { $trackedCount++ }
     }
 }
 foreach ($point in ($points | Where-Object { $_.durable -and -not $_.resolved })) {
@@ -818,7 +824,7 @@ foreach ($point in ($points | Where-Object { $_.durable -and -not $_.resolved })
     if (-not $usedKeys.ContainsKey($point.file)) {
         $usedKeys[$point.file] = $true
         $suppressedCount++
-        if ($exemptions[$point.file] -match '^Ticket: S\d{4}') { $trackedCount++ }
+        if ($ticketNoteRx.IsMatch($exemptions[$point.file])) { $trackedCount++ }
     }
 }
 

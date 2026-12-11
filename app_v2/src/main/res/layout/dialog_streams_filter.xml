@@ -149,7 +149,7 @@
                     android:layout_weight="1"
                     android:text="@string/streams_filter_category"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/toggler_desc_text_size" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -167,7 +167,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/resource_card_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
 
         <LinearLayout
@@ -195,7 +195,7 @@
                     android:layout_weight="1"
                     android:text="@string/streams_filter_language"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/toggler_desc_text_size" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -213,7 +213,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/resource_card_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
     </LinearLayout>
 
@@ -244,7 +244,7 @@
                 android:layout_weight="1"
                 android:text="@string/streams_filter_topic"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="@dimen/toggler_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
             <ImageView
                 android:layout_width="wrap_content"
@@ -262,55 +262,108 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/colorPrimary"
-            android:textSize="@dimen/resource_card_desc_text_size" />
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
     </LinearLayout>
 
-    <!-- S0761: Country as a full-width third facet row under the Category + Language pair; mirrors the
-         language column's label+chevron+value structure and picker wiring. -->
+    <!-- Country + domain as two tappable columns, mirroring the Category + Language pair above. -->
     <LinearLayout
-        android:id="@+id/rowCountry"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_normal"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/list_item_height"
-        android:orientation="vertical"
-        android:paddingTop="@dimen/padding_small"
-        android:paddingBottom="@dimen/padding_small">
+        android:orientation="horizontal">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/rowCountry"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/dialog_field_spacing"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="@dimen/list_item_height"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingBottom="@dimen/padding_small">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/streams_filter_country"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
 
             <TextView
-                android:layout_width="0dp"
+                android:id="@+id/tvCountryValue"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/streams_filter_country"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="@dimen/toggler_desc_text_size" />
-
-            <ImageView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_right"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                android:layout_marginTop="@dimen/margin_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/colorPrimary"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvCountryValue"
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:id="@+id/rowDomain"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="@dimen/resource_card_desc_text_size" />
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="@dimen/list_item_height"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingBottom="@dimen/padding_small">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/streams_filter_domain"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvDomainValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/colorPrimary"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- S0696: quick facet limiting the list to the channels the user pinned themselves. -->
@@ -322,6 +375,6 @@
         android:minHeight="@dimen/list_item_height"
         android:text="@string/streams_filter_pinned_only"
         android:textColor="?attr/colorOnSurface"
-        android:textSize="@dimen/resource_card_desc_text_size" />
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
 
 </LinearLayout>

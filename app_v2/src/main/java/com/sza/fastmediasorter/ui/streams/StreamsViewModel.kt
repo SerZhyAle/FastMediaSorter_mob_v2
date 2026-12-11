@@ -24,6 +24,8 @@ import com.sza.fastmediasorter.domain.model.StreamsCatalogRefreshPolicy
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamResumeStateRepository
+import com.sza.fastmediasorter.domain.streams.facets.StreamDomainExtractor
+import com.sza.fastmediasorter.domain.streams.facets.StreamLanguageInference
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.SendStreamToWatchUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
@@ -31,9 +33,11 @@ import com.sza.fastmediasorter.domain.usecase.streams.AddStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.BuildWatchBroadcastHandoffUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ClearDownloadedStreamsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.GetStreamSourceByUrlUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamBroadcastUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamCatalogUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamPlaylistUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.ObserveHiddenStreamSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamCollectionsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamCollectionsUseCase.StreamCollection
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamPlayOutcomesUseCase
@@ -147,6 +151,9 @@ class StreamsViewModel @Inject constructor(
     // S4616: an explicit catalog refresh drops the process-long artwork manifest cache, so the atlas
     // offer that follows it judges the mirror as it is now and not as it was at the first read.
     private val artworkManifest: ArtworkManifestSource,
+    // S5508, STREAM-BANK 2.17: reversible local Hide and restore for catalog channels.
+    private val hideStreamSource: HideStreamSourceUseCase,
+    observeHiddenStreamSources: ObserveHiddenStreamSourcesUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StreamsUiState())
@@ -230,6 +237,10 @@ class StreamsViewModel @Inject constructor(
     val playOutcomes: StateFlow<Map<String, String>> = observeStreamPlayOutcomes()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    // S5508, STREAM-BANK 2.17: locally hidden catalog channels exposed for the restore dialog.
+    val hiddenSources: StateFlow<List<StreamSourceEntity>> = observeHiddenStreamSources()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     private val _filter = MutableStateFlow(StreamsFilter())
 
     // S4392: each new value makes the live-broadcast source re-query the exchange directory.
@@ -306,6 +317,7 @@ class StreamsViewModel @Inject constructor(
                 filter = filter,
                 facets = cachedFacetsOf(sources),
                 isLoading = false,
+                hasStoredSources = sources.isNotEmpty(),
             )
         }
             .flowOn(defaultDispatcher)
@@ -343,6 +355,7 @@ class StreamsViewModel @Inject constructor(
             topic = session.lastTopic,
             language = session.lastLanguage,
             country = session.lastCountry,
+            domain = session.lastDomain,
             pinnedOnly = session.lastPinnedOnly ?: false,
         )
         val restoredMode = session.lastDisplayMode?.toDisplayMode() ?: DisplayMode.LIST
@@ -623,6 +636,7 @@ class StreamsViewModel @Inject constructor(
         topic: String? = null,
         language: String? = null,
         country: String? = null,
+        domain: String? = null,
         mediaKind: MediaKindFilter = MediaKindFilter.ALL,
         pinnedOnly: Boolean = false,
     ) {
@@ -633,6 +647,7 @@ class StreamsViewModel @Inject constructor(
                 topic = topic,
                 language = language,
                 country = country,
+                domain = domain,
                 mediaKind = mediaKind,
                 pinnedOnly = pinnedOnly,
             )
@@ -736,15 +751,19 @@ class StreamsViewModel @Inject constructor(
     private fun dropVanishedFacetSelection(state: StreamsUiState) {
         val language = state.filter.language
         val country = state.filter.country
+        val domain = state.filter.domain
         val dropLanguage = language != null && state.facets.languages.isNotEmpty() &&
             state.facets.languages.none { it.equals(language, ignoreCase = true) }
         val dropCountry = country != null && state.facets.countries.isNotEmpty() &&
             country !in state.facets.countries
-        if (!dropLanguage && !dropCountry) return
+        val dropDomain = domain != null && state.facets.domains.isNotEmpty() &&
+            state.facets.domains.none { it.equals(domain, ignoreCase = true) }
+        if (!dropLanguage && !dropCountry && !dropDomain) return
         _filter.update { current ->
             current.copy(
                 language = if (dropLanguage) null else current.language,
                 country = if (dropCountry) null else current.country,
+                domain = if (dropDomain) null else current.domain,
             )
         }
         persistSession()
@@ -780,6 +799,7 @@ class StreamsViewModel @Inject constructor(
                 country = filter.country,
                 pinnedOnly = filter.pinnedOnly,
             )
+            sessionStore.writeDomainFilter(filter.domain)
         }
     }
 
@@ -846,6 +866,21 @@ class StreamsViewModel @Inject constructor(
     // only be unpinned via the overflow menu, contradicting the documented long-press toggle.
     fun onPin(source: StreamSourceEntity) = viewModelScope.launch {
         if (source.pinned) unpinStreamSource(source.id) else pinStreamSource(source.id)
+    }
+
+    /** S5508, STREAM-BANK 2.17: reversibly hide a catalog channel keeping pins, order, and history. */
+    fun onHide(source: StreamSourceEntity) = viewModelScope.launch {
+        hideStreamSource.hide(source)
+    }
+
+    /** S5508, STREAM-BANK 2.17: restore one locally hidden catalog channel. */
+    fun onUnhide(source: StreamSourceEntity) = viewModelScope.launch {
+        hideStreamSource.unhide(source)
+    }
+
+    /** S5508, STREAM-BANK 2.17: restore every locally hidden catalog channel. */
+    fun onUnhideAll() = viewModelScope.launch {
+        hideStreamSource.unhideAll()
     }
 
     /** S0938: move a pinned channel within the pinned set; the ordered DAO queries re-emit the new order. */
@@ -956,16 +991,19 @@ class StreamsViewModel @Inject constructor(
             val queryHit = matchesQuery(source, query, labelOf)
             val categoryHit = filter.category == null || source.category == filter.category
             val languageHit = filter.language == null ||
-                source.language.tokens().any { it.equals(filter.language, ignoreCase = true) }
+                StreamLanguageInference.effectiveLanguages(source.language, source.country, source.url)
+                    .any { it.equals(filter.language, ignoreCase = true) }
             // Country is a single code, so a plain equality (like category), not token matching.
             val countryHit = filter.country == null || source.country == filter.country
+            val domainHit = filter.domain == null ||
+                StreamDomainExtractor.extractTld(source.url).equals(filter.domain, ignoreCase = true)
             val mediaHit = matchesMediaCategory(source, filter.mediaKind)
             val topicHit = filter.topic == null || source.topic == filter.topic
             // S0696: pinned-only keeps just the user-pinned rows when the facet is on.
             val pinnedHit = !filter.pinnedOnly || source.pinned
             val collectionHit = matchesCollection(source, filter)
-            return queryHit && categoryHit && languageHit && countryHit && mediaHit && topicHit &&
-                pinnedHit && collectionHit
+            return queryHit && categoryHit && languageHit && countryHit && domainHit &&
+                mediaHit && topicHit && pinnedHit && collectionHit
         }
 
         /**
@@ -981,7 +1019,14 @@ class StreamsViewModel @Inject constructor(
             return when {
                 passes(filter) -> null
                 passes(own) -> own
-                else -> own.copy(category = null, topic = null, language = null, country = null, pinnedOnly = false)
+                else -> own.copy(
+                    category = null,
+                    topic = null,
+                    language = null,
+                    country = null,
+                    domain = null,
+                    pinnedOnly = false,
+                )
             }
         }
 
@@ -991,11 +1036,13 @@ class StreamsViewModel @Inject constructor(
         ): Boolean {
             val isManual = source.sourceOrigin == SOURCE_ORIGIN_MANUAL
             val isLive = source.sourceOrigin == SOURCE_ORIGIN_LIVE_BROADCAST
+            // AUDIO and VIDEO judge the kind alone (STREAM-BANK 05 section 5): a channel the user typed
+            // in is still audio, and Own is an extra way to find it rather than its only bucket.
             return when (category) {
                 MediaKindFilter.ALL -> !isLive
-                MediaKindFilter.AUDIO -> !isManual && !isLive && source.mediaKind == "AUDIO"
+                MediaKindFilter.AUDIO -> !isLive && source.mediaKind == "AUDIO"
                 MediaKindFilter.VIDEO ->
-                    !isManual && !isLive && (source.mediaKind == "VIDEO" || source.mediaKind == "RTSP")
+                    !isLive && (source.mediaKind == "VIDEO" || source.mediaKind == "RTSP")
                 MediaKindFilter.OWN -> isManual || isLive
                 MediaKindFilter.RECENT -> !isLive && source.lastPlayedAt != null
             }
@@ -1056,18 +1103,24 @@ class StreamsViewModel @Inject constructor(
             val facets = StreamsFacets(
                 categories = sources.mapNotNull { it.category?.takeIf(String::isNotBlank) }.distinct().sorted(),
                 topics = sources.mapNotNull { it.topic?.takeIf(String::isNotBlank) }.distinct().sorted(),
-                // Catalog language cells can be comma-separated (e.g. "russian,ukrainian"); split into
-                // individual language names so each is a separate, single-language facet option.
+                // Catalog language cells can be comma-separated (e.g. "russian,ukrainian"), and
+                // rows with blank language infer primary language(s) from country or national ccTLD.
                 languages = sources.asSequence()
-                    .mapNotNull { it.language }
-                    .flatMap { it.splitToSequence(',') }
-                    .map { it.trim().lowercase() }
-                    .filter { it.isNotEmpty() }
+                    .flatMap {
+                        StreamLanguageInference.effectiveLanguages(it.language, it.country, it.url).asSequence()
+                    }
+                    .map { it.lowercase() }
                     .distinct()
                     .sorted()
                     .toList(),
                 // Country is a single ISO 3166-1 alpha-2 code per row (never comma-split, unlike language).
                 countries = sources.mapNotNull { it.country?.takeIf(String::isNotBlank) }.distinct().sorted(),
+                // Top-level domain extracted from each stream URL (e.g. ".ua", ".com").
+                domains = sources.asSequence()
+                    .mapNotNull { StreamDomainExtractor.extractTld(it.url) }
+                    .distinct()
+                    .sorted()
+                    .toList(),
             )
             return facets
         }
@@ -1097,8 +1150,11 @@ class StreamsViewModel @Inject constructor(
         val isLoading: Boolean = true,
         val isImporting: Boolean = false,
         val displayMode: DisplayMode = DisplayMode.LIST,
+        // Tells an empty catalog from a filter that hid everything - the two need different remedies.
+        val hasStoredSources: Boolean = false,
     ) {
         val isEmpty: Boolean get() = !isLoading && sources.isEmpty()
+        val isFilteredEmpty: Boolean get() = isEmpty && hasStoredSources
     }
 
     /** Distinct facet values present in the catalog, surfaced for the filter UI. */
@@ -1107,6 +1163,7 @@ class StreamsViewModel @Inject constructor(
         val topics: List<String> = emptyList(),
         val languages: List<String> = emptyList(),
         val countries: List<String> = emptyList(),
+        val domains: List<String> = emptyList(),
     )
 
     data class StreamsFilter(
@@ -1115,6 +1172,7 @@ class StreamsViewModel @Inject constructor(
         val topic: String? = null,
         val language: String? = null,
         val country: String? = null,
+        val domain: String? = null,
         val mediaKind: MediaKindFilter = MediaKindFilter.ALL,
         // S0696: when true, keep only the streams the user personally pinned.
         val pinnedOnly: Boolean = false,
@@ -1157,7 +1215,3 @@ class StreamsViewModel @Inject constructor(
         data class BroadcastWaiting(val streamId: String) : StreamsEvent
     }
 }
-
-/** Splits a catalog language cell (e.g. "russian,ukrainian") into trimmed, non-blank language tokens. */
-private fun String?.tokens(): List<String> =
-    this?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S4860: first-run hints above the resource list. MainFirstRunHintsManager owns every visibility here;
-     the card is focusable for D-pad but never takes initial focus, which stays on the list (owner Q4). -->
+<!-- S4860 / S5297: first-run hints above the resource list. MainFirstRunHintsManager owns every visibility here;
+     on a fresh install in non-touch/TV mode, initial focus lands on btnFirstStepAdd ("Add folder"). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -19,19 +19,19 @@
         app:strokeWidth="0dp"
         tools:visibility="visible">
 
+        <!-- Stacked, not side by side: beside the button the hint column shrank to one word per line at
+             font scale 2.0 on a 320 dp screen, and the card grew over the media type legend. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:paddingHorizontal="@dimen/margin_medium"
             android:paddingVertical="@dimen/margin_small">
 
             <TextView
                 android:id="@+id/tvFirstStepHint"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="@string/main_first_step_hint_text"
                 android:textColor="?attr/colorOnSecondaryContainer"
                 android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
@@ -39,9 +39,9 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFirstStepAdd"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_small"
+                android:layout_marginTop="@dimen/margin_small"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="@string/main_first_step_hint_action"

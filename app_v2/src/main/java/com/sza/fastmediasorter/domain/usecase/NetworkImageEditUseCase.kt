@@ -1,22 +1,28 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.PathUtils
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
 import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
 import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
+import com.sza.fastmediasorter.domain.model.ImageEditPlan
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.util.image.SafImageDocumentTransport
+import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
 /**
- * Use case for editing network images (SMB/S/FTP)
+ * Use case for editing network images (SMB/S/FTP) and document-tree images (`content://` of a folder
+ * added through the system picker, S5334).
  * Downloads image to temp folder, applies transformation, uploads back
  *
  * Supports:
@@ -24,7 +30,11 @@ import javax.inject.Inject
  * - Flip (via FlipImageUseCase)
  * - Filters: Grayscale, Sepia, Negative (via ApplyImageFilterUseCase)
  * - Adjustments: Brightness, Contrast, Saturation (via AdjustImageUseCase)
+ * - A whole edit plan in one pass (via ApplyImageEditPlanUseCase)
  */
+// LongParameterList: DI aggregator - one collaborator per transport and per transform, plus the injected
+// dispatcher (S3844); a params object would hide the wiring without reducing real coupling.
+@Suppress("LongParameterList")
 class NetworkImageEditUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val rotateImageUseCase: RotateImageUseCase,
@@ -36,13 +46,21 @@ class NetworkImageEditUseCase @Inject constructor(
     private val ftpFileOperationHandler: FtpFileOperationHandler,
     // S0482: usage-statistics sink. Fire-and-forget; no-ops when collection is disabled.
     private val statsSink: StatsSink,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
+
+    private val documents = SafImageDocumentTransport(context)
+
+    // Built here, not injected: the constructor is already past the detekt parameter ceiling, and this
+    // pass records no stats.
+    private val applyImageEditPlanUseCase = ApplyImageEditPlanUseCase(context, statsSink, ioDispatcher)
 
     sealed class EditOperation {
         data class Rotate(val angle: Float) : EditOperation()
         data class Flip(val direction: FlipImageUseCase.FlipDirection) : EditOperation()
         data class Filter(val filterType: ApplyImageFilterUseCase.FilterType) : EditOperation()
         data class Adjust(val adjustments: AdjustImageUseCase.Adjustments) : EditOperation()
+        data class Plan(val plan: ImageEditPlan) : EditOperation()
     }
 
     sealed class EditProgress {
@@ -51,6 +69,9 @@ class NetworkImageEditUseCase @Inject constructor(
         object Editing : EditProgress()
         object Uploading : EditProgress()
         object Completed : EditProgress()
+
+        /** A copy was written beside a document-tree original; [path] is its real URI, a provider may rename. */
+        data class CopySaved(val path: String) : EditProgress()
         data class Error(val message: String, val exception: Throwable? = null) : EditProgress()
     }
 
@@ -67,13 +88,13 @@ class NetworkImageEditUseCase @Inject constructor(
         operation: EditOperation,
         progressCallback: ((EditProgress) -> Unit)? = null,
         copyName: String? = null,
-    ): Result<Unit> = withContext(Dispatchers.IO) {
+    ): Result<Unit> = withContext(ioDispatcher) {
         var tempFile: File? = null
         var copyFile: File? = null
 
         try {
             // Validate network path
-            if (!isNetworkPath(networkPath)) {
+            if (!isEditableSource(networkPath)) {
                 return@withContext Result.failure(
                     IllegalArgumentException("Not a network path: $networkPath")
                 )
@@ -113,6 +134,9 @@ class NetworkImageEditUseCase @Inject constructor(
                 is EditOperation.Adjust -> {
                     adjustImageUseCase.execute(tempFile.absolutePath, operation.adjustments, false, copyPath)
                 }
+                is EditOperation.Plan -> {
+                    applyImageEditPlanUseCase.execute(tempFile.absolutePath, operation.plan, false, copyPath)
+                }
             }
 
             if (editResult.isFailure) {
@@ -125,7 +149,7 @@ class NetworkImageEditUseCase @Inject constructor(
 
             // Step 3: Upload back to network location
             progressCallback?.invoke(EditProgress.Uploading)
-            val uploadSuccess = uploadFromTemp(copyFile ?: tempFile, networkPath, overwrite = copyFile == null)
+            val uploadSuccess = writeBack(copyFile ?: tempFile, networkPath, copyFile == null, progressCallback)
 
             if (!uploadSuccess) {
                 return@withContext Result.failure(
@@ -162,6 +186,19 @@ class NetworkImageEditUseCase @Inject constructor(
     private fun isNetworkPath(path: String): Boolean =
         PathUtils.isNetworkPath(path, includeCloud = false)
 
+    private fun isEditableSource(path: String): Boolean = isNetworkPath(path) || SafHelper.isContentUri(path)
+
+    private suspend fun writeBack(
+        edited: File,
+        sourcePath: String,
+        overwrite: Boolean,
+        progressCallback: ((EditProgress) -> Unit)?,
+    ): Boolean = if (SafHelper.isContentUri(sourcePath)) {
+        saveToDocument(edited, sourcePath, overwrite, progressCallback)
+    } else {
+        uploadFromTemp(edited, sourcePath, overwrite)
+    }
+
     private suspend fun downloadToTemp(networkPath: String): File? {
         // Create temp directory in app cache
         val tempDir = File(context.cacheDir, "network_image_edit")
@@ -169,12 +206,18 @@ class NetworkImageEditUseCase @Inject constructor(
             tempDir.mkdirs()
         }
 
-        // Use original filename (handlers will create file with this name in tempDir)
-        val fileName = networkPath.substringAfterLast('/')
+        // Use original filename (handlers will create file with this name in tempDir). A document URI ends
+        // in an encoded document id, so its name comes from the provider; the extension steers the encoder.
+        val isDocument = SafHelper.isContentUri(networkPath)
+        val fileName = if (isDocument) documents.displayName(networkPath) else networkPath.substringAfterLast('/')
         val tempFile = File(tempDir, fileName)
 
         return try {
             when {
+                isDocument -> {
+                    documents.stage(networkPath, tempFile)
+                    tempFile
+                }
                 networkPath.startsWith("smb://") -> {
                     // Use SMB handler to download
                     val sourceFile = object : File(networkPath) {
@@ -247,6 +290,25 @@ class NetworkImageEditUseCase @Inject constructor(
             Timber.e(e, "Failed to download network image: $networkPath")
             null
         }
+    }
+
+    /** Overwrites the document, or places the copy beside it and reports the copy's real URI. */
+    private suspend fun saveToDocument(
+        edited: File,
+        documentPath: String,
+        overwrite: Boolean,
+        progressCallback: ((EditProgress) -> Unit)?,
+    ): Boolean = try {
+        if (overwrite) {
+            documents.overwrite(documentPath, edited)
+        } else {
+            progressCallback?.invoke(EditProgress.CopySaved(documents.placeBeside(documentPath, edited, edited.name)))
+        }
+        true
+    } catch (e: Exception) {
+        e.rethrowIfCancellation()
+        Timber.e(e, "Failed to save the edited image into the document: $documentPath")
+        false
     }
 
     private suspend fun uploadFromTemp(tempFile: File, networkPath: String, overwrite: Boolean): Boolean {

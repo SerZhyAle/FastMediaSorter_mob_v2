@@ -5,7 +5,7 @@ description: "The four ways to open a live broadcast on your device - the list B
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/broadcast-receive.html
 ---
-<sub class="doc-stamp">26.11.23 11:22</sub>
+<sub class="doc-stamp">26.12.06 06:21</sub>
 
 # Receiving a broadcast
 
@@ -61,6 +61,16 @@ The two never share a button label.
 - **An Android phone, a tablet, a TV and a VR headset** play broadcasts in **Streams**.
 - **A Wear OS watch** lists the broadcasts of its account grouped by the broadcasting device and plays sound or video; it asks before it plays a cast; the phone can also send a running broadcast to it from the **Live Broadcast** screen. See [The watch on your account](watch-exchange.html).
 - **A Windows PC** plays broadcasts in STREAMS Player. [Enable access through your account](streamsplayer.html#receive-through-your-account), then [open the broadcast list](streamsplayer.html#open-the-broadcast-list).
+- **An Android phone and a Wear OS watch** also play broadcasts in [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/).
+
+## StreamsPlayer
+
+In StreamsPlayer, open the catalog menu and choose **Exchange server**. Sign in once with the connection string, the QR code, a file or the server's address, and the list **Live broadcasts** shows what the other devices of the account are broadcasting now. **Play** starts a broadcast; **Keep as channel** adds it to your channels.
+
+- **Import live broadcast** in the catalog menu takes a link or a descriptor, a file or a QR code. A broadcast with a password asks for it before it plays.
+- A cast to your own device asks first: **Incoming broadcast** offers **Play** and **Decline**. The switch **Play broadcasts sent from my devices without asking** is off until you turn it on.
+- **Via Google Drive**, on the same screen, lists the broadcasts that your other devices announce through your own Google account, with no server and no typed address.
+- A certificate that a server shows for the first time is asked about; a certificate that changed is refused.
 
 ## Step-by-step guides
 

@@ -371,16 +371,22 @@ class AudioWaveParticleView @JvmOverloads constructor(
 
     private val wavePath = Path()
 
+    private val framePacer = WaveFramePacer()
+
     // Drives time increments and invalidation; actual animation value is unused.
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 10_000L
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
-            val frames = elapsedReferenceFrames()
-            advanceTime(frames)
-            tick(frames)
-            invalidate()
+            // lastTickNanos is 0 only until the first update after a start or a resume.
+            if (lastTickNanos == 0L) framePacer.reset()
+            if (framePacer.shouldDraw(System.nanoTime())) {
+                val frames = elapsedReferenceFrames()
+                advanceTime(frames)
+                tick(frames)
+                invalidate()
+            }
         }
     }
 

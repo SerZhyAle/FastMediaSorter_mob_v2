@@ -38,34 +38,51 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/margin_small"
         android:layout_marginTop="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_large"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
         android:includeFontPadding="true"
         android:textColor="@color/text_color_primary"
         android:textSize="@dimen/text_size_huge"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/tvFileCount"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/ivResourceTypeIcon"
         tools:text="Resource Name" />
 
     <TextView
+        android:id="@+id/tvFileCount"
+        android:layout_width="@dimen/match_constraint"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/margin_small"
+        android:layout_marginTop="@dimen/margin_tiny"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintBottom_toTopOf="@id/tvMediaTypes"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvResourceName"
+        tools:text="25 files" />
+
+    <TextView
         android:id="@+id/tvMediaTypes"
         android:layout_width="@dimen/match_constraint"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/margin_small"
+        android:layout_marginTop="@dimen/margin_tiny"
         android:gravity="center"
         android:maxLines="1"
         android:minHeight="@dimen/item_icon_size_small"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="@dimen/item_detail_text_size_tiny"
         android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/tvSpeedTestResults"
         app:layout_constraintEnd_toStartOf="@id/btnMoreActions"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvResourceName"
+        app:layout_constraintTop_toBottomOf="@id/tvFileCount"
         tools:text="I V A G T P" />
 
     <TextView
@@ -87,22 +104,55 @@
         tools:visibility="visible" />
 
 
-    <!-- Destination Badge (simplified for grid - maybe just a dot or small overlay?) -->
-    <!-- Per requirements: "colored by destination". Background color handles this. -->
-    
+    <TextView
+        android:id="@+id/tvDestinationMark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/item_margin_tiny"
+        android:layout_marginEnd="@dimen/item_margin_tiny"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge.Mark"
+        android:textColor="@color/text_color_primary"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="→"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/tvDestinationBadge"
+        android:layout_width="@dimen/item_status_badge_size"
+        android:layout_height="@dimen/item_status_badge_size"
+        android:layout_marginTop="@dimen/item_margin_tiny"
+        android:layout_marginEnd="@dimen/margin_tiny"
+        android:background="@drawable/badge_destination_background"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/tvDestinationMark"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="1"
+        tools:visibility="visible" />
+
     <!-- Lock icon if needed -->
     <ImageView
         android:id="@+id/tvWritableIndicator"
         android:layout_width="@dimen/item_icon_size_tiny"
         android:layout_height="@dimen/item_icon_size_tiny"
         android:layout_margin="@dimen/item_margin_tiny"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/cd_resource_read_only"
+        android:focusable="true"
         android:src="@drawable/ic_lock"
         app:tint="@color/error_color"
         android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/tvDestinationBadge"
         app:layout_constraintTop_toTopOf="parent"
-        tools:visibility="visible"
-            android:contentDescription="@null" />
+        app:layout_goneMarginEnd="@dimen/item_margin_tiny"
+        tools:visibility="visible" />
 
     <!-- S5116, SOURCE-PIN 0.1 rule 1: protection is a separate neutral mark, so it never replaces "not writable". -->
     <ImageView

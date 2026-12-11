@@ -4,6 +4,7 @@ import android.content.Context
 import com.sza.fastmediasorter.FastMediaSorterApp
 import com.sza.fastmediasorter.core.notification.FlashlightShortcutCoordinator
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.worker.ScheduledSlotZoneManager
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -25,6 +26,8 @@ interface BootReceiverEntryPoint {
     fun workManagerScheduler(): WorkManagerScheduler
 
     fun settingsRepository(): SettingsRepository
+
+    fun scheduledSlotZoneManager(): ScheduledSlotZoneManager
 
     fun flashlightShortcutCoordinator(): FlashlightShortcutCoordinator
 

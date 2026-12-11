@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- S5414: the body (file count, name field, file list) scrolls between a pinned title and a pinned
+     Cancel/Apply row. Without the ScrollView a large font or the soft keyboard pushes the title above the
+     window and the buttons below it, and nothing can scroll them back. wrap_content + weight, not 0dp +
+     weight: under this dialog's AT_MOST height spec a 0dp weighted child collapses to zero. Same shape as
+     dialog_camera_settings.xml. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -27,40 +32,54 @@
 
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvFileCount"
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-        android:textAlignment="center"
-        android:paddingBottom="@dimen/padding_small" />
+        android:layout_weight="1">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/tilFileName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_large"
-        android:hint="@string/file_name"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etFileName"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:inputType="text"
-            android:imeOptions="flagNoExtractUi" />
+            android:orientation="vertical">
 
-    </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:id="@+id/tvFileCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:textAlignment="center"
+                android:paddingBottom="@dimen/padding_small" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvFileNames"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_large"
-        android:maxHeight="@dimen/dialog_list_max_height"
-        android:nestedScrollingEnabled="true"
-        android:visibility="gone" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilFileName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_large"
+                android:hint="@string/file_name"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etFileName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:inputType="text"
+                    android:imeOptions="flagNoExtractUi" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvFileNames"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_large"
+                android:maxHeight="@dimen/dialog_list_max_height"
+                android:nestedScrollingEnabled="true"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+    </ScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"

@@ -20,6 +20,7 @@ import javax.inject.Singleton
 /** S4554: what the PC decided about one sent packet, or [Pending] while it sits in `new/`/`processing/`. */
 sealed interface TicketInboxVerdict {
     data object Pending : TicketInboxVerdict
+    data object Received : TicketInboxVerdict
     data class Done(val result: TicketPacketResult) : TicketInboxVerdict
     data class Failed(val refusal: TicketPacketRefusal) : TicketInboxVerdict
 }

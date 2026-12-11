@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5320: colors for launcherEnabled media window title scrims. -->
+<resources>
+    <color name="launcher_media_window_scrim_start">#99000000</color>
+    <color name="launcher_media_window_scrim_end">#00000000</color>
+</resources>

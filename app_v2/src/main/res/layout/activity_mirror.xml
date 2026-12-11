@@ -103,6 +103,7 @@
         android:id="@+id/mirrorCornerTopStart"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_margin="@dimen/mirror_corner_margin"
         android:orientation="horizontal"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -125,6 +126,7 @@
         android:id="@+id/mirrorCornerTopEnd"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_margin="@dimen/mirror_corner_margin"
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -145,7 +147,7 @@
             android:id="@+id/btnMirrorFlip"
             android:layout_width="@dimen/mirror_control_button_size"
             android:layout_height="@dimen/mirror_control_button_size"
-            android:background="@drawable/mirror_control_button_background"
+            android:background="@drawable/mirror_control_button_toggle_background"
             android:contentDescription="@string/mirror_flip_button"
             android:focusable="true"
             android:padding="@dimen/padding_normal"
@@ -174,6 +176,7 @@
         android:id="@+id/mirrorCornerBottomStart"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_margin="@dimen/mirror_corner_margin"
         android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -182,6 +185,7 @@
         android:id="@+id/mirrorCornerBottomEnd"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_margin="@dimen/mirror_corner_margin"
         android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">

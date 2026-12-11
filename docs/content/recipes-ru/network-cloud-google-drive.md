@@ -6,13 +6,13 @@ description: Как войти в Google Диск и добавить папку
 category: Сеть и облачные хранилища
 category_slug: network
 ticket: S2950
-availability_note: Редакции Standard, noLegal, Photos, Legacy и VR (кроме Lite и FOSS). Требуется учетная запись Google.
+availability_note: Редакции Standard, noLegal, Photos, Legacy и VR (кроме Lite). Требуется учетная запись Google.
 recipe_number: "05"
 canonical_url: documentation/network/cloud-google-drive-ru.html
 why: |
   Значительная часть вашей фотоколлекции уже хранится на Google Диске, и гораздо удобнее просматривать ее в том же привычном приложении, что и локальные медиафайлы, без лишних переключений. Достаточно войти один раз - и папки с Диска откроются в списке ресурсов. Кроме того, та же самая авторизация позволяет автоматически создавать резервные копии настроек и передавать файлы между телефоном и планшетом через ваш персональный раздел на Диске.
 ingredients:
-  - "Fast Media Sorter & Organizer в [редакции](term:edition) Standard, noLegal, Photos, Legacy или VR (кроме Lite и FOSS). См. рецепт [Обзор и сравнение семи редакций](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в [редакции](term:edition) Standard, noLegal, Photos, Legacy или VR (кроме Lite). См. рецепт [Обзор и сравнение шести редакций](page:flavors.overview-and-comparison)."
   - "Учетная запись Google и установленный веб-браузер для отображения стандартного окна входа."
 steps:
   - number: 1
@@ -48,6 +48,14 @@ steps:
     title: Резервное копирование настроек в тот же аккаунт
     text: |
       После авторизации на той же вкладке **Общие** в карточке **Резервное копирование, восстановление и экспорт настроек** активируются пункты **Резервная копия настроек на Google Диск** и **Восстановить настройки с Google Диска**. Создается полная копия ваших настроек, ресурсов и избранного, которая хранится в вашем личном хранилище Google Диска и может быть восстановлена на любом устройстве с этим аккаунтом. Подробная инструкция приведена в рецепте [Резервное копирование настроек и синхронизация устройств](page:settings.backup-and-device-sync).
+    image_bookmark:
+      shot_id: network.cloud-google-drive-drive-backup
+      device_profile: phone
+      screen_state: network-cloud-google-drive-drive-backup
+      alt: "Экран Fast Media Sorter & Organizer: Резервное копирование настроек в тот же аккаунт"
+      caption: "Резервное копирование настроек в тот же аккаунт."
+      title: "Скриншот: Резервное копирование настроек в тот же аккаунт"
+      desc: "Интерфейс приложения для шага: Резервное копирование настроек в тот же аккаунт (phone)."
   - number: 4
     id: cross-device-transfer
     title: Передавайте файлы и настройки на другие устройства

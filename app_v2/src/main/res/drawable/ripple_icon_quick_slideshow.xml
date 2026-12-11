@@ -3,7 +3,30 @@
     android:color="?attr/colorControlHighlight">
     <item android:id="@android:id/mask">
         <shape android:shape="oval">
-            <solid android:color="#FFFFFFFF" />
+            <solid android:color="@android:color/white" />
         </shape>
+    </item>
+    <!-- Draw an explicit focus/hover ring because this non-null foreground stops FocusDecorationController
+         from decorating the icon in place. -->
+    <item>
+        <selector>
+            <item android:state_focused="true" android:state_window_focused="true">
+                <shape android:shape="oval">
+                    <stroke android:width="2dp" android:color="@color/focus_button_stroke" />
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+            <item android:state_hovered="true">
+                <shape android:shape="oval">
+                    <stroke android:width="2dp" android:color="@color/focus_button_stroke" />
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+        </selector>
     </item>
 </ripple>

@@ -105,6 +105,9 @@ object WearRoutes {
      */
     const val SYSTEM_INFO = "system_info"
 
+    /** S5265: watch and paired phone battery drain and remaining-time dialog screen. */
+    const val BATTERY_STATUS = "battery_status"
+
     /**
      * S2509: the watch's own audio broadcast. Carries its `canonicalKey` like the programs above, and
      * that key has no phone counterpart on purpose - the phone's broadcast (S2508) is a capability of

@@ -44,6 +44,17 @@ sealed class Mutation {
         override val timestampMs: Long
     ) : Mutation()
 
+    /** The file was rewritten in place: same path, new bytes and possibly new pixel dimensions. */
+    data class Modify(
+        val resourceId: Long,
+        val canonicalPath: String,
+        val size: Long,
+        val width: Int,
+        val height: Int,
+        override val opId: String,
+        override val timestampMs: Long
+    ) : Mutation()
+
     /**
      * Batch deletion produced by a single `MediaStore.createDeleteRequest` confirmation -
      * the system returns one result for many files, so the journal records them together.

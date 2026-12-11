@@ -674,6 +674,8 @@ class SettingsViewModel @Inject constructor(
                 linkAutoDownloadEnabled = defaults.linkAutoDownloadEnabled,
                 linkAutoDownloadOpenInPlayer = defaults.linkAutoDownloadOpenInPlayer,
                 linkAutoDownloadResourceId = defaults.linkAutoDownloadResourceId,
+                linkDownloadWithoutAsking = defaults.linkDownloadWithoutAsking,
+                linkDownloadSuppressSuccessNotification = defaults.linkDownloadSuppressSuccessNotification,
                 // ScreenGestures group (moved from Player tab)
                 gestureOverlayEnabled = defaults.gestureOverlayEnabled,
                 // S0847: reset the four edge bands (toggles + 12 slots). S1008: + per-zone strip visibility.
@@ -734,7 +736,7 @@ class SettingsViewModel @Inject constructor(
                     .sumOf { resource ->
                         try {
                             // Manual clear must reuse the same contract + legacy migration path as the worker.
-                            cleanupTrashFoldersUseCase.cleanup(java.io.File(resource.path), maxAgeMs = 0L)
+                            cleanupTrashFoldersUseCase.cleanup(resource.path, maxAgeMs = 0L)
                         } catch (e: Exception) {
                             e.rethrowIfCancellation()
                             Timber.w(e, "SettingsViewModel: Failed to clear trash for ${resource.path}")

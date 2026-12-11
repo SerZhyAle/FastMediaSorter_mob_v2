@@ -14,7 +14,7 @@ why: |
 
   The same place also holds a few tools for animated GIF, WebP and APNG pictures: make an animation faster or slower, keep its first frame as a normal picture, or take it apart frame by frame.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR or FOSS."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy or VR."
   - "A picture you are allowed to change. Pictures in a folder the app can only read are saved as a new file in your Downloads folder instead."
   - "Pictures in a [network folder](term:network-folder) can be edited too, in the editions that can open network folders (all except Lite)."
   - "For cutting animated WebP or APNG pictures into frames: Android 9 or newer. GIF files work on any Android version."
@@ -25,7 +25,7 @@ steps:
     text: |
       Open the photo in the image viewer. Then either tap the pencil button **Adjust** on the [command panel](term:command-panel), or open the [three-dots menu](term:three-dots-menu) and tap **Adjust**.
 
-      For an ordinary photo this opens the **Image Edit** window with four groups: **Rotation**, **Flip**, **Filters** and **Adjustments**. For an animated GIF, WebP or APNG picture it opens the **GIF Editor** instead (see step 6).
+      For an ordinary photo this opens the **Image Edit** window with four groups: **Rotation**, **Flip**, **Filters** and **Adjustments**, and a preview of the photo above them (beside them when the phone is turned sideways). For an animated GIF, WebP or APNG picture it opens the **GIF Editor** instead (see step 6).
     image_bookmark:
       shot_id: images.edit-dialog
       device_profile: phone
@@ -36,15 +36,23 @@ steps:
       desc: Image Edit dialog open over a local photo, all four groups visible.
     callout:
       type: warning
-      title: These changes are saved to the file straight away
-      text: "Every button in the Image Edit window changes the original picture at once - there is no separate Save step and no confirmation. If you want to keep the original, copy the file first (see [Copy, move and delete files](page:storage.file-copy-move-delete)) or use **Crop to file** and **Compressed copy**, which always make a new file."
+      title: Apply saves the changes into the file
+      text: "Every button and slider in the Image Edit window first changes only the preview. When you tap **Apply**, all the changes are written into the original picture at once, with no further confirmation; **Reset** throws them away. If you want to keep the original, copy the file first (see [Copy, move and delete files](page:storage.file-copy-move-delete)) or use **Crop to file** and **Compressed copy**, which always make a new file."
   - number: 2
     id: rotate-flip
     title: Turn or mirror a photo for good
     text: |
       In the **Rotation** group tap **↺ 90°** to turn the photo a quarter to the left, **↻ 90°** to turn it a quarter to the right, or **180°** to turn it upside down. In the **Flip** group tap **Flip ↔** to mirror it left to right or **Flip ↕** to mirror it top to bottom.
 
-      The photo is rewritten on the spot while "Rotating image.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.
+      The preview turns at once. The photo is rewritten only when you tap **Apply**, while "Applying edits.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.
+    image_bookmark:
+      shot_id: images.editing-photos-rotate-flip
+      device_profile: phone
+      screen_state: images-editing-photos-rotate-flip
+      alt: "Fast Media Sorter & Organizer screen showing Turn or mirror a photo for good"
+      caption: "Turn or mirror a photo for good."
+      title: "Screenshot: Turn or mirror a photo for good"
+      desc: "App UI demonstrating Turn or mirror a photo for good (phone)."
   - number: 3
     id: crop
     title: Crop away what you do not want
@@ -70,6 +78,14 @@ steps:
       Open the three-dots menu and tap **Compressed copy**. The app saves a lighter JPEG copy of the photo next to the original (or in Downloads, if that folder is read-only), named like `beach_compress-260924-1530.jpg`. The original is not touched.
 
       A compressed copy is handy when a messenger or an e-mail refuses a large photo. The copy looks the same on a phone screen but takes much less space.
+    image_bookmark:
+      shot_id: images.editing-photos-compressed-copy
+      device_profile: phone
+      screen_state: images-editing-photos-compressed-copy
+      alt: "Fast Media Sorter & Organizer screen showing Save a smaller copy to send"
+      caption: "Save a smaller copy to send."
+      title: "Screenshot: Save a smaller copy to send"
+      desc: "App UI demonstrating Save a smaller copy to send (phone)."
   - number: 5
     id: colors
     title: Fix brightness and colors, or add a filter
@@ -80,14 +96,14 @@ steps:
       - **Contrast** - from 0x (flat and gray) to 2x (strong); 1x leaves it as it is.
       - **Saturation** - from 0x (black and white) to 2x (vivid colors); 1x leaves it as it is.
 
-      Tap **Apply Adjustments** to save the result into the photo.
+      The preview changes while you move a slider. Tap **Apply** to save every change into the photo, or **Reset** to start over.
 
-      The **Filters** group changes the whole picture with one tap: **Grayscale** makes it black and white, **Sepia** gives it the warm brown look of an old print, and **Negative** swaps every color for its opposite.
+      The **Filters** group changes the whole picture with one tap, and tapping the same filter again takes it back: **Grayscale** makes it black and white, **Sepia** gives it the warm brown look of an old print, and **Negative** swaps every color for its opposite.
     image_bookmark:
       shot_id: images.edit-adjustments
       device_profile: phone
       screen_state: image-edit-adjustments
-      alt: The Adjustments group of the Image Edit window with the brightness slider moved up and the Apply Adjustments button
+      alt: The Adjustments group of the Image Edit window with the brightness slider moved up and the Reset and Apply buttons
       caption: "Brightness, Contrast and Saturation sliders."
       title: "Screenshot: Adjustments sliders"
       desc: Image Edit dialog scrolled to Adjustments, brightness set to about +40.
@@ -119,6 +135,14 @@ steps:
       On a Chromebook, a tablet or a headset the player can open a picture in its own window beside other apps: open the three-dots menu and tap **Open in new window**. If you do not see this item, turn on **Allow new windows** in **Settings**, the **General** tab, **Interface** (see [multi-window and foldables](page:general.multi-window-and-foldables)).
 
       In the separate window the three-dots menu groups every editing command under one **Editing** section: **Adjust**, **Crop**, **Crop to file**, **Compressed copy**, **Drawing**, **Rotate 90°** and **Rotate -90°**. The same menu also lets you rename the file and switch **Screen autorotate** on or off.
+    image_bookmark:
+      shot_id: images.editing-photos-separate-window
+      device_profile: tablet
+      screen_state: images-editing-photos-separate-window
+      alt: "Fast Media Sorter & Organizer screen showing Edit in a separate window on a large screen"
+      caption: "Edit in a separate window on a large screen."
+      title: "Screenshot: Edit in a separate window on a large screen"
+      desc: "App UI demonstrating Edit in a separate window on a large screen (tablet)."
 outcome: |
   Sideways photos stand upright in every app, unwanted edges are gone, dark pictures are brighter, and you have small copies ready to send. Animated pictures play at the speed you like, and any frame of them can become an ordinary picture.
 tips:

@@ -9,8 +9,9 @@
 
       Get-DaExitCode          the facade's exit-code names: Ok 0, Finding 1, Refused 2 (cannot verify or refused)
       Get-DaMonotonicMs       milliseconds from [System.Diagnostics.Stopwatch]::GetTimestamp(); never wall clock
-      Get-DaPaths             repo root and the ticket scratch root temp/S4166 with its state, private, runs
-                              and fixtures children; DA_STATE_DIR overrides the state directory (tests)
+      Get-DaPaths             repo root, stand root, tracked faults.json, gitignored dev/dynamic-audit/{audit,reports}
+                              (DA_AUDIT_DIR overrides audit root) and ticket scratch root temp/S4166 with state, private,
+                              runs and fixtures children; DA_STATE_DIR overrides the state directory (tests)
       Invoke-DaProcess        one System.Diagnostics.Process run: text or binary stdout, optional binary stdin
       Invoke-DaAdb            adb -s <serial> <args>: stdout lines, stderr, exit code, host elapsed ms
       Invoke-DaAdbToFile      binary-safe adb stdout capture to a host file (never the PowerShell pipeline)
@@ -33,6 +34,9 @@
 #>
 
 . (Join-Path $PSScriptRoot '..\..\lib\find-adb.ps1')
+# Loaded here for lib/da-access.ps1 (S5355): that library holds functions only, so the shared
+# devtest helpers it calls come from this file, which every caller dot-sources before it.
+. (Join-Path $PSScriptRoot '..\..\lib\rotation-lock.ps1')
 
 function Get-DaExitCode {
     <#
@@ -68,15 +72,26 @@ function Get-DaPaths {
     #>
     param([string]$TicketId = 'S4166')
     $root = Get-DaRepoRoot
+    $standRoot = Split-Path -Parent $PSScriptRoot
     $scratch = Join-Path (Join-Path $root 'temp') $TicketId
     $state = if ([string]::IsNullOrWhiteSpace($env:DA_STATE_DIR)) { Join-Path $scratch 'state' } else { $env:DA_STATE_DIR }
+    $auditRel = 'dev/dynamic-audit/audit'
+    $auditRoot = if ([string]::IsNullOrWhiteSpace($env:DA_AUDIT_DIR)) { Join-Path $root $auditRel } else { $env:DA_AUDIT_DIR }
+    $reportsRel = 'dev/dynamic-audit/reports'
+    $reportsRoot = Join-Path $root $reportsRel
     return [pscustomobject]@{
-        RepoRoot    = $root
-        ScratchRoot = $scratch
-        State       = $state
-        Private     = Join-Path $scratch 'private'
-        Runs        = Join-Path $scratch 'runs'
-        Fixtures    = Join-Path $scratch 'fixtures'
+        RepoRoot     = $root
+        StandRoot    = $standRoot
+        FaultCatalog = Join-Path $standRoot 'faults.json'
+        AuditRel     = $auditRel
+        AuditRoot    = $auditRoot
+        ReportsRel   = $reportsRel
+        ReportsRoot  = $reportsRoot
+        ScratchRoot  = $scratch
+        State        = $state
+        Private      = Join-Path $scratch 'private'
+        Runs         = Join-Path $scratch 'runs'
+        Fixtures     = Join-Path $scratch 'fixtures'
     }
 }
 

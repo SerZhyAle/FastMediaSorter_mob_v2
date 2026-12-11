@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.di
 
 import com.sza.fastmediasorter.core.screencapture.MenuScreenshotLauncher
+import com.sza.fastmediasorter.core.screencapture.RemoteScreenshotPerformer
 import com.sza.fastmediasorter.screencapture.MenuScreenshotLauncherImpl
+import com.sza.fastmediasorter.screencapture.RemoteScreenshotPerformerImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -17,4 +19,10 @@ abstract class ScreenCaptureLauncherModule {
     abstract fun bindMenuScreenshotLauncher(
         impl: MenuScreenshotLauncherImpl
     ): MenuScreenshotLauncher
+
+    @Binds
+    @IntoSet
+    abstract fun bindRemoteScreenshotPerformer(
+        impl: RemoteScreenshotPerformerImpl
+    ): RemoteScreenshotPerformer
 }

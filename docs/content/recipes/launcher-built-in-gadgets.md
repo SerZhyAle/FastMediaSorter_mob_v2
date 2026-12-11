@@ -14,7 +14,7 @@ why: |
 
   Each gadget is added with one long press and knows what to do when you tap it - the clock opens your alarms, the map opens your map app, the weather opens your weather app.
 ingredients:
-  - "Fast Media Sorter & Organizer in the [Standard edition](term:standard-edition) or the [noLegal edition](term:nolegal-edition), with the [launcher](term:launcher) desktop switched on - see [Your launcher desktop](page:launcher.desktop-grid-and-icons). The Lite, Photos, Legacy, VR and FOSS [editions](term:edition) have no launcher - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the [Standard edition](term:standard-edition) or the [noLegal edition](term:nolegal-edition), with the [launcher](term:launcher) desktop switched on - see [Your launcher desktop](page:launcher.desktop-grid-and-icons). The Lite, Photos, Legacy and VR [editions](term:edition) have no launcher - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "An empty square on the desktop, or a moment to make one - see [Placing, resizing and styling gadgets](page:launcher.android-widgets-placement)."
   - "For the map, the compass and the speed gadgets: permission for the app to know the location. For weather, world clock and sunrise: nothing extra, you type the place yourself."
 steps:
@@ -90,7 +90,7 @@ steps:
       - **Speed** - how fast you are moving, in km/h.
       - **Speed chart** and **Altitude chart** - how speed and height changed over time. Each chart collects readings since you last tapped its **Reset** button, and keeps them after a restart. The altitude chart also shows the distance travelled.
       - **Altitude** and **Satellites** - the height alone, and how many satellites are used out of how many are visible.
-      - **Steps** - the steps counted by your device, from its own step counter. Only in the sideload version (the [noLegal edition](term:nolegal-edition)), because only that edition asks for the physical activity permission this square needs - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison).
+      - **Steps** - the steps counted by your device, from its own step counter. Only in the sideload version (the [noLegal edition](term:nolegal-edition)), because only that edition asks for the physical activity permission this square needs - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison).
 
       While the device looks for a position, the square says **Waiting for a position..**. If you refused the permission, the square stays on the desktop and says **Location is off. Allow it in app permissions.** Location and steps are read only while the square is on screen, never in the background, and nothing is sent anywhere.
     image_bookmark:
@@ -128,6 +128,14 @@ steps:
       **Translator** is an offline translator right on the desktop. Its caption shows the language pair from the app's translation settings; tap the caption to change it, or swap the two languages for the moment. How languages are chosen and downloaded is in [Translating extracted text](page:tools.inline-translation).
 
       The square is always at least two rows high, so the text field and the result both fit. The first time a language is used, its language pack is downloaded; when the first translation is ready the caption says **Translated by Google**.
+    image_bookmark:
+      shot_id: launcher.built-in-gadgets-translator
+      device_profile: phone
+      screen_state: launcher-built-in-gadgets-translator
+      alt: "Fast Media Sorter & Organizer screen showing Translate a phrase on the spot - Translator"
+      caption: "Translate a phrase on the spot - Translator."
+      title: "Screenshot: Translate a phrase on the spot - Translator"
+      desc: "App UI demonstrating Translate a phrase on the spot - Translator (phone)."
   - number: 8
     id: more
     title: Try the other gadgets
@@ -139,6 +147,14 @@ steps:
       - **Stream window** - a live [channel](term:channel) playing inside the square.
       - **Playlist**, **Streams**, **Folder preview** and **Favorites** - your playlists, channels, a folder as a small show, and your [favorites](term:favorites).
       - **YouTube**, **YouTube Music**, **YouTube channel window**, **Google Maps Live Frame**, **Google Keep Live Frame** and **Google Calendar Live Frame** - the web pages of these services inside a square.
+    image_bookmark:
+      shot_id: launcher.built-in-gadgets-more
+      device_profile: phone
+      screen_state: launcher-built-in-gadgets-more
+      alt: "Fast Media Sorter & Organizer screen showing Try the other gadgets"
+      caption: "Try the other gadgets."
+      title: "Screenshot: Try the other gadgets"
+      desc: "App UI demonstrating Try the other gadgets (phone)."
 outcome: |
   Your desktop shows the clock, the weather, the way ahead and the state of the device at a glance, and each square opens the right app with one tap.
 tips:

@@ -53,6 +53,7 @@ class CommandPanelController(
     private val mediaCapabilities: MediaCapabilities,
     private val bigButtonsMode: Boolean = false,
     private val allowVrLaunch: () -> Boolean = { false },
+    private val isTvMode: () -> Boolean = { false },
 ) {
 
     /** S1549: aim every `binding.` read at the freshly inflated hierarchy after a re-inflate. */
@@ -300,6 +301,12 @@ class CommandPanelController(
         updateCommandAvailability(state)
     }
 
+    /** Re-runs command availability after the active TV profile state changes. */
+    fun notifyTvModeChanged() {
+        val state = cachedState ?: return
+        updateCommandAvailability(state)
+    }
+
     // S3791: var, rebuilt in [rebind] - the updater captures `binding` at construction, so a lazy
     // instance initialised before a rotation re-inflate keeps driving the discarded tree.
     private var availabilityUpdater: CommandPanelAvailabilityUpdater = buildAvailabilityUpdater()
@@ -335,7 +342,9 @@ class CommandPanelController(
             setLatestBigButtonsBarCommands = { latestBigButtonsBarCommands = it },
             setLatestOverflowCommands = { latestOverflowCommands = it },
             reTriggerUpdate = { state -> updateCommandAvailability(state) },
-        )
+        ).apply {
+            isTvModeProvider = isTvMode
+        }
     }
 
     /** Update command availability based on state */

@@ -250,10 +250,11 @@ class PdfLinkAndSearchManager(
      */
     fun shareCurrentPageToGoogleLens(currentBitmap: Bitmap?) {
         val bitmap = currentBitmap ?: return
+        // Read on the caller's (main) thread: View is @UiThread, and the block below runs on IO.
+        val context = root.context
 
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                val context = root.context
                 val cacheDir = context.externalCacheDir ?: context.cacheDir
                 val tempFile = File(cacheDir, "lens_share_temp.png")
                 java.io.FileOutputStream(tempFile).use { out ->

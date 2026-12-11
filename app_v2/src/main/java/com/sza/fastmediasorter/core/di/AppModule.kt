@@ -136,13 +136,14 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
-        return PreferenceDataStoreFactory.create(
+        val store = PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler(
                 produceNewData = { emptyPreferences() }
             ),
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
             produceFile = { context.preferencesDataStoreFile("settings") }
         )
+        return ReadSafePreferencesDataStore(store)
     }
 
     // SftpClient and FtpClient are constructor-injected (@Inject + @Singleton on the class).

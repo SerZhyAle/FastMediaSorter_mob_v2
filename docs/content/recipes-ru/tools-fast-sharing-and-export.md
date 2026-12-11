@@ -14,7 +14,7 @@ why: |
 
   Это персональная адресная книга приложения для быстрой передачи файлов, а не просто копия системного диалога Android - пункт «Другие приложения» соседствует здесь с мессенджерами, Google Keep, печатью и вашими собственными [ресурсами](term:resource).
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition): меню «Отправить в..» доступно во всех семи редакциях (Standard, noLegal, Lite, Photos, Legacy, VR и FOSS)."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition): меню «Отправить в..» доступно во всех шести редакциях (Standard, noLegal, Lite, Photos, Legacy и VR)."
   - "Установленные на телефоне приложения-получатели (Telegram, WhatsApp, Instagram, Google Keep, Viber, Messenger, клиенты коротких видео), чтобы соответствующие строки появились в списке."
   - "Для прямой отправки на часы: редакция Standard или noLegal с сопряженными часами на Wear OS и запущенным приложением-компаньоном."
   - "Для автоматической загрузки файлов перед отправкой: Standard, noLegal, Photos, Legacy или VR."

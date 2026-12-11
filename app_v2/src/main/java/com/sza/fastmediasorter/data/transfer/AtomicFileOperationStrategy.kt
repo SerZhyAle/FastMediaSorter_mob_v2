@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.transfer
 
+import com.sza.fastmediasorter.core.storage.writeSynced
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
@@ -11,7 +12,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 
 /**
  * Wrapper strategy that adds atomic file transfer capability to existing FileOperationStrategy.
@@ -201,9 +201,7 @@ class AtomicFileOperationStrategy(
             }
 
             FileInputStream(oldFile).use { input ->
-                FileOutputStream(newFile).use { output ->
-                    input.copyTo(output)
-                }
+                newFile.writeSynced { output -> input.copyTo(output) }
             }
 
             if (!oldFile.delete()) {

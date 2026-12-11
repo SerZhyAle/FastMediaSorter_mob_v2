@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.model.transfer
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -9,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 /**
  * S4231: the DEVICE-EXCHANGE section 24 conformance vectors (`drive-packets-v1.json`) against the codec.
@@ -101,6 +103,61 @@ class CrossDevicePacketCodecTest {
         )
 
         assertEquals(listing, CrossDevicePacketCodec.listingFromJson(CrossDevicePacketCodec.listingToJson(listing)))
+    }
+
+    @Test
+    fun `a command request round-trips with its members and defaults`() {
+        val request = DriveCommandPackets.request(
+            packetId = "cmdreq10",
+            createdAtEpochMs = 10,
+            sender = DriveCommandParty("dev-1", "Phone"),
+            target = DriveCommandParty("dev-2", "Tablet"),
+            command = JSONObject().put("v", 1).put("from", "dev-1").toString()
+        )
+
+        assertEquals(request, CrossDevicePacketCodec.fromJson(CrossDevicePacketCodec.toJson(request)))
+        val json = JSONObject(CrossDevicePacketCodec.toJson(request))
+        assertEquals("COMMAND_REQUEST", json.getString("payloadKind"))
+        assertEquals("dev-2", json.getString("targetDeviceId"))
+        assertEquals(900L, json.getLong("ttlSeconds"))
+        // The requestId is the packet id, and the manifest alone is the commit marker of the packet.
+        assertEquals("cmdreq10", json.getString("packetId"))
+        assertTrue(json.getJSONArray("fileNames").length() == 0)
+        assertTrue(json.getJSONObject("command").has("from"))
+    }
+
+    @Test
+    fun `a command result round-trips with inReplyTo and the one-day default`() {
+        val result = DriveCommandPackets.result(
+            packetId = "cmdres10",
+            createdAtEpochMs = 10,
+            sender = DriveCommandParty("dev-2", "Tablet"),
+            controller = DriveCommandParty("dev-1", "Phone"),
+            inReplyTo = "cmdreq10",
+            result = JSONObject().put("v", 1).put("from", "dev-2").toString()
+        )
+
+        assertEquals(result, CrossDevicePacketCodec.fromJson(CrossDevicePacketCodec.toJson(result)))
+        val json = JSONObject(CrossDevicePacketCodec.toJson(result))
+        assertEquals("COMMAND_RESULT", json.getString("payloadKind"))
+        assertEquals("cmdreq10", json.getString("inReplyTo"))
+        assertEquals(TimeUnit.DAYS.toSeconds(1), json.getLong("ttlSeconds"))
+        assertTrue(json.getJSONObject("result").has("from"))
+    }
+
+    @Test
+    fun `a command kind without schema version 2 is skipped by a shipped reader`() {
+        val raw = JSONObject()
+            .put("packetId", "cmdreq11")
+            .put("createdAtEpochMs", 10L)
+            .put("senderDeviceName", "Phone")
+            .put("targetDeviceName", "Tablet")
+            .put("payloadKind", "COMMAND_REQUEST")
+            .put("fileNames", JSONArray())
+            .put("totalSizeBytes", 0L)
+            .put("command", JSONObject().put("v", 1))
+
+        assertNull(CrossDevicePacketCodec.fromJson(raw.toString()))
     }
 
     private fun assertFields(id: String, manifest: CrossDevicePacketManifest, fields: JSONObject) {

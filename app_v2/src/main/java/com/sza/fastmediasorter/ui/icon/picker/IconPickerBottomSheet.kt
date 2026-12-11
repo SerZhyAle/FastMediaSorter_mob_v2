@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.icon.picker
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
+import androidx.core.view.doOnLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.tabs.TabLayout
 import com.sza.fastmediasorter.R
@@ -76,13 +77,14 @@ class IconPickerBottomSheet : BaseAppBottomSheet() {
             override fun onTabReselected(tab: TabLayout.Tab) = Unit
         })
 
-        // Pre-select the default set tab (triggers onTabSelected → populates adapter)
-        val preselectedIndex = ResourceIconSet.values().indexOfFirst { it == defaultSet }
-        if (preselectedIndex >= 0) {
-            binding.tabsIconSet.getTabAt(preselectedIndex)?.select()
-        } else {
-            // Fallback: manually populate the first set so the grid is not empty
-            adapter.setItems(ResourceIconSet.values().first())
+        val preselectedIndex = ResourceIconSet.values().indexOf(defaultSet)
+        binding.tabsIconSet.getTabAt(preselectedIndex)?.select()
+        // TabLayout selects its first tab by itself before the listener exists, so selecting that
+        // tab again only reports a reselect and would leave the grid empty.
+        adapter.setItems(defaultSet)
+        // The strip cannot scroll to a tab selected before its first layout.
+        binding.tabsIconSet.doOnLayout {
+            _binding?.tabsIconSet?.setScrollPosition(preselectedIndex, 0f, true)
         }
     }
 

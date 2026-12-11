@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
@@ -26,36 +27,35 @@ class PlayerShareManager(
     private val activity: PlayerActivity
 ) {
     /**
-     * Open a local file in an external player via ACTION_VIEW intent.
+     * Open a local file or SAF content:// URI in an external player via ACTION_VIEW intent.
      */
     fun openInExternalPlayer(filePath: String) {
         try {
-            val file = File(filePath)
-            if (!file.exists()) {
-                Toast.makeText(activity, R.string.file_not_found, Toast.LENGTH_SHORT).show()
-                return
+            val uri: Uri
+            val extension: String
+            if (filePath.startsWith("content://", ignoreCase = true)) {
+                uri = Uri.parse(filePath)
+                extension = Uri.decode(filePath).substringAfterLast('.', "").lowercase()
+            } else {
+                val file = File(filePath)
+                if (!file.exists()) {
+                    Toast.makeText(activity, R.string.file_not_found, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                uri = FileProvider.getUriForFile(
+                    activity,
+                    "${activity.packageName}.fileprovider",
+                    file
+                )
+                extension = file.extension.lowercase()
             }
 
-            val uri = FileProvider.getUriForFile(
-                activity,
-                "${activity.packageName}.fileprovider",
-                file
-            )
-
-            val mimeType = when (file.extension.lowercase()) {
-                "flv" -> "video/x-flv"
-                "avi" -> "video/x-msvideo"
-                "mid", "midi" -> "audio/midi"
-                "wmv" -> "video/x-ms-wmv"
-                "rm", "rmvb" -> "video/vnd.rn-realvideo"
-                "vob" -> "video/dvd"
-                "ogv" -> "video/ogg"
-                "mp4" -> "video/mp4"
-                "mkv" -> "video/x-matroska"
-                "mp3" -> "audio/mpeg"
-                "aac" -> "audio/aac"
-                else -> "*/*"
+            val resolvedMime = if (filePath.startsWith("content://", ignoreCase = true)) {
+                activity.contentResolver.getType(uri)?.takeIf { it.isNotBlank() && it != "*/*" }
+            } else {
+                null
             }
+            val mimeType = resolvedMime ?: mimeTypeForExtension(extension)
 
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mimeType)
@@ -80,6 +80,9 @@ class PlayerShareManager(
             ).show()
         }
     }
+
+    private fun mimeTypeForExtension(extension: String): String =
+        EXTERNAL_MIME_TYPES[extension] ?: "*/*"
 
     fun openOfficeDocument(mediaFile: MediaFile) {
         activity.lifecycleScope.launch {
@@ -258,5 +261,32 @@ class PlayerShareManager(
             Timber.e(e, "Failed to share to Google Lens")
             Toast.makeText(activity, R.string.toast_error_google_lens, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    companion object {
+        private val EXTERNAL_MIME_TYPES = mapOf(
+            "flv" to "video/x-flv",
+            "avi" to "video/x-msvideo",
+            "mid" to "audio/midi",
+            "midi" to "audio/midi",
+            "wmv" to "video/x-ms-wmv",
+            "rm" to "video/vnd.rn-realvideo",
+            "rmvb" to "video/vnd.rn-realvideo",
+            "vob" to "video/dvd",
+            "ogv" to "video/ogg",
+            "mp4" to "video/mp4",
+            "mov" to "video/quicktime",
+            "mkv" to "video/x-matroska",
+            "webm" to "video/webm",
+            "3gp" to "video/3gpp",
+            "m4v" to "video/x-m4v",
+            "ts" to "video/mp2t",
+            "m2ts" to "video/mp2t",
+            "m2t" to "video/mp2t",
+            "mp3" to "audio/mpeg",
+            "aac" to "audio/aac",
+            "flac" to "audio/flac",
+            "wav" to "audio/wav",
+        )
     }
 }

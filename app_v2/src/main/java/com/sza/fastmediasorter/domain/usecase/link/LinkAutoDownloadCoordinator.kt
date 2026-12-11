@@ -171,12 +171,19 @@ class LinkAutoDownloadCoordinator @Inject constructor(
             canonical.url.take(120),
             canonical.audioOnly,
         )
+        // SYSTEM-SHARING 0.2 rule 6: reject unsupported schemes, malformed or oversized URLs early
+        // before running any extractor strategy or network probe.
+        val parsedUrl = canonical.url.toHttpUrlOrNull()
+        if (parsedUrl == null || canonical.url.length > MAX_URL_LENGTH) {
+            Timber.i("LinkAutoDownloadCoordinator: rejected malformed or oversized url len=%d", canonical.url.length)
+            return Result.Failed.NoMediaFound
+        }
         unsupportedContentFailure(canonical.url)?.let { unsupported ->
             Timber.i("rejected unsupported YouTube community post before extraction url=%s", canonical.url.take(120))
             return unsupported
         }
 
-        val host = canonical.url.toHttpUrlOrNull()?.host ?: ""
+        val host = parsedUrl.host
         // S3843: per-run key so a concurrent download can neither read nor clear this run's session.
         val sessionOwner = Any()
         val appliedSessionHost =
@@ -208,7 +215,8 @@ class LinkAutoDownloadCoordinator @Inject constructor(
     /**
      * S4509: a server that deletes the signed-in session cookie mid-run and then serves only the
      * preview has revoked the login; reporting that as preview-only or no-media hides the re-login
-     * the user actually needs.
+     * the user actually needs. The same holds when an extractor (such as yt-dlp on Instagram 401)
+     * recorded the session as refused and the anonymous fallback still found no media.
      */
     private fun revokedSessionOrNull(outcome: Result, url: String, sessionOwner: Any): Result? {
         val host = url.toHttpUrlOrNull()?.host
@@ -219,11 +227,17 @@ class LinkAutoDownloadCoordinator @Inject constructor(
         } else {
             emptySet()
         }
-        return if (host != null && revoked.isNotEmpty()) {
-            Timber.i("LinkAutoDownloadCoordinator: session revoked by server host=%s cookies=%s", host, revoked)
-            Result.Failed.AuthRequired(host = host, originalUrl = url)
-        } else {
-            null
+        val sessionRefused = previewLike && host != null && sessionContext.wasSessionRefused(sessionOwner)
+        return when {
+            host != null && revoked.isNotEmpty() -> {
+                Timber.i("LinkAutoDownloadCoordinator: session revoked by server host=%s cookies=%s", host, revoked)
+                Result.Failed.AuthRequired(host = host, originalUrl = url)
+            }
+            host != null && sessionRefused -> {
+                Timber.i("LinkAutoDownloadCoordinator: session refused, prompting re-login host=%s", host)
+                Result.Failed.AuthRequired(host = host, originalUrl = url)
+            }
+            else -> null
         }
     }
 
@@ -241,6 +255,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
         val items = urls
             .map(String::trim)
             .filter { it.isNotBlank() }
+            .filter { it.length <= MAX_URL_LENGTH }
             .filter { it.toHttpUrlOrNull() != null }
             .map { urlCanonicalizer.canonicalize(it).url }
             .distinct()
@@ -853,6 +868,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
         // request never reaches real media, so it must surface as an auth problem, not "no media".
         private const val REDIRECT_LOOP_MARKER = "Too many follow-up requests"
         private const val MAX_CAUSE_DEPTH = 8
+        private const val MAX_URL_LENGTH = 8192
 
         fun isLoginWallRedirectLoop(throwable: Throwable?): Boolean {
             var cause = throwable

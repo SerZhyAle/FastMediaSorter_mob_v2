@@ -22,7 +22,7 @@ import java.util.Locale
 class TouristHeroTileManager(
     private val binding: ActivityTouristInfoBinding,
     private val contentManager: TouristTileContentManager,
-    private val onResetClicked: (TouristTileType) -> Unit = {},
+    private val onStepsResetClicked: () -> Unit = {},
     private val onStopwatchToggleClicked: () -> Unit = {},
     private val onStopwatchResetClicked: () -> Unit = {},
     private val onStopwatchOpenClicked: () -> Unit = {},
@@ -34,8 +34,9 @@ class TouristHeroTileManager(
 
         binding.cardHeroTile.setCardBackgroundColor(ContextCompat.getColor(context, content.backgroundRes))
         binding.cardHeroTile.contentDescription = content.spokenDescription
-        binding.btnHeroReset.visibility = if (contentManager.supportsReset(tile)) View.VISIBLE else View.GONE
-        binding.btnHeroReset.setOnClickListener { onResetClicked(tile) }
+        // The trip has its own labelled button under the card; only the separate steps counter needs this one.
+        binding.btnHeroReset.visibility = if (tile == TouristTileType.STEPS) View.VISIBLE else View.GONE
+        binding.btnHeroReset.setOnClickListener { onStepsResetClicked() }
 
         binding.ivHeroIcon.setImageResource(content.iconRes)
         binding.tvHeroTitle.setText(content.labelRes)

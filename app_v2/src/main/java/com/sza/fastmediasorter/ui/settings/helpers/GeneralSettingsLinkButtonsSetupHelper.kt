@@ -5,12 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.view.isVisible
-import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.InstallSourceProvider
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.ui.common.support.MediaExchangePortalLinks
 import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
+import com.sza.fastmediasorter.ui.main.helpers.VersionOverlayManager
 import com.sza.fastmediasorter.ui.settings.fragments.OpenSourceLicensesFragment
 import com.sza.fastmediasorter.ui.welcome.WelcomeActivity
 import timber.log.Timber
@@ -82,8 +82,8 @@ class GeneralSettingsLinkButtonsSetupHelper(
 
     /** The version, author and site rows of the About group; nothing here opens a connection by itself. */
     private fun setupCredit() {
-        binding.tvAboutVersion.text =
-            fragment.getString(R.string.about_version_line, BuildConfig.VERSION_NAME)
+        val versionName = VersionOverlayManager.resolveDisplayVersionName(fragment.requireContext())
+        binding.tvAboutVersion.text = fragment.getString(R.string.about_version_line, versionName)
         binding.tvAboutAuthor.text =
             fragment.getString(R.string.about_author_line, SupportIntentFactory.AUTHOR_NAME)
         binding.tvAboutAuthorSite.text = SupportIntentFactory.AUTHOR_SITE_URL

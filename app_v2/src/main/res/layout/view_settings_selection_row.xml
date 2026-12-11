@@ -67,7 +67,7 @@
                 android:id="@+id/ssr_value"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/settings_help_icon_margin"
+                android:layout_marginStart="@dimen/settings_value_gap"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="@dimen/settings_row_value_text_size"
                 android:textStyle="bold"

@@ -99,12 +99,13 @@ class ScheduledOperationDialog(
         b = DialogScheduledOperationBinding.inflate(layoutInflater)
         setContentView(b.root)
         // A wide window caps the height so the long form scrolls inside the dialog instead of past the screen.
-        val height = if (context.isWideLayout()) {
-            (context.resources.displayMetrics.heightPixels * WIDE_HEIGHT_FRACTION).toInt()
+        val wideLayout = context.isWideLayout()
+        val height = if (wideLayout) {
+            DialogWindowSizer.resolveBoundedHeightPx(context, WIDE_HEIGHT_FRACTION)
         } else {
             ViewGroup.LayoutParams.WRAP_CONTENT
         }
-        DialogWindowSizer.applyTo(this, height)
+        DialogWindowSizer.applyTo(this, height, wide = wideLayout)
         setupDropdowns()
         watchForm.bind(::updateSaveButtonState)
         setupNextRunPreview()

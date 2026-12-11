@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.23 15:16</sub>
+<sub class="doc-stamp">26.12.10 10:57</sub>
 
 # Add resources - register a folder, see it listed
 
@@ -11,8 +11,12 @@ A new user has a folder of photos on the phone and wants the app to manage it. T
 pick the folder, add it, and expect to see it on the main screen with the right number of files. Then
 they add a second, empty folder to copy into.
 
-`begin` has already launched the app on the main screen with the first-run wizard done. Start the run
-with `-Fresh -Yes` on an emulator so no earlier resource is in the list.
+`begin` has already launched the app with the first-run wizard done. Start the run with `-Fresh -Yes`
+on an emulator so no earlier resource is in the list.
+
+On fresh data the launch lands on the desktop start window (its preference defaults to on), over which
+two "Permissions required" dialogs appear in turn (Bluetooth, then Phone status; S5478). Checkpoint 1
+captures that; reach the main screen with `walk.ps1 act -Tap button2` twice, then `walk.ps1 act -Key BACK`.
 
 ## Walk
 
@@ -48,14 +52,18 @@ with `-Fresh -Yes` on an emulator so no earlier resource is in the list.
 ### 5. add.picker - the system folder picker
 
 - Do: `walk.ps1 step -Name add.picker -System -Tap btnBrowseWithSAF`
-- Expect: the system's picker, in the device language. It may open in whatever folder was last
-  browsed; the first breadcrumb is the storage root.
+- Expect: the system's picker, in the device language. It may open in `Documents/Reading` or
+  whatever folder was last browsed; the first breadcrumb is the storage root.
 
 ### 6. add.picker-src - inside the walk folder
 
-- Do: three navigation taps, then the frame:
+- Do: tap the storage root breadcrumb first (when the picker opened in a subfolder such as
+  `Documents/Reading`), then three navigation taps and the frame:
   `walk.ps1 act -TapLabel Download -Exact`, `walk.ps1 act -TapLabel FastMediaSorter_Walk -Exact`,
   `walk.ps1 step -Name add.picker-src -System -TapLabel src -Exact`
+- Phone landscape: DocumentsUI places the `USE THIS FOLDER` bar over the first grid row, so
+  `act -TapLabel` on a folder name sitting in that row can hit the bar silently. Scroll slightly or
+  confirm the folder actually opened before tapping `android:id/button1`.
 - Expect: the picker shows the files of `src` (a grid: scroll to see all nine), and its confirm
   button (use this folder) is enabled, with no "can't use this folder" notice. That notice at the
   storage root is the platform's and is not a finding.
@@ -78,10 +86,12 @@ with `-Fresh -Yes` on an emulator so no earlier resource is in the list.
 
 ### 9. add.registered - the resource is listed
 
-- Do: `walk.ps1 step -Name add.registered -Tap btnAddToResources -Settle 2500`
+- Do: `walk.ps1 step -Name add.registered -Tap btnAddToResources -Settle 2500 -Quick` (`-Quick` catches a
+  confirmation toast or bar before it fades)
 - Expect: the main screen listing `src` with its file count and a kind icon; a new resource lands at the
-  end of the list, so read the end of the screen:
-  `walk.ps1 step -Name add.registered-end -Scroll down -Bottom`. The count matches step 8, and the user is
+  end of the list. When the list is longer than the screen, read its end:
+  `walk.ps1 step -Name add.registered-end -Scroll down -Bottom`; with the hint card gone every resource
+  may fit on one screen, and that frame then repeats this one. The count matches step 8, and the user is
   told or shown that it worked.
 - Defect if: the folder is missing, listed twice, shown with a stale or zero count, or the user is left
   on the add screen with no sign that it worked.
@@ -89,13 +99,16 @@ with `-Fresh -Yes` on an emulator so no earlier resource is in the list.
 ### 10. add.second - an empty folder
 
 - Do: repeat steps 2 to 8 for the `dst` folder (scroll the folder dialog down again before the picker button).
-  The picker now reopens inside `src`, so the breadcrumbs `Download` and `FastMediaSorter_Walk` are
-  tapped as labels as before, and the route ends in `-TapLabel dst -Exact`. Capture `add.dst-picker` and
-  `add.dst-staging`, then `walk.ps1 step -Name add.both-listed -Tap btnAddToResources -Settle 2500` and
+  The picker now reopens inside `src`, so tap the `FastMediaSorter_Walk` breadcrumb (or storage root
+  -> `Download` -> `FastMediaSorter_Walk`), and end the route with `-TapLabel dst -Exact`. Capture
+  `add.dst-picker` and `add.dst-staging`, mark `dst` as a destination on its staging row (the checkbox
+  reads "Mark for Quick Sort": `walk.ps1 step -Name add.dst-destination -Tap cbDestination`), then
+  `walk.ps1 step -Name add.both-listed -Tap btnAddToResources -Settle 2500` and
   `walk.ps1 step -Name add.both-listed-end -Scroll down -Bottom`
-- Also mark dst as a destination (the destination switch on its staging row or in its editor; read the digest for it), so the copy and move choosers offer it. Capture the control as dd.dst-destination.
 - Expect: an empty folder is accepted and described as empty - a plain "no files" or a count of zero,
   not a spinner and not an error. The main screen lists both `src` (nine files) and `dst` (empty).
+  The built-in Downloads resource is already Quick Sort destination 1 on fresh data, so `dst` becomes
+  destination 2; later scenarios must not assume `dst` is destination 1.
 - Defect if: the empty folder is refused without a reason, shown as loading forever, or the two
   resources cannot be told apart.
 

@@ -138,6 +138,11 @@ $stubDefaults = @{
     FMS_STUB_AVD_NAMES = 'emulator-5554=Pixel_9'
     FMS_STUB_SERIALNO  = ''
     FMS_STUB_IDLE      = ''
+    FMS_STUB_TREE_PROBED = ''
+    # S5391: input devices `dumpsys input` lists besides the ones a hid-attach registered, and the
+    # keyboard qualifier of `am get-config` (empty = qwerty).
+    FMS_STUB_INPUT_DEVICES = ''
+    FMS_STUB_KEYBOARD = ''
 }
 
 # Run one verb through the real adb.ps1 and bring back the process exit code plus the parsed object.
@@ -341,6 +346,12 @@ if (Assert-Envelope $r 'tap-label' $true 0) {
     Assert-Equal 'Music' $r.json.data.label 'tap-label -Json: data.label is the node that was tapped'
     Assert-Equal 'text'  $r.json.data.source 'tap-label -Json: data.source says which attribute matched'
     Assert-Equal 1 $r.json.data.matches 'tap-label -Json: data.matches counts the hits'
+    Assert-Equal $false $r.json.data.longPress 'tap-label -Json: data.longPress defaults to false'
+}
+
+$r = Invoke-Verb @('tap-label', '-Label', 'Music', '-LongPress')
+if (Assert-Envelope $r 'tap-label' $true 0) {
+    Assert-Equal $true $r.json.data.longPress 'tap-label -LongPress -Json: data.longPress is true'
 }
 
 $r = Invoke-Verb @('tap-id', '-ResourceId', 'content')
@@ -349,12 +360,22 @@ if (Assert-Envelope $r 'tap-id' $true 0) {
     # The full package-qualified value, not the short name the call passed: a caller that pins the
     # short form still learns which node was actually hit.
     Assert-Equal 'android:id/content' $r.json.data.resourceId 'tap-id -Json: data.resourceId is the full value'
+    Assert-Equal $false $r.json.data.longPress 'tap-id -Json: data.longPress defaults to false'
+}
+
+$r = Invoke-Verb @('tap-id', '-ResourceId', 'content', '-LongPress')
+if (Assert-Envelope $r 'tap-id' $true 0) {
+    Assert-Equal $true $r.json.data.longPress 'tap-id -LongPress -Json: data.longPress is true'
 }
 
 # S3512: the stub tree is fixed, so the readback matches only when -Text equals what the node already
 # shows - that is the success case; any other value is the mismatch case among the failures.
 $treeIds = Join-Path $repoRoot 'scripts/devtest/adb-tap-id.tests/fixtures/phone_settings_ids.xml'
-$r = Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds }
+$treeProbed = Join-Path ([System.IO.Path]::GetTempPath()) ('adb-probed-' + [guid]::NewGuid().ToString('N') + '.xml')
+$probedXml = [xml](Get-Content -LiteralPath $treeIds -Raw -Encoding UTF8)
+foreach ($node in $probedXml.SelectNodes("//node[contains(@resource-id,'rowExport')]")) { $node.SetAttribute('text', $node.GetAttribute('text') + '0') }
+$probedXml.Save($treeProbed)
+$r = Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds; FMS_STUB_TREE_PROBED = $treeProbed }
 if (Assert-Envelope $r 'set-text' $true 0) {
     Assert-DataFields $r 'set-text' @('id', 'resourceId', 'text', 'readBack', 'erased', 'x', 'y', 'matches', 'file')
     Assert-Equal 'Export' $r.json.data.readBack 'set-text -Json: data.readBack is the value the re-read tree shows'
@@ -473,6 +494,19 @@ try {
     $r = Invoke-Verb @('state-begin')
     if (Assert-Envelope $r 'state-begin' $true 0) {
         Assert-Equal 'wm.density' (@($r.json.data.restoredLeftovers)[0].key) 'state-begin puts back what a run without a journal left'
+    }
+    Invoke-Verb @('state-check') | Out-Null
+
+    # S5321: state-begin -KeepRotation preserves pre-existing rotation keys in the journal while restoring wm.density.
+    Invoke-Verb @('shell', '-Cmd', 'wm density 380') | Out-Null
+    Invoke-Verb @('shell', '-Cmd', 'settings put system accelerometer_rotation 0') | Out-Null
+    $r = Invoke-Verb @('state-begin', '-KeepRotation')
+    if (Assert-Envelope $r 'state-begin' $true 0) {
+        $restoredKeys = @($r.json.data.restoredLeftovers | ForEach-Object { $_.key })
+        Assert-True ($restoredKeys -contains 'wm.density') 'state-begin -KeepRotation still restores wm.density'
+        Assert-True ($restoredKeys -notcontains 'settings.system.accelerometer_rotation') 'state-begin -KeepRotation does not restore accelerometer_rotation'
+        $newJ = Get-Content -LiteralPath "$($r.json.data.journal)" -Raw | ConvertFrom-Json -AsHashtable
+        Assert-True ($newJ.entries.ContainsKey('settings.system.accelerometer_rotation')) 'state-begin -KeepRotation carries rotation original forward'
     }
     Invoke-Verb @('state-check') | Out-Null
 
@@ -682,6 +716,52 @@ if (Assert-Envelope $r 'pull' $true 0) {
 $r = Invoke-Verb @('push', '-Local', $fakeApk, '-Remote', '/sdcard/Movies/')
 if (Assert-Envelope $r 'push' $true 0) { Assert-DataFields $r 'push' @('id', 'local', 'remote') }
 
+# ---- virtual input devices (S5391): one attach, press, detach sequence ----
+# The stub keeps the registered device in files under the run directory, so the three verbs act on
+# the same device the way a caller drives them, and the detach is judged by the device leaving the
+# `dumpsys input` list. hid-builtin-off / hid-builtin-on restart or reboot the emulator; only their
+# refusals are driven, in the failure cases.
+$hidPresses = Join-Path $runDir 'hid-gamepad.presses'
+$r = Invoke-Verb @('hid-attach', '-Kind', 'gamepad')
+if (Assert-Envelope $r 'hid-attach' $true 0) {
+    Assert-DataFields $r 'hid-attach' @('id', 'kind', 'name', 'keyboard')
+    Assert-Equal 'FMS Test Gamepad' $r.json.data.name 'hid-attach -Json: data.name is the descriptor name dumpsys input lists'
+    Assert-Equal 'qwerty' $r.json.data.keyboard 'hid-attach -Json: data.keyboard is read from am get-config'
+}
+$r = Invoke-Verb @('hid-press', '-Kind', 'gamepad', '-Key', 'A', '-Repeat', '2')
+if (Assert-Envelope $r 'hid-press' $true 0) {
+    Assert-DataFields $r 'hid-press' @('id', 'kind', 'key', 'repeat', 'longPress')
+    Assert-Equal 2 $r.json.data.repeat 'hid-press -Json: data.repeat'
+    Assert-Equal 2 @(Get-Content -LiteralPath $hidPresses -ErrorAction SilentlyContinue).Count 'hid-press: one feed record per repeat reached the device'
+}
+$r = Invoke-Verb @('hid-detach', '-Kind', 'gamepad')
+if (Assert-Envelope $r 'hid-detach' $true 0) {
+    Assert-DataFields $r 'hid-detach' @('id', 'detached', 'keyboard')
+    Assert-Equal 'FMS Test Gamepad' (@($r.json.data.detached) -join ',') 'hid-detach -Json: data.detached names the removed device'
+}
+
+$mousePresses = Join-Path $runDir 'hid-mouse.presses'
+$r = Invoke-Verb @('hid-attach', '-Kind', 'mouse')
+if (Assert-Envelope $r 'hid-attach' $true 0) {
+    Assert-DataFields $r 'hid-attach' @('id', 'kind', 'name', 'keyboard')
+    Assert-Equal 'FMS Test Mouse' $r.json.data.name 'hid-attach mouse -Json: data.name is FMS Test Mouse'
+}
+$r = Invoke-Verb @('hid-press', '-Kind', 'mouse', '-Key', 'RIGHT')
+if (Assert-Envelope $r 'hid-press' $true 0) {
+    Assert-DataFields $r 'hid-press' @('id', 'kind', 'key', 'repeat', 'longPress')
+    Assert-Equal 'RIGHT' $r.json.data.key 'hid-press mouse RIGHT -Json: data.key'
+}
+$r = Invoke-Verb @('hid-press', '-Kind', 'mouse', '-Key', 'WHEEL_DOWN')
+if (Assert-Envelope $r 'hid-press' $true 0) {
+    Assert-DataFields $r 'hid-press' @('id', 'kind', 'key', 'repeat', 'longPress')
+    Assert-Equal 2 @(Get-Content -LiteralPath $mousePresses -ErrorAction SilentlyContinue).Count 'hid-press mouse: button and wheel records reached the device'
+}
+$r = Invoke-Verb @('hid-detach', '-Kind', 'mouse')
+if (Assert-Envelope $r 'hid-detach' $true 0) {
+    Assert-DataFields $r 'hid-detach' @('id', 'detached', 'keyboard')
+    Assert-Equal 'FMS Test Mouse' (@($r.json.data.detached) -join ',') 'hid-detach mouse -Json: data.detached names the removed device'
+}
+
 Write-Host ""
 Write-Host "== failure cases ==" -ForegroundColor Cyan
 # Every one asserts the pair: the process exit code AND the exitCode inside the object. A caller
@@ -716,8 +796,23 @@ if ($null -ne $r.json) {
 Assert-Failure (Invoke-Verb @('tap-id', '-ResourceId', 'nothingMatchesThis', '-Exact')) 'tap-id' 8 'tap-id with no matching node'
 Assert-Failure (Invoke-Verb @('tap-label', '-Label', 'nothingMatchesThis', '-Exact')) 'tap-label' 8 'tap-label with no matching node'
 Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'nothingMatchesThis', '-Exact', '-Text', 'x')) 'set-text' 8 'set-text with no matching node'
-Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Other value') -Stub @{ FMS_STUB_TREE = $treeIds }) 'set-text' 14 'set-text whose field reads back another value'
+Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Other value') -Stub @{ FMS_STUB_TREE = $treeIds; FMS_STUB_TREE_PROBED = $treeProbed }) 'set-text' 14 'set-text whose field reads back another value'
+# No probed tree: the field reads the same after the marker, as a hint on a field that rejects it would.
+Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds }) 'set-text' 14 'set-text whose field does not take the probe erases nothing'
 Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Text', "$([char]0x042F)")) 'set-text' 1 'set-text with a non-ASCII value'
+
+# ---- hid-* refusals (S5391) ----
+Assert-Failure (Invoke-Verb @('hid-attach')) 'hid-attach' 1 'hid-attach without -Kind'
+Assert-Failure (Invoke-Verb @('hid-press', '-Kind', 'gamepad', '-Key', 'NOT_A_KEY')) 'hid-press' 1 'hid-press with an unknown key'
+# The contract sequence above detached the gamepad, so there is nothing to press on.
+Assert-Failure (Invoke-Verb @('hid-press', '-Kind', 'gamepad', '-Key', 'A')) 'hid-press' 7 'hid-press with no device attached'
+$r = Invoke-Verb @('hid-attach', '-Kind', 'gamepad') -Stub @{ FMS_STUB_DEVICES = 'RFCR110NBQJ' }
+Assert-Failure $r 'hid-attach' 11 'hid-attach on a physical device without -Yes'
+if ($null -ne $r.json) {
+    Assert-True ($r.json.reason -like '*DEVICE_FLEET*') 'hid-attach: the refusal sends the caller to the fleet roster' $r.json.reason
+}
+Assert-Failure (Invoke-Verb @('hid-builtin-off') -Stub @{ FMS_STUB_DEVICES = 'RFCR110NBQJ' }) 'hid-builtin-off' 11 'hid-builtin-off on a physical device'
+Assert-Failure (Invoke-Verb @('hid-builtin-on') -Stub @{ FMS_STUB_DEVICES = 'RFCR110NBQJ' }) 'hid-builtin-on' 11 'hid-builtin-on on a physical device'
 
 # ---- launch refuses an EXPLICIT -Module that conflicts with the device (S2992) ----
 # Mirrors install's own guard (S1681/S2043): a NAMED -Module that disagrees with the device is

@@ -8,6 +8,8 @@ enum class RemoteRiskClass(val wire: String) {
     READS_USER_DATA("reads-user-data"),
     WRITES_USER_DATA("writes-user-data"),
     LEAVES_MACHINE("leaves-machine"),
+    DEVICE_POWER("device-power"),
+    RUNS_CODE("runs-code"),
     ;
 
     companion object {

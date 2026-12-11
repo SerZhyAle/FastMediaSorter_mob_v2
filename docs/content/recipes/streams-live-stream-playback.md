@@ -14,7 +14,7 @@ why: |
 
   This recipe is about the moment after you have found a [channel](term:channel): tapping it, listening while you do something else, watching a video channel full screen, and knowing what the app is doing when the sound goes quiet. Radio plays right inside the [Streams](term:streams-screen) list, so you can keep scrolling and pick the next station while the current one plays.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams do not exist in the Lite, Photos or FOSS editions."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams do not exist in the Lite or Photos editions."
   - "Streams turned on: **Settings**, the **Media** tab, section **Streams**, switch **Enable Streams**. A [device profile](term:device-profile) chosen in the [welcome wizard](term:welcome-wizard) may have turned it on already, and the wizard has its own Streams page. The list of catalog sources can also be downloaded from the **Extensions** screen."
   - "At least one channel in the list - from the [catalog](term:catalog) or added by you. See [browsing the channel catalog](page:streams.channel-catalog-browsing) and [adding your own streams](page:streams.custom-m3u-playlists)."
   - "An internet connection: Wi-Fi or mobile data."
@@ -27,6 +27,14 @@ steps:
       When Streams is turned on, a **Streams** item appears in the main menu of the [resource list](term:resource-list), and the welcome wizard offers it too. Turning **Enable Streams** off hides the item again; your channels stay stored and come back when you turn it on.
 
       You can also open Streams from the [streams panel](term:streams-panel) above the resource list - see [streams on the home screen and the resource list](page:streams.shortcuts-widget-and-panel).
+    image_bookmark:
+      shot_id: streams.live-stream-playback-open-streams
+      device_profile: phone
+      screen_state: streams-live-stream-playback-open-streams
+      alt: "Fast Media Sorter & Organizer screen showing Open Streams"
+      caption: "Open Streams."
+      title: "Screenshot: Open Streams"
+      desc: "App UI demonstrating Open Streams (phone)."
   - number: 2
     id: play-radio-inline
     title: Listen to a radio station without leaving the list
@@ -126,6 +134,14 @@ steps:
     title: Pick up where you left off
     text: |
       If a radio station was playing when you closed the app, it starts again the next time you open Fast Media Sorter & Organizer - handy for a station you listen to every morning. A video channel, or a Streams screen with nothing playing, leaves nothing to resume.
+    image_bookmark:
+      shot_id: streams.live-stream-playback-resume-on-launch
+      device_profile: phone
+      screen_state: streams-live-stream-playback-resume-on-launch
+      alt: "Fast Media Sorter & Organizer screen showing Pick up where you left off"
+      caption: "Pick up where you left off."
+      title: "Screenshot: Pick up where you left off"
+      desc: "App UI demonstrating Pick up where you left off (phone)."
 outcome: |
   Radio plays inside the list with the current song in view, video channels fill the screen with only the controls that make sense for live TV, and the music carries on in your pocket until you stop it.
 tips:
@@ -135,6 +151,7 @@ tips:
   - "**Want the details of a channel?** Its menu has **About this channel**: the address, where the channel came from, when it last played and, while it plays, the picture size, codecs and the incoming speed. **Copy all** copies it as text."
   - "**A channel from an old playlist with an unusual type** is played according to its address, so it behaves the same everywhere in the app."
   - "**Want a phone or a watch to go on air for your other devices?** The [media exchange portal](../../docs/media-exchange-portal/live-broadcast.html) describes the routes between devices, step by step."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: When the connection is weak
     url: page:streams.hls-dash-buffering
@@ -158,6 +175,6 @@ next_recipes:
     description: Keep the channels you play most at the top.
 ---
 
-<sub class="doc-stamp">26.12.03 04:27</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Tap a [channel](term:channel) and it plays: radio inside the list with the current song in view, TV and video full screen with only the controls that make sense for a live picture, and music that keeps going when you leave the app.

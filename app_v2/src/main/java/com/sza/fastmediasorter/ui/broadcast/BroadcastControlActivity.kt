@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.ui.broadcast.helpers.BroadcastCastManager
 import com.sza.fastmediasorter.ui.broadcast.helpers.BroadcastControlManager
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpOverlayEntryManager
+import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -40,6 +41,9 @@ class BroadcastControlActivity : AppCompatActivity(), SelfManagedScreenOrientati
         super.onCreate(savedInstanceState)
         binding = ActivityBroadcastControlBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // The content is padded away from the bars, so the window background shows through them and the
+        // platform's light icons vanish on the day theme.
+        matchSystemBarIconsToBackground()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val sysBars = insets.getInsets(
@@ -53,7 +57,9 @@ class BroadcastControlActivity : AppCompatActivity(), SelfManagedScreenOrientati
         castManager.setup(this, binding.btnCastToDevices)
         helpEntry = HelpOverlayEntryManager(
             this, binding.root.parent as ViewGroup, javaClass.simpleName, null,
-            reserveSpaceFor = binding.tvControlTitle,
+            // The landscape column (the only layout with `controlsScroll`) keeps clear of the button by its
+            // end padding; pushing the title down there would cost the height the start actions need.
+            reserveSpaceFor = binding.tvControlTitle.takeIf { binding.controlsScroll == null },
         )
     }
 

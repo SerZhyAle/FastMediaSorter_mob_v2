@@ -14,7 +14,7 @@ why: |
 
   Fast Media Sorter & Organizer renames right where you look at your files: one photo in the player, or a whole batch in the [file browser](term:file-browser), each with its own new name. It works on the phone, on the memory card, on [network folders](term:network-folder) and in [cloud storage](term:cloud-storage).
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR or FOSS."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy or VR."
   - "A [resource](term:resource) the app can write to. On a read-only resource the Rename button does not appear."
 steps:
   - number: 1
@@ -52,16 +52,40 @@ steps:
     title: Rename a folder
     text: |
       Folders are renamed the same way: tick the folder and tap **Rename**, or use **Rename** in the folder's own [three-dots menu](term:three-dots-menu). Everything inside the folder stays as it is.
+    image_bookmark:
+      shot_id: storage.batch-renaming-folder
+      device_profile: phone
+      screen_state: storage-batch-renaming-folder
+      alt: "Fast Media Sorter & Organizer screen showing Rename a folder"
+      caption: "Rename a folder."
+      title: "Screenshot: Rename a folder"
+      desc: "App UI demonstrating Rename a folder (phone)."
   - number: 4
     id: player
     title: Rename while you look at a photo
     text: |
       In the player tap **Rename** on the [command panel](term:command-panel). The same **Renaming..** window opens for the file on the screen. This is the quickest way to give good names to photos while you go through them one by one. With a keyboard you can also use its rename shortcut, and a [touch zone](term:touch-zones) can be set to rename.
+    image_bookmark:
+      shot_id: storage.batch-renaming-player
+      device_profile: phone
+      screen_state: storage-batch-renaming-player
+      alt: "Fast Media Sorter & Organizer screen showing Rename while you look at a photo"
+      caption: "Rename while you look at a photo."
+      title: "Screenshot: Rename while you look at a photo"
+      desc: "App UI demonstrating Rename while you look at a photo (phone)."
   - number: 5
     id: undo
     title: Take a rename back
     text: |
       Right after renaming in the file browser, tap **Undo** in the message at the bottom or in the operations bar, and the old name comes back. Other apps such as the gallery see the new names too: after a rename the app tells Android about the change, so the file does not appear twice or vanish from them.
+    image_bookmark:
+      shot_id: storage.batch-renaming-undo
+      device_profile: phone
+      screen_state: storage-batch-renaming-undo
+      alt: "Fast Media Sorter & Organizer screen showing Take a rename back"
+      caption: "Take a rename back."
+      title: "Screenshot: Take a rename back"
+      desc: "App UI demonstrating Take a rename back (phone)."
 outcome: |
   The birthday photos are called "Anna's birthday 01.jpg" to "Anna's birthday 12.jpg", the scans have readable names, and you can find any of them later by typing a word into search.
 tips:

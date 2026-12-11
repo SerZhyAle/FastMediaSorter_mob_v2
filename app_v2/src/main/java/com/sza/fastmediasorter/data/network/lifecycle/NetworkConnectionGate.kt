@@ -80,6 +80,13 @@ interface NetworkConnectionGate<C : Any> {
     fun closeFor(consumer: ConsumerType)
 
     /**
+     * Close every UI connection owned by this gate (leaving [ConsumerType.BACKGROUND_WORKER]
+     * untouched). Default delegates to [closeFor] with a UI consumer type so lifecycle
+     * teardown invokes each gate once instead of once per UI consumer enum value.
+     */
+    fun closeAllUi() = closeFor(ConsumerType.UI_SCANNER)
+
+    /**
      * Timestamp (`System.currentTimeMillis()`) of the most recent forced recreate for
      * [resourceKey], or `null` if none recorded. Consulted by S0066 (transient thumbnail
      * classification) and by [ConnectionDiagnostics].

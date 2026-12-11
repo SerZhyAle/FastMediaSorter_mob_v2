@@ -14,7 +14,7 @@ why: |
 
   The same gesture family also gets you a plain camera video or a quick voice note in one move, without opening the camera app or a recorder screen first.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard or noLegal [edition](term:edition). Screen recording is not part of the Lite, Photos, Legacy, VR or FOSS editions."
+  - "Fast Media Sorter & Organizer in the Standard or noLegal [edition](term:edition). Screen recording is not part of the Lite, Photos, Legacy or VR editions."
   - "The microphone permission for the sound track, and Android's own screen-recording consent at the start of every recording - this step can never be skipped, on either edition."
   - "On Android 13 and newer, the notifications permission, so the recording's controls have somewhere to live."
 steps:
@@ -62,11 +62,27 @@ steps:
     title: Start (and stop) with an edge gesture
     text: |
       Assign **Start screen recording** to a band and direction in **Configure gestures** - see [Screen-edge gestures and the quick-access panel](page:capture.edge-gestures-and-quick-access-panel) for how the bands work - and that one swipe both starts and stops the recording: swipe once to begin, then repeat the exact same gesture to stop and save. The notification's Pause, Resume and Stop controls still work in between.
+    image_bookmark:
+      shot_id: capture.screen-recording-and-audio-start-with-a-gesture
+      device_profile: phone
+      screen_state: capture-screen-recording-and-audio-start-with-a-gesture
+      alt: "Fast Media Sorter & Organizer screen showing Start (and stop) with an edge gesture"
+      caption: "Start (and stop) with an edge gesture."
+      title: "Screenshot: Start (and stop) with an edge gesture"
+      desc: "App UI demonstrating Start (and stop) with an edge gesture (phone)."
   - number: 5
     id: a-plain-video-instead
     title: Want a plain video instead of the screen? Open the camera in video mode
     text: |
       **Start video recording** is a different gesture action, for a different job: it opens the in-app [camera](term:camera) already switched to video mode, ready for you to press record. The finished clip saves the same way as recording from the camera directly: to your **Video recordings destination** if you chose one in **Settings**, otherwise to the phone's camera folder (DCIM/Camera). It is a fast way into camera video, not a screen recording - the two look similar in the gesture list but capture completely different things.
+    image_bookmark:
+      shot_id: capture.screen-recording-and-audio-a-plain-video-instead
+      device_profile: phone
+      screen_state: capture-screen-recording-and-audio-a-plain-video-instead
+      alt: "Fast Media Sorter & Organizer screen showing Want a plain video instead of the screen? Open the camera in video mode"
+      caption: "Want a plain video instead of the screen? Open the camera in video mode."
+      title: "Screenshot: Want a plain video instead of the screen? Open the camera in video mode"
+      desc: "App UI demonstrating Want a plain video instead of the screen? Open the camera in video mode (phone)."
   - number: 6
     id: quick-voice-note
     title: A quick voice note, the same way

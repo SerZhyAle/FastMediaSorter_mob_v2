@@ -19,6 +19,10 @@ object BrowseFileTransferProgressCodec {
     private const val KEY_TOTAL_OPERATION_BYTES = "browse_transfer_total_operation_bytes"
     private const val KEY_PROVIDER = "browse_transfer_provider"
     private const val KEY_MESSAGE = "browse_transfer_message"
+    private const val KEY_PROCESSED_COUNT = "browse_transfer_processed_count"
+    private const val KEY_SKIPPED_COUNT = "browse_transfer_skipped_count"
+    private const val KEY_SKIPPED_NAMES = "browse_transfer_skipped_names"
+    private const val KEY_DESTINATION_NAME = "browse_transfer_destination_name"
 
     private const val KIND_PROGRESS = "progress"
     private const val KIND_SUCCESS = "success"
@@ -58,34 +62,89 @@ object BrowseFileTransferProgressCodec {
         )
     }
 
-    fun encodeTerminalFallback(event: BrowseFileTransferTerminalEvent): Data {
-        val kind = when (event) {
-            is BrowseFileTransferTerminalEvent.Success -> KIND_SUCCESS
-            is BrowseFileTransferTerminalEvent.PartialSuccess -> KIND_PARTIAL
-            is BrowseFileTransferTerminalEvent.Failure -> KIND_FAILURE
-            is BrowseFileTransferTerminalEvent.AuthenticationRequired -> KIND_AUTH
-            is BrowseFileTransferTerminalEvent.PermissionRequired -> KIND_PERMISSION
-            is BrowseFileTransferTerminalEvent.Cancelled -> KIND_CANCELLED
-        }
-        return workDataOf(
-            KEY_KIND to kind,
+    fun encodeTerminalFallback(event: BrowseFileTransferTerminalEvent): Data = when (event) {
+        is BrowseFileTransferTerminalEvent.Success -> encodeOutcomeFallback(
+            kind = KIND_SUCCESS,
+            event = event,
+            processedCount = event.processedCount,
+            skippedCount = event.skippedCount,
+            skippedNames = event.skippedNames,
+            destinationName = event.destinationName,
+        )
+        is BrowseFileTransferTerminalEvent.PartialSuccess -> encodeOutcomeFallback(
+            kind = KIND_PARTIAL,
+            event = event,
+            processedCount = event.processedCount,
+            skippedCount = event.skippedCount,
+            skippedNames = event.skippedNames,
+            destinationName = event.destinationName,
+        )
+        is BrowseFileTransferTerminalEvent.Failure -> workDataOf(
+            KEY_KIND to KIND_FAILURE,
             KEY_WORK_ID to event.workId,
             KEY_OPERATION_TYPE to event.operationType.name,
-            KEY_PROVIDER to (event as? BrowseFileTransferTerminalEvent.AuthenticationRequired)?.provider,
-            KEY_MESSAGE to when (event) {
-                is BrowseFileTransferTerminalEvent.Failure -> event.message
-                is BrowseFileTransferTerminalEvent.AuthenticationRequired -> event.message
-                else -> null
-            },
+            KEY_MESSAGE to event.message,
+        )
+        is BrowseFileTransferTerminalEvent.AuthenticationRequired -> workDataOf(
+            KEY_KIND to KIND_AUTH,
+            KEY_WORK_ID to event.workId,
+            KEY_OPERATION_TYPE to event.operationType.name,
+            KEY_PROVIDER to event.provider,
+            KEY_MESSAGE to event.message,
+        )
+        is BrowseFileTransferTerminalEvent.PermissionRequired -> workDataOf(
+            KEY_KIND to KIND_PERMISSION,
+            KEY_WORK_ID to event.workId,
+            KEY_OPERATION_TYPE to event.operationType.name,
+        )
+        is BrowseFileTransferTerminalEvent.Cancelled -> workDataOf(
+            KEY_KIND to KIND_CANCELLED,
+            KEY_WORK_ID to event.workId,
+            KEY_OPERATION_TYPE to event.operationType.name,
         )
     }
+
+    private fun encodeOutcomeFallback(
+        kind: String,
+        event: BrowseFileTransferTerminalEvent,
+        processedCount: Int,
+        skippedCount: Int,
+        skippedNames: List<String>,
+        destinationName: String?,
+    ): Data = workDataOf(
+        KEY_KIND to kind,
+        KEY_WORK_ID to event.workId,
+        KEY_OPERATION_TYPE to event.operationType.name,
+        KEY_PROCESSED_COUNT to processedCount,
+        KEY_SKIPPED_COUNT to skippedCount,
+        KEY_SKIPPED_NAMES to skippedNames.take(TransferSkipSummary.MAX_LISTED_NAMES).toTypedArray(),
+        KEY_DESTINATION_NAME to destinationName,
+    )
 
     fun decodeTerminalFallback(data: Data): BrowseFileTransferTerminalEvent? {
         val workId = data.getString(KEY_WORK_ID) ?: return null
         val operationType = data.getString(KEY_OPERATION_TYPE)?.let(FileOperationType::valueOf) ?: return null
         return when (data.getString(KEY_KIND)) {
-            KIND_SUCCESS -> BrowseFileTransferTerminalEvent.Success(workId, operationType, 0, null)
-            KIND_PARTIAL -> BrowseFileTransferTerminalEvent.PartialSuccess(workId, operationType, 0, 0, null, null)
+            KIND_SUCCESS -> BrowseFileTransferTerminalEvent.Success(
+                workId = workId,
+                operationType = operationType,
+                processedCount = data.getInt(KEY_PROCESSED_COUNT, 0),
+                undoOperation = null,
+                skippedCount = data.getInt(KEY_SKIPPED_COUNT, 0),
+                skippedNames = data.getStringArray(KEY_SKIPPED_NAMES)?.toList().orEmpty(),
+                destinationName = data.getString(KEY_DESTINATION_NAME),
+            )
+            KIND_PARTIAL -> BrowseFileTransferTerminalEvent.PartialSuccess(
+                workId = workId,
+                operationType = operationType,
+                processedCount = data.getInt(KEY_PROCESSED_COUNT, 0),
+                failedCount = 0,
+                details = null,
+                undoOperation = null,
+                skippedCount = data.getInt(KEY_SKIPPED_COUNT, 0),
+                skippedNames = data.getStringArray(KEY_SKIPPED_NAMES)?.toList().orEmpty(),
+                destinationName = data.getString(KEY_DESTINATION_NAME),
+            )
             KIND_FAILURE -> BrowseFileTransferTerminalEvent.Failure(
                 workId = workId,
                 operationType = operationType,

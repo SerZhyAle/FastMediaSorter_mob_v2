@@ -149,6 +149,31 @@ $apk = New-Artifact $c 'App.apk'
 $r = Invoke-Publish @{ Path = $apk; CommanderPath = (Join-Path $c.Src 'ghost.apk'); DriveDir = $c.Drive; CommanderDir = $c.Commander }
 Assert-That 'missing -CommanderPath - exit 1' ($r.Exit -eq 1) "exit $($r.Exit): $($r.Output)"
 
+# --- Case 8: a version stamp adds a version-named copy and drops the superseded one (S5496) -----
+$c = New-Case 'version-stamp'
+$apk = New-Artifact $c 'App.apk'
+New-Item -ItemType Directory -Path $c.Drive, $c.Commander -Force | Out-Null
+foreach ($sink in $c.Drive, $c.Commander) {
+    Set-Content -LiteralPath (Join-Path $sink 'App_1.0.0.1.apk') -Value 'old'
+    Set-Content -LiteralPath (Join-Path $sink 'App_extra.apk') -Value 'unrelated'
+}
+$r = Invoke-Publish @{ Path = $apk; Name = 'App.apk'; VersionStamp = '2.61.2101.002-NoLegal-DEBUG'; DriveDir = $c.Drive; CommanderDir = $c.Commander; NoZip = $true }
+Assert-That 'version stamp - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
+foreach ($sink in $c.Drive, $c.Commander) {
+    $label = Split-Path -Leaf $sink
+    Assert-That "version stamp - $label has the version-named copy" (Test-Path (Join-Path $sink 'App_2.61.2101.002.apk')) 'missing'
+    Assert-That "version stamp - $label keeps the stable name" (Test-Path (Join-Path $sink 'App.apk')) 'missing'
+    Assert-That "version stamp - $label drops the superseded copy" (-not (Test-Path (Join-Path $sink 'App_1.0.0.1.apk'))) 'still there'
+    Assert-That "version stamp - $label leaves unrelated files" (Test-Path (Join-Path $sink 'App_extra.apk')) 'removed'
+}
+
+# --- Case 9: an empty stamp (frozen-version build) delivers the stable name only ----------------
+$c = New-Case 'empty-version-stamp'
+$apk = New-Artifact $c 'App.apk'
+$r = Invoke-Publish @{ Path = $apk; VersionStamp = ''; DriveDir = $c.Drive; CommanderDir = $c.Commander; NoZip = $true }
+Assert-That 'empty stamp - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
+Assert-That 'empty stamp - only the stable name on Drive' (@(Get-ChildItem -LiteralPath $c.Drive -File).Count -eq 1) 'extra file written'
+
 Write-Host ''
 Write-Host "publish-artifact.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -gt 0) { exit 1 }

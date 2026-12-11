@@ -3,7 +3,6 @@
     <string name="image_and_animation_size_limit">Image and animation size limits</string>
     <string name="image_color_space_label">Color Space: %1$s</string>
     <string name="image_edit_adjustments">Adjustments</string>
-    <string name="image_edit_apply_adjustments">Apply Adjustments</string>
     <string name="image_edit_brightness">Brightness</string>
     <string name="image_edit_contrast">Contrast</string>
     <string name="image_edit_filters">Filters</string>

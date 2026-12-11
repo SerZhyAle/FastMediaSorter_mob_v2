@@ -1,9 +1,12 @@
 package com.sza.fastmediasorter.ui.browse.selection
 
+import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.domain.model.MediaFile
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
 /**
@@ -12,16 +15,49 @@ import timber.log.Timber
  * 
  * Performance: O(1) for single operations, O(n) for range selection where n = range size.
  */
-class BrowseSelectionManager {
-    
+class BrowseSelectionManager(private val savedStateHandle: SavedStateHandle) {
+
     private val _selectionState = MutableStateFlow(SelectionState())
     val selectionState: StateFlow<SelectionState> = _selectionState.asStateFlow()
-    
+
     data class SelectionState(
         val selectedFiles: Set<String> = emptySet(),
         val lastSelectedPath: String? = null
     )
-    
+
+    // Selection saved before the process died, held until the folder is listed again.
+    private var restorable: SelectionState? =
+        savedStateHandle.get<ArrayList<String>>(KEY_SELECTED_PATHS)?.let { paths ->
+            SelectionState(paths.toSet(), savedStateHandle.get<String>(KEY_LAST_PATH))
+        }
+
+    /**
+     * Apply the selection saved before process death, once. Waits for the first non-empty listing and
+     * keeps only the paths present in it: a file that is not on screen must never stay selected.
+     * A selection made by the user in the meantime wins.
+     */
+    suspend fun restoreSavedSelection(listings: Flow<List<MediaFile>>) {
+        if (restorable == null) return
+        val listed = listings.first { it.isNotEmpty() }.mapTo(HashSet()) { it.path }
+        val saved = restorable ?: return
+        val present = saved.selectedFiles.filterTo(LinkedHashSet()) { it in listed }
+        publish(SelectionState(present, saved.lastSelectedPath?.takeIf { it in present }))
+    }
+
+    private fun publish(next: SelectionState) {
+        restorable = null
+        _selectionState.value = next
+        // Saved state crosses a Binder transaction with a process-wide size limit. An oversized
+        // selection is dropped whole, because a restored part could pass for all of it before a delete.
+        if (next.selectedFiles.isNotEmpty() && next.selectedFiles.sumOf { it.length } <= MAX_SAVED_CHARS) {
+            savedStateHandle[KEY_SELECTED_PATHS] = ArrayList(next.selectedFiles)
+            savedStateHandle[KEY_LAST_PATH] = next.lastSelectedPath
+        } else {
+            savedStateHandle.remove<ArrayList<String>>(KEY_SELECTED_PATHS)
+            savedStateHandle.remove<String>(KEY_LAST_PATH)
+        }
+    }
+
     /**
      * Toggle selection for a single file.
      * If file is selected, deselect it. If not selected, select it.
@@ -37,13 +73,15 @@ class BrowseSelectionManager {
         } else {
             newSelected.add(filePath)
         }
-        
-        _selectionState.value = SelectionState(
-            selectedFiles = newSelected,
-            lastSelectedPath = filePath
+
+        publish(
+            SelectionState(
+                selectedFiles = newSelected,
+                lastSelectedPath = filePath
+            )
         )
     }
-    
+
     /**
      * Select range of files from last selected to current file.
      * Used for Shift+Click behavior.
@@ -57,10 +95,7 @@ class BrowseSelectionManager {
         
         // If no file was selected before, just select this file
         if (lastPath == null || current.selectedFiles.isEmpty()) {
-            _selectionState.value = SelectionState(
-                selectedFiles = setOf(filePath),
-                lastSelectedPath = filePath
-            )
+            publish(SelectionState(selectedFiles = setOf(filePath), lastSelectedPath = filePath))
             return
         }
         
@@ -83,21 +118,15 @@ class BrowseSelectionManager {
         }
         
         Timber.d("selectRange: from $lastIndex to $currentIndex, selected ${newSelected.size} files")
-        
-        _selectionState.value = SelectionState(
-            selectedFiles = newSelected,
-            lastSelectedPath = filePath
-        )
+
+        publish(SelectionState(selectedFiles = newSelected, lastSelectedPath = filePath))
     }
-    
+
     /**
      * Clear all selections.
      */
     fun clearSelection() {
-        _selectionState.value = SelectionState(
-            selectedFiles = emptySet(),
-            lastSelectedPath = null
-        )
+        publish(SelectionState())
     }
     
     /**
@@ -107,10 +136,7 @@ class BrowseSelectionManager {
      */
     fun selectAll(mediaFiles: List<MediaFile>) {
         val allPaths = mediaFiles.map { it.path }.toSet()
-        _selectionState.value = SelectionState(
-            selectedFiles = allPaths,
-            lastSelectedPath = allPaths.lastOrNull()
-        )
+        publish(SelectionState(selectedFiles = allPaths, lastSelectedPath = allPaths.lastOrNull()))
     }
     
     /**
@@ -124,7 +150,7 @@ class BrowseSelectionManager {
         if (current.selectedFiles.isEmpty()) return
         
         val newSelected = current.selectedFiles - removedPaths.toSet()
-        _selectionState.value = current.copy(selectedFiles = newSelected)
+        publish(current.copy(selectedFiles = newSelected))
     }
     
     /**
@@ -139,7 +165,7 @@ class BrowseSelectionManager {
         if (oldPath !in current.selectedFiles) return
         
         val newSelected = current.selectedFiles - oldPath + newPath
-        _selectionState.value = current.copy(selectedFiles = newSelected)
+        publish(current.copy(selectedFiles = newSelected))
     }
     
     /**
@@ -157,5 +183,13 @@ class BrowseSelectionManager {
      */
     fun getSelectionCount(): Int {
         return _selectionState.value.selectedFiles.size
+    }
+
+    private companion object {
+        const val KEY_SELECTED_PATHS = "browse_selected_paths"
+        const val KEY_LAST_PATH = "browse_last_selected_path"
+
+        // Two bytes per char in the parcel, so about 100 KB of the transaction budget.
+        const val MAX_SAVED_CHARS = 50_000
     }
 }

@@ -14,8 +14,8 @@ why: |
 
   Окремий плейліст будувати не потрібно. [Черга](term:queue) - це просто аудіофайли відкритої папки в тому порядку, у якому папка відсортована. Щоб змінити набір треків, відкрийте іншу папку або відсортуйте цю інакше.
 ingredients:
-  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Lite, Legacy, VR або FOSS. Редакція Photos аудіо не відтворює."
-  - "Прослуховування у фоні, керування з повідомлення та плитка швидких налаштувань: Standard, noLegal, Legacy, VR і FOSS. У редакції Lite музика зупиняється, щойно ви виходите з плеєра."
+  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Lite, Legacy або VR. Редакція Photos аудіо не відтворює."
+  - "Прослуховування у фоні, керування з повідомлення та плитка швидких налаштувань: Standard, noLegal, Legacy і VR. У редакції Lite музика зупиняється, щойно ви виходите з плеєра."
   - "Папка з кількома треками, відкрита в [аудіоплеєрі](term:audio-player), як описано в рецепті [Відтворення та впорядкування музичних файлів](page:audio.playing-and-organizing-music)."
 steps:
   - number: 1
@@ -90,6 +90,8 @@ steps:
     title: Дзвінки та інші застосунки
     text: |
       Коли надходить дзвінок або інший застосунок починає відтворювати звук, Fast Media Sorter & Organizer одразу ставить музику на паузу. Після завершення дзвінка відтворення не відновлюється саме по собі - натисніть відтворення, коли будете готові. Якщо інший музичний застосунок остаточно перехоплює звук, плеєр зупиняється.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android telephony and third-party media app audio-focus handoff (OS/third-party UI)"
   - number: 6
     id: watch
     title: На годиннику Wear OS

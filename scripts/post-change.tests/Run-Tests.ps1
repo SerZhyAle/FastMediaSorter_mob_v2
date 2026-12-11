@@ -777,6 +777,48 @@ if ($facadeText -notmatch 'PassedCount -eq 0 -and \$script:NotApplicableCount -g
     $facadeText -notmatch 'post-change: NOT APPLICABLE \(') {
     throw 'S4130: post-change.ps1 no longer answers NOT APPLICABLE when no step passed and one answered it.'
 }
+
+# --- S5228: a closure that stopped short names the sources the format pass already rewrote --------
+$rewriteHarness = Join-Path $barrierDir 'rewrite-harness.ps1'
+$rewriteVerdict = Join-Path $barrierDir 'fix-verdict.json'
+@"
+param([string] `$VerdictJson)
+`$root = '$repoRoot'
+`$ShowPasses = `$false
+`$ShowSkips = `$false
+`$resolvedChangeType = 'Kotlin'
+function Write-GateTelemetryRecord { param(`$Runner, `$Gate, `$Status, `$ExitCode, `$ElapsedMs) }
+. (Join-Path `$root 'scripts/quality/lib/post-change-step-runners.ps1')
+. (Join-Path `$root 'scripts/quality/lib/gate-tier.ps1')
+`$script:ActiveTier = 'Release'
+function Send-PostChangeChatVerdict { param(`$Verdict) }
+`$script:ProtocolPath = Join-Path '$barrierDir' ('protocol-' + `$PID + '.log')
+Set-Content -LiteralPath '$rewriteVerdict' -Value `$VerdictJson -Encoding utf8
+Write-Host "clean=`$(Read-DetektFixVerdict '$rewriteVerdict')"
+Write-Host "consumed=`$(-not (Test-Path -LiteralPath '$rewriteVerdict'))"
+Invoke-Gate 'gate-x' { `$global:LASTEXITCODE = 1 }
+Test-FatalFindings
+"@ | Set-Content -LiteralPath $rewriteHarness -Encoding utf8
+
+function Invoke-RewriteHarness([string]$VerdictJson) {
+    $env:FMS_POSTCHANGE_VERBOSE = $null
+    return @(& pwsh -NoProfile -File $rewriteHarness -VerdictJson $VerdictJson 6>&1 2>$null | ForEach-Object { "$_" }) -join "`n"
+}
+$rewroteOut = Invoke-RewriteHarness '{"status":"corrected","rewritten":["app_v2/src/main/java/Rewritten.kt"]}'
+if ($rewroteOut -match 'Nothing was written') { throw "S5228: a run that rewrote a source still says nothing was written: $rewroteOut" }
+if ($rewroteOut -notmatch 'already rewrote 1 source file\(s\): app_v2/src/main/java/Rewritten\.kt') {
+    throw "S5228: the rewritten source is not named: $rewroteOut"
+}
+if ($rewroteOut -notmatch 'clean=False' -or $rewroteOut -notmatch 'consumed=True') {
+    throw "S5228: a corrected verdict was read as clean or left on disk: $rewroteOut"
+}
+$untouchedOut = Invoke-RewriteHarness '{"status":"clean","rewritten":[]}'
+if ($untouchedOut -notmatch 'Nothing was written: no changelog row, no catalog sync\.' -or $untouchedOut -notmatch 'clean=True') {
+    throw "S5228: a run that rewrote nothing lost its plain statement: $untouchedOut"
+}
+if ($facadeText -notmatch 'Read-DetektFixVerdict \$detektFixVerdictPath' -or $facadeText -match 'Write-Host "\s*Nothing was written') {
+    throw 'S5228: post-change.ps1 no longer reads the fix verdict through the library, or claims by literal that nothing was written.'
+}
 Remove-Item -LiteralPath $barrierDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Output "post-change tests: PASS ($($labels.Count) routed labels with hints)"

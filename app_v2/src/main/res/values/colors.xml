@@ -337,7 +337,7 @@
     <color name="activity_player_audioFileInfo_textColor">@color/player_audio_info_text</color>
     <color name="activity_player_unified_audioFileInfo_textColor">@color/player_audio_info_text</color>
     <color name="activity_player_audioFileName_textColor">@color/player_audio_info_text</color>
-    <color name="activity_player_unified_audioFileName_textColor">@color/player_audio_info_text</color>
+    <color name="activity_player_unified_audioFileName_textColor">@color/player_overlay_text_secondary</color>
     <color name="activity_player_tvCountdown_textColor">@color/player_countdown_text</color>
     <color name="activity_player_unified_tvCountdown_textColor">@color/player_countdown_text</color>
     <color name="activity_player_unified_etSearchQuery_textColorHint">@color/player_search_hint_text</color>

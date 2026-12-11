@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3556: contract suite for scripts/quality/summarize-audit-slices.ps1.
@@ -79,8 +79,10 @@ function Set-FixtureFile([string]$Rel, [string[]]$Lines) {
 }
 
 function Invoke-Insert([string]$Name) {
+    . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+    $frag = Get-TicketIdFragment -RepoRoot $fixture
     $out = & $pwshExe -NoProfile -NonInteractive -File (Join-Path $fixture 'scripts/spec_catalog/insert.ps1') -Name $Name -Slug $Name -Status Tactical -Tier 3 -Priority 50 2>&1 | Out-String
-    $id = [regex]::Match($out, 'S\d{4}(?=\s*$)').Value
+    $id = [regex]::Match($out, "(?:$frag)(?=\s*$)").Value
     if ($LASTEXITCODE -ne 0 -or -not $id) { throw "fixture insert of $Name failed: $($out.Trim())" }
     return $id
 }

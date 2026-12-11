@@ -161,6 +161,24 @@ class ResolveScanFilterUseCaseTest {
     }
 
     @Test
+    fun `withoutSizeBounds lifts both min and max bounds and keeps the type set`() {
+        val base = useCase()(
+            resource(),
+            AppSettings(imageSizeMin = 1024L, imageSizeMax = TEN_MEGABYTES, videoSizeMin = 102_400L)
+        )
+
+        val lifted = useCase().withoutSizeBounds(base)
+
+        assertEquals(0L, lifted.sizeFilter.imageSizeMin)
+        assertEquals(Long.MAX_VALUE, lifted.sizeFilter.imageSizeMax)
+        assertEquals(0L, lifted.sizeFilter.videoSizeMin)
+        assertEquals(Long.MAX_VALUE, lifted.sizeFilter.videoSizeMax)
+        assertEquals(0L, lifted.sizeFilter.audioSizeMin)
+        assertEquals(Long.MAX_VALUE, lifted.sizeFilter.audioSizeMax)
+        assertEquals(base.mediaTypes, lifted.mediaTypes)
+    }
+
+    @Test
     fun `withoutGlobalTypeGate restores the type the global switch removed`() {
         val gated = resource(types = setOf(MediaType.IMAGE), path = PLAIN_FOLDER_PATH)
         val settings = AppSettings(supportImages = false)

@@ -71,6 +71,7 @@
             <!-- SeekBar -->
             <SeekBar
                 android:id="@+id/nowPlayingSeekBar"
+                android:layoutDirection="ltr"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -79,6 +80,7 @@
 
             <!-- Position / Duration row -->
             <LinearLayout
+                android:layoutDirection="ltr"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -105,6 +107,7 @@
 
             <!-- Prev / Play-Pause / Next controls -->
             <LinearLayout
+                android:layoutDirection="ltr"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

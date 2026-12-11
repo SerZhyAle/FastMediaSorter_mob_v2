@@ -106,6 +106,63 @@ function Get-HalfExitCode {
     return 0
 }
 
+# Copies Gradle connectedAndroidTest XML results and HTML reports into DestDir before a later run
+# overwrites wear/build/outputs and wear/build/reports, and extracts failing test names.
+function Save-ConnectedTestReport {
+    param(
+        [Parameter(Mandatory)][string]$XmlDir,
+        [Parameter(Mandatory)][string]$HtmlDir,
+        [Parameter(Mandatory)][string]$DestDir
+    )
+    $failedTests = [System.Collections.Generic.List[string]]::new()
+    $xmlCount = 0
+    $htmlCopied = $false
+
+    if (Test-Path -LiteralPath $XmlDir) {
+        $xmlFiles = @(Get-ChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+        if ($xmlFiles.Count -gt 0) {
+            $xmlDest = Join-Path $DestDir 'xml'
+            New-Item -ItemType Directory -Path $xmlDest -Force | Out-Null
+            foreach ($file in $xmlFiles) {
+                Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Force
+                $xmlCount++
+                try {
+                    [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+                    foreach ($tc in $doc.SelectNodes('//testcase')) {
+                        $hasFailure = ($null -ne $tc.SelectSingleNode('failure')) -or ($null -ne $tc.SelectSingleNode('error'))
+                        if ($hasFailure) {
+                            $cls = $tc.GetAttribute('classname')
+                            $nm = $tc.GetAttribute('name')
+                            $full = if ($cls) { "$cls.$nm" } else { $nm }
+                            if ($full -and -not $failedTests.Contains($full)) {
+                                $failedTests.Add($full)
+                            }
+                        }
+                    }
+                }
+                catch {
+                    # Keep the copied raw XML even if parsing fails.
+                }
+            }
+        }
+    }
+
+    if (Test-Path -LiteralPath $HtmlDir) {
+        $htmlDest = Join-Path $DestDir 'html'
+        New-Item -ItemType Directory -Path $htmlDest -Force | Out-Null
+        Copy-Item -Path (Join-Path $HtmlDir '*') -Destination $htmlDest -Recurse -Force -ErrorAction SilentlyContinue
+        $htmlCopied = $true
+    }
+
+    return [pscustomobject]@{
+        Copied      = ($xmlCount -gt 0 -or $htmlCopied)
+        DestDir     = $DestDir
+        XmlCount    = $xmlCount
+        HtmlCopied  = $htmlCopied
+        FailedTests = @($failedTests)
+    }
+}
+
 # The watch half: a list of stage results, each { kind; exit }, plus the parsed verdicts per shape.
 #   kind 'gate'     - content gate / probe gate: 1 content, 0 clean, else 2.
 #   kind 'setup'    - prepare / migration-free setup: non-zero is 2.
@@ -137,4 +194,61 @@ function Get-WearHalfExitCode {
     if ($couldNotVerify) { return 2 }
     if ($content) { return 1 }
     return 0
+}
+
+# Copies Gradle connectedAndroidTest XML results and HTML reports into DestDir before a later run
+# overwrites wear/build/outputs and wear/build/reports, and extracts failing test names.
+function Save-ConnectedTestReport {
+    param(
+        [Parameter(Mandatory)][string]$XmlDir,
+        [Parameter(Mandatory)][string]$HtmlDir,
+        [Parameter(Mandatory)][string]$DestDir
+    )
+    $failedTests = [System.Collections.Generic.List[string]]::new()
+    $xmlCount = 0
+    $htmlCopied = $false
+
+    if (Test-Path -LiteralPath $XmlDir) {
+        $xmlFiles = @(Get-ChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+        if ($xmlFiles.Count -gt 0) {
+            $xmlDest = Join-Path $DestDir 'xml'
+            New-Item -ItemType Directory -Path $xmlDest -Force | Out-Null
+            foreach ($file in $xmlFiles) {
+                Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Force
+                $xmlCount++
+                try {
+                    [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+                    foreach ($tc in $doc.SelectNodes('//testcase')) {
+                        $hasFailure = ($null -ne $tc.SelectSingleNode('failure')) -or ($null -ne $tc.SelectSingleNode('error'))
+                        if ($hasFailure) {
+                            $cls = $tc.GetAttribute('classname')
+                            $nm = $tc.GetAttribute('name')
+                            $full = if ($cls) { "$cls.$nm" } else { $nm }
+                            if ($full -and -not $failedTests.Contains($full)) {
+                                $failedTests.Add($full)
+                            }
+                        }
+                    }
+                }
+                catch {
+                    # Keep the copied raw XML even if parsing fails.
+                }
+            }
+        }
+    }
+
+    if (Test-Path -LiteralPath $HtmlDir) {
+        $htmlDest = Join-Path $DestDir 'html'
+        New-Item -ItemType Directory -Path $htmlDest -Force | Out-Null
+        Copy-Item -Path (Join-Path $HtmlDir '*') -Destination $htmlDest -Recurse -Force -ErrorAction SilentlyContinue
+        $htmlCopied = $true
+    }
+
+    return [pscustomobject]@{
+        Copied      = ($xmlCount -gt 0 -or $htmlCopied)
+        DestDir     = $DestDir
+        XmlCount    = $xmlCount
+        HtmlCopied  = $htmlCopied
+        FailedTests = @($failedTests)
+    }
 }

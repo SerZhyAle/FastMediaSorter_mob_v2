@@ -14,7 +14,7 @@ why: |
 
   This page covers the catalog end to end: getting it onto the device, keeping it fresh, and browsing what is in it with filters, collections and sorting. It stops short of what each channel actually looks like on screen and how you pin your favorites - those are their own pages, linked below.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition), with [Streams](term:streams-screen) turned on. Streams and its catalog do not exist in the Lite, Photos or FOSS editions."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition), with [Streams](term:streams-screen) turned on. Streams and its catalog do not exist in the Lite or Photos editions."
   - "An internet connection to bring the catalog in the first place. Once channels are on the device, browsing, filtering and sorting all work from what is already there."
   - "A few channels in the list already - your own, or from the catalog - so there is something to filter, sort and manage. See step 1 if the list is still empty."
 steps:
@@ -44,6 +44,14 @@ steps:
       Every name has been cleaned up at the source. Entries that used to show as "(null)", a bare dash, raw HTML codes instead of accented letters, or hundreds of stations all called "Online Radio" now arrive readable, with a nameless station listed by its own address instead. Nothing was dropped to get there - the only rows that left were exact duplicates, the same station filed once under http and once under https. A title of the form "Name (Name)" also collapses to plain "Name"; a parenthetical that actually says something different, such as a region or a quality, stays as it is.
 
       Every channel carries one of 31 rubrics instead of a loose, free-text topic, shown in whichever language the interface is running in - things like News, Jazz & Blues or Webcam. Sorting by rubric follows the alphabet of that language.
+    image_bookmark:
+      shot_id: streams.channel-catalog-browsing-whats-in-the-catalog
+      device_profile: phone
+      screen_state: streams-channel-catalog-browsing-whats-in-the-catalog
+      alt: "Fast Media Sorter & Organizer screen showing What is actually in the catalog"
+      caption: "What is actually in the catalog."
+      title: "Screenshot: What is actually in the catalog"
+      desc: "App UI demonstrating What is actually in the catalog (phone)."
   - number: 3
     id: grid-or-list
     title: Grid tiles or a scrolling list
@@ -81,6 +89,14 @@ steps:
       Tap **Sort** and pick **By name**, **By topic**, **By language**, **By country** or **Recently added**. Set a default order and a default media kind for every new visit in **Settings**, the **Streams** section, fields **Default order** and **Show by default**.
 
       Whatever you land on - filter, media kind, sort and search text alike - is restored the next time you open Streams, and the list even opens back at the same channel you last scrolled to.
+    image_bookmark:
+      shot_id: streams.channel-catalog-browsing-sort-your-way
+      device_profile: phone
+      screen_state: streams-channel-catalog-browsing-sort-your-way
+      alt: "Fast Media Sorter & Organizer screen showing Sort it your way"
+      caption: "Sort it your way."
+      title: "Screenshot: Sort it your way"
+      desc: "App UI demonstrating Sort it your way (phone)."
   - number: 6
     id: curated-collections
     title: Jump into a curated collection
@@ -184,6 +200,7 @@ tips:
   - "**A channel already playing looks unfamiliar?** Open About this channel from the player's own menu - it reads live measurements off the channel that is already on screen instead of opening it a second time."
   - "**Curious what a tile's logo, flag or status dot actually means?** See [Channel pictures, logos and badges](page:streams.channel-pictures-and-badges)."
   - "**Want your own station in the list, not just the catalog's?** See [Importing M3U/IPTV playlists](page:streams.custom-m3u-playlists) for adding a channel or a whole playlist by hand."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Channel pictures, logos and badges
     url: page:streams.channel-pictures-and-badges
@@ -207,6 +224,6 @@ next_recipes:
     description: What happens once you actually tap a channel and playback starts.
 ---
 
-<sub class="doc-stamp">26.11.14 02:38</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 The [catalog](term:catalog) is how [Streams](term:streams-screen) goes from empty to thousands of [channels](term:channel) worth browsing: download it, keep it fresh, then find your way around with filters, curated collections, sorting and a list that remembers exactly where you left it.

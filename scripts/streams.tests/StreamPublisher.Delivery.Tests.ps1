@@ -1,10 +1,34 @@
-$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Delivery.ps1'
+﻿$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Delivery.ps1'
 $AllowFaviconlessPublish = $false
 $ExistingCsv = ''
 $PublishTag = 'test-tag'
 $MaxAtlasBytes = 1024
+$SkipLiveness = $false
+$DeepSignal = $false
+$Limit = 0
+$PruneDead = $false
+$WithFavicons = $false
+$PruneStatuses = @('dead')
+$PruneFromReport = ''
+$CatalogLivenessReport = ''
+$ProviderLossShare = 0.35
+$ProviderLossMin = 50
+$AllowProviderLoss = $false
+$Schema = @(
+    'category', 'topic', 'name', 'url', 'media_kind', 'protocol', 'format', 'bitrate',
+    'is_live', 'https', 'language', 'country', 'homepage', 'source_kind',
+    'license_note', 'notes', 'confidence', 'favicon_index', 'access'
+)
 . (Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1')
 . (Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Facets.ps1')
+function Get-RegistrableDomain {
+    param([string]$hostName)
+    if ($hostName -match '^\d{1,3}(\.\d{1,3}){3}$') { return $null }
+    $labels = $hostName.Split('.')
+    if ($labels.Count -lt 2) { return $null }
+    return ($labels[-2..-1] -join '.')
+}
+. (Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Probes.ps1')
 . $modulePath
 
 Describe 'StreamPublisher.Delivery' {
@@ -199,5 +223,154 @@ Describe 'StreamPublisher.Delivery' {
                 [pscustomobject]@{ name = '.977 Country' },
                 [pscustomobject]@{ name = 'Online Radio (quincy.torontocast.com:2150)' }
             ) } | Should Not Throw
+    }
+
+    It 'preserves an existing liveness report when -SkipLiveness is set' {
+        $dir = Join-Path $TestDrive 'skip-liveness'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $csv = Join-Path $dir 'streams.csv'
+        $report = Join-Path $dir 'liveness.csv'
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+        $expectedReport = '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"' + "`r`n" +
+            '"alive","200","16384","media audio [mp3]","AUDIO","audio","mp3","example.test","Radio","News","Alive FM","https://alive.example.test/live","US",""'
+        Set-Content -LiteralPath $report -Value $expectedReport -Encoding utf8
+
+        $oldExisting = $ExistingCsv
+        $oldReport = $CatalogLivenessReport
+        $oldSkip = $SkipLiveness
+        $oldPrune = $PruneDead
+        $oldFrom = $PruneFromReport
+        try {
+            $ExistingCsv = $csv
+            $CatalogLivenessReport = $report
+            $SkipLiveness = $true
+            $PruneDead = $false
+            $PruneFromReport = ''
+            Invoke-CatalogMaintenance
+            (Get-Content -LiteralPath $report -Raw).Trim() | Should Be ($expectedReport.Trim())
+            @(Get-ChildItem -LiteralPath $dir -Filter 'liveness.*.csv').Count | Should Be 0
+        }
+        finally {
+            $ExistingCsv = $oldExisting
+            $CatalogLivenessReport = $oldReport
+            $SkipLiveness = $oldSkip
+            $PruneDead = $oldPrune
+            $PruneFromReport = $oldFrom
+        }
+    }
+
+    It 'refuses -SkipLiveness combined with -PruneDead' {
+        $dir = Join-Path $TestDrive 'skip-prune-refuse'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $csv = Join-Path $dir 'streams.csv'
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+
+        $oldExisting = $ExistingCsv
+        $oldSkip = $SkipLiveness
+        $oldPrune = $PruneDead
+        $oldFrom = $PruneFromReport
+        try {
+            $ExistingCsv = $csv
+            $SkipLiveness = $true
+            $PruneDead = $true
+            $PruneFromReport = ''
+            $threw = $false
+            try { Invoke-CatalogMaintenance } catch { $threw = $true }
+            $threw | Should Be $true
+        }
+        finally {
+            $ExistingCsv = $oldExisting
+            $SkipLiveness = $oldSkip
+            $PruneDead = $oldPrune
+            $PruneFromReport = $oldFrom
+        }
+    }
+
+    It 'refuses -PruneFromReport when the report contains blank statuses' {
+        $dir = Join-Path $TestDrive 'blank-report-refuse'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $csv = Join-Path $dir 'streams.csv'
+        $report = Join-Path $dir 'blank.csv'
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+        @(
+            '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"'
+            ',,,,"AUDIO",,,"example.test","Radio","News","Alive FM","https://alive.example.test/live","US",""'
+        ) | Set-Content -LiteralPath $report -Encoding utf8
+
+        $oldExisting = $ExistingCsv
+        $oldSkip = $SkipLiveness
+        $oldPrune = $PruneDead
+        $oldFrom = $PruneFromReport
+        try {
+            $ExistingCsv = $csv
+            $SkipLiveness = $false
+            $PruneDead = $true
+            $PruneFromReport = $report
+            $threw = $false
+            try { Invoke-CatalogMaintenance } catch { $threw = $true }
+            $threw | Should Be $true
+        }
+        finally {
+            $ExistingCsv = $oldExisting
+            $SkipLiveness = $oldSkip
+            $PruneDead = $oldPrune
+            $PruneFromReport = $oldFrom
+        }
+    }
+
+    It 'prunes dead and geo rows from -PruneFromReport while keeping alive and unknown rows' {
+        $dir = Join-Path $TestDrive 'prune-from-report'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $csv = Join-Path $dir 's5277-test-streams.csv'
+        $report = Join-Path $dir 'replay.csv'
+        $liveReport = Join-Path $dir 'current-liveness.csv'
+        Set-Content -LiteralPath $liveReport -Value 'keep-me-untouched' -Encoding utf8
+        @(
+            '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"'
+            '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Radio","News","Unknown FM","https://unknown.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Radio","News","Dead FM","https://dead.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Live TV","News","Geo TV","https://geo.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","",""'
+        ) | Set-Content -LiteralPath $csv -Encoding utf8
+        @(
+            '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"'
+            '"alive","200","16384","media audio [mp3]","AUDIO","audio","mp3","example.test","Radio","News","Alive FM","https://alive.example.test/live","US",""'
+            '"unknown","503","0","http 503","AUDIO","","","example.test","Radio","News","Unknown FM","https://unknown.example.test/live","US",""'
+            '"dead","404","0","http 404","AUDIO","","","example.test","Radio","News","Dead FM","https://dead.example.test/live","US",""'
+            '"geo","403","0","playlist http 403 region-locked","VIDEO","","","example.test","Live TV","News","Geo TV","https://geo.example.test/live.m3u8","US",""'
+        ) | Set-Content -LiteralPath $report -Encoding utf8
+
+        $oldExisting = $ExistingCsv
+        $oldReport = $CatalogLivenessReport
+        $oldSkip = $SkipLiveness
+        $oldPrune = $PruneDead
+        $oldFrom = $PruneFromReport
+        $oldDeep = $DeepSignal
+        try {
+            $ExistingCsv = $csv
+            $CatalogLivenessReport = $liveReport
+            $SkipLiveness = $false
+            $DeepSignal = $false
+            $PruneDead = $true
+            $PruneFromReport = $report
+            Invoke-CatalogMaintenance
+            $kept = @(Import-Csv -LiteralPath $csv)
+            $kept.Count | Should Be 2
+            (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM'
+            (Get-Content -LiteralPath $liveReport -Raw).Trim() | Should Be 'keep-me-untouched'
+            @(Get-ChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue).Count | Should Be 1
+        }
+        finally {
+            Get-ChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            $ExistingCsv = $oldExisting
+            $CatalogLivenessReport = $oldReport
+            $SkipLiveness = $oldSkip
+            $PruneDead = $oldPrune
+            $PruneFromReport = $oldFrom
+            $DeepSignal = $oldDeep
+        }
     }
 }

@@ -8,89 +8,97 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
         android:padding="@dimen/dialog_padding_large">
 
-        <TextView
-            android:id="@+id/tvProgressTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/dialog_file_operation_progress_tvProgressTitle_text"
-            android:textSize="@dimen/text_size_large"
-            android:textStyle="bold"
-            android:layout_marginBottom="@dimen/margin_large" />
-
-        <TextView
-            android:id="@+id/tvCurrentFile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            tools:text="file.jpg"
-            android:textSize="@dimen/resource_card_desc_text_size"
-            android:ellipsize="middle"
-            android:singleLine="true"
-            android:layout_marginBottom="@dimen/margin_small" />
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/operation_progress_indicator"
-            android:indeterminate="false"
-            android:max="@integer/seekbar_max_percent"
-            android:progress="0"
-            android:layout_marginBottom="@dimen/margin_small" />
-
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/tvProgressText"
-                android:layout_width="0dp"
+                android:id="@+id/tvProgressTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                tools:text="0 / 10"
-                android:textSize="@dimen/text_size_small" />
+                android:text="@string/dialog_file_operation_progress_tvProgressTitle_text"
+                android:textSize="@dimen/text_size_large"
+                android:textStyle="bold"
+                android:layout_marginBottom="@dimen/margin_large" />
 
             <TextView
-                android:id="@+id/tvSpeed"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvCurrentFile"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                tools:text="1.5 MB/s"
-                android:textSize="@dimen/text_size_small" />
+                tools:text="file.jpg"
+                android:textSize="@dimen/resource_card_desc_text_size"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:layout_marginBottom="@dimen/margin_small" />
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/operation_progress_indicator"
+                android:indeterminate="false"
+                android:max="@integer/seekbar_max_percent"
+                android:progress="0"
+                android:layout_marginBottom="@dimen/margin_small" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvProgressText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    tools:text="0 / 10"
+                    android:textSize="@dimen/text_size_small" />
+
+                <TextView
+                    android:id="@+id/tvSpeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    tools:text="1.5 MB/s"
+                    android:textSize="@dimen/text_size_small" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvOverallPercent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text=""
+                    android:textSize="@dimen/text_size_small"
+                    android:contentDescription="@string/transfer_overall_progress_desc" />
+
+                <TextView
+                    android:id="@+id/tvEta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="@dimen/text_size_small"
+                    android:contentDescription="@string/transfer_eta_desc" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvOverallPercent"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text=""
-                android:textSize="@dimen/text_size_small"
-                android:contentDescription="@string/transfer_overall_progress_desc" />
-
-            <TextView
-                android:id="@+id/tvEta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textSize="@dimen/text_size_small"
-                android:contentDescription="@string/transfer_eta_desc" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_large"
-            android:gravity="end"
-            android:orientation="horizontal">
+            android:layout_gravity="bottom"
+            android:layout_marginStart="@dimen/margin_large"
+            android:orientation="vertical">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancel"
@@ -104,7 +112,7 @@
                 style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/dialog_action_button_gap"
+                android:layout_marginTop="@dimen/dialog_action_button_gap"
                 android:text="@string/browse_transfer_progress_background" />
         </LinearLayout>
 

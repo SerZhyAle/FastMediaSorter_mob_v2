@@ -14,7 +14,7 @@ why: |
 
   Two different starting points feed the same translator: a picture goes through [OCR](term:ocr) first so there is text to translate, while a PDF page, an EPUB chapter or a text file is already text and skips straight to translation.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with translation: Standard, noLegal, Legacy or VR. The Lite, Photos and FOSS editions do not translate text."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with translation: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not translate text."
   - "**Enable Translation** switched on in **Settings** - or on the setup wizard's functionality page. The first time, this downloads the **Translation Module** extension; see [first launch and setup](page:getting-started.welcome-and-setup) and [downloadable extensions](page:flavors.extensions-and-plugins)."
   - "To translate a picture: the **OCR Engines** extension too, since a photo or a scan has to be read before it can be translated - see [recognizing text on pictures](page:tools.ocr-text-recognition)."
   - "Something to translate: a picture open in the [image viewer](term:image-viewer) - see [viewing photos and gestures](page:images.viewer-and-gestures) - a PDF page, an EPUB chapter, or a text file."

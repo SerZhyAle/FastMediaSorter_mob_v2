@@ -55,4 +55,9 @@
     <string name="game_help_legend_wall_kryvavitsa">黑色墙壁-可以推开</string>
     <string name="game_help_rules_kryvavitsa">使用方向键、键盘、十字键、滑动或点击棋盘移动一格。\n持机枪的女人正在追捕男人。她手持利刃的帮手们随机游荡，边走边跺脚。\n将黑色墙壁推入空位以开辟道路。厚厚的边框会阻挡离开棋盘。\n得分：每移动一次扣10分，推入墙壁加10分，击倒帮手加50分，到达门口加1000分。\n如果任何敌人到达同一格或相邻格，游戏结束。</string>
     <string name="game_skip_turn">下一回合</string>
+    <string name="game_level_complete_toast">第 %1$d 关完成！</string>
+    <string name="game_help_notes">猎人会径直朝你走来，所以墙壁可以把它困在原地很多回合。\n得分永远不会低于零。得分和回合数会逐关累加。\n\n游戏模式只改变棋盘的外观，并保留你当前的对局：</string>
+    <string name="game_mode_classic_hint">简单的彩色图形</string>
+    <string name="game_mode_kryvavitsa_hint">用画出的角色代替图形</string>
+    <string name="game_mode_contrast_hint">纯色方块，在小屏幕上更容易看清</string>
 </resources>

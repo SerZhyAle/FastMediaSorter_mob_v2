@@ -6,12 +6,17 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="@dimen/padding_large">
+    android:paddingStart="@dimen/padding_large"
+    android:paddingTop="@dimen/padding_small"
+    android:paddingEnd="@dimen/padding_large"
+    android:paddingBottom="@dimen/padding_large">
 
-    <!-- Main user-readable message on a distinct surface, scrollbar always visible -->
+    <!-- Main user-readable message on a distinct surface, scrollbar always visible. S5349: it hugs
+         short text and, being the one weighted child, gives up height first when long text does not fit. -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dialog_content_height_large"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:background="@drawable/bg_dialog_scroll_surface"
         android:padding="@dimen/padding_small"
         android:scrollbars="vertical"

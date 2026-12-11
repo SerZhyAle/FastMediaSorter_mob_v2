@@ -1,11 +1,15 @@
 package com.sza.fastmediasorter.core.db
 
 import android.content.Context
+import android.database.sqlite.SQLiteAccessPermException
 import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteDatabaseLockedException
+import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
+import android.database.sqlite.SQLiteOutOfMemoryException
+import android.database.sqlite.SQLiteReadOnlyDatabaseException
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.IOException
 
 /**
  * Pins which first-open failures may wipe the database: only a schema that cannot be used, never a
@@ -66,6 +71,37 @@ class DatabaseResetNoticeTest {
     fun `a transient cause vetoes an outer schema-like error`() {
         val error = IllegalStateException("Migration failed", SQLiteFullException("disk is full"))
         assertFalse(DatabaseResetNotice.isResettableOpenFailure(error))
+    }
+
+    @Test
+    fun `a disk I-O error on a full disk never resets`() {
+        val text = "disk I/O error (code 4874 SQLITE_IOERR_SHMSIZE): , while compiling: PRAGMA journal_mode"
+        assertFalse(DatabaseResetNotice.isResettableOpenFailure(SQLiteDiskIOException(text)))
+    }
+
+    @Test
+    fun `a disk I-O error reported as a plain SQLite exception never resets`() {
+        val text = "disk I/O error (code 4874 SQLITE_IOERR_SHMSIZE): , while compiling: PRAGMA journal_mode"
+        assertFalse(DatabaseResetNotice.isResettableOpenFailure(SQLiteException(text)))
+    }
+
+    @Test
+    fun `permission, read-only and out-of-memory failures never reset`() {
+        assertFalse(DatabaseResetNotice.isResettableOpenFailure(SQLiteAccessPermException("access denied")))
+        assertFalse(DatabaseResetNotice.isResettableOpenFailure(SQLiteReadOnlyDatabaseException("read-only")))
+        assertFalse(DatabaseResetNotice.isResettableOpenFailure(SQLiteOutOfMemoryException("no memory")))
+    }
+
+    @Test
+    fun `an I-O cause vetoes an outer schema-like error`() {
+        val error = IllegalStateException("Migration failed", IOException("No space left on device"))
+        assertFalse(DatabaseResetNotice.isResettableOpenFailure(error))
+    }
+
+    @Test
+    fun `corruption reported as a plain SQLite exception still allows a reset`() {
+        val error = SQLiteException("database disk image is malformed (code 11 SQLITE_CORRUPT)")
+        assertTrue(DatabaseResetNotice.isResettableOpenFailure(error))
     }
 
     @Test

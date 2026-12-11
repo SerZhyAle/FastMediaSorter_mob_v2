@@ -1,9 +1,9 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.app.Dialog
 import android.content.Context
 import android.widget.Toast
 import androidx.lifecycle.LifecycleOwner
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.transfer.CloudFileHandle
 import com.sza.fastmediasorter.domain.model.AppSettings
@@ -28,7 +28,6 @@ import com.sza.fastmediasorter.ui.browse.undo.UndoOfferPolicy
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.FileOperationProgressDialog
 import com.sza.fastmediasorter.util.directoryLandingPath
-import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.CancellationException
@@ -74,12 +73,14 @@ class BrowseFileOperationsManager(
 
     private var pendingMoveOperation: PendingMoveOperation? = null
     private var activeTransferDialog: FileOperationProgressDialog? = null
+    private var destinationDialog: Dialog? = null
     private var modalDetachedByUser: Boolean = false
     private var lastAutoAttachPath: String? = null
 
     // S1227: the running transfer's type and latest snapshot, mirrored here so re-opening the modal
     // and rendering the strip never re-read the request store from the main thread (see S1230).
     private var activeOperationType: FileOperationType? = null
+    private var activeDestinationName: String? = null
     private var lastProgressSnapshot: BrowseFileTransferProgressSnapshot? = null
     private var lastIndicatorLabel: String? = null
 
@@ -90,9 +91,16 @@ class BrowseFileOperationsManager(
         fun getCacheDir(): File?
         fun getExternalCacheDir(): File?
         fun onAuthRequest(provider: String)
-        fun onPermissionRequired(pendingIntent: android.app.PendingIntent)
+        fun onPermissionRequired(
+            pendingIntent: android.app.PendingIntent,
+            operationType: FileOperationType,
+            grantOnly: Boolean,
+        )
         fun onShowMessage(message: String)
         fun onShowError(message: String, details: String? = null)
+
+        /** A readable [message]; [technicalDetails] stays behind the dialog's details toggle. */
+        fun onShowReadableError(title: String, message: String, technicalDetails: String)
 
         /**
          * S4037: a transfer failed on a typed SFTP host-key mismatch. Returns true when the host took over
@@ -113,6 +121,9 @@ class BrowseFileOperationsManager(
          * with the modal on screen the strip would duplicate it.
          */
         fun onBackgroundTransferProgress(label: String?) {}
+
+        /** The copy or move destination dialog is on screen, so the host can bring it back after recreation. */
+        fun onDestinationDialogShown(dialog: Dialog, operationType: FileOperationType, paths: List<String>) {}
 
         /** Called when user clicks "Select folder" in the destination dialog. */
         fun onFolderPickerRequested(
@@ -192,9 +203,12 @@ class BrowseFileOperationsManager(
                 state.request?.let {
                     maybeReattachToBrowseFolder(it)
                     activeOperationType = it.operationType
+                    activeDestinationName = it.destinationName
                 }
                 if (activeTransferDialog == null && !modalDetachedByUser) {
-                    state.request?.let { showTransferDialog(it.operationType, showImmediately = true) }
+                    state.request?.let {
+                        showTransferDialog(it.operationType, it.destinationName, showImmediately = true)
+                    }
                 }
                 state.progress?.let {
                     lastProgressSnapshot = it
@@ -232,13 +246,22 @@ class BrowseFileOperationsManager(
 
     private fun showTransferDialog(
         operationType: FileOperationType,
+        destinationName: String? = null,
         showImmediately: Boolean,
     ) {
         if (activeTransferDialog != null) return
         modalDetachedByUser = false
+        val dest = destinationName?.takeIf { it.isNotBlank() }
+        val title = when {
+            dest != null && operationType == FileOperationType.COPY ->
+                context.getString(R.string.msg_copy_started, dest)
+            dest != null && operationType == FileOperationType.MOVE ->
+                context.getString(R.string.msg_move_started, dest)
+            else -> context.getString(progressTitleRes(operationType))
+        }
         activeTransferDialog = FileOperationProgressDialog.show(
             context = context,
-            operationType = context.getString(progressTitleRes(operationType)),
+            operationType = title,
             onCancel = {
                 coroutineScope.launch { browseTransferCoordinator.cancelActiveTransfer() }
             },
@@ -263,7 +286,7 @@ class BrowseFileOperationsManager(
         val operationType = activeOperationType
         if (operationType == null) return
         hideTransferIndicator()
-        showTransferDialog(operationType, showImmediately = true)
+        showTransferDialog(operationType, activeDestinationName, showImmediately = true)
         lastProgressSnapshot?.let { activeTransferDialog?.updateSnapshot(it) }
     }
 
@@ -311,6 +334,7 @@ class BrowseFileOperationsManager(
         // Runs on every non-active emission, so it is also where the strip and the mirrored transfer
         // state are released - both must clear even when no dialog is currently held.
         activeOperationType = null
+        activeDestinationName = null
         lastProgressSnapshot = null
         hideTransferIndicator()
         val dialog = activeTransferDialog ?: return
@@ -345,7 +369,9 @@ class BrowseFileOperationsManager(
                     event.skippedCount,
                     event.skippedNames,
                     undoOffered(event.undoOperation),
+                    event.destinationName,
                 )
+                event.trashFallbackNotice(context)?.let(callbacks::onShowMessage)
             }
             is BrowseFileTransferTerminalEvent.PartialSuccess -> {
                 event.undoOperation?.let(callbacks::saveUndoOperation)
@@ -361,23 +387,16 @@ class BrowseFileOperationsManager(
                         event.skippedCount,
                         event.skippedNames,
                         undoOffered(event.undoOperation),
+                        event.destinationName,
                     )
                 }
-                val showStatic = {
-                    callbacks.onShowError(
-                        context.getString(
-                            R.string.error_some_operations_failed,
-                            event.failedCount,
-                            event.processedCount + event.failedCount
-                        ),
-                        event.details,
-                    )
-                }
+                event.trashFallbackNotice(context)?.let(callbacks::onShowMessage)
+                val showStatic = { callbacks.showPartialTransferFailure(context, event) }
                 if (!offerHostKeyRepin(event.hostKeyExpected, event.hostKeyActual, showStatic)) showStatic()
             }
             is BrowseFileTransferTerminalEvent.Failure -> {
                 val fallback = context.getString(failureMessageRes(event.operationType))
-                val showStatic = { callbacks.onShowError(event.message.ifBlank { fallback }, event.details) }
+                val showStatic = { callbacks.showTransferFailure(context, event, event.message.ifBlank { fallback }) }
                 if (!offerHostKeyRepin(event.hostKeyExpected, event.hostKeyActual, showStatic)) showStatic()
             }
             is BrowseFileTransferTerminalEvent.AuthenticationRequired -> {
@@ -386,7 +405,7 @@ class BrowseFileOperationsManager(
             is BrowseFileTransferTerminalEvent.PermissionRequired -> {
                 val pendingIntent = event.pendingIntent
                 if (pendingIntent != null) {
-                    callbacks.onPermissionRequired(pendingIntent)
+                    callbacks.onPermissionRequired(pendingIntent, event.operationType, event.grantOnly)
                 } else {
                     callbacks.onShowError(context.getString(R.string.permission_error_retry))
                 }
@@ -409,8 +428,16 @@ class BrowseFileOperationsManager(
         skippedCount: Int,
         skippedNames: List<String>,
         undoOffered: Boolean,
+        destinationName: String? = null,
     ) {
-        val base = TransferDoneMessage.format(context, operationType, processedCount)
+        if (skippedCount > 0 && processedCount == 0) {
+            val skipOnly = TransferSkipSummary.format(context, skippedCount, skippedNames)
+            if (skipOnly != null) {
+                Toast.makeText(context, skipOnly, Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        val base = TransferDoneMessage.format(context, operationType, processedCount, destinationName)
         if (skippedCount > 0) {
             val text = TransferSkipSummary.append(context, base, skippedCount, skippedNames)
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -684,7 +711,7 @@ class BrowseFileOperationsManager(
             }
             is FileOperationResult.PermissionRequired -> {
                 Timber.w("executeOperationToPath: Permission required")
-                callbacks.onPermissionRequired(result.pendingIntent)
+                callbacks.onPermissionRequired(result.pendingIntent, operationType, result.grantOnly)
             }
         }
     }
@@ -732,7 +759,7 @@ class BrowseFileOperationsManager(
         modalDetachedByUser = false
         coroutineScope.launch {
             val request = browseTransferCoordinator.readActiveRequest() ?: return@launch
-            showTransferDialog(request.operationType, showImmediately = true)
+            showTransferDialog(request.operationType, request.destinationName, showImmediately = true)
         }
     }
 
@@ -895,7 +922,8 @@ class BrowseFileOperationsManager(
                 }
             )
             dialog.directoryCount = dirItems.size
-            dialog.show()
+            destinationDialog = dialog.apply { show() }
+            callbacks.onDestinationDialogShown(dialog, FileOperationType.COPY, selectedPaths)
         }
     }
 
@@ -918,19 +946,7 @@ class BrowseFileOperationsManager(
                 return@launch
             }
 
-            val shouldConfirmMove = settings.enableSafeMode && settings.confirmMove
-            if (shouldConfirmMove) {
-                MaterialAlertDialogBuilder(context)
-                    .setTitle(R.string.confirm_move_title)
-                    .setMessage(context.getString(R.string.confirm_move_message, selectedPaths.size, resource.name))
-                    .setPositiveButton(R.string.move) { _, _ ->
-                        showMoveDialogInternal(selectedPaths, mediaFiles, resource, settings)
-                    }
-                    .setNegativeButton(R.string.cancel, null)
-                    .showBoundToHost(context)
-            } else {
-                showMoveDialogInternal(selectedPaths, mediaFiles, resource, settings)
-            }
+            showMoveDialogInternal(selectedPaths, mediaFiles, resource, settings)
         }
     }
 
@@ -997,7 +1013,9 @@ class BrowseFileOperationsManager(
             }
         )
         dialog.directoryCount = dirItems.size
-        dialog.show()
+        dialog.confirmMove = settings.enableSafeMode && settings.confirmMove
+        destinationDialog = dialog.apply { show() }
+        callbacks.onDestinationDialogShown(dialog, FileOperationType.MOVE, selectedPaths)
     }
 
     // S0459 Phase 07: single outbound path - stages Uris then routes through the unified «Send to..» menu.
@@ -1009,5 +1027,20 @@ class BrowseFileOperationsManager(
 
     fun cleanup() {
         dismissTransferDialog()
+        // A plain Dialog is not bound to the host lifecycle, so its window would leak on recreation.
+        destinationDialog?.dismiss()
+        destinationDialog = null
     }
+}
+
+// The confirmation promised the trash; files the provider could not move were deleted for good, so the
+// user is told explicitly instead of discovering a missing Undo later.
+private fun BrowseFileTransferTerminalEvent.trashFallbackNotice(context: Context): String? {
+    val fallbackCount = when (this) {
+        is BrowseFileTransferTerminalEvent.Success -> softDeleteFallbackCount
+        is BrowseFileTransferTerminalEvent.PartialSuccess -> softDeleteFallbackCount
+        else -> 0
+    }
+    if (operationType != FileOperationType.DELETE || fallbackCount <= 0) return null
+    return context.getString(R.string.delete_trash_unavailable_fallback_to_hard_delete)
 }

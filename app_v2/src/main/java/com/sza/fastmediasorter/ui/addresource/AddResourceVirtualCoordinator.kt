@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.DisplayMode
@@ -161,28 +162,24 @@ internal class AddResourceVirtualCoordinator(
                     accessPin = accessPin?.ifBlank { null }
                 )
 
-                val filter = resolveScanFilterUseCase(resource, settings)
-                val fileCount = try {
-                    scanner.scanFolder(
-                        path = path,
-                        supportedTypes = filter.mediaTypes,
-                        sizeFilter = filter.sizeFilter,
-                        scanSubdirectories = resource.scanSubdirectories,
-                        showHiddenFiles = settings.showHiddenFiles || resource.showHiddenFiles
-                    ).size
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Error counting files in $path")
-                    0
-                }
+                val (fileCount, sizeHiddenCount) = countManualFolderFiles(
+                    scanner = scanner,
+                    resource = resource,
+                    settings = settings
+                )
                 val countedResource = resource.copy(fileCount = fileCount)
 
                 bridge.mutate { state ->
+                    val updatedHiddenMap = if (sizeHiddenCount > 0) {
+                        state.sizeFilteredOutByPath + (resource.path to sizeHiddenCount)
+                    } else {
+                        state.sizeFilteredOutByPath - resource.path
+                    }
                     state.copy(
                         resourcesToAdd = state.resourcesToAdd + countedResource,
                         // auto-select so the user doesn't have to tap twice
-                        selectedPaths = state.selectedPaths + resource.path
+                        selectedPaths = state.selectedPaths + resource.path,
+                        sizeFilteredOutByPath = updatedHiddenMap
                     )
                 }
 
@@ -193,6 +190,32 @@ internal class AddResourceVirtualCoordinator(
             }
 
             bridge.markLoading(false)
+        }
+    }
+
+    private suspend fun countManualFolderFiles(
+        scanner: com.sza.fastmediasorter.domain.usecase.MediaScanner,
+        resource: MediaResource,
+        settings: AppSettings
+    ): Pair<Int, Int> {
+        val filter = resolveScanFilterUseCase(resource, settings)
+        return try {
+            val allMatchingTypes = scanner.scanFolder(
+                path = resource.path,
+                supportedTypes = filter.mediaTypes,
+                sizeFilter = null,
+                scanSubdirectories = resource.scanSubdirectories,
+                showHiddenFiles = settings.showHiddenFiles || resource.showHiddenFiles
+            )
+            val visibleCount = allMatchingTypes.count { file ->
+                file.size <= 0L || MediaTypeUtils.isFileSizeInRange(file.size, file.type, filter.sizeFilter)
+            }
+            visibleCount to (allMatchingTypes.size - visibleCount).coerceAtLeast(0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error counting files in ${resource.path}")
+            0 to 0
         }
     }
 

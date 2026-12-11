@@ -173,6 +173,21 @@
 
         </LinearLayout>
 
+        <!-- S5328: the screen has no close button, a tap anywhere is the exit. The text is not clickable,
+             so the touch falls through to the activity's gesture detector like a tap on the glow. -->
+        <TextView
+            android:id="@+id/tvExitHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_medium"
+            android:gravity="center"
+            android:text="@string/front_flashlight_exit_hint"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Flashlight.ExitHint"
+            android:textColor="@color/black"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/controlsRow" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </FrameLayout>

@@ -58,6 +58,15 @@
         android:visibility="gone"
         android:layout_marginBottom="@dimen/margin_small" />
 
+    <!-- Pending edits are drawn here; the file changes only on Apply. -->
+    <ImageView
+        android:id="@+id/ivPreview"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/image_edit_preview_height"
+        android:layout_marginBottom="@dimen/margin_small"
+        android:adjustViewBounds="false"
+        android:contentDescription="@string/image_edit_preview_description"
+        android:scaleType="fitCenter" />
     <!-- Rotation Section -->
     <TextView
         android:layout_width="match_parent"
@@ -143,6 +152,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFlipHorizontal"
             style="@style/Widget.Material3.Button.OutlinedButton"
+            android:checkable="true"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/image_edit_flip_horizontal" />
@@ -150,6 +160,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFlipVertical"
             style="@style/Widget.Material3.Button.OutlinedButton"
+            android:checkable="true"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/image_edit_flip_vertical" />
@@ -188,6 +199,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGrayscale"
             style="@style/Widget.Material3.Button.OutlinedButton"
+            android:checkable="true"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/image_edit_grayscale" />
@@ -195,6 +207,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSepia"
             style="@style/Widget.Material3.Button.OutlinedButton"
+            android:checkable="true"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/image_edit_sepia" />
@@ -202,6 +215,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNegative"
             style="@style/Widget.Material3.Button.OutlinedButton"
+            android:checkable="true"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/image_edit_negative" />
@@ -331,15 +345,29 @@
             android:layout_marginStart="@dimen/dialog_field_spacing" />
     </LinearLayout>
 
-    <!-- Apply Adjustments Button -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnApplyAdjustments"
-        style="@style/Widget.Material3.Button"
-        android:layout_width="wrap_content"
+    <!-- Reset clears the pending edits; Apply writes them all in one pass. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/image_edit_apply_adjustments" />
+        android:baselineAligned="false"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReset"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:text="@string/image_edit_reset" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnApply"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/image_edit_apply" />
+    </LinearLayout>
 </LinearLayout>
 </ScrollView>
 

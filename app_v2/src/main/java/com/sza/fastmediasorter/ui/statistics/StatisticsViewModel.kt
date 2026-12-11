@@ -98,11 +98,13 @@ class StatisticsViewModel @Inject constructor(
 
     private fun buildItems(snapshot: StatsSnapshot): List<StatisticsListItem> {
         val items = mutableListOf<StatisticsListItem>()
+        // The placeholder replaces the cards: four zeros under it would say "no activity" twice.
+        // The always-on baseline (USAGE) still renders below either one.
         if (snapshot.hasNoDetailedActivity) {
-            // Friendly placeholder leads; the always-on baseline (USAGE) still renders below it.
             items += StatisticsListItem.EmptyState(R.string.statistics_empty)
+        } else {
+            items += summaryCards(snapshot)
         }
-        items += summaryCards(snapshot)
 
         val distribution = StatisticsRowFormatter.buildDistribution(snapshot.byType)
         if (distribution.isNotEmpty()) {
@@ -121,7 +123,6 @@ class StatisticsViewModel @Inject constructor(
             }
         }
 
-        items += StatisticsListItem.PrivacyNote(R.string.statistics_privacy_note)
         return items
     }
 
@@ -483,7 +484,7 @@ class StatisticsViewModel @Inject constructor(
         rows += MetricRow(
             id = "use_launches",
             category = StatsCategory.USAGE,
-            iconRes = R.drawable.ic_history,
+            iconRes = R.drawable.ic_apps,
             labelRes = R.string.statistics_metric_launch_count,
             value = snapshot.baseline.launchCount,
             format = MetricFormat.COUNT,
@@ -492,7 +493,7 @@ class StatisticsViewModel @Inject constructor(
             rows += MetricRow(
                 id = "use_first_launch",
                 category = StatsCategory.USAGE,
-                iconRes = R.drawable.ic_history,
+                iconRes = R.drawable.ic_gesture_action_calendar,
                 labelRes = R.string.statistics_metric_first_launch,
                 value = snapshot.baseline.firstLaunchEpochMs,
                 format = MetricFormat.DATE,
@@ -512,7 +513,7 @@ class StatisticsViewModel @Inject constructor(
         countRow(
             StatsCategory.USAGE,
             "use_sessions",
-            R.drawable.ic_history,
+            R.drawable.ic_replay,
             R.string.statistics_metric_sessions,
             snapshot,
             StatsKey.SESSIONS
@@ -520,7 +521,7 @@ class StatisticsViewModel @Inject constructor(
         countRow(
             StatsCategory.USAGE,
             "use_active",
-            R.drawable.ic_history,
+            R.drawable.ic_schedule,
             R.string.statistics_metric_active_time,
             snapshot,
             StatsKey.ACTIVE_MS,

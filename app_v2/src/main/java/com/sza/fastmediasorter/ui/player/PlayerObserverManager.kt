@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * Manages all ViewModel state observation for PlayerActivity.
@@ -35,7 +34,7 @@ internal class PlayerObserverManager(
                                 // isPaused must participate in UI observation because pause/resume
                                 // drives filename overlay re-show logic and several playback affordances.
                                 Triple(it.currentIndex, it.currentFile?.path, Pair(it.isSlideShowActive, it.isPaused)),
-                                it.showCommandPanel,
+                                it.showCommandPanel to it.commandChromeHidden,
                                 it.currentFile?.isFavorite
                             )
                         }
@@ -141,6 +140,7 @@ internal class PlayerObserverManager(
         // deduped away and the track was never handed to the player (audio played silently).
         activity.syncPlaybackOrderForCurrentResource(state)
         activity.uiStateCoordinator.updateUI(state)
+        activity.slideshowControlsOverlayManager.render(state)
         val isAudio = state.currentFile?.type == MediaType.AUDIO
         if (!isAudio) {
             activity.sleepTimerManager?.stopVinylAnimation()
@@ -152,6 +152,15 @@ internal class PlayerObserverManager(
         )
         if (activity.audioSlideshowPhotoModeManager.isActive) {
             activity.audioSlideshowPhotoModeManager.enforceUI()
+        }
+        syncDrawOverlayIfAwaitingFile(state)
+    }
+
+    private fun syncDrawOverlayIfAwaitingFile(state: PlayerViewModel.PlayerState) {
+        if (state.currentFile == null || !activity.isDrawOverlayManagerReady) return
+        val drawManager = activity.imageDrawOverlayManager
+        if (drawManager.isDrawModeActive && drawManager.currentFile == null) {
+            activity.syncDrawOverlayCurrentFile()
         }
     }
 }

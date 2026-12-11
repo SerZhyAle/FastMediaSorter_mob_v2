@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
+import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
@@ -120,9 +121,9 @@ class FeedbackComposerViewModel @Inject constructor(
         }
     }
 
-    fun chooseFolder(resourceId: Long?) {
-        if (resourceId == folders.value.selectedId) return
-        viewModelScope.launch { selectFolder(resourceId) }
+    fun chooseFolder(destination: TicketDestination?) {
+        if (destination == folders.value.selectedDestination) return
+        viewModelScope.launch { selectFolder(destination) }
     }
 
     fun send(text: String) {

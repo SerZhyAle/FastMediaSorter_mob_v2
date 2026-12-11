@@ -55,4 +55,9 @@
     <string name="game_help_legend_wall_kryvavitsa">Schwarze Wand - kann verschoben werden</string>
     <string name="game_help_rules_kryvavitsa">Benutze die Pfeiltasten, die Tastatur, das Steuerkreuz, Wischgesten oder tippe auf das Spielfeld, um ein Feld zu bewegen.\nDie Frau mit dem Maschinengewehr jagt den Mann. Ihre mit Messern bewaffneten Helfer laufen ziellos umher und stampfen dabei.\nSchiebe schwarze Wände in freie Felder, um einen Weg freizumachen. Die dicke Begrenzung versperrt den Weg vom Spielfeld.\nPunktzahl: -10 pro Zug, +10 für das Verschieben einer Wand, +50 für das Zerquetschen eines Helfers, +1000 für das Erreichen der Tür.\nWenn ein Gegner dasselbe oder ein benachbartes Feld erreicht, ist das Spiel vorbei.</string>
     <string name="game_skip_turn">Nächster Zug</string>
+    <string name="game_level_complete_toast">Ebene %1$d geschafft!</string>
+    <string name="game_help_notes">Der Jäger läuft geradewegs auf dich zu, deshalb können ihn Wände viele Züge lang festhalten.\nDas Ergebnis sinkt nie unter null. Ergebnis und Züge summieren sich von Ebene zu Ebene.\n\nSpielmodi ändern nur das Aussehen des Spielfelds und behalten dein aktuelles Spiel bei:</string>
+    <string name="game_mode_classic_hint">einfache farbige Formen</string>
+    <string name="game_mode_kryvavitsa_hint">gezeichnete Figuren statt Formen</string>
+    <string name="game_mode_contrast_hint">einfarbige Quadrate, auf einem kleinen Bildschirm besser zu erkennen</string>
 </resources>

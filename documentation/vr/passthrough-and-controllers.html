@@ -8,7 +8,7 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Controls in the Headset.. - Fast Media Sorter</title>
+    <title>Controls in the Headset.. - Fast Media Sorter &amp; Organizer</title>
     <meta name="description" content="The head-locked status banner, the floating control panel and how it adapts to what is playing, the seek bar, the session settings panel, hiding..">
     <link rel="canonical" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/vr/passthrough-and-controllers.html">
     <link rel="alternate" hreflang="en" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/vr/passthrough-and-controllers.html">
@@ -17,16 +17,16 @@ layout: null
     <link rel="alternate" hreflang="x-default" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/vr/passthrough-and-controllers.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/vr/passthrough-and-controllers.html">
-    <meta property="og:title" content="Controls in the Headset.. - Fast Media Sorter">
+    <meta property="og:title" content="Controls in the Headset.. - Fast Media Sorter &amp; Organizer">
     <meta property="og:description" content="The head-locked status banner, the floating control panel and how it adapts to what is playing, the seek bar, the session settings panel, hiding..">
     <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Controls in the Headset.. - Fast Media Sorter">
+    <meta name="twitter:title" content="Controls in the Headset.. - Fast Media Sorter &amp; Organizer">
     <meta name="twitter:description" content="The head-locked status banner, the floating control panel and how it adapts to what is playing, the seek bar, the session settings panel, hiding..">
     <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -123,7 +124,7 @@ layout: null
         <div class="doc-header-inner">
             <div class="doc-header-start">
                 <button class="doc-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h2v2H3v-2zm0 4h2v2H3v-2zm0 4h2v2H3v-2zm4-8h14v2H7V7zm0 4h14v2H7v-2zm0 4h14v2H7v-2z"/></svg></button>
-                <a class="doc-header-brand" href="../../index.html">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="../../index.html">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="../index.html" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -221,7 +222,7 @@ layout: null
                 <div class="doc-sidebar-section">
                     <div class="doc-sidebar-title">Editions, Extensions & Languages</div>
                     <ul class="doc-sidebar-list">
-                        <li><a href="../flavors/overview-and-comparison.html" class="doc-sidebar-link">The seven editions</a></li>
+                        <li><a href="../flavors/overview-and-comparison.html" class="doc-sidebar-link">The Six Editions</a></li>
                         <li><a href="../flavors/extensions-and-plugins.html" class="doc-sidebar-link">Downloadable extensions</a></li>
                         <li><a href="../flavors/multilingual-support.html" class="doc-sidebar-link">Language and units</a></li>
                     </ul>
@@ -431,6 +432,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A banner stays locked to your head rather than to the scene, so it is always readable no matter which way you turn: the current filename, the projection Fast Media Sorter & Organizer detected - 360°, 180°, cylinder or flat - and the stereo layout it is using. If something about the file goes wrong, the same banner turns red instead of silently vanishing, so you always know at a glance whether what you are looking at is actually working.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-head-locked-banner"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-head-locked-banner"
+                             data-alt="Fast Media Sorter & Organizer screen showing The banner that always tells you what is playing"
+                             data-caption="The banner that always tells you what is playing."
+                             data-title="Screenshot: The banner that always tells you what is playing"
+                             data-desc="App UI demonstrating The banner that always tells you what is playing (phone)."></div>
                     </div>
                 </div>
 
@@ -461,6 +470,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>The panel does not show every control for every file. An audio-track picker appears only when a file actually has more than one track to choose from; a subtitle picker appears only when subtitles exist; the stereo depth slider appears only for stereo content. Whatever controls do not apply simply are not there, and the remaining ones spread out to use the width that frees up, so the panel never looks half-empty or crowded depending on what you happen to be watching.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-adaptive-controls"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-adaptive-controls"
+                             data-alt="Fast Media Sorter & Organizer screen showing It only shows what applies"
+                             data-caption="It only shows what applies."
+                             data-title="Screenshot: It only shows what applies"
+                             data-desc="App UI demonstrating It only shows what applies (phone)."></div>
                     </div>
                 </div>
 
@@ -472,6 +489,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>The panel carries a position bar with the elapsed and total time shown beside it - point the controller ray at it and drag to seek anywhere in the film, the same way you would drag a seek bar with a finger on a phone.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-seek-bar"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-seek-bar"
+                             data-alt="Fast Media Sorter & Organizer screen showing A seek bar you can actually drag"
+                             data-caption="A seek bar you can actually drag."
+                             data-title="Screenshot: A seek bar you can actually drag"
+                             data-desc="App UI demonstrating A seek bar you can actually drag (phone)."></div>
                     </div>
                 </div>
 
@@ -503,6 +528,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>The HUD strip carries <strong>HIDE</strong> and <strong>EXIT</strong> buttons at opposite ends, so a slip of the ray never triggers the wrong one. <strong>HIDE</strong> removes the whole strip from view, and a single trigger pull - pointed at nothing in particular - summons it straight back, no need to aim at where it used to be.</p>
                         <p>Left alone, the strip does the same thing on its own: after 15 seconds with no ray hovering over it, it fades away so it does not sit between you and the film; any hover or click resets that countdown, and the same trigger-pull summon brings it back exactly as if you had pressed HIDE yourself.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-hide-exit-and-idle"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-hide-exit-and-idle"
+                             data-alt="Fast Media Sorter & Organizer screen showing Hide it, summon it, or let it hide itself"
+                             data-caption="Hide it, summon it, or let it hide itself."
+                             data-title="Screenshot: Hide it, summon it, or let it hide itself"
+                             data-desc="App UI demonstrating Hide it, summon it, or let it hide itself (phone)."></div>
                     </div>
                 </div>
 
@@ -514,6 +547,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Push the thumbstick and the film seeks ten seconds a step - no need to aim at the seek bar for a quick nudge forward or back. Hold the grip button while you push the same stick and it steps between files instead, so you can flip through a folder with the same hand motion you already use to seek, without ever reaching for the panel's PREV/NEXT buttons.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-thumbstick-and-grip"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-thumbstick-and-grip"
+                             data-alt="Fast Media Sorter & Organizer screen showing Thumbstick seeking, and the grip modifier"
+                             data-caption="Thumbstick seeking, and the grip modifier."
+                             data-title="Screenshot: Thumbstick seeking, and the grip modifier"
+                             data-desc="App UI demonstrating Thumbstick seeking, and the grip modifier (phone)."></div>
                     </div>
                 </div>
 
@@ -525,6 +566,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Every click on the panel gives the controller a short vibration, and hovering the ray over a button gives it a lighter one - a bit of feedback that does not depend on looking at exactly the right pixel. Set the controllers aside and Fast Media Sorter & Organizer still works: hand tracking recognizes a pinch as a click, aiming the ray with your hand the same way you would with a controller, and it processes hand gestures for leaving the session too, so nothing here strictly requires holding anything.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-haptics-and-hands"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-haptics-and-hands"
+                             data-alt="Fast Media Sorter & Organizer screen showing Haptics, and playing hands-free"
+                             data-caption="Haptics, and playing hands-free."
+                             data-title="Screenshot: Haptics, and playing hands-free"
+                             data-desc="App UI demonstrating Haptics, and playing hands-free (phone)."></div>
                     </div>
                 </div>
 
@@ -535,7 +584,15 @@ layout: null
                         <h2 class="doc-step-title">Curious how smooth it is? Turn on the FPS overlay</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p><strong>Show FPS overlay</strong>, in the same VR settings block covered in <a href="headset-setup-and-openxr.html" class="doc-link">setting up your headset and OpenXR</a>, draws a live, smoothed frame-rate counter over the immersive view - a diagnostic for the curious rather than something you need in everyday use, and it is off by default so it never gets in the way of the film.</p>
+                        <p><strong>Show FPS overlay</strong>, in the same VR settings block covered in <a href="headset-setup-and-openxr.html" class="doc-link">setting up your headset and OpenXR</a>, draws a live, smoothed frame-rate counter over the immersive view - an optional diagnostic for the curious rather than something you need in everyday use (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>).</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.passthrough-and-controllers-fps-overlay"
+                             data-device-profile="phone"
+                             data-screen-state="vr-passthrough-and-controllers-fps-overlay"
+                             data-alt="Fast Media Sorter & Organizer screen showing Curious how smooth it is? Turn on the FPS overlay"
+                             data-caption="Curious how smooth it is? Turn on the FPS overlay."
+                             data-title="Screenshot: Curious how smooth it is? Turn on the FPS overlay"
+                             data-desc="App UI demonstrating Curious how smooth it is? Turn on the FPS overlay (phone)."></div>
                     </div>
                 </div>
 
@@ -605,7 +662,7 @@ layout: null
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.</div>
+            <div>Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Free and open-source Android organizer.</div>
             <div class="doc-footer-links">
                 <a href="../../docs/PRIVACY_POLICY.html">Privacy Policy</a>
                 <a href="../../docs/TERMS_OF_SERVICE.html">Terms of Service</a>

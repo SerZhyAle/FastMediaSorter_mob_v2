@@ -50,6 +50,13 @@
 .PARAMETER NoCommander
     Skip the Commander copy. Use for an artifact that is not a sideload candidate.
 
+.PARAMETER VersionStamp
+    The version of this build, e.g. 2.61.2101.002; a suffix such as -NoLegal-DEBUG is cut off.
+    With a single artifact, a second copy named <stem>_<version>.<ext> lands beside the stable name
+    in each sink, and older version-named copies of that stem are removed there. The stable name
+    alone cannot say which build it holds: a phone whose sync had not caught up installed the
+    previous build from under it (S5496). Empty, the default, delivers the stable name only.
+
 .EXAMPLE
     & "$PSScriptRoot\..\utils\publish-artifact.ps1" -Path "$downloadsDir\$destName" -Name $destName
 
@@ -78,10 +85,43 @@ param(
     [string] $CommanderDir,
     [string] $ZipPassword = '1',
     [switch] $NoZip,
-    [switch] $NoCommander
+    [switch] $NoCommander,
+    [string] $VersionStamp
 )
 
 . "$PSScriptRoot\project-paths.ps1"
+
+function Copy-VersionedArtifact([string]$Directory) {
+    if (-not $version -or -not $Directory) { return }
+    $stableName = if ([string]::IsNullOrWhiteSpace($Name)) { Split-Path -Leaf $Path[0] } else { $Name }
+    $stem = [System.IO.Path]::GetFileNameWithoutExtension($stableName)
+    $extension = [System.IO.Path]::GetExtension($stableName)
+    $versionedName = "${stem}_$version$extension"
+    $destination = Join-Path $Directory $versionedName
+    try {
+        Copy-Item -LiteralPath $Path[0] -Destination $destination -Force -ErrorAction Stop
+    }
+    catch {
+        Write-Error "publish-artifact: version-named copy failed: $_" -ErrorAction Continue
+        exit 1
+    }
+    Write-Host "Versioned: $destination" -ForegroundColor Green
+
+    # Only names this function writes are removed: the stem, a dotted numeric version, the extension.
+    $superseded = "^$([regex]::Escape($stem))_\d+(\.\d+){1,3}$([regex]::Escape($extension))$"
+    Get-ChildItem -LiteralPath $Directory -File |
+        Where-Object { $_.Name -match $superseded -and $_.Name -ne $versionedName } |
+        ForEach-Object {
+            try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop }
+            catch { Write-Warning "publish-artifact: superseded copy left in place: $($_.Exception.Message)" }
+        }
+}
+
+$version = $null
+if (-not [string]::IsNullOrWhiteSpace($VersionStamp) -and $Path.Count -eq 1) {
+    if ($VersionStamp -match '^\d+(\.\d+){1,3}') { $version = $Matches[0] }
+    else { Write-Warning "publish-artifact: '$VersionStamp' is not a version - no version-named copy" }
+}
 
 $missing = $Path | Where-Object { -not (Test-Path -LiteralPath $_) }
 if ($missing) {
@@ -98,6 +138,12 @@ if ($NoZip) { $driveArgs.NoZip = $true }
 & "$PSScriptRoot\copy-to-drive.ps1" @driveArgs
 $driveExit = $LASTEXITCODE
 if ($driveExit -ne 0) { exit $driveExit }
+
+if ($version) {
+    # copy-to-drive has already warned about an unreachable default sink.
+    $versionedDriveDir = if ($PSBoundParameters.ContainsKey('DriveDir')) { $DriveDir } else { Get-ArtifactSink -Kind Drive -Quiet }
+    Copy-VersionedArtifact $versionedDriveDir
+}
 
 if ($NoCommander) { exit 0 }
 
@@ -138,4 +184,5 @@ catch {
     exit 1
 }
 Write-Host "Commander: $destPath ($([math]::Round($source.Length / 1MB, 2)) MB)" -ForegroundColor Green
+Copy-VersionedArtifact $CommanderDir
 exit 0

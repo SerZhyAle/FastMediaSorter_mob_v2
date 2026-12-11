@@ -1,1 +1,1 @@
-Launcher, player de mídia, rádio e TV online, gerenciador de arquivos
+Tela inicial, player de mídia, rádio e TV online, gerenciador de arquivos

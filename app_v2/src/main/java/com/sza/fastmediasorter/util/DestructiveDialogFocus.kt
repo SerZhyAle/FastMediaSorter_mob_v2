@@ -28,6 +28,22 @@ internal fun Dialog.focusSafeButtonIfDestructive() {
     }
 }
 
+/**
+ * Non-destructive confirmation dialogs (such as permission explanations) open with default focus on
+ * the positive CTA so TV and D-pad users see an immediate action without an initial arrow press.
+ */
+internal fun AlertDialog.focusPositiveButtonByDefault() {
+    val positive = getButton(AlertDialog.BUTTON_POSITIVE)
+    if (positive != null && positive.visibility == View.VISIBLE) {
+        positive.makeDefaultFocus()
+        positive.post {
+            if (isShowing && positive.visibility == View.VISIBLE && !positive.isInTouchMode) {
+                positive.requestFocus()
+            }
+        }
+    }
+}
+
 private fun Dialog.isDestructiveTheme(): Boolean {
     val value = TypedValue()
     return context.theme.resolveAttribute(R.attr.dialogDestructive, value, true) &&

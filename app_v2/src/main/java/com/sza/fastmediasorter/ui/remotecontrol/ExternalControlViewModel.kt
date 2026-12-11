@@ -11,12 +11,9 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -44,11 +41,8 @@ internal class ExternalControlViewModel @Inject constructor(
     private val writes = Mutex()
     private val failedRows = MutableStateFlow<Set<String>>(emptySet())
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val directory = manage.listening.flatMapLatest { listening ->
-        if (listening) directoryManager.observe() else flowOf(ExternalControlDirectory())
-    }
-    val state = combine(manage.listening, directory, manage.grants, failedRows, ::ExternalControlState)
+    // Observed with listening off too: the controller sections list targets whatever this phone itself accepts.
+    val state = combine(manage.listening, directoryManager.observe(), manage.grants, failedRows, ::ExternalControlState)
         .onEach(::removeInvalidGrants)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ExternalControlState())
 
@@ -65,6 +59,16 @@ internal class ExternalControlViewModel @Inject constructor(
         } else if (!granted) {
             manage.revoke(deviceId)
         }
+    }
+
+    /** Default class modes only, as the per-device checkbox grants; no risky class becomes "Always allow". */
+    fun grantAll() = write(LISTENING) {
+        val value = state.value
+        if (!value.listening) return@write
+        val granted = value.grants.mapTo(HashSet()) { it.deviceId }
+        value.directory.devices
+            .filter { it.deviceId !in granted }
+            .forEach { manage.grant(it.deviceId, it.deviceName) }
     }
 
     fun setClass(deviceId: String, risk: RemoteRiskClass, mode: RemoteConsentMode?) = write(deviceId) {

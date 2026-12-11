@@ -98,4 +98,16 @@
     <string name="text_unreadable_bytes">Some characters can\'t be read as %1$s and are shown as replacement marks.</string>
     <string name="pdf_search_scanning_page">Page %1$d..</string>
     <string name="pdf_search_document_no_text">No text found in this document</string>
+    <string name="text_editor_mode_switch_to_list">Switch to list view</string>
+    <string name="text_editor_mode_switch_to_text">Switch to text mode</string>
+    <string name="text_editor_checklist_add_item">Add item</string>
+    <string name="text_editor_checklist_item_hint">List item..</string>
+    <string name="text_editor_checklist_edit_item">Edit item</string>
+    <string name="text_editor_checklist_done_editing">Finish editing</string>
+    <string name="text_editor_checklist_delete_item">Delete item</string>
+    <string name="text_editor_checklist_state_plain">Item %1$s, plain. Tap to mark ready.</string>
+    <string name="text_editor_checklist_state_ready">Item %1$s, ready. Tap to mark completed.</string>
+    <string name="text_editor_checklist_state_done">Item %1$s, completed. Tap to reset to plain.</string>
+    <string name="text_editor_checklist_counter">%1$d/%2$d</string>
+    <string name="note_keep_list_export_hint">Sent as a list - tap + -&gt; Checkboxes in Keep if needed</string>
 </resources>

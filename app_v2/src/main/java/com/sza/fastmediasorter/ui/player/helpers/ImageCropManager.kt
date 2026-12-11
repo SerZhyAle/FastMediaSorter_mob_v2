@@ -27,10 +27,13 @@ import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
 import com.sza.fastmediasorter.util.image.ImageMetadataWriter
 import com.sza.fastmediasorter.util.image.ImageSavePlan
+import com.sza.fastmediasorter.util.image.SafImageDocumentTransport
 import com.sza.fastmediasorter.util.image.UprightOrientation
 import com.sza.fastmediasorter.util.image.imageEditFailureText
 import com.sza.fastmediasorter.util.showBoundToHost
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -38,7 +41,6 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import kotlin.math.roundToInt
-
 
 /**
  * Self-contained engine for image crop and compress operations in the player.
@@ -54,6 +56,9 @@ class ImageCropManager(
 ) {
 
     enum class CropMode { CROP, CROP_TO_FILE, COMPRESS_COPY }
+
+    // S5334: a picker-added folder's file is a document URI, which no decoder or stream opens as a path.
+    private val documents = SafImageDocumentTransport(context)
 
     interface Callback {
         fun onSuccess(savedPath: String, mode: CropMode)
@@ -87,6 +92,14 @@ class ImageCropManager(
         activeCallback = null
     }
 
+    private fun clearCropEditMode() {
+        if (currentMode != null) {
+            currentMode = null
+            activeCallback = null
+            editModeCallback?.invoke(com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.NONE)
+        }
+    }
+
     // ── Coordinate mapping ──────────────────────────────────────────────────
 
     /**
@@ -118,36 +131,6 @@ class ImageCropManager(
             (stored.right * origWidth).roundToInt().coerceIn(0, origWidth),
             (stored.bottom * origHeight).roundToInt().coerceIn(0, origHeight)
         )
-    }
-
-    // ── In-memory region decode (draw-editor crop) ──────────────────────────
-
-    /**
-     * Decodes the cropped region as an in-memory bitmap at full source resolution, writing no
-     * file. Reuses the file-crop pipeline: local-source materialisation, EXIF-aware coordinate
-     * mapping, region decode, and display-orientation rotation. The draw-editor crop compositor
-     * calls this for the full-resolution base layer and catches failures to fall back to the
-     * working composite. [screenRect] is normalised (0..1) over the displayed image.
-     */
-    suspend fun decodeCroppedRegionBitmap(
-        screenRect: RectF,
-        viewWidth: Int,
-        viewHeight: Int,
-        currentFile: MediaFile,
-        currentResource: MediaResource?
-    ): Bitmap = withContext(Dispatchers.IO) {
-        val timestamp = System.currentTimeMillis()
-        val ext = currentFile.name.substringAfterLast('.', "jpg")
-        var srcTemp: File? = null
-        try {
-            val srcFile = ensureLocalSource(currentFile, currentResource, timestamp, ext)
-                .also { srcTemp = if (it.path != currentFile.path.removePrefix("file://")) it else null }
-            val mappedRect = mapScreenRectToOriginal(screenRect, viewWidth, viewHeight, srcFile.path)
-            val raw = decodeRegion(srcFile.path, mappedRect)
-            UprightOrientation.apply(raw, UprightOrientation.matrixOf(srcFile))
-        } finally {
-            srcTemp?.let { runCatching { it.delete() } }
-        }
     }
 
     // ── Crop (overwrite original) ───────────────────────────────────────────
@@ -186,12 +169,17 @@ class ImageCropManager(
             }
 
             withContext(Dispatchers.Main) {
+                clearCropEditMode()
                 callback.onSuccess(currentFile.path, CropMode.CROP)
             }
         } catch (e: Exception) {
             e.errorUnlessCancellation("performCrop failed")
-            withContext(Dispatchers.Main) { callback.onError(e.imageEditFailureText(context, R.string.crop_failed)) }
+            withContext(Dispatchers.Main) {
+                clearCropEditMode()
+                callback.onError(e.imageEditFailureText(context, R.string.crop_failed))
+            }
         } finally {
+            withContext(NonCancellable + Dispatchers.Main) { clearCropEditMode() }
             withContext(Dispatchers.IO) {
                 runCatching { outTemp.delete() }
                 srcTemp?.let { runCatching { it.delete() } }
@@ -232,14 +220,21 @@ class ImageCropManager(
 
             val targetPath = withContext(Dispatchers.IO) {
                 saveEdited(bitmap, srcFile, outTemp)
-                writeDerivedCopy(outTemp, resolveDestinationPath(saveTo, writableName))
+                writeCopy(outTemp, currentFile, saveTo, writableName)
             }
 
-            withContext(Dispatchers.Main) { callback.onSuccess(targetPath, CropMode.CROP_TO_FILE) }
+            withContext(Dispatchers.Main) {
+                clearCropEditMode()
+                callback.onSuccess(targetPath, CropMode.CROP_TO_FILE)
+            }
         } catch (e: Exception) {
             e.errorUnlessCancellation("performCropToFile failed")
-            withContext(Dispatchers.Main) { callback.onError(context.getString(R.string.crop_to_file_failed)) }
+            withContext(Dispatchers.Main) {
+                clearCropEditMode()
+                callback.onError(context.getString(R.string.crop_to_file_failed))
+            }
         } finally {
+            withContext(NonCancellable + Dispatchers.Main) { clearCropEditMode() }
             withContext(Dispatchers.IO) {
                 runCatching { outTemp.delete() }
                 srcTemp?.let { runCatching { it.delete() } }
@@ -260,8 +255,12 @@ class ImageCropManager(
         val outTemp = File(context.cacheDir, "crop_out_$timestamp.jpg")
         var srcTemp: File? = null
         try {
-            val srcFile = ensureLocalSource(currentFile, currentResource, timestamp,
-                currentFile.name.substringAfterLast('.', "jpg"))
+            val srcFile = ensureLocalSource(
+                currentFile,
+                currentResource,
+                timestamp,
+                currentFile.name.substringAfterLast('.', "jpg")
+            )
                 .also { srcTemp = if (it.path != currentFile.path.removePrefix("file://")) it else null }
 
             val bitmap = withContext(Dispatchers.IO) {
@@ -277,7 +276,7 @@ class ImageCropManager(
 
             val targetPath = withContext(Dispatchers.IO) {
                 saveEdited(bitmap, srcFile, outTemp, COMPRESSED_COPY_QUALITY)
-                writeDerivedCopy(outTemp, resolveDestinationPath(saveTo, jpegName(targetFileName)))
+                writeCopy(outTemp, currentFile, saveTo, jpegName(targetFileName))
             }
 
             withContext(Dispatchers.Main) { callback.onSuccess(targetPath, CropMode.COMPRESS_COPY) }
@@ -299,6 +298,7 @@ class ImageCropManager(
         mode: CropMode,
         sourceFile: MediaFile,
         isReadOnly: Boolean,
+        destinationFolder: String,
         onConfirm: (String) -> Unit
     ) {
         val ext = ImageSavePlan.copyExtension(sourceFile.name)
@@ -314,6 +314,12 @@ class ImageCropManager(
             val pad = (16 * activity.resources.displayMetrics.density).toInt()
             setPadding(pad, pad, pad, pad)
         }
+        val message = TextView(activity).apply {
+            text = activity.getString(R.string.crop_copy_dialog_message, SafHelper.formatDisplayPath(destinationFolder))
+            val padBottom = (8 * activity.resources.displayMetrics.density).toInt()
+            setPadding(0, 0, 0, padBottom)
+        }
+        container.addView(message)
         val editText = EditText(activity).apply {
             hint = activity.getString(R.string.dialog_crop_filename_hint)
             setText(defaultName)
@@ -330,7 +336,9 @@ class ImageCropManager(
             container.addView(note)
         }
 
+        val titleRes = if (mode == CropMode.COMPRESS_COPY) R.string.menu_compress_copy else R.string.menu_crop_to_file
         MaterialAlertDialogBuilder(activity)
+            .setTitle(titleRes)
             .setView(container)
             .setPositiveButton(R.string.ok) { _, _ ->
                 val name = editText.text.toString().trim().ifEmpty { defaultName }
@@ -352,6 +360,11 @@ class ImageCropManager(
         timestamp: Long,
         ext: String
     ): File = withContext(Dispatchers.IO) {
+        if (SafHelper.isContentUri(file.path)) {
+            val staged = File(context.cacheDir, "crop_src_$timestamp.$ext")
+            documents.stage(file.path, staged)
+            return@withContext staged
+        }
         val localPath = file.path.removePrefix("file://")
         val isLocal = resource == null || resource.type.name == "LOCAL" ||
             file.path.startsWith("/") || file.path.startsWith("file://")
@@ -402,7 +415,7 @@ class ImageCropManager(
             if (safeLeft >= safeRight || safeTop >= safeBottom) {
                 decoder.recycle()
                 // Log technical details before throwing - performCrop catches and logs the exception.
-                Timber.w("crop rect collapsed to empty region after clamping: input=$rect image=${iw}x${ih}")
+                Timber.w("crop rect collapsed to empty region after clamping: input=$rect image=${iw}x$ih")
                 throw IllegalArgumentException(context.getString(R.string.crop_error_outside_image))
             }
             val safeRect = Rect(safeLeft, safeTop, safeRight, safeBottom)
@@ -455,6 +468,10 @@ class ImageCropManager(
         // at that path (EISDIR). For local destinations, write directly and notify MediaScanner.
         // Network detection follows FileOperationUseCase.isNetworkPath canonical forms -
         // `contains("://")` alone misses our canonical `smb:/host:port/share/..` (single slash).
+        if (SafHelper.isContentUri(destPath)) {
+            documents.overwrite(destPath, sourceFile)
+            return@withContext
+        }
         val isNetworkPath = isNetworkUri(destPath)
         if (!isNetworkPath) {
             val destFile = File(destPath)
@@ -485,6 +502,18 @@ class ImageCropManager(
             runCatching { renamedSource.delete() }
         }
     }
+
+    /**
+     * A document-tree resource takes the copy as a document beside the original (its root folder when the
+     * provider cannot name that one); any other destination is written as a path.
+     * @return the path or document URI actually written.
+     */
+    private suspend fun writeCopy(copy: File, source: MediaFile, saveTo: MediaResource?, name: String): String =
+        if (saveTo != null && !saveTo.isReadOnly && SafHelper.isContentUri(saveTo.path)) {
+            documents.placeBeside(source.path, copy, name, saveTo.path)
+        } else {
+            writeDerivedCopy(copy, resolveDestinationPath(saveTo, name, source.path))
+        }
 
     /**
      * A derived copy (crop to file, compressed copy) never replaces a file already in the destination
@@ -521,22 +550,35 @@ class ImageCropManager(
         }
     }
 
-    private fun resolveDestinationPath(saveTo: MediaResource?, fileName: String): String {
-        // Virtual paths (virtual://...) have no real filesystem location - fall back to Downloads.
-        if (saveTo == null || saveTo.isReadOnly || saveTo.path.startsWith("virtual://")) {
-            val downloads = Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DOWNLOADS
-            )
-            return File(downloads, fileName).absolutePath
-        }
+    private fun resolveDestinationPath(saveTo: MediaResource?, fileName: String, sourcePath: String): String {
+        val folder = destinationFolder(saveTo, sourcePath)
         // Network URIs (smb:/, sftp://, etc.) must not pass through File() - its constructor
         // collapses `scheme://` to `scheme:/`, then absolutePath prepends `/`, producing
         // `/smb:/host/..` which downstream isNetworkPath checks fail to recognise canonically.
-        if (isNetworkUri(saveTo.path)) {
-            return "${saveTo.path.trimEnd('/')}/$fileName"
-        }
-        return File(saveTo.path, fileName).absolutePath
+        if (isNetworkUri(folder)) return "${folder.trimEnd('/')}/$fileName"
+        return File(folder, fileName).absolutePath
     }
+
+    /**
+     * The folder a derived copy of [sourcePath] is written to: beside the source, like the Image Edit
+     * copies (`ImageSavePlan.copyTarget`), so one edit session leaves its outputs in one place. Downloads
+     * when there is no writable resource; the resource root when the source's own folder cannot be used.
+     */
+    fun destinationFolder(saveTo: MediaResource?, sourcePath: String): String = when {
+        // Virtual paths (virtual://...) have no real filesystem location - fall back to Downloads.
+        saveTo == null || saveTo.isReadOnly || saveTo.path.startsWith("virtual://") ->
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
+        // A document tree takes the copy beside the original (writeCopy); only the dialog reads this folder.
+        SafHelper.isContentUri(saveTo.path) -> SafHelper.formatDisplayPath(sourcePath).substringBeforeLast('/')
+        isNetworkUri(saveTo.path) ->
+            sourcePath.takeIf(::isNetworkUri)?.substringBeforeLast('/') ?: saveTo.path.trimEnd('/')
+        else -> (localSourceFolder(sourcePath) ?: File(saveTo.path)).absolutePath
+    }
+
+    private fun localSourceFolder(sourcePath: String): File? = sourcePath.removePrefix("file://")
+        .takeIf { it.startsWith("/") }
+        ?.let { File(it).parentFile }
+        ?.takeIf { it.isDirectory && it.canWrite() }
 
     /**
      * Mirrors [com.sza.fastmediasorter.domain.usecase.FileOperationUseCase] isNetworkPath

@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 
 /**
@@ -36,8 +37,11 @@ class WelcomeRemoteSourcesController @Inject constructor(
     private val gate: RemoteSourceAvailabilityGate,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) {
+    private var isTvMode: Boolean = false
+    private var boundBinding: WeakReference<PageWelcomeNetworksBinding>? = null
 
     fun bind(binding: PageWelcomeNetworksBinding, owner: LifecycleOwner) {
+        boundBinding = WeakReference(binding)
         // One-shot read of the current settings drives the initial checked state. The welcome page is
         // the only writer during onboarding, so a live observer is not needed here.
         owner.lifecycleScope.launch {
@@ -45,6 +49,13 @@ class WelcomeRemoteSourcesController @Inject constructor(
             bindRows(binding, settings)
         }
         bindPortalLink(binding, owner)
+    }
+
+    /** Refreshes the Windows companion promo visibility when the user switches device profile on page 2. */
+    fun setTvMode(isTv: Boolean) {
+        if (isTvMode == isTv) return
+        isTvMode = isTv
+        boundBinding?.get()?.let(::bindCompanionPromo)
     }
 
     // S4143: the portal compares the ways to reach a remote source, so it is useful wherever either
@@ -80,9 +91,10 @@ class WelcomeRemoteSourcesController @Inject constructor(
     private fun visibilityOf(supported: Boolean): Int = if (supported) View.VISIBLE else View.GONE
 
     // The Windows companion publishes PC folders over SMB/SFTP, so the promo is only meaningful where
-    // the local-network group is available - hidden on cloud-only flavors alongside the SMB/(S)FTP rows.
+    // the local-network group is available - hidden on cloud-only flavors and in TV mode (opening a
+    // browser for a Windows installer makes no sense on a television).
     private fun bindCompanionPromo(binding: PageWelcomeNetworksBinding) {
-        val visible = gate.isNetworkGroupSupported()
+        val visible = gate.isNetworkGroupSupported() && !isTvMode
         binding.tvCompanionNote.visibility = if (visible) View.VISIBLE else View.GONE
         binding.btnCompanionSite.visibility = if (visible) View.VISIBLE else View.GONE
         if (!visible) return

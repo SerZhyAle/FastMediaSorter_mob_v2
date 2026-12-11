@@ -65,11 +65,6 @@ class FileOperationProgressDialog(
         } else if (!isShowing) {
             try {
                 super.show()
-                android.widget.Toast.makeText(
-                    context,
-                    context.getString(R.string.please_wait),
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
             } catch (e: Exception) {
                 Timber.e(e, "Error showing progress dialog")
             }

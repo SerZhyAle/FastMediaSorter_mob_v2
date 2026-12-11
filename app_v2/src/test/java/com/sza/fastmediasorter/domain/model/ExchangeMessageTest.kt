@@ -55,6 +55,12 @@ class ExchangeMessageTest {
             ExchangeMessage.SETTINGS_APP_ID_MISMATCH to "operator",
             ExchangeMessage.SETTINGS_VERSION_INCOMPATIBLE to "operator",
             ExchangeMessage.SETTINGS_NOT_ADDRESSED to null,
+            ExchangeMessage.COMMAND_UNAVAILABLE to "pc-asleep",
+            ExchangeMessage.COMMAND_UNSUPPORTED to null,
+            ExchangeMessage.COMMAND_NOT_PERMITTED to null,
+            ExchangeMessage.COMMAND_DECLINED to null,
+            ExchangeMessage.COMMAND_EXPIRED to null,
+            ExchangeMessage.COMMAND_TIMEOUT to null,
             ExchangeMessage.TOKEN_NOT_STORED to null,
         )
         assertEquals(ExchangeMessage.entries.toSet(), expected.keys)
@@ -124,6 +130,15 @@ class ExchangeMessageTest {
         assertEquals(ExchangeMessage.UNSUPPORTED, ExchangeMessage.ofCast("unsupported"))
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCast("something-new"))
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCast(null))
+    }
+
+    @Test
+    fun `a command reason maps to its own row and an unknown one is the generic refusal`() {
+        assertEquals(ExchangeMessage.COMMAND_UNAVAILABLE, ExchangeMessage.ofCommand("unavailable"))
+        assertEquals(ExchangeMessage.COMMAND_EXPIRED, ExchangeMessage.ofCommand("expired"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCommand("unknown-verb"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCommand(null))
+        assertEquals(ExchangeMessage.UNAVAILABLE, ExchangeMessage.ofWire("unavailable"))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.networkmonitor.history
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.StringRes
@@ -13,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.model.UnitSystem
 import com.sza.fastmediasorter.domain.model.networkmonitor.NetworkMeasurement
 import com.sza.fastmediasorter.domain.model.networkmonitor.NetworkMeasurementKind
+import java.util.Locale
 
 /**
  * S1433: the stored measurements, newest first.
@@ -57,7 +59,7 @@ class NetworkHistoryAdapter(
             )
             binding.measurementKind.setText(measurement.kind.toLabelRes())
             binding.measurementNetwork.text = measurement.networkLabel
-            binding.measurementResult.text = measurement.resultText
+            binding.measurementResult.text = measurement.resultWithNumbers(binding.root.context)
             binding.measurementOutcome.setText(
                 if (measurement.succeeded) {
                     R.string.network_monitor_history_outcome_ok
@@ -88,6 +90,27 @@ class NetworkHistoryAdapter(
         }
     }
 }
+
+/** The numbers come from the stored fields, so rows written before they were shown carry them too. */
+private fun NetworkMeasurement.resultWithNumbers(context: Context): String {
+    val down = downMbps
+    val latency = latencyMs
+    val numbers = when {
+        down != null -> context.getString(
+            R.string.network_monitor_result_speed_test,
+            context.megabits(down),
+            upMbps?.let { context.megabits(it) } ?: context.getString(R.string.network_monitor_value_unknown),
+        )
+        latency != null -> context.getString(R.string.network_monitor_history_latency, latency)
+        else -> null
+    }
+    return listOfNotNull(resultText, numbers).joinToString(separator = "\n")
+}
+
+private fun Context.megabits(value: Double): String = getString(
+    R.string.network_monitor_value_mbps_decimal,
+    String.format(Locale.getDefault(), "%.2f", value),
+)
 
 @StringRes
 private fun NetworkMeasurementKind.toLabelRes(): Int = when (this) {

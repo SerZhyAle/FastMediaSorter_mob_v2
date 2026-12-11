@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.common.support
 
 import android.app.Dialog
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -11,10 +12,14 @@ import android.widget.TextView
 import androidx.core.view.setPadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.zxing.WriterException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.common.dialog.applyDialogInsets
 import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Shown by [DocsPageOpenManager] when a documentation page cannot be opened here: no browser is
@@ -57,13 +62,16 @@ class DocsHelpFallbackDialogFragment : DialogFragment() {
             }
         )
         val qrPx = (QR_DP * density).toInt()
-        root.addView(
-            ImageView(ctx).apply {
-                setImageBitmap(QrCodeEncoder.encode(url, qrPx))
-                contentDescription = url
-            },
-            LinearLayout.LayoutParams(qrPx, qrPx)
-        )
+        val qrView = ImageView(ctx).apply {
+            contentDescription = url
+        }
+        root.addView(qrView, LinearLayout.LayoutParams(qrPx, qrPx))
+        lifecycleScope.launch {
+            val bitmap = encodeQrOrNull(url, qrPx)
+            if (bitmap != null && isAdded) {
+                qrView.setImageBitmap(bitmap)
+            }
+        }
 
         return MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.docs_help_fallback_title)
@@ -71,6 +79,16 @@ class DocsHelpFallbackDialogFragment : DialogFragment() {
             .setPositiveButton(R.string.ok) { d, _ -> d.dismiss() }
             .create()
             .apply { applyDialogInsets() }
+    }
+
+    private suspend fun encodeQrOrNull(url: String, sizePx: Int): Bitmap? = try {
+        QrCodeEncoder.encodeOffMain(url, sizePx)
+    } catch (e: WriterException) {
+        Timber.w(e, "Docs help fallback QR could not be encoded")
+        null
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "Docs help fallback QR got an unusable URL")
+        null
     }
 
     companion object {

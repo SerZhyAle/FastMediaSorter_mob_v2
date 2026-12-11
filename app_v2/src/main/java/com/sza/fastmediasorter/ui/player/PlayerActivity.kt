@@ -19,8 +19,10 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
@@ -43,6 +45,7 @@ import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -62,6 +65,7 @@ import com.sza.fastmediasorter.ui.player.helpers.PlayerDisplayMode
 import com.sza.fastmediasorter.ui.player.helpers.PlayerFpsMeter
 import com.sza.fastmediasorter.ui.player.helpers.PlayerNavigationManager
 import com.sza.fastmediasorter.ui.player.model.TouchZoneHintType
+import com.sza.fastmediasorter.util.image.savedCopyText
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -185,6 +189,14 @@ class PlayerActivity :
 
     internal lateinit var dialogAndUiStateManager: PlayerDialogAndUiStateManager
 
+    internal val photoSlideshowControlManager by lazy {
+        com.sza.fastmediasorter.ui.player.helpers.PhotoSlideshowControlManager(this, viewModel)
+    }
+
+    internal val slideshowControlsOverlayManager by lazy {
+        com.sza.fastmediasorter.ui.player.helpers.SlideshowControlsOverlayManager(this, viewModel)
+    }
+
     // S0550: assigned late in PlayerManagerInitializer.initUiCoordinators(); the slideshow callback
     // can fire during init (initial displayImage -> updateSlideshowState -> stopSlideshow) before
     // this manager exists. Callers must gate UI sync on this readiness flag.
@@ -272,6 +284,14 @@ class PlayerActivity :
     internal lateinit var textEditorCalculatorBridge:
         com.sza.fastmediasorter.ui.player.helpers.TextEditorCalculatorBridge
     internal var playerVrLaunchManager: com.sza.fastmediasorter.ui.player.helpers.PlayerVrLaunchManager? = null
+    private val videoErrorOverlayController by lazy {
+        com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorOverlayController(
+            overlayBinding = { binding.videoErrorOverlayContainer },
+            onOpenExternal = { filePath -> shareManager.openInExternalPlayer(filePath) },
+            onNextFile = { navigationManager.navigateNextFromControl(manual = true) },
+        )
+    }
+    private var isVideoErrorOverlayInitialized = false
 
     override fun startActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? {
         val documentCallback = if (type == ActionMode.TYPE_FLOATING) {
@@ -311,7 +331,9 @@ class PlayerActivity :
                 op = queuedOperation,
             )
         } else {
-            // Do NOT pass currentFile here - the player may have already advanced to the next file via optimistic navigation before the dialog was shown. The correct source path was stored in lifecycleManager.storePendingBatchDeleteFilePath() at the moment the dialog was launched.
+            // Do NOT pass currentFile here - the player may have already advanced to the next file via
+            // optimistic navigation before the dialog was shown. The correct source path was stored by
+            // lifecycleManager.storePendingBatchDelete() at the moment the dialog was launched.
             lifecycleManager.handleBatchDeleteResult(result.resultCode)
         }
     }
@@ -320,13 +342,6 @@ class PlayerActivity :
         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (::playerFolderPickerHandler.isInitialized) playerFolderPickerHandler.onFolderPicked(uri)
-    }
-
-    // Android 10 single-file delete permission (RecoverableSecurityException)
-    internal val deletePermissionLauncher = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        lifecycleManager.handleDeletePermissionResult(result.resultCode)
     }
 
     internal val textEditorCalculatorLauncher = registerForActivityResult(
@@ -544,6 +559,9 @@ class PlayerActivity :
 
     override fun shouldEnableEdgeToEdge(): Boolean = false
 
+    // Media playback fills the TV frame edge-to-edge; controls handle their own safe margins.
+    override val applyTvOverscanSafeArea: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Apply the LargePlayerControls theme overlay (when "Compact elements" is OFF) BEFORE super.onCreate → setContentView. DefaultTimeBar reads bar/touch/scrubber sizes from XML once at inflate; switching layouts requires app restart.
         com.sza.fastmediasorter.ui.player.helpers.PlayerLayoutModePrefs.applyControlsThemeOverlay(this)
@@ -569,6 +587,7 @@ class PlayerActivity :
             slideshowModeRequested = true
         }
         lastAppliedOrientation = resources.configuration.orientation
+        orientationModeManager.consumeQuarterTurn(ContextCompat.getDisplayOrDefault(this).rotation)
         initializeManagers()
         playerFolderPickerHandler.restoreState(savedInstanceState)
         // S0159: pre-activate draw overlay when launched from Browse overflow ⋮ menu
@@ -584,6 +603,8 @@ class PlayerActivity :
         if (intent.getBooleanExtra(EXTRA_TEXT_EDIT_MODE_ON_OPEN, false)) {
             textViewerManager.setAutoOpenEditMode(true)
         }
+        // After the intent flag: an editor saved at process death names its file and must win.
+        editorRestoreManager.restoreState(savedInstanceState)
         // S0162: pass accelerometer capability once; ViewModel launches settings collector internally
         viewModel.initRotationCapability(hasAccelerometer)
         setupToolbar()
@@ -594,6 +615,9 @@ class PlayerActivity :
         setupCommandPanelControls()
         setupTouchZones()
         binding.root.post {
+            // A quick configuration change can destroy the activity before this deferred post runs;
+            // the binding is already released then, so reading it would throw.
+            if (isDestroyed) return@post
             updateSystemBarsForPlayer(viewModel.state.value.showCommandPanel)
             initEnterFullscreenOnLaunch(savedInstanceState)
         }
@@ -651,6 +675,11 @@ class PlayerActivity :
         super.onSaveInstanceState(outState)
         if (::windowId.isInitialized) outState.putString(EXTRA_WINDOW_ID, windowId)
         if (::playerFolderPickerHandler.isInitialized) playerFolderPickerHandler.saveState(outState)
+        editorRestoreManager.saveState(outState)
+    }
+
+    private val editorRestoreManager by lazy {
+        com.sza.fastmediasorter.ui.player.helpers.PlayerEditorRestoreManager(this)
     }
 
     // S0293: forward multi-window / desktop-mode transitions so the player command panel
@@ -662,6 +691,10 @@ class PlayerActivity :
 
     /** S0532: lets keyboard callbacks query move availability without risking a lateinit access before setup. */
     internal fun isCommandPanelControllerReady(): Boolean = ::commandPanelController.isInitialized
+
+    internal var isTvProfile: Boolean = false
+
+    internal fun isTvExperience(): Boolean = isTvDevice() || isTvProfile
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -683,6 +716,9 @@ class PlayerActivity :
             mediaType == MediaType.GIF
         val targetMode = orientationModeManager.resolve(
             isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE,
+            isDeviceRotation = orientationModeManager.consumeQuarterTurn(
+                ContextCompat.getDisplayOrDefault(this).rotation
+            ),
             followsDevice = screenRotationManager.followsDevice(),
             isVisualMedia = isVisualMedia
         )
@@ -692,6 +728,7 @@ class PlayerActivity :
             null -> Unit
         }
         binding.root.post {
+            if (isDestroyed) return@post
             val currentFile = viewModel.state.value.currentFile ?: return@post
             if (currentFile.type != MediaType.IMAGE && currentFile.type != MediaType.GIF) return@post
             if (::imageLoadingManager.isInitialized) imageLoadingManager.reEvaluateScaleTypeOnRotation()
@@ -709,6 +746,8 @@ class PlayerActivity :
      * strategic §6 item 5, variant A) and re-wires the listeners that died with the old tree.
      */
     private fun rebindLayoutForOrientation() {
+        // The fresh tree has no hint and the manager holding its playback pause is rebuilt below.
+        touchZoneSetupManager.dismissHintOverlay()
         rebindContentView()
         invalidateSafeViews()
         playerLayoutRebindManager.rebindDocumentViewers(
@@ -732,6 +771,7 @@ class PlayerActivity :
         commandPanelController.rebind(activityBinding)
         translationButtonManager.rebindRoot(binding.root)
         lyricsManager.rebindRoot(binding.root)
+        if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebind()
         nowPlayingManager?.rebind(activityBinding)
         audioEmptyStateController?.rebindViews(
             binding.audioCoverArtView,
@@ -759,6 +799,9 @@ class PlayerActivity :
         _textViewerManager?.rerenderAfterRebind {
             updatePanelVisibility(viewModel.state.value.showCommandPanel)
         }
+        // The fresh tree starts with the command panel gone, and the state observer stays silent
+        // when a window reshape leaves the mode unchanged.
+        uiStateCoordinator.updateUI(viewModel.state.value)
     }
 
     override fun setupViews() {
@@ -805,7 +848,7 @@ class PlayerActivity :
     private fun setupTouchZones() = touchZoneSetupManager.setupLegacyTouchZoneListeners()
 
     internal fun showTouchZoneHintOverlay(type: TouchZoneHintType) =
-        touchZoneSetupManager.showHintOverlay(type)
+        touchZoneSetupManager.showFirstRunHint(type)
 
     fun showTouchZonesHelpOverlay() {
         val hintType = uiStateCoordinator.getCurrentHintType(viewModel.state.value, nineZoneGridEnabled)
@@ -950,6 +993,8 @@ class PlayerActivity :
     // S0189: registry for deferred new-note creations (consulted by TextViewerManager on load/cancel)
     @Inject lateinit var textNoteStagingRegistry: com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 
+    @Inject lateinit var activeNoteDraftStore: com.sza.fastmediasorter.domain.notes.ActiveNoteDraftStore
+
     // S0192 Phase 05 - Google Keep export, invoked from the draw editor overflow menu.
     @Inject lateinit var drawKeepExportHelper: com.sza.fastmediasorter.ui.player.helpers.DrawKeepExportHelper
 
@@ -988,6 +1033,7 @@ class PlayerActivity :
             putExtra("initialIndex", state.currentIndex)
             putExtra("initialFilePath", filePath)
             putExtra(EXTRA_WINDOW_ID, newWindowId)
+            putFileFilterExtras(this, viewModel.activeFileFilter)
             addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         }
         startActivity(intent)
@@ -1002,6 +1048,25 @@ class PlayerActivity :
 
     internal fun showUnsupportedFormatError(message: String, filePath: String, isLocalFile: Boolean) =
         eventHandler.showUnsupportedFormatError(message, filePath, isLocalFile)
+
+    internal fun showVideoErrorOverlay(
+        reason: com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason,
+        filePath: String,
+        isLocalFile: Boolean,
+    ) {
+        isVideoErrorOverlayInitialized = true
+        val hasNextFile = viewModel.state.value.files.size > 1
+        videoErrorOverlayController.show(
+            reason = reason,
+            filePath = filePath,
+            isLocalFile = isLocalFile,
+            hasNextFile = hasNextFile,
+        )
+    }
+
+    internal fun hideVideoErrorOverlay() {
+        if (isVideoErrorOverlayInitialized) videoErrorOverlayController.hide()
+    }
 
     internal fun showSlideshowEnabledMessage() {
         val intervalSeconds = viewModel.state.value.slideShowInterval / 1000
@@ -1114,7 +1179,9 @@ class PlayerActivity :
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        pipManager?.onUserLeaveHint(currentSettings?.enablePictureInPicture == true)
+        // Audio has nothing to show in the window - the PiP button is hidden for it as well.
+        val isAudio = viewModel.state.value.currentFile?.type == MediaType.AUDIO
+        pipManager?.onUserLeaveHint(currentSettings?.enablePictureInPicture == true && !isAudio)
     }
 
     // Single-arg override kept for legacy minSdk 23: on API 24-25 the framework calls only this
@@ -1175,6 +1242,7 @@ class PlayerActivity :
             slideshowResourceAvailabilityManager.cleanup()
         }
         if (::eventHandler.isInitialized) eventHandler.onDestroy()
+        slideshowControlsOverlayManager.release()
         if (isPlayerFileOperationQueueInitialized) playerFileOperationQueue.shutdown()
         if (::altEngineFallbackManager.isInitialized) {
             altEngineFallbackManager.release()
@@ -1206,6 +1274,7 @@ class PlayerActivity :
             startPositionMs = startPositionMs,
             stubOverride = binding.altEngineViewStub,
             onSuccess = {
+                hideVideoErrorOverlay()
                 timber.log.Timber.i("PlayerActivity: alt engine fallback started successfully")
             },
             onError = { msg ->
@@ -1311,7 +1380,8 @@ class PlayerActivity :
     }
 
     override fun onFileSavedInFolder(savedPath: String) {
-        val fileName = savedPath.substringAfterLast('/')
+        // Named before the jump: the jump needs a list reload that may finish late or never match a filtered list.
+        Toast.makeText(this, savedCopyText(savedPath), Toast.LENGTH_LONG).show()
         val currentParent = viewModel.state.value.currentFile?.path?.substringBeforeLast('/') ?: ""
         val savedParent = savedPath.substringBeforeLast('/')
         if (currentParent.isNotEmpty() && currentParent == savedParent) {
@@ -1322,22 +1392,8 @@ class PlayerActivity :
                         .first { fs -> fs.any { it.path == savedPath } }
                 }
                 val idx = files?.indexOfFirst { it.path == savedPath } ?: -1
-                if (idx >= 0) {
-                    viewModel.jumpToIndex(idx, manual = true)
-                } else {
-                    Toast.makeText(
-                        this@PlayerActivity,
-                        getString(R.string.crop_file_created, fileName),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+                if (idx >= 0) viewModel.jumpToIndex(idx, manual = true)
             }
-        } else {
-            Toast.makeText(
-                this@PlayerActivity,
-                getString(R.string.crop_file_created, fileName),
-                Toast.LENGTH_LONG
-            ).show()
         }
     }
 
@@ -1478,6 +1534,47 @@ class PlayerActivity :
         const val EXTRA_ENTER_PIP_ON_READY = "extra_enter_pip_on_ready"
         const val EXTRA_STREAM_THUMBNAIL_URL = "extra_stream_thumbnail_url"
         const val EXTRA_BROADCAST_PASSWORD_REQUIRED = "extra_broadcast_password_required"
+        const val EXTRA_FILTER_NAME_CONTAINS = "filterNameContains"
+        const val EXTRA_FILTER_MIN_DATE = "filterMinDate"
+        const val EXTRA_FILTER_MAX_DATE = "filterMaxDate"
+        const val EXTRA_FILTER_MIN_SIZE_MB = "filterMinSizeMb"
+        const val EXTRA_FILTER_MAX_SIZE_MB = "filterMaxSizeMb"
+        const val EXTRA_FILTER_MEDIA_TYPES = "filterMediaTypes"
+
+        internal fun putFileFilterExtras(intent: Intent, fileFilter: FileFilter?) {
+            val active = fileFilter?.takeUnless { it.isEmpty() } ?: return
+            active.nameContains?.takeIf { it.isNotBlank() }?.let {
+                intent.putExtra(EXTRA_FILTER_NAME_CONTAINS, it)
+            }
+            active.minDate?.let { intent.putExtra(EXTRA_FILTER_MIN_DATE, it) }
+            active.maxDate?.let { intent.putExtra(EXTRA_FILTER_MAX_DATE, it) }
+            active.minSizeMb?.let { intent.putExtra(EXTRA_FILTER_MIN_SIZE_MB, it) }
+            active.maxSizeMb?.let { intent.putExtra(EXTRA_FILTER_MAX_SIZE_MB, it) }
+            active.mediaTypes?.takeIf { it.isNotEmpty() }?.let { types ->
+                intent.putStringArrayListExtra(EXTRA_FILTER_MEDIA_TYPES, ArrayList(types.map { it.name }))
+            }
+        }
+
+        internal fun readFileFilter(savedStateHandle: SavedStateHandle): FileFilter? {
+            val nameContains = savedStateHandle.get<String>(EXTRA_FILTER_NAME_CONTAINS)?.takeIf { it.isNotBlank() }
+            val minDate = savedStateHandle.get<Long>(EXTRA_FILTER_MIN_DATE)
+            val maxDate = savedStateHandle.get<Long>(EXTRA_FILTER_MAX_DATE)
+            val minSizeMb = savedStateHandle.get<Float>(EXTRA_FILTER_MIN_SIZE_MB)
+            val maxSizeMb = savedStateHandle.get<Float>(EXTRA_FILTER_MAX_SIZE_MB)
+            val mediaTypes = savedStateHandle.get<ArrayList<String>>(EXTRA_FILTER_MEDIA_TYPES)
+                ?.mapNotNull { raw -> runCatching { MediaType.valueOf(raw) }.getOrNull() }
+                ?.toSet()
+                ?.takeIf { it.isNotEmpty() }
+            val filter = FileFilter(
+                nameContains = nameContains,
+                minDate = minDate,
+                maxDate = maxDate,
+                minSizeMb = minSizeMb,
+                maxSizeMb = maxSizeMb,
+                mediaTypes = mediaTypes,
+            )
+            return filter.takeUnless { it.isEmpty() }
+        }
 
         fun createIntent(
             context: Context,

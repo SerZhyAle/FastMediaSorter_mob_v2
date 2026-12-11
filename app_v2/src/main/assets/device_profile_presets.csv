@@ -76,7 +76,7 @@
 "hideGridActionButtons","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE",""
 "fileOpsInOverflowMenu","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE",""
 "hideSystemUiInFullscreen","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE",""
-"defaultIconSize","96","112","152","112","152","128","152","112","112","128",""
+"defaultIconSize","96","152","152","112","152","128","152","112","112","128",""
 "defaultShowCommandPanel","TRUE","TRUE","TRUE","TRUE","TRUE","FALSE","TRUE","TRUE","TRUE","TRUE",""
 "playerPanelAutoHideSeconds","","","","","","","","","","",""
 "openVideoInFullscreen","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","TRUE","FALSE","FALSE","TRUE",""

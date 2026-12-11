@@ -2,12 +2,13 @@ package com.sza.fastmediasorter.ui.browse.undo
 
 import android.content.Context
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.TrashRestoreOutcome
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,7 @@ class BrowseUndoManager(
     private val context: Context,
     private val callbacks: UndoCallbacks,
     private val statsSink: StatsSink,
+    private val fileOperationUseCase: FileOperationUseCase,
 ) {
 
     private val _undoState = MutableStateFlow(UndoState())
@@ -260,7 +262,8 @@ class BrowseUndoManager(
      * handler reports - so the trashed copy is located, not read from the record: the same name inside
      * `<parent>/.trash/<ts>/` of that path's own parent, in the newest snapshot not younger than the
      * operation. Matching per parent and by exact name keeps `a.jpg` off `ba.jpg` and two same-name files
-     * from different folders apart; an occupied target is left alone, because `renameTo` would replace it.
+     * from different folders apart; an occupied target is left alone. A document-tree file has no `File`
+     * to build a row from, so its restore reloads the list instead.
      */
     private suspend fun undoDeleteOperation(operation: UndoOperation) {
         val originalPaths = operation.copiedFiles
@@ -271,16 +274,26 @@ class BrowseUndoManager(
 
         val restoredFiles = mutableListOf<MediaFile>()
         var locatedCount = 0
+        var restoredOffDisk = 0
         originalPaths.distinct().forEach { originalPath ->
-            val originalFile = File(originalPath)
-            val trashedFile = TrashFolderContract.findTrashedCopy(originalFile, operation.timestamp) ?: return@forEach
-            locatedCount++
-            if (originalFile.exists()) {
-                Timber.w("undoDelete: target already exists, left in trash: $originalPath")
-            } else if (trashedFile.renameTo(originalFile)) {
-                restoredFiles.add(callbacks.createMediaFileFromFile(originalFile))
-            } else {
-                Timber.w("undoDelete: rename failed ${trashedFile.absolutePath} -> $originalPath")
+            when (val outcome = fileOperationUseCase.restoreTrashedFile(originalPath, operation.timestamp)) {
+                TrashRestoreOutcome.NotFound -> Unit
+                TrashRestoreOutcome.TargetOccupied -> {
+                    locatedCount++
+                    Timber.w("undoDelete: target already exists, left in trash: $originalPath")
+                }
+                TrashRestoreOutcome.Failed -> {
+                    locatedCount++
+                    Timber.w("undoDelete: restore failed for $originalPath")
+                }
+                is TrashRestoreOutcome.Restored -> {
+                    locatedCount++
+                    if (outcome.isLocalFile) {
+                        restoredFiles.add(callbacks.createMediaFileFromFile(File(outcome.restoredPath)))
+                    } else {
+                        restoredOffDisk++
+                    }
+                }
             }
         }
 
@@ -289,9 +302,11 @@ class BrowseUndoManager(
             return
         }
 
-        callbacks.showMessage(context.getString(R.string.files_restored, restoredFiles.size))
+        callbacks.showMessage(context.getString(R.string.files_restored, restoredFiles.size + restoredOffDisk))
 
-        if (restoredFiles.isNotEmpty()) {
+        if (restoredOffDisk > 0) {
+            callbacks.reloadFileList()
+        } else if (restoredFiles.isNotEmpty()) {
             callbacks.addFilesToList(restoredFiles)
         }
     }

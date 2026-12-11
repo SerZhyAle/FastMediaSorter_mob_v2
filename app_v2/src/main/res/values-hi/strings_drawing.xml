@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">इस फ़ॉर्मेट पर ओवरराइट करके सहेजा नहीं जा सकता। इसके बजाय PNG कॉपी सहेजें।</string>
     <string name="draw_close_editor_first">पहले ड्रॉइंग एडिटर बंद करें</string>
     <string name="draw_save_file_changed">स्क्रीन पर मौजूद फ़ाइल बदल गई है। एडिटर बंद करें और ज़रूरी फ़ाइल पर इसे फिर से खोलें।</string>
+    <string name="draw_save_full_size_unavailable">मूल चित्र को पूरे रिज़ॉल्यूशन में सहेजा नहीं जा सकता। इसके बजाय कॉपी सहेजें।</string>
 </resources>

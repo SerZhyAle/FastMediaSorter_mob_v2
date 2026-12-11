@@ -39,10 +39,10 @@
     first capture and written back at the end, also after a failure.
 
     Every published image gets an entry in <OutRoot>/captures.json (lib/help-captures.ps1): the versionName of
-    the installed package without its flavor or build-type suffix, the date of this run and the image hash.
-    The page footer is rendered from that entry (CONTEXT-HELP rule 8 item 7). A release package that reports
-    no version or the build sentinel is refused before the first frame; a debug package that does so is
-    captured without a record.
+    the installed package without its flavor or build-type suffix, the date of this run, the image hash, and
+    the screen-scoped inputsHash (CONTEXT-HELP rung 2 / 0.8 section 13). The page footer is rendered from that
+    entry (CONTEXT-HELP rule 8 item 7). A release package that reports no version or the build sentinel is
+    refused before the first frame; a debug package that does so is captured without a record.
 
     Pages are not regenerated here: run scripts/docs/help/generate-help-pages.ps1 afterwards so each page
     embeds its image and its footer names the capture.
@@ -92,6 +92,19 @@
     (HelpPageActivity) in the foreground afterwards: the proof that the screen's keyboard help entry opens its
     page inside the app. Needs no seeded content for the screens reached by component or settings row.
 
+.PARAMETER WalkMatrix
+    CONTEXT-HELP section 4 rung 3 walk. Reach each surface across -Locales and -Themes, verify both F1 and
+    the surface's `?` help button open HelpPageActivity, and write walk-matrix.json and walk-matrix.md into
+    -WalkOutDir.
+
+.PARAMETER WalkOutDir
+    Folder receiving walk-matrix.json and walk-matrix.md when -WalkMatrix is set. Default:
+    temp/release-captures/context-help.
+
+.PARAMETER ShowExchangeMark
+    When capturing `settings-general`, scroll to and expand `headerSftpExchange` so the EXCHANGE-MARK rule 11
+    mark (`ic_exchange_mono`) is visible on the captured frame.
+
 .EXAMPLE
     pwsh -NoProfile -File scripts/docs/help/capture-help-screenshots.ps1 -DeviceId emulator-5554
 
@@ -123,12 +136,15 @@ param(
     [string]$OutRoot = '',
     [switch]$SkipSeed,
     [int]$SettleSeconds = 3,
-    [switch]$F1Proof
+    [switch]$F1Proof,
+    [switch]$WalkMatrix,
+    [string]$WalkOutDir = '',
+    [switch]$ShowExchangeMark
 )
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Package)) {
-    $Package = if ($F1Proof) { 'com.sza.fastmediasorter.debug' } else { 'com.sza.fastmediasorter' }
+    $Package = if ($F1Proof -or $WalkMatrix) { 'com.sza.fastmediasorter.debug' } else { 'com.sza.fastmediasorter' }
 }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $adbScript = Join-Path $repoRoot 'scripts/devtest/adb.ps1'
@@ -136,6 +152,8 @@ $mapPath = Join-Path $repoRoot 'app_v2/src/main/assets/help/help-map.json'
 $sourceRoot = Join-Path $repoRoot 'docs/content/help'
 if ([string]::IsNullOrWhiteSpace($OutRoot)) { $OutRoot = Join-Path $repoRoot 'app_v2/src/main/assets/help/img' }
 elseif (-not [System.IO.Path]::IsPathRooted($OutRoot)) { $OutRoot = Join-Path $repoRoot $OutRoot }
+if ([string]::IsNullOrWhiteSpace($WalkOutDir)) { $WalkOutDir = Join-Path $repoRoot 'temp/release-captures/context-help' }
+elseif (-not [System.IO.Path]::IsPathRooted($WalkOutDir)) { $WalkOutDir = Join-Path $repoRoot $WalkOutDir }
 $workDir = Join-Path $repoRoot 'temp/scratch/help-screenshots'
 . (Join-Path $PSScriptRoot '../lib/help-captures.ps1')
 
@@ -414,6 +432,9 @@ function Open-Surface([string]$HelpId, $Recipe, [string]$Locale) {
             throw "help '$HelpId': unknown recipe step"
         }
     }
+    if ($ShowExchangeMark -and $HelpId -eq 'settings-general') {
+        Expand-Section $HelpId 'headerSftpExchange' 'rowSftpExchangeEnabled'
+    }
     if ($Recipe.Expect) {
         # An id such as `toolbar` exists on many screens, so a wrong screen would still draw a marker: the
         # foreground activity is checked by name before the frame is trusted.
@@ -462,7 +483,7 @@ if (-not $ffmpeg) { Write-Fail 'ffmpeg not found'; exit 2 }
 if (-not ((& $ffmpeg -hide_banner -encoders 2>$null | Out-String) -match 'libwebp')) { Write-Fail 'ffmpeg has no libwebp encoder'; exit 2 }
 try { Add-Type -AssemblyName System.Drawing } catch { Write-Fail "System.Drawing unavailable: $($_.Exception.Message)"; exit 2 }
 
-if (-not $F1Proof -and -not $AllowDebugPackage -and $Package -match '\.debug$') {
+if (-not $F1Proof -and -not $WalkMatrix -and -not $AllowDebugPackage -and $Package -match '\.debug$') {
     Write-Fail "package '$Package' is a debug build: its version overlay and red launcher icon would be published in the images. Capture from the release build (default), or pass -AllowDebugPackage for scratch frames."
     exit 2
 }
@@ -473,7 +494,7 @@ if (-not $devices -or -not $devices.ok -or @($devices.data | Where-Object { $_.s
 # Read before any device state is touched, so a refusal leaves the device as it was.
 $captureVersion = $null
 $captureDate = (Get-Date).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
-if (-not $F1Proof) {
+if (-not $F1Proof -and -not $WalkMatrix) {
     try { $sentinel = Get-HelpSentinelVersion (Join-Path $repoRoot 'app_v2/build.gradle.kts') }
     catch { Write-Fail $_.Exception.Message; exit 2 }
     $versionLine = Invoke-DeviceShell "dumpsys package $Package | grep -m1 versionName="
@@ -526,6 +547,8 @@ $animationKeys = @('animator_duration_scale', 'transition_animation_scale', 'win
 foreach ($key in $animationKeys) { $saved["Anim:$key"] = Invoke-DeviceShell "settings get global $key" }
 
 $failures = [System.Collections.Generic.List[string]]::new()
+$walkRows = [System.Collections.Generic.List[object]]::new()
+$inputsHashCache = @{}
 $written = 0
 try {
     if (-not $SkipSeed) {
@@ -571,6 +594,61 @@ try {
                         $written++
                         continue
                     }
+                    if ($WalkMatrix) {
+                        $f1Ok = $false
+                        $btnOk = $false
+                        $btnId = ''
+                        $detailParts = [System.Collections.Generic.List[string]]::new()
+
+                        Invoke-DeviceShell 'input keyevent 131' | Out-Null
+                        Start-Sleep -Seconds $SettleSeconds
+                        $topF1 = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
+                        if ($topF1 -match 'HelpPageActivity') {
+                            $f1Ok = $true
+                            Invoke-DeviceShell 'input keyevent 4' | Out-Null
+                            Start-Sleep -Seconds 1
+                        } else {
+                            $detailParts.Add("F1 foreground=$topF1")
+                        }
+
+                        $nodesWalk = Get-FrameNodes
+                        $helpBtnIds = @('action_help', 'btnSettingsHelp', 'btnHelpHeader', 'btnWelcomeHelp', 'btnHelp', 'btnDialogHelp', 'btn_help')
+                        $helpNode = @($nodesWalk | Where-Object { $helpBtnIds -contains $_.resIdShort -and $_.x2 -gt $_.x1 -and $_.y2 -gt $_.y1 }) | Select-Object -First 1
+                        if ($helpNode) {
+                            $btnId = [string]$helpNode.resIdShort
+                            Invoke-AdbVerb @('tap-id', '-ResourceId', $btnId, '-Exact') | Out-Null
+                            Start-Sleep -Seconds $SettleSeconds
+                            $topBtn = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
+                            if ($topBtn -match 'HelpPageActivity') {
+                                $btnOk = $true
+                                Invoke-DeviceShell 'input keyevent 4' | Out-Null
+                                Start-Sleep -Seconds 1
+                            } else {
+                                $detailParts.Add("button($btnId) foreground=$topBtn")
+                            }
+                        } else {
+                            $detailParts.Add('help button not found on tree')
+                        }
+
+                        $rowStatus = if ($f1Ok -and $btnOk) { 'PASS' } else { 'FAIL' }
+                        $walkRows.Add([ordered]@{
+                            surface  = $id
+                            locale   = $locale
+                            theme    = $theme
+                            f1       = $f1Ok
+                            button   = $btnOk
+                            buttonId = $btnId
+                            status   = $rowStatus
+                            detail   = ($detailParts -join '; ')
+                        })
+                        if ($rowStatus -eq 'PASS') {
+                            Write-Host "WALK OK $label (F1 + $btnId)" -ForegroundColor Green
+                            $written++
+                        } else {
+                            throw "rung 3 walk failed: $($detailParts -join '; ')"
+                        }
+                        continue
+                    }
                     $nodes = Get-FrameNodes
                     $unpublishable = @(Get-UnpublishableFindings $nodes)
                     if ($unpublishable.Count -gt 0) {
@@ -612,7 +690,13 @@ try {
                     $target = Join-Path $OutRoot "$label.webp"
                     & $ffmpeg -loglevel error -y -i $marked -vf "scale=${publishWidth}:-2:flags=lanczos" -c:v libwebp -quality $Quality $target
                     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $target)) { throw 'ffmpeg webp encode failed' }
-                    if ($captureVersion) { Set-HelpCaptureRecord -ImageRoot $OutRoot -ImageName "$label.webp" -Version $captureVersion -Date $captureDate }
+                    if ($captureVersion) {
+                        $hashKey = "$id|$locale"
+                        if (-not $inputsHashCache.ContainsKey($hashKey)) {
+                            $inputsHashCache[$hashKey] = Get-HelpCaptureInputsHash -RepoRoot $repoRoot -HelpId $id -Locale $locale
+                        }
+                        Set-HelpCaptureRecord -ImageRoot $OutRoot -ImageName "$label.webp" -Version $captureVersion -Date $captureDate -InputsHash $inputsHashCache[$hashKey]
+                    }
                     $kb =[int]((Get-Item $target).Length / 1KB)
                     Write-Host "CAPTURED $label ($($markers.Count) marker(s), $kb KB)" -ForegroundColor Green
                     $written++
@@ -640,7 +724,33 @@ try {
     Invoke-DeviceShell 'am broadcast -a com.android.systemui.demo -e command exit' | Out-Null
 }
 
-if ($F1Proof) {
+if ($WalkMatrix) {
+    New-Item -ItemType Directory -Force -Path $WalkOutDir | Out-Null
+    $matrixPayload = [ordered]@{
+        schemaVersion = 1
+        contract      = 'CONTEXT-HELP 0.8 rung 3'
+        date          = $captureDate
+        package       = $Package
+        deviceId      = $DeviceId
+        rows          = @($walkRows)
+    }
+    $matrixJson = ($matrixPayload | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"
+    [System.IO.File]::WriteAllText((Join-Path $WalkOutDir 'walk-matrix.json'), $matrixJson, [System.Text.UTF8Encoding]::new($false))
+    $md = [System.Collections.Generic.List[string]]::new()
+    $md.Add('# CONTEXT-HELP rung 3 walk matrix')
+    $md.Add('')
+    $md.Add("- Date: $captureDate")
+    $md.Add("- Package: $Package")
+    $md.Add("- Rows: $($walkRows.Count) ($written PASS, $($failures.Count) FAIL)")
+    $md.Add('')
+    $md.Add('| Surface | Locale | Theme | F1 | ? Button | Status | Detail |')
+    $md.Add('| --- | --- | --- | --- | --- | --- | --- |')
+    foreach ($r in $walkRows) {
+        $md.Add("| $($r.surface) | $($r.locale) | $($r.theme) | $($r.f1) | $($r.button) ($($r.buttonId)) | $($r.status) | $($r.detail) |")
+    }
+    [System.IO.File]::WriteAllText((Join-Path $WalkOutDir 'walk-matrix.md'), (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    Write-Host "capture-help-screenshots: walk matrix wrote $($walkRows.Count) row(s) to $WalkOutDir ($written PASS, $($failures.Count) failure(s))"
+} elseif ($F1Proof) {
     Write-Host "capture-help-screenshots: $written screen(s) answered F1 with the help viewer, $($failures.Count) failure(s)"
 } else {
     $recorded = if ($captureVersion) { "recorded as version $captureVersion, $captureDate" } else { 'not recorded' }

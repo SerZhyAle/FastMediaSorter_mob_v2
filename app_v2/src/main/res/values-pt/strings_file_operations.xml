@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">Não há aplicativo disponível para compartilhar o arquivo de logs.</string>
     <string name="export_logs_subject">Logs de depuração do Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Exportar todas as configurações para um arquivo</string>
-    <string name="export_settings_confirm_message">Criar um arquivo de exportação com as configurações atuais? Senhas de rede, chaves SSH, logins de sites e PINs das fontes não são incluídos - você precisará inseri-los novamente após restaurar.</string>
+    <string name="export_settings_confirm_message">Criar um arquivo de exportação com as configurações atuais? Senhas de rede, chaves SSH, logins em sites e PINs de fontes não são incluídos - você precisará digitá-los novamente após uma restauração. O arquivo não é criptografado, e as preferências salvas ainda podem conter informações pessoais.</string>
     <string name="export_settings_confirm_title">Configurações de exportação</string>
     <string name="export_success">Configurações exportadas para Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Excluir</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">Apague os arquivos antigos</string>
     <string name="delete_permanently">Excluir permanentemente</string>
     <string name="delete_permission_denied">Não é possível excluir este arquivo.</string>
-    <string name="delete_resource_message">Tem certeza de que deseja excluir %1$s?</string>
-    <string name="delete_resource_title">Excluir recurso</string>
+    <string name="delete_resource_message">%1$s será removido da lista. Os arquivos da pasta ficam onde estão.</string>
+    <string name="delete_resource_title">Remover da lista?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">A Lixeira está indisponível para alguns arquivos - eles foram excluídos permanentemente.</string>
     <string name="deleted_n_file_s">Arquivo(s) %1$d excluído(s)</string>
     <string name="deleted_n_files">Arquivos %1$d excluídos.</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">Não foi possível salvar antes as suas configurações atuais, por isso nada foi alterado. Libere espaço e tente novamente.</string>
     <string name="restore_error_rollback">A alteração falhou e algumas configurações podem estar diferentes agora. Para recuperá-las, importe as configurações anteriores à última restauração.</string>
     <string name="restore_preview_secrets_excluded">Não restaurados: senhas de rede, chaves SSH, logins de sites e PINs das fontes. Insira-os novamente; uma fonte protegida fica bloqueada até que o PIN dela seja definido.</string>
+    <string name="delete_file_confirm">Excluir \"%1$s\"? Isso não pode ser desfeito.</string>
+    <string name="delete_file_trash_confirm">Excluir \"%1$s\"? Ele vai para a lixeira em vez de ser apagado.</string>
+    <string name="rename_pattern_label">Padrão de nome (opcional)</string>
+    <string name="rename_pattern_helper">{name} - nome antigo, {n} - número, {nnn} - 001. A extensão é mantida.</string>
+    <string name="addresource_connection_auth_failed">O servidor não aceitou o login. Verifique o nome de usuário e a senha ou a chave.</string>
+    <string name="addresource_connection_unreachable">Servidor inacessível. Verifique o endereço e a porta e se o servidor está ligado.</string>
+    <string name="addresource_connection_host_not_found">Nome do servidor não encontrado. Verifique como o endereço está escrito.</string>
 </resources>

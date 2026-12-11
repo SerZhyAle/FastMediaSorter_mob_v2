@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true" tools:context=".ui.addresource.AddResourceActivity">
+    xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" tools:context=".ui.addresource.AddResourceActivity">
 
     <!-- Keep the toolbar content at full height; the status-bar inset is applied to the outer container. -->
     <FrameLayout android:id="@+id/toolbarContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/colorPrimary" android:elevation="@dimen/dimension_zero" app:layout_constraintTop_toTopOf="parent">
@@ -45,7 +45,10 @@
                 android:layout_height="wrap_content"
                 android:columnCount="1"
                 android:useDefaultMargins="true"
-                android:padding="@dimen/padding_large">
+                android:paddingStart="@dimen/padding_large"
+                android:paddingEnd="@dimen/padding_large"
+                android:paddingTop="@dimen/padding_large"
+                android:paddingBottom="@dimen/dimension_zero">
 
                 <com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView
                     android:id="@+id/cardLocalFolder"
@@ -409,12 +412,23 @@
 
                 </com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>
 
-                <!-- S0991: import entry points appended inside the type grid so they auto-hide with it when a type/section opens. -->
+            </GridLayout>
+
+            <!-- Import entry points sit outside the 2-column type grid so the header stays directly above
+                 its buttons in tablet landscape, while remaining inside scrollResourceTypes so they hide with it. -->
+            <LinearLayout
+                android:id="@+id/layoutImportSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/padding_large"
+                android:paddingEnd="@dimen/padding_large"
+                android:paddingBottom="@dimen/padding_large">
+
                 <TextView
                     android:id="@+id/tvImportSectionTitle"
-                    android:layout_width="@dimen/match_constraint"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_columnWeight="1"
                     android:layout_marginTop="@dimen/resource_section_margin_top"
                     android:text="@string/resource_import_section_title"
                     android:textSize="@dimen/resource_card_title_text_size"
@@ -422,9 +436,9 @@
 
                 <!-- Flow wraps whole commands before their captions, including inside the narrow landscape column. -->
                 <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="@dimen/match_constraint"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_columnWeight="1" android:layout_marginTop="@dimen/resource_margin_4dp">
+                    android:layout_marginTop="@dimen/resource_margin_4dp">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnImportFromFile"
@@ -468,7 +482,7 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-            </GridLayout>
+            </LinearLayout>
 
         </LinearLayout>
 

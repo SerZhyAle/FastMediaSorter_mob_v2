@@ -199,8 +199,14 @@ class SensorSeriesChartView @JvmOverloads constructor(
         val bottom = (height - paddingBottom).toFloat()
         canvas.drawLine(guideX, top, guideX, bottom, axisGuidePaint)
         val labelX = guideX + AXIS_LABEL_GAP_DP * density
-        canvas.drawText(formatLabel(primaryHighest), labelX, top + axisLabelPaint.textSize, axisLabelPaint)
-        canvas.drawText(formatLabel(primaryLowest), labelX, bottom, axisLabelPaint)
+        if (primaryHighest > primaryLowest) {
+            canvas.drawText(formatLabel(primaryHighest), labelX, top + axisLabelPaint.textSize, axisLabelPaint)
+            canvas.drawText(formatLabel(primaryLowest), labelX, bottom, axisLabelPaint)
+        } else {
+            // A steady series has no range to bound: one label sits just above the line it names.
+            val lineY = top + (bottom - top) * FLAT_LINE_POSITION
+            canvas.drawText(formatLabel(primaryLowest), labelX, lineY - AXIS_LABEL_GAP_DP * density, axisLabelPaint)
+        }
     }
 
     /**
@@ -224,7 +230,7 @@ class SensorSeriesChartView @JvmOverloads constructor(
         if (lowest.isNaN()) {
             return
         }
-        val range = (highest - lowest).takeIf { it > 0.0 } ?: FLAT_RANGE
+        val range = highest - lowest
         val startedAt = points.first().takenAtMillis
         val span = (points.last().takenAtMillis - startedAt).takeIf { it > 0L } ?: FLAT_SPAN_MS
         val usableWidth = (width - paddingLeft - paddingRight).toFloat()
@@ -236,7 +242,8 @@ class SensorSeriesChartView @JvmOverloads constructor(
             val current = value(point)
             if (current != null) {
                 val x = paddingLeft + usableWidth * (point.takenAtMillis - startedAt) / span
-                val y = paddingTop + usableHeight * ((highest - current) / range).toFloat()
+                val depth = if (range > 0.0) ((highest - current) / range).toFloat() else FLAT_LINE_POSITION
+                val y = paddingTop + usableHeight * depth
                 if (started) path.lineTo(x, y) else path.moveTo(x, y)
                 started = true
             }
@@ -274,8 +281,10 @@ class SensorSeriesChartView @JvmOverloads constructor(
         /** One point is a dot, not a line - and a chart of one sample says nothing. */
         const val MIN_POINTS = 2
 
-        /** Stand-ins for a series that has not moved yet, so a flat line divides by something. */
-        const val FLAT_RANGE = 1.0
+        /** A series that has not moved is drawn across the middle, not along the top edge. */
+        const val FLAT_LINE_POSITION = 0.5f
+
+        /** Stand-in for a series whose readings share one timestamp, so the x axis divides by something. */
         const val FLAT_SPAN_MS = 1L
 
         const val PRIMARY_STROKE_DP = 2f

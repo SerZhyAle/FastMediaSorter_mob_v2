@@ -78,6 +78,14 @@ steps:
     title: Плитка «Избранное»
     text: |
       *Только в полной версии (sideload).* **Плитка «Избранное»** отображает список файлов и станций, отмеченных значком сердечка на часах (ваше [Избранное](term:favorites)). Одно касание сразу открывает файл. Если ничего не добавлено, плитка подскажет: **Нет отмеченных элементов**. Нажмите сердечко во время воспроизведения, чтобы добавить файл в избранное.
+    image_bookmark:
+      shot_id: wear.tiles-and-complications-favorites-tile
+      device_profile: watch
+      screen_state: wear-tiles-and-complications-favorites-tile
+      alt: "Экран Fast Media Sorter & Organizer: Плитка «Избранное»"
+      caption: "Плитка «Избранное»."
+      title: "Скриншот: Плитка «Избранное»"
+      desc: "Интерфейс приложения для шага: Плитка «Избранное» (watch)."
   - number: 5
     id: complications
     title: Размещение усложнений на циферблате

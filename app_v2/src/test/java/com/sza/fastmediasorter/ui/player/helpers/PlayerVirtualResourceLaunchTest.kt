@@ -11,6 +11,10 @@ import org.junit.Test
  */
 class PlayerVirtualResourceLaunchTest {
 
+    private companion object {
+        const val SAF_TREE = "content://com.android.externalstorage.documents/tree/primary%3Awalk%2Fsrc"
+    }
+
     @Test
     fun `virtual collection launched at a MediaStore-only song keeps the whole collection`() {
         val scope = resolvePlayerFolderScope(
@@ -64,6 +68,51 @@ class PlayerVirtualResourceLaunchTest {
         )
 
         assertEquals("smb://host/share/sub", scope)
+    }
+
+    @Test
+    fun `SAF file in the tree root lists the whole resource`() {
+        val scope = resolvePlayerFolderScope(
+            resourcePath = SAF_TREE,
+            initialFilePath = "$SAF_TREE/document/primary%3Awalk%2Fsrc%2Fa01.jpg",
+            currentFilePath = null,
+        )
+
+        assertNull(scope)
+    }
+
+    @Test
+    fun `SAF file in a subfolder lists that subfolder`() {
+        val scope = resolvePlayerFolderScope(
+            resourcePath = SAF_TREE,
+            initialFilePath = "$SAF_TREE/document/primary%3Awalk%2Fsrc%2Fsub%2Fa01.jpg",
+            currentFilePath = null,
+        )
+
+        assertEquals("$SAF_TREE/document/primary%3Awalk%2Fsrc%2Fsub", scope)
+    }
+
+    @Test
+    fun `SAF file with an opaque document id lists the whole resource`() {
+        val tree = "content://com.android.providers.downloads.documents/tree/downloads"
+        val scope = resolvePlayerFolderScope(
+            resourcePath = tree,
+            initialFilePath = "$tree/document/msf%3A123",
+            currentFilePath = null,
+        )
+
+        assertNull(scope)
+    }
+
+    @Test
+    fun `cloud file id without a folder segment lists the whole resource`() {
+        val scope = resolvePlayerFolderScope(
+            resourcePath = "cloud://GOOGLE_DRIVE/root",
+            initialFilePath = "cloud://GOOGLE_DRIVE/1AbCdEf",
+            currentFilePath = null,
+        )
+
+        assertNull(scope)
     }
 
     @Test

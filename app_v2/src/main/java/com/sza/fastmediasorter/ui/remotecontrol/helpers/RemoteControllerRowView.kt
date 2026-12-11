@@ -3,12 +3,13 @@ package com.sza.fastmediasorter.ui.remotecontrol.helpers
 import android.content.Context
 import android.text.TextUtils
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
-import android.widget.RadioGroup
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.view.isVisible
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.radiobutton.MaterialRadioButton
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.externalControlLabel
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
@@ -16,7 +17,6 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
-import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
 import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 
@@ -69,16 +69,13 @@ internal class RemoteControllerRowView(
     }
 
     fun bind(device: SftpRendezvousDevice, grant: RemoteControllerGrant?, failed: Boolean) {
-        val presence = if (device.isOnline) {
-            context.getString(R.string.external_control_online)
-        } else {
-            context.getString(
-                R.string.external_control_offline_since,
-                AdapterFileInfoFormatter.formatTimestamp(context, device.updatedAtMs),
-            )
-        }
         header.setTitle(
-            context.getString(R.string.external_control_device_label, device.deviceName, program(device), presence)
+            context.getString(
+                R.string.external_control_device_label,
+                device.deviceName,
+                RemoteDeviceWords.program(context, device.product),
+                RemoteDeviceWords.presence(context, device),
+            )
         )
         val allowLabel = context.getString(R.string.external_control_allow_device)
         grantSwitch.contentDescription = "$allowLabel, ${device.deviceName}"
@@ -92,19 +89,6 @@ internal class RemoteControllerRowView(
         rows.forEach { (risk, row) -> row.bind(grant?.modeFor(risk)) }
         error.isVisible = failed
     }
-
-    private fun program(device: SftpRendezvousDevice): String {
-        val name = when (device.product) {
-            "fms-android", "fms-wear" -> R.string.external_control_program_fms_android
-            "fms-windows" -> R.string.external_control_program_fms_windows
-            "fms-web" -> R.string.external_control_program_fms_web
-            "streamsplayer-android", "streamsplayer-wear" -> R.string.external_control_program_streamsplayer_android
-            "streamsplayer-windows" -> R.string.external_control_program_streamsplayer_windows
-            "cyrflip-windows" -> R.string.external_control_program_cyrflip_windows
-            else -> R.string.external_control_program_other
-        }
-        return context.getString(name)
-    }
 }
 
 private class ExternalControlClassRow(
@@ -114,8 +98,8 @@ private class ExternalControlClassRow(
     onChoice: (RemoteConsentMode?) -> Unit,
 ) {
     val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val choices = RadioGroup(context).apply { orientation = RadioGroup.VERTICAL }
-    private val ids = mutableMapOf<RemoteConsentMode?, Int>()
+    private val modes = listOf(null, RemoteConsentMode.ASK, RemoteConsentMode.ALWAYS)
+    private val choices = Spinner(context)
     private var selected: RemoteConsentMode? = null
 
     init {
@@ -133,34 +117,34 @@ private class ExternalControlClassRow(
                 ellipsize = TextUtils.TruncateAt.END
             }
         )
-        val labels = linkedMapOf(
-            null to R.string.external_control_no_access,
-            RemoteConsentMode.ASK to R.string.external_control_ask,
-            RemoteConsentMode.ALWAYS to R.string.external_control_always,
-        )
-        val buttons = labels.map { (mode, label) ->
-            val button = MaterialRadioButton(context).apply {
-                id = View.generateViewId()
-                setText(label)
-                contentDescription = "$classLabel, $text"
-                setOnClickListener {
-                    bind(selected)
-                    if (mode != selected) onChoice(mode)
-                }
-            }
-            choices.addView(button)
-            ids[mode] = button.id
-            button
+        val labels = listOf(
+            R.string.external_control_no_access,
+            R.string.external_control_ask,
+            R.string.external_control_always,
+        ).map(context::getString)
+        choices.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, labels).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        buttons.zipWithNext().forEach { (previous, next) ->
-            previous.nextFocusDownId = next.id
-            next.nextFocusUpId = previous.id
+        choices.id = View.generateViewId()
+        choices.isFocusable = true
+        choices.contentDescription = classLabel
+        choices.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val mode = modes[position]
+                if (mode == selected) return
+                // The stored mode stays on screen until the saved state comes back, as the radio group did;
+                // a cancelled "Always allow" confirmation therefore leaves nothing to undo.
+                bind(selected)
+                onChoice(mode)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         root.addView(choices)
     }
 
     fun bind(mode: RemoteConsentMode?) {
         selected = mode
-        choices.check(ids.getValue(mode))
+        choices.setSelection(modes.indexOf(mode), false)
     }
 }

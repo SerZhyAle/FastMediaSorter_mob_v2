@@ -160,6 +160,17 @@
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExternalControlAllowAll"
+            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusUp="@id/headerExternalControlControllers"
+            android:text="@string/external_control_allow_all"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/externalControlDeviceRows"
             android:layout_width="match_parent"
@@ -224,6 +235,102 @@
             android:text="@string/external_control_open_log" />
 
     </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/externalControlTargets"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+            android:id="@+id/headerExternalControlTargets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:csh_title="@string/external_control_c1" />
+
+        <LinearLayout
+            android:id="@+id/externalControlTargetsBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/textExternalControlTargets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+            <LinearLayout
+                android:id="@+id/externalControlTargetRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/externalControlTargetCommands"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+            android:id="@+id/headerExternalControlTargetCommands"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:csh_title="@string/external_control_c2" />
+
+        <LinearLayout
+            android:id="@+id/externalControlTargetCommandsBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/textExternalControlTargetName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+
+            <TextView
+                android:id="@+id/textExternalControlTargetState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+            <LinearLayout
+                android:id="@+id/externalControlTargetVerbRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/externalControlSent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+            android:id="@+id/headerExternalControlSent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:csh_title="@string/external_control_c3" />
+
+        <LinearLayout
+            android:id="@+id/externalControlSentRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
     </LinearLayout>
 

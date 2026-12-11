@@ -20,17 +20,24 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- ViewPager2 for Welcome Pages -->
+    <!-- ViewPager2 for Welcome Pages. S5419: it starts below the Skip / help row so a wide page heading
+         never runs under those buttons. -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="4dp"
         android:layout_marginBottom="4dp"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/barrierTopActions"
         app:layout_constraintBottom_toTopOf="@id/layoutBottomNav"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/barrierTopActions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="btnSkip,btnWelcomeHelp" />
 
     <!-- S5121: explicit Skip / later route beside help in the top-end corner. -->
     <com.google.android.material.button.MaterialButton
@@ -52,8 +59,8 @@
         app:layout_constraintBottom_toBottomOf="@id/btnWelcomeHelp"
         app:layout_constraintEnd_toStartOf="@id/btnWelcomeHelp" />
 
-    <!-- S4288: top-end help action, declared after the pager so it draws above the page. No control holds this
-         corner; WelcomeActivity.applyWindowInsets moves it clear of the status bar and side cutouts. -->
+    <!-- S4288: top-end help action. WelcomeActivity.applyWindowInsets moves it clear of the status bar and
+         side cutouts. -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnWelcomeHelp"
         style="@style/Widget.FastMediaSorter.Button.Icon"
@@ -104,7 +111,26 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center"
-            app:layout_constraintStart_toEndOf="@id/btnPrevious"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+        <TextView
+            android:id="@+id/tvEnableAllHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_small"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:alpha="0.8"
+            android:ellipsize="end"
+            android:gravity="end|center_vertical"
+            android:maxLines="2"
+            android:text="@string/welcome_enable_all_hint"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Welcome.Hint"
+            android:textColor="?attr/colorOnSurface"
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@id/layoutIndicator"
             app:layout_constraintEnd_toStartOf="@id/btnEnableAll"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
@@ -120,6 +146,7 @@
             android:layout_marginEnd="@dimen/margin_small"
             android:text="@string/welcome_enable_all"
             android:contentDescription="@string/welcome_enable_all_content_description"
+            android:tooltipText="@string/welcome_enable_all_content_description"
             android:textSize="@dimen/welcome_button_text_size"
             android:textColor="@color/confirm_button_on"
             app:backgroundTint="@color/confirm_button_bg"

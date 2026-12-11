@@ -3,7 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:scrollbars="vertical"
+    android:fadeScrollbars="false"
+    android:scrollbarStyle="insideInset"
+    android:requiresFadingEdge="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,70 +15,10 @@
         android:orientation="vertical"
         android:padding="@dimen/padding_large">
 
-    <!-- Buttons at top -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/margin_large"
-        android:gravity="end"
-        android:orientation="horizontal"
-        android:baselineAligned="false">
-
-        <!-- S0370: fixed-size icon buttons (text-length-independent) so RU/UK labels
-             can never clip the primary action on narrow phones. iconTint is mandatory
-             because the source vectors hardcode white fill. -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnResetTypes"
-            style="?attr/materialIconButtonStyle"
-            android:layout_width="@dimen/control_button_size"
-            android:layout_height="@dimen/control_button_size"
-            android:contentDescription="@string/filter_check_all_types"
-            app:icon="@drawable/ic_select_all"
-            app:iconSize="@dimen/icon_tier_32"
-            app:iconTint="?attr/colorOnSurfaceVariant" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnClearFilter"
-            style="?attr/materialIconButtonStyle"
-            android:layout_width="@dimen/control_button_size"
-            android:layout_height="@dimen/control_button_size"
-            android:layout_marginStart="@dimen/dialog_field_spacing"
-            android:contentDescription="@string/streams_filter_clear"
-            app:icon="@drawable/ic_filter_clear"
-            app:iconSize="@dimen/icon_tier_32"
-            app:iconTint="?attr/colorOnSurfaceVariant" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCancelFilter"
-            style="?attr/materialIconButtonStyle"
-            android:layout_width="@dimen/control_button_size"
-            android:layout_height="@dimen/control_button_size"
-            android:layout_marginStart="@dimen/dialog_field_spacing"
-            android:contentDescription="@string/cancel"
-            app:icon="@drawable/ic_cancel"
-            app:iconSize="@dimen/icon_tier_32"
-            app:iconTint="?attr/colorOnSurfaceVariant" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnApplyFilter"
-            style="?attr/materialIconButtonStyle"
-            android:layout_width="@dimen/control_button_size"
-            android:layout_height="@dimen/control_button_size"
-            android:layout_marginStart="@dimen/dialog_field_spacing"
-            android:contentDescription="@string/apply"
-            app:icon="@drawable/ic_check"
-            app:iconSize="@dimen/icon_tier_32"
-            app:iconTint="?attr/colorPrimary" />
-
-    </LinearLayout>
-
-
-
     <!-- Filter by date range -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_large"
         android:text="@string/filter_by_date"
         android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -407,6 +351,77 @@
                 android:inputType="numberDecimal" />
 
         </com.google.android.material.textfield.TextInputLayout>
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvGlobalSizeLimitsNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_normal"
+        android:text="@string/filter_global_size_limits_note"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenSizeLimitsSettings"
+        style="@style/Widget.FastMediaSorter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_tiny"
+        android:clickable="true"
+        android:focusable="true"
+        android:text="@string/filter_open_size_limits_settings" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:gravity="start"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResetTypes"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/filter_check_all_types"
+            app:icon="@drawable/ic_select_all" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClearFilter"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_small"
+            android:text="@string/streams_filter_clear"
+            app:icon="@drawable/ic_filter_clear" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelFilter"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/cancel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnApplyFilter"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/dialog_action_button_gap"
+            android:text="@string/apply" />
 
     </LinearLayout>
 

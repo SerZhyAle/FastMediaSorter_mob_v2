@@ -16,6 +16,13 @@
         app:navigationIcon="@drawable/ic_arrow_back"
         app:stbTitleIcon="@drawable/ic_send_plane" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/margin_medium"
+        android:text="@string/feedback_intro"
+        android:textAppearance="?attr/textAppearanceBodySmall" />
+
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -28,6 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="top|start"
+            android:imeOptions="flagNoExtractUi|flagNoFullscreen"
             android:inputType="textMultiLine|textCapSentences"
             android:nextFocusDown="@id/feedbackPasteButton" />
     </com.google.android.material.textfield.TextInputLayout>

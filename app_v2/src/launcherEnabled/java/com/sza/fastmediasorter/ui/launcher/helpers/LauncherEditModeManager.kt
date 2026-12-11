@@ -45,6 +45,7 @@ class LauncherEditModeManager(
     private val viewModel: LauncherHomeViewModel,
     private val activeScreenIndex: () -> Int,
     private val actions: LauncherDesktopActions,
+    private val snackbarAnchorView: View? = null,
 ) {
 
     fun attach() {
@@ -71,6 +72,8 @@ class LauncherEditModeManager(
                 override fun onStop(owner: LifecycleOwner) {
                     quickMenu?.dismiss()
                     quickMenu = null
+                    dismissUndoSnackbar()
+                    viewModel.discardPendingRemovedCell()
                 }
             },
         )
@@ -155,6 +158,48 @@ class LauncherEditModeManager(
     }
 
     private var quickMenu: LauncherDesktopQuickMenu? = null
+
+    private var undoSnackbar: Snackbar? = null
+    private var undoSnackbarCallback: Snackbar.Callback? = null
+
+    /** S5320: shows a dismissible Undo bar above the taskbar after removing a desktop cell. */
+    fun showCellRemovedUndo(label: String?, columns: () -> Int) {
+        val context = snackbarAnchor.context
+        val message = if (!label.isNullOrBlank()) {
+            context.getString(R.string.launcher_edit_cell_removed, label)
+        } else {
+            context.getString(R.string.launcher_edit_cell_removed_generic)
+        }
+        dismissUndoSnackbar()
+        val callback = object : Snackbar.Callback() {
+            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                if (undoSnackbar === transientBottomBar) {
+                    undoSnackbar = null
+                    undoSnackbarCallback = null
+                }
+                if (event != DISMISS_EVENT_ACTION) {
+                    viewModel.discardPendingRemovedCell()
+                }
+            }
+        }
+        val bar = Snackbar.make(snackbarAnchor, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) { viewModel.undoLastRemovedCell(columns()) }
+            .addCallback(callback)
+        if (snackbarAnchorView?.isVisible == true) {
+            bar.anchorView = snackbarAnchorView
+        }
+        undoSnackbarCallback = callback
+        undoSnackbar = bar
+        bar.show()
+    }
+
+    private fun dismissUndoSnackbar() {
+        val current = undoSnackbar ?: return
+        undoSnackbarCallback?.let { current.removeCallback(it) }
+        undoSnackbarCallback = null
+        undoSnackbar = null
+        current.dismiss()
+    }
 
     private val dragListener = View.OnDragListener { _, event ->
         when (event.action) {

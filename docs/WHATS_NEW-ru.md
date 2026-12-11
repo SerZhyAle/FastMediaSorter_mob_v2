@@ -5,13 +5,51 @@ description: "Список изменений Fast Media Sorter & Organizer: ч�
 permalink: /docs/WHATS_NEW-ru.html
 ---
 
-<sub class="doc-stamp">26.12.04 01:32</sub>
+<sub class="doc-stamp">26.12.11 12:40</sub>
 
 <a id="что-нового-в-fastmediasorter-v2"></a>
 
 # Что нового в Fast Media Sorter & Organizer
 
-**Текущий релиз: 2.61.2040.130** (декабрь 2026)
+**Текущий релиз: 2.61.2111.238** (декабрь 2026)
+
+> Изменения с версии 2.61.2040.130
+
+---
+
+## Что нового
+
+- **Управление другими устройствами** - воспроизведение, открытие, снимки экрана и команды удалённо. <!-- af: network-cloud.control-your-other-devices, network-cloud.os-commands-from-your-other-devices, network-cloud.commands-via-google-drive, network-cloud.playback-open-screenshot-from-other-devices -->
+- **Сетевой монитор** - видно соединения, страницы в Интернете открываются одним касанием. <!-- af: network-cloud.network-monitor, network-cloud.network-monitor-internet-page-shortcuts -->
+- **Переименование файлов** - одного файла или сразу пачки по шаблону имени. <!-- af: file-operations.rename-files, file-operations.batch-rename-by-name-pattern -->
+- **Музыка** - синхронный текст песни из файла .lrc, панель «Сейчас играет» при просмотре папок. <!-- af: audio-player.synced-lyrics-from-sidecar-lrc, audio-player.browse-now-playing-bar -->
+- **Заметки** - режим списка дел, автосохранение и восстановление несохранённого черновика. <!-- af: text-editor.notes-checklist-mode-and-mode-aware-keep-export, text-editor.notes-auto-save-and-unsaved-draft-restore -->
+- **Секундомер** - несколько участников сразу, виджет на главном экране. <!-- af: programs-tools.built-in-stopwatch-with-multi-participant-screen-and -->
+- **Переназначение кнопок** - кнопки геймпада, пульта и клавиатуры на свои действия. <!-- af: settings-navigation.gamepad-button-remapping, settings-navigation.tv-remote-and-keyboard-key-remapping -->
+- **Редактирование изображений** - живой предпросмотр, полное разрешение фото, сетевые изображения. <!-- af: image-gif-viewer.image-edit-live-preview, image-gif-viewer.drawing-keeps-photo-resolution, image-gif-viewer.network-image-editing -->
+- **PDF и EPUB** - масштаб в режиме прокрутки, переход по страницам, размер шрифта. <!-- af: documents.zoom-in-pdf-scroll-mode, documents.pdf-viewing-with-page-navigation, documents.epub-font-size-adjustment -->
+- **Присланные ссылки** - скачиваются без вопроса каждый раз. <!-- af: sharing.download-shared-links-without-asking, sharing.download-incoming-links-settings-ux, sharing.link-download-off-hint-in-the-share-folder -->
+- **Трансляции** - фильтр по домену, альбомная раскладка, повтор после потери сигнала. <!-- af: streams.streams-tv-focus-domain-filter-and-ukrainian-language, streams.stream-list-filters-and-landscape-layout, streams.signal-loss-indication-and-retry -->
+- **ТВ и планшеты** - фокус D-pad везде, безопасная зона экрана, альбомные раскладки. <!-- af: setup-onboarding.tv-d-pad-focus-in-welcome-wizard-settings, settings-navigation.tv-overscan-safe-area-insets, setup-onboarding.tv-profile-hides-phone-only-features, sources-storage.add-resource-tablet-landscape-layout-removable-volume-contrast, launcher.tablet-landscape-launcher-desktop-polish, settings-navigation.settings-landscape-layout -->
+- **Часы: главный экран** - разделы и режимы просмотра на главном экране часов. <!-- af: wear-os.wear-os-home-sections-and-view-modes -->
+- **Циферблат** - заряд часов и телефона в одной ячейке, дата открывает календарь. <!-- af: wear-os.battery-slot-and-runtime-dialogs, wear.face-slots-from-phone -->
+
+## Что исправлено
+
+- Расписания учитывают смену часового пояса и времени. <!-- af: file-operations.schedule-follows-device-clock-changes, file-operations.schedule-follows-time-zone-changes, file-operations.since-last-run-filter-after-a-clock-change -->
+- Выделение и открытые диалоги переживают перезапуск в фоне. <!-- af: media-browsing.selection-kept-after-background-restart, file-operations.rename-dialog-survives-app-restart-in-background, settings-navigation.settings-search-survives-process-death, file-operations.file-operation-dialogs-survive-a-theme-change, media-player.editors-reopen-after-process-death -->
+- Неудачная передача файлов объясняет, что пошло не так. <!-- af: file-operations.transfer-failure-message, file-operations.readable-transfer-failure-dialog, network-cloud.connection-test-failure-reason -->
+- Недоступные папки и отсутствие доступа к медиа явно отмечены. <!-- af: media-browsing.unavailable-folder-notice, media-browsing.missing-media-access-notice, sources-storage.lost-local-folder-stays-marked-unavailable -->
+- Запуск при заполненной памяти показывает понятный экран. <!-- af: diagnostics.storage-full-startup-screen -->
+- Сетевые PNG загружаются без битых миниатюр. <!-- af: network-cloud.network-png-image-loading-validation, media-browsing.thumbnail-loading -->
+- Повторное сохранение текстового файла сохраняет его имя. <!-- af: text-editor.re-save-keeps-the-file-name -->
+- Крупный шрифт больше не обрезает диалоги и заголовки. <!-- af: file-operations.rename-dialog-large-font, media-browsing.foldable-header-and-warning-strip-at-large-text, setup-onboarding.welcome-wizard-at-large-text-sizes -->
+- Имена файлов со смешанным направлением текста отображаются правильно. <!-- af: localization.mixed-direction-text-in-the-file-list, settings-navigation.rtl-mirroring-of-forward-chevrons-and-exit-icon -->
+- Загрузка в Dropbox файлов больше 150 МиБ теперь завершается. <!-- af: network-cloud.dropbox-chunked-upload-sessions-above-150-mib -->
+
+---
+
+## Предыдущий релиз: 2.61.2040.130 (декабрь 2026)
 
 > Изменения с версии 2.61.1250.223
 

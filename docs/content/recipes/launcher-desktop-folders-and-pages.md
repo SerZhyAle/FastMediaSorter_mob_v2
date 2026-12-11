@@ -47,6 +47,14 @@ steps:
       When the desktop is longer than the screen, a scroll bar appears along its right edge. Swipe to scroll, or grab the bar and drag it to jump quickly.
 
       While you drag a square, hold it near the top or bottom edge and the desktop scrolls - the closer to the edge, the faster - so you can drop it in a row that was out of sight. Wide gadgets placed against the right edge are fitted inside the grid, so they never cover their neighbours.
+    image_bookmark:
+      shot_id: launcher.desktop-folders-and-pages-long-desktop
+      device_profile: phone
+      screen_state: launcher-desktop-folders-and-pages-long-desktop
+      alt: "Fast Media Sorter & Organizer screen showing Move things further than the screen shows"
+      caption: "Move things further than the screen shows."
+      title: "Screenshot: Move things further than the screen shows"
+      desc: "App UI demonstrating Move things further than the screen shows (phone)."
   - number: 3
     id: sections
     title: Group squares into sections and fold them
@@ -105,6 +113,14 @@ steps:
     title: Make the squares bigger or smaller
     text: |
       In the launcher settings, **Desktop** group, **Grid density** sets how many squares fit in a row: **Sparse**, **Standard**, **Dense** or **Very dense**. Sparse gives big squares, easy to hit on a car screen; very dense fits the most on a tablet.
+    image_bookmark:
+      shot_id: launcher.desktop-folders-and-pages-grid-density
+      device_profile: phone
+      screen_state: launcher-desktop-folders-and-pages-grid-density
+      alt: "Fast Media Sorter & Organizer screen showing Make the squares bigger or smaller"
+      caption: "Make the squares bigger or smaller."
+      title: "Screenshot: Make the squares bigger or smaller"
+      desc: "App UI demonstrating Make the squares bigger or smaller (phone)."
   - number: 7
     id: lock
     title: Lock the layout

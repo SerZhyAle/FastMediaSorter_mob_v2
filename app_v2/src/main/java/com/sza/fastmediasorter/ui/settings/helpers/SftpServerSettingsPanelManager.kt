@@ -178,6 +178,8 @@ class SftpServerSettingsPanelManager(
         lastConfig = config
         binding.rowSftpServerEnabled.setCheckedSilently(state.isActive())
         binding.textSftpServerStatus.text = statusText(config, state)
+        // The switch above already says "off"; a lone status line would repeat it without a subject.
+        binding.textSftpServerStatus.isVisible = state != SftpServerState.Stopped
         renderCredentials(state)
         renderQrAvailability(state)
         renderRoots(config.rootUris)

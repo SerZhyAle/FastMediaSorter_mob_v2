@@ -398,4 +398,14 @@
     <string name="remote_control_log_verb_unknown">अज्ञात कमांड</string>
     <string name="remote_control_outcome_refused">अस्वीकृत</string>
     <string name="exchange_failure_settings_not_addressed">यह डिवाइस मानक सेटिंग्स सहेजे जाने के बाद जोड़ा गया था, इसलिए यह उन्हें खोल नहीं सकता। जिस डिवाइस पर वे सेटिंग्स पहले से हैं, वहाँ से मानक सेटिंग्स फिर से सहेजें।</string>
+    <string name="exchange_failure_unavailable_command">दूसरा डिवाइस अभी उपलब्ध नहीं है। किसी प्रोग्राम से तभी कुछ पूछा जा सकता है जब वह चल रहा हो और ऑनलाइन हो।</string>
+    <string name="exchange_failure_unsupported_command">यह प्रोग्राम दूसरे डिवाइस के कमांड स्वीकार नहीं करता।</string>
+    <string name="exchange_failure_not_permitted_command">यह प्रोग्राम इस डिवाइस से यह कमांड स्वीकार नहीं करता। उस प्रोग्राम की सेटिंग्स में सुनना चालू करें और इस डिवाइस को अनुमति दें।</string>
+    <string name="exchange_failure_declined_command">दूसरे डिवाइस ने यह कमांड स्वीकार नहीं किया।</string>
+    <string name="exchange_failure_expired_command">कमांड बहुत देर से पहुँचा, इसलिए चलाया नहीं गया। दोनों डिवाइस की घड़ी जाँचें और इसे फिर से भेजें।</string>
+    <string name="exchange_failure_timeout_command">दूसरे डिवाइस ने समय पर जवाब नहीं दिया। अगर वह पुष्टि का इंतज़ार कर रहा है, तो उसी डिवाइस पर पुष्टि करें।</string>
+    <string name="remote_command_verb_playback_play_pause">चल रही ऑडियो को रोकें या दोबारा शुरू करें</string>
+    <string name="remote_command_verb_playback_next">प्लेलिस्ट के अगले आइटम पर जाएँ</string>
+    <string name="remote_command_verb_playback_previous">प्लेलिस्ट के पिछले आइटम पर लौटें</string>
+    <string name="remote_command_verb_playback_start">इस ऐप में चलाना शुरू करें: %1$s</string>
 </resources>

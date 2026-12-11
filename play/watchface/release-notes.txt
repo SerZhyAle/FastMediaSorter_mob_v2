@@ -1,9 +1,9 @@
 <en-US>
-Battery bars show the percent below 20%, and the face saves power when charge is low. All six button zones are set up from the phone.
+Buttons show a second line of text when the chosen source provides one. The button sources include the watch battery, the date and the next alarm.
 </en-US>
 <ru-RU>
-Полосы батареи показывают процент ниже 20%, а при низком заряде циферблат экономит энергию. Все шесть зон кнопок настраиваются с телефона.
+Кнопки показывают вторую строку текста, если выбранный источник её передаёт. Среди источников для кнопок - заряд часов, дата и следующий будильник.
 </ru-RU>
 <uk>
-Смуги батареї показують відсоток нижче 20%, а за низького заряду циферблат заощаджує енергію. Усі шість зон кнопок налаштовуються з телефона.
+Кнопки показують другий рядок тексту, якщо вибране джерело його передає. Серед джерел для кнопок - заряд годинника, дата й наступний будильник.
 </uk>

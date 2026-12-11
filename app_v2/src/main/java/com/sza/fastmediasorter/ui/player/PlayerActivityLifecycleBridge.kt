@@ -4,8 +4,8 @@ import android.content.Intent
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -16,6 +16,14 @@ internal class PlayerActivityLifecycleBridge(private val activity: PlayerActivit
     fun observeData() {
         activity.observerManager = PlayerObserverManager(activity, activity.playerHostFactory.settingsRepository)
         activity.observerManager.startObserving()
+        activity.collectOnLifecycle(activity.playerHostFactory.observeTvProfile()) { tvProfile ->
+            if (activity.isTvProfile != tvProfile) {
+                activity.isTvProfile = tvProfile
+                if (activity.isCommandPanelControllerReady()) {
+                    activity.commandPanelController.notifyTvModeChanged()
+                }
+            }
+        }
         activity.lifecycleScope.launch {
             activity.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 activity.viewModel.state

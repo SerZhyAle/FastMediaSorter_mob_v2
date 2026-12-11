@@ -6,6 +6,8 @@ import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.ObserveHiddenStreamSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamCollectionsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamPlayOutcomesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
@@ -73,6 +75,8 @@ class StreamsStaleFacetSelectionTest {
         every { observeStreamCollections() } returns flowOf(emptyList())
         val observeLiveBroadcastSources = mockk<ObserveLiveBroadcastSourcesUseCase>()
         every { observeLiveBroadcastSources(any()) } returns flowOf(emptyList())
+        val observeHiddenStreamSources = mockk<ObserveHiddenStreamSourcesUseCase>()
+        every { observeHiddenStreamSources() } returns flowOf(emptyList())
         return StreamsViewModel(
             observeStreamSources = observeStreamSources,
             addStreamSource = mockk(relaxed = true),
@@ -106,6 +110,8 @@ class StreamsStaleFacetSelectionTest {
             resolveStreamCatalogOffer = mockk(relaxed = true),
             watchBroadcastStartUseCase = mockk(relaxed = true),
             artworkManifest = mockk(relaxed = true),
+            hideStreamSource = mockk<HideStreamSourceUseCase>(relaxed = true),
+            observeHiddenStreamSources = observeHiddenStreamSources,
         )
     }
 

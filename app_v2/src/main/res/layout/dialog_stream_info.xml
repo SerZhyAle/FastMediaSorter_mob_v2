@@ -30,6 +30,9 @@
 
     <ScrollView
         android:id="@+id/streamInfoScroll"
+        android:fadeScrollbars="false"
+        android:fadingEdgeLength="@dimen/margin_large"
+        android:requiresFadingEdge="vertical"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -113,22 +116,22 @@
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/streamInfoCopy"
-            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:focusable="true"
-            android:nextFocusRight="@+id/streamInfoClose"
-            android:text="@string/stream_info_copy" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/streamInfoClose"
             style="@style/Widget.FastMediaSorter.Button.DialogCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:focusable="true"
+            android:nextFocusRight="@+id/streamInfoCopy"
+            android:text="@string/close" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/streamInfoCopy"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/margin_small"
             android:focusable="true"
-            android:nextFocusLeft="@+id/streamInfoCopy"
-            android:text="@string/close" />
+            android:nextFocusLeft="@+id/streamInfoClose"
+            android:text="@string/stream_info_copy" />
     </LinearLayout>
 </LinearLayout>

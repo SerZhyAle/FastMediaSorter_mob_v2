@@ -123,57 +123,9 @@
                                 android:layout_height="wrap_content"
                                 android:focusable="true"
                                 android:inputType="none"
-                                android:nextFocusDown="@+id/internetRangeFirst"
+                                android:nextFocusDown="@+id/btnInternetCheckResource"
                                 tools:text="@string/network_monitor_target_internet" />
                         </com.google.android.material.textfield.TextInputLayout>
-
-                        <TextView
-                            style="@style/Widget.FastMediaSorter.NetworkMonitor.Note"
-                            android:text="@string/network_monitor_range_heading" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:baselineAligned="false"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:hint="@string/network_monitor_range_first_hint">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/internetRangeFirst"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:focusable="true"
-                                    android:imeOptions="actionNext"
-                                    android:inputType="text"
-                                    android:nextFocusDown="@+id/internetRangeLast"
-                                    tools:ignore="TextFields" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/margin_small"
-                                android:layout_weight="1"
-                                android:hint="@string/network_monitor_range_last_hint">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/internetRangeLast"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:focusable="true"
-                                    android:imeOptions="actionDone"
-                                    android:inputType="text"
-                                    android:nextFocusDown="@+id/btnInternetCheckResource"
-                                    tools:ignore="TextFields" />
-                            </com.google.android.material.textfield.TextInputLayout>
-                        </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnInternetCheckResource"
@@ -188,9 +140,14 @@
                             android:nextFocusDown="@+id/btnInternetScanSubnet"
                             android:text="@string/network_monitor_action_check_resource" />
 
+                        <TextView
+                            android:id="@+id/internetCheckResourceHint"
+                            style="@style/Widget.FastMediaSorter.NetworkMonitor.Note"
+                            android:text="@string/network_monitor_check_resource_hint" />
+
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnInternetScanSubnet"
-                            style="@style/Widget.FastMediaSorter.Button.Filled"
+                            style="@style/Widget.FastMediaSorter.Button.Outlined"
                             android:layout_width="wrap_content"
                             android:layout_gravity="center_horizontal"
                             android:layout_height="wrap_content"
@@ -198,7 +155,9 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:nextFocusDown="@+id/btnInternetExternalIp"
-                            android:text="@string/network_monitor_action_scan_subnet" />
+                            android:text="@string/network_monitor_action_scan_subnet"
+                            app:icon="@drawable/ic_chevron_right"
+                            app:iconGravity="textEnd" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnInternetExternalIp"
@@ -214,7 +173,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnInternetSpeedTest"
-                            style="@style/Widget.FastMediaSorter.Button.Filled"
+                            style="@style/Widget.FastMediaSorter.Button.Outlined"
                             android:layout_width="wrap_content"
                             android:layout_gravity="center_horizontal"
                             android:layout_height="wrap_content"
@@ -222,7 +181,9 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:nextFocusDown="@+id/btnInternetCancel"
-                            android:text="@string/network_monitor_action_speed_test" />
+                            android:text="@string/network_monitor_action_speed_test"
+                            app:icon="@drawable/ic_chevron_right"
+                            app:iconGravity="textEnd" />
 
                         <LinearLayout
                             android:id="@+id/internetProgressGroup"
@@ -235,12 +196,13 @@
                             <TextView
                                 android:id="@+id/internetProgressLabel"
                                 style="@style/Widget.FastMediaSorter.NetworkMonitor.Note"
-                                tools:text="@string/network_monitor_running_speed_test" />
+                                tools:text="@string/network_monitor_running_external_ip" />
 
                             <com.google.android.material.progressindicator.LinearProgressIndicator
                                 android:id="@+id/internetProgress"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:indeterminate="true"
                                 android:layout_marginTop="@dimen/margin_small"
                                 app:trackCornerRadius="@dimen/card_corner_radius" />
 
@@ -260,7 +222,7 @@
                             android:id="@+id/internetResult"
                             style="@style/Widget.FastMediaSorter.NetworkMonitor.Note"
                             android:visibility="gone"
-                            tools:text="@string/network_monitor_result_speed_test_metered"
+                            tools:text="@string/network_monitor_result_resource_missing"
                             tools:visibility="visible" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

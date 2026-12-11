@@ -5,7 +5,6 @@
     <string name="image_and_animation_size_limit">ছবি এবং অ্যানিমেশনের আকারের সীমাবদ্ধতা</string>
     <string name="image_color_space_label">রঙের স্থান: %1$s</string>
     <string name="image_edit_adjustments">সমন্বয়</string>
-    <string name="image_edit_apply_adjustments">সমন্বয় প্রয়োগ করুন</string>
     <string name="image_edit_brightness">উজ্জ্বলতা</string>
     <string name="image_edit_contrast">বৈসাদৃশ্য</string>
     <string name="image_edit_filters">ফিল্টার</string>

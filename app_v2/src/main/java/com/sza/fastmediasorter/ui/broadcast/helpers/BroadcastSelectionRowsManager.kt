@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.broadcast.helpers
 
 import android.view.View
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.broadcast.BroadcastLensChoice
 import com.sza.fastmediasorter.broadcast.BroadcastMode
 import com.sza.fastmediasorter.databinding.ActivityBroadcastControlBinding
 
@@ -83,6 +84,40 @@ class BroadcastSelectionRowsManager {
     fun syncLens(binding: ActivityBroadcastControlBinding, lensId: String?) {
         if (lensId == null) return
         binding.rowLensSelection.setSelection(lensOptionIds.indexOf(lensId))
+    }
+
+    /**
+     * S5264: both rows while a session is on air. A file or screen session has no mode or lens a pick
+     * could change, and a mode picked during one would replace it with a camera broadcast, so the
+     * rows leave the screen for its whole life; a camera session keeps them, enabled unless a live
+     * switch is re-opening the session.
+     */
+    fun renderLive(
+        binding: ActivityBroadcastControlBinding,
+        switching: Boolean,
+        showsRows: Boolean,
+    ) {
+        setEnabled(binding, !switching)
+        if (!showsRows) {
+            binding.rowBroadcastMode.visibility = View.GONE
+            binding.rowLensSelection.visibility = View.GONE
+        }
+    }
+
+    /**
+     * S5264: both rows once the screen is back to choosing, after a stop or a failure took a source
+     * session away. The lens row follows the rule the renderer paints it by: a camera mode and a
+     * lens list that is not empty.
+     */
+    fun renderIdle(
+        binding: ActivityBroadcastControlBinding,
+        mode: BroadcastMode,
+        lensChoice: BroadcastLensChoice,
+    ) {
+        setEnabled(binding, true)
+        binding.rowBroadcastMode.visibility = View.VISIBLE
+        binding.rowLensSelection.visibility =
+            if (mode != BroadcastMode.AUDIO_ONLY && lensChoice.options.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
     /**

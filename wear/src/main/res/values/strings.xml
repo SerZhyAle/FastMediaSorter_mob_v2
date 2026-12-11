@@ -1193,4 +1193,27 @@
     <string name="phone_resource_pin_locked">Locked with PIN</string>
     <string name="system_info_state_expanded">Expanded</string>
     <string name="system_info_state_collapsed">Collapsed</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">Battery: watch %1$s, phone %2$s</string>
+    <string name="wear_battery_slot_phone_unknown">--</string>
+    <string name="wear_battery_status_title">Battery</string>
+    <string name="wear_battery_device_watch">Watch</string>
+    <string name="wear_battery_device_phone">Phone</string>
+    <string name="wear_battery_state_charging">Charging</string>
+    <string name="wear_battery_state_discharging">Discharging</string>
+    <string name="wear_battery_state_full">Full</string>
+    <string name="wear_battery_remaining_fmt">Left: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">To full: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">Drain: %1$s</string>
+    <string name="wear_battery_current_fmt">Current: %1$d mA</string>
+    <string name="wear_battery_updated_fmt">Updated: %1$s</string>
+    <string name="wear_battery_unavailable">Estimate unavailable</string>
+    <string name="wear_battery_phone_missing">No report from paired phone yet..</string>
+    <string name="wear_battery_phone_stale">Paired phone data is stale (&gt;1h)</string>
+    <string name="wear_battery_refresh">Refresh</string>
+    <string name="wear_battery_duration_hm">%1$dh %2$dm</string>
+    <string name="wear_battery_duration_m">%1$d min</string>
+    <string name="wear_battery_duration_lt1m">&lt; 1 min</string>
+    <string name="wear_battery_just_now">just now</string>
+    <string name="wear_image_decode_format_failed">%1$s could not be shown on the watch. Open it on your phone.</string>
+    <string name="wear_image_decode_failed">This image could not be shown. Open it on your phone.</string>
 </resources>

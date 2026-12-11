@@ -203,4 +203,27 @@ class MediaTypeUtilsTest {
     fun `plain dot-files stay with the hidden-files toggle`() {
         assertEquals(MediaType.IMAGE, MediaTypeUtils.getMediaType(".cover.jpg"))
     }
+
+    @Test
+    fun `browsable all-files helper classifies lrc and extensionless files only in all-files mode`() {
+        val allTypes = MediaType.entries.toSet()
+        assertEquals(true, MediaTypeUtils.isAllFilesTypeSet(allTypes))
+        assertEquals(false, MediaTypeUtils.isAllFilesTypeSet(setOf(MediaType.IMAGE, MediaType.VIDEO)))
+
+        assertEquals(
+            MediaType.TEXT,
+            MediaTypeUtils.getBrowsableMediaTypeForAllFiles(null, "track.lrc", isAllFilesMode = true)
+        )
+        assertEquals(
+            MediaType.TEXT,
+            MediaTypeUtils.getBrowsableMediaTypeForAllFiles(null, "file_without_extension", isAllFilesMode = true)
+        )
+        assertNull(MediaTypeUtils.getBrowsableMediaTypeForAllFiles(null, "track.lrc", isAllFilesMode = false))
+        assertNull(
+            MediaTypeUtils.getBrowsableMediaTypeForAllFiles(null, "file_without_extension", isAllFilesMode = false)
+        )
+        assertNull(
+            MediaTypeUtils.getBrowsableMediaTypeForAllFiles("text/plain", "desktop.ini", isAllFilesMode = true)
+        )
+    }
 }

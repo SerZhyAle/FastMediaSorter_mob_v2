@@ -98,6 +98,39 @@ class TicketPacketCodecTest {
         assertEquals("text.md", refusal?.detail)
     }
 
+    @Test
+    fun `audio file extensions map to voice role even with generic mime type`() {
+        val audioNames = listOf(
+            "voice.m4a",
+            "note.MP3",
+            "clip.wav",
+            "memo.ogg",
+            "memo.oga",
+            "memo.opus",
+            "memo.aac",
+            "memo.flac",
+            "memo.amr",
+            "memo.3gp",
+            "memo.3gpp",
+            "memo.webm",
+        )
+        audioNames.forEach { name ->
+            assertEquals(
+                name,
+                TicketAttachmentRole.VOICE,
+                TicketAttachmentRole.fromMimeType("application/octet-stream", name)
+            )
+        }
+        assertEquals(
+            TicketAttachmentRole.OTHER,
+            TicketAttachmentRole.fromMimeType("video/webm", "clip.webm")
+        )
+        assertEquals(
+            TicketAttachmentRole.OTHER,
+            TicketAttachmentRole.fromMimeType("application/octet-stream", "archive.bin")
+        )
+    }
+
     private companion object {
         const val ROOT = "inbox-ticket-vector"
         const val FOLDER = "ticket-vector-s0045-a"

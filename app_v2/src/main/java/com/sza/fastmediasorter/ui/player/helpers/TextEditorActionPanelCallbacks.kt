@@ -12,6 +12,10 @@ internal class FallbackEditorActions(
     val saveContentDocument: (() -> Unit) -> Boolean,
     val sendTo: (String) -> Unit,
     val finishActivity: () -> Unit,
+    val beforeCaptureText: () -> Unit = {},
+    val onDraftCommitted: (oldPath: String, outcome: SaveTextNoteUseCase.SaveOutcome, content: String) -> Unit =
+        { _, _, _ -> },
+    val onDraftDiscarded: () -> Unit = {},
 )
 
 /** Editor-panel callbacks for [TextViewerManager]. Extracted to keep the host class under the 1000-LOC budget. */
@@ -21,7 +25,11 @@ internal class TextEditorActionPanelCallbacks(
     private val getCurrentLocalFile: () -> File?,
     private val getTextNoteStagingRegistry: () -> LocalStagingRegistry?,
     private val saveDialogDefaultName: (File) -> String,
-    private val cacheNewlySavedNote: (SaveTextNoteUseCase.SaveOutcome, String) -> Unit,
+    private val cacheNewlySavedNote: (
+        SaveTextNoteUseCase.SaveOutcome,
+        String,
+        LocalStagingRegistry.StagedEntry?,
+    ) -> Unit,
     private val fallbackActions: FallbackEditorActions,
     private val openCalculator: (String) -> Unit,
     private val exitEditMode: () -> Unit,
@@ -35,17 +43,21 @@ internal class TextEditorActionPanelCallbacks(
     )
 
     private fun onSave() {
+        fallbackActions.beforeCaptureText()
         if (fallbackActions.saveContentDocument {}) return
         val flow = getSaveFlow()
         val localFile = getCurrentLocalFile()
         val capturedContent = safeViews.etTextContent.text.toString()
+        val stagedBeforeSave = stagedEntryOf(localFile)
         if (flow != null && localFile != null) {
             flow.commit(
                 currentLocalFile = localFile,
                 currentName = saveDialogDefaultName(localFile),
+                askName = needsNameDialog(localFile),
                 currentContent = capturedContent,
                 afterSave = { outcome ->
-                    cacheNewlySavedNote(outcome, capturedContent)
+                    cacheNewlySavedNote(outcome, capturedContent, stagedBeforeSave)
+                    fallbackActions.onDraftCommitted(localFile.absolutePath, outcome, capturedContent)
                     // S0189: reset dirty-state - Save & Close on a clean buffer must skip the redundant re-save (orphans a file in staging dir otherwise).
                     fallbackActions.rebaselineDirtyTracker(capturedContent)
                 },
@@ -56,6 +68,7 @@ internal class TextEditorActionPanelCallbacks(
     }
 
     private fun onSaveAndClose() {
+        fallbackActions.beforeCaptureText()
         val flow = getSaveFlow()
         val localFile = getCurrentLocalFile()
         val capturedContent = safeViews.etTextContent.text.toString()
@@ -65,13 +78,16 @@ internal class TextEditorActionPanelCallbacks(
             return
         }
         if (fallbackActions.saveContentDocument(fallbackActions.finishActivity)) return
+        val stagedBeforeSave = stagedEntryOf(localFile)
         if (flow != null && localFile != null) {
             flow.commit(
                 currentLocalFile = localFile,
                 currentName = saveDialogDefaultName(localFile),
+                askName = needsNameDialog(localFile),
                 currentContent = capturedContent,
                 afterSave = { outcome ->
-                    cacheNewlySavedNote(outcome, capturedContent)
+                    cacheNewlySavedNote(outcome, capturedContent, stagedBeforeSave)
+                    fallbackActions.onDraftCommitted(localFile.absolutePath, outcome, capturedContent)
                     fallbackActions.rebaselineDirtyTracker(capturedContent)
                     fallbackActions.finishActivity()
                 },
@@ -87,23 +103,26 @@ internal class TextEditorActionPanelCallbacks(
     // S0459: unified outbound action. Save (in place / staged-rename) exactly as before, then open the
     // «Send to..» menu with the saved text; receivers (system Share, Keep-text, Email, ..) self-gate.
     private fun onSendTo() {
+        fallbackActions.beforeCaptureText()
         val flow = getSaveFlow()
         val localFile = getCurrentLocalFile()
         val capturedContent = safeViews.etTextContent.text.toString()
         // A staged new note has no real name yet: it must still pass through the save dialog on a clean buffer.
-        val isStagedNote = localFile != null && getTextNoteStagingRegistry()?.lookup(localFile) != null
-        if (!fallbackActions.isDirty() && !isStagedNote) {
+        if (!fallbackActions.isDirty() && !(localFile != null && isUnsavedNewNote(localFile))) {
             fallbackActions.sendTo(capturedContent)
             return
         }
         if (fallbackActions.saveContentDocument { fallbackActions.sendTo(capturedContent) }) return
+        val stagedBeforeSave = stagedEntryOf(localFile)
         if (flow != null && localFile != null) {
             flow.commit(
                 currentLocalFile = localFile,
                 currentName = saveDialogDefaultName(localFile),
+                askName = needsNameDialog(localFile),
                 currentContent = capturedContent,
                 afterSave = { outcome ->
-                    cacheNewlySavedNote(outcome, capturedContent)
+                    cacheNewlySavedNote(outcome, capturedContent, stagedBeforeSave)
+                    fallbackActions.onDraftCommitted(localFile.absolutePath, outcome, capturedContent)
                     fallbackActions.rebaselineDirtyTracker(capturedContent)
                     fallbackActions.sendTo(capturedContent)
                 },
@@ -115,6 +134,22 @@ internal class TextEditorActionPanelCallbacks(
             }
         }
     }
+
+    // A registered file that was never uploaded is a new note whose name was never chosen. A differing proposal
+    // is a rename the user must see (checklist mode swaps the auto prefix). Any other file already has its name.
+    private fun needsNameDialog(localFile: File): Boolean =
+        isUnsavedNewNote(localFile) || saveDialogDefaultName(localFile) != localFile.name
+
+    // An uploaded network note stays registered so it can be uploaded again, but it is no longer new.
+    private fun isUnsavedNewNote(localFile: File): Boolean {
+        val entry = getTextNoteStagingRegistry()?.lookup(localFile)
+        return entry != null && entry.uploadedName == null
+    }
+
+    // Read before SaveTextNoteUseCase runs: a successful save unregisters or moves the entry, so the
+    // post-save callback cannot tell a new note from an edited one.
+    private fun stagedEntryOf(localFile: File?): LocalStagingRegistry.StagedEntry? =
+        localFile?.let { getTextNoteStagingRegistry()?.lookup(it) }
 
     private fun onOpenCalculator() {
         val editable = safeViews.etTextContent.text
@@ -132,15 +167,13 @@ internal class TextEditorActionPanelCallbacks(
 
     private fun onCancel() {
         // S0189: deferred new-note that auto-save flushed to disk - delete the file and drop the registry entry so Cancel leaves no trace.
+        // An uploaded note keeps its entry: the viewer stays on it and a later Save must still upload.
         val localFile = getCurrentLocalFile()
-        val registry = getTextNoteStagingRegistry()
-        if (localFile != null && registry != null) {
-            val stagedNote = registry.lookup(localFile)
-            if (stagedNote != null) {
-                if (localFile.exists()) localFile.delete()
-                registry.unregister(localFile)
-            }
+        if (localFile != null && isUnsavedNewNote(localFile)) {
+            if (localFile.exists()) localFile.delete()
+            getTextNoteStagingRegistry()?.unregister(localFile)
         }
+        fallbackActions.onDraftDiscarded()
         exitEditMode()
     }
 }

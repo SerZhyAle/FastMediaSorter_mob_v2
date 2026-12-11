@@ -36,6 +36,13 @@ object DeviceCapabilities {
      */
     const val MIN_OCR_RAM_GB = 3.0
 
+    private const val BYTES_PER_GB = 1024.0 * 1024.0 * 1024.0
+
+    // Hardware facts (total RAM, API level, isLowRamDevice) are immutable for the process lifetime;
+    // caching avoids repeated ActivityManager.getMemoryInfo() IPCs and duplicate Timber.i lines.
+    @Volatile
+    private var cachedOcrSupport: OcrSupport? = null
+
     enum class OcrUnavailableReason {
         /** API level below [MIN_OCR_API_LEVEL]. */
         OS_TOO_OLD,
@@ -55,47 +62,66 @@ object DeviceCapabilities {
     }
 
     /**
-     * Resolve OCR availability for the current device. Returns either [OcrSupport.Supported]
-     * or a structured [OcrSupport.Unsupported] carrying the reason and the inputs that
-     * produced it (useful for the settings explanation and for logs).
+     * Resolve OCR availability for the current device, cached per process. Returns either
+     * [OcrSupport.Supported] or a structured [OcrSupport.Unsupported] carrying the reason and the
+     * inputs that produced it (useful for the settings explanation and for logs).
      */
     fun ocrSupport(context: Context): OcrSupport {
+        cachedOcrSupport?.let { return it }
+        return synchronized(this) {
+            cachedOcrSupport?.let { return@synchronized it }
+            resolveOcrSupport(context).also { cachedOcrSupport = it }
+        }
+    }
+
+    private fun resolveOcrSupport(context: Context): OcrSupport {
         val apiLevel = Build.VERSION.SDK_INT
         val activityManager =
             context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val isLowRamDevice = activityManager.isLowRamDevice
         val memoryInfo = ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
-        val totalRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+        val totalRamGb = memoryInfo.totalMem / BYTES_PER_GB
 
-        if (apiLevel < MIN_OCR_API_LEVEL) {
-            Timber.i(
-                "DeviceCapabilities: OCR unavailable - API=%d < %d, totalRAM=%.2fGB",
-                apiLevel, MIN_OCR_API_LEVEL, totalRamGb
-            )
-            return OcrSupport.Unsupported(
-                reason = OcrUnavailableReason.OS_TOO_OLD,
-                totalRamGb = totalRamGb,
-                apiLevel = apiLevel,
-                isLowRamDevice = isLowRamDevice,
-            )
+        return when {
+            apiLevel < MIN_OCR_API_LEVEL -> {
+                Timber.i(
+                    "DeviceCapabilities: OCR unavailable - API=%d < %d, totalRAM=%.2fGB",
+                    apiLevel,
+                    MIN_OCR_API_LEVEL,
+                    totalRamGb
+                )
+                OcrSupport.Unsupported(
+                    reason = OcrUnavailableReason.OS_TOO_OLD,
+                    totalRamGb = totalRamGb,
+                    apiLevel = apiLevel,
+                    isLowRamDevice = isLowRamDevice,
+                )
+            }
+            isLowRamDevice || totalRamGb < MIN_OCR_RAM_GB -> {
+                Timber.i(
+                    "DeviceCapabilities: OCR unavailable - totalRAM=%.2fGB (min %.1f), isLowRamDevice=%b, API=%d",
+                    totalRamGb,
+                    MIN_OCR_RAM_GB,
+                    isLowRamDevice,
+                    apiLevel
+                )
+                OcrSupport.Unsupported(
+                    reason = OcrUnavailableReason.DEVICE_TOO_WEAK,
+                    totalRamGb = totalRamGb,
+                    apiLevel = apiLevel,
+                    isLowRamDevice = isLowRamDevice,
+                )
+            }
+            else -> {
+                Timber.i(
+                    "DeviceCapabilities: OCR supported - totalRAM=%.2fGB, API=%d, isLowRamDevice=%b",
+                    totalRamGb,
+                    apiLevel,
+                    isLowRamDevice
+                )
+                OcrSupport.Supported
+            }
         }
-        if (isLowRamDevice || totalRamGb < MIN_OCR_RAM_GB) {
-            Timber.i(
-                "DeviceCapabilities: OCR unavailable - totalRAM=%.2fGB (min %.1f), isLowRamDevice=%b, API=%d",
-                totalRamGb, MIN_OCR_RAM_GB, isLowRamDevice, apiLevel
-            )
-            return OcrSupport.Unsupported(
-                reason = OcrUnavailableReason.DEVICE_TOO_WEAK,
-                totalRamGb = totalRamGb,
-                apiLevel = apiLevel,
-                isLowRamDevice = isLowRamDevice,
-            )
-        }
-        Timber.i(
-            "DeviceCapabilities: OCR supported - totalRAM=%.2fGB, API=%d, isLowRamDevice=%b",
-            totalRamGb, apiLevel, isLowRamDevice
-        )
-        return OcrSupport.Supported
     }
 
     /** Convenience predicate for callers that don't need the reason or context details. */

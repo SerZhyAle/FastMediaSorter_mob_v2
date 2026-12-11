@@ -96,4 +96,14 @@
     <string name="text_unreadable_bytes">تعذّرت قراءة بعض الأحرف بترميز %1$s وتظهر كعلامات استبدال.</string>
     <string name="pdf_search_scanning_page">الصفحة %1$d..</string>
     <string name="pdf_search_document_no_text">لم يُعثر على نص في هذا المستند</string>
+    <string name="text_editor_mode_switch_to_list">التبديل إلى عرض القائمة</string>
+    <string name="text_editor_mode_switch_to_text">التبديل إلى وضع النص</string>
+    <string name="text_editor_checklist_add_item">إضافة عنصر</string>
+    <string name="text_editor_checklist_item_hint">عنصر القائمة..</string>
+    <string name="text_editor_checklist_edit_item">تعديل العنصر</string>
+    <string name="text_editor_checklist_done_editing">إنهاء التعديل</string>
+    <string name="text_editor_checklist_delete_item">حذف العنصر</string>
+    <string name="text_editor_checklist_state_plain">العنصر %1$s، عادي. اضغط لتحديده كجاهز.</string>
+    <string name="text_editor_checklist_state_ready">العنصر %1$s، جاهز. اضغط لتحديده كمكتمل.</string>
+    <string name="text_editor_checklist_state_done">العنصر %1$s، مكتمل. اضغط لإعادته إلى عادي.</string>
 </resources>

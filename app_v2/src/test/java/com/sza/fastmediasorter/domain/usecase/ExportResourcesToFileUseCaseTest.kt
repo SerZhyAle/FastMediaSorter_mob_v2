@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.usecase
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.data.resourceshare.ResourceShareSerializer
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
@@ -12,8 +13,11 @@ import com.sza.fastmediasorter.testing.createMediaResource
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -42,11 +46,21 @@ class ExportResourcesToFileUseCaseTest {
         coEvery { resourceRepository.getResourceById(3L) } returns lockedNoPin
         val serialized = slot<List<MediaResource>>()
         every { serializer.serialize(capture(serialized), any()) } returns "<xml/>"
-        every { resolver.openOutputStream(target) } returns ByteArrayOutputStream()
+        mockkStatic(SYNCED_STREAMS_CLASS)
+        every { resolver.openSyncedOutputStream(target, "wt") } returns ByteArrayOutputStream()
 
         val result = useCase(listOf(1L, 2L, 3L), target)
 
         assertEquals(ExportResourcesToFileUseCase.ExportResult.Success(exported = 1, skipped = 2), result)
         assertEquals(listOf("Open"), serialized.captured.map { it.name })
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic(SYNCED_STREAMS_CLASS)
+    }
+
+    private companion object {
+        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.core.storage.SyncedOutputStreamsKt"
     }
 }

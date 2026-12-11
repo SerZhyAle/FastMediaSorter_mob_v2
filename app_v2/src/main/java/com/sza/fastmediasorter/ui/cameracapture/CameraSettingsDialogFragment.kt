@@ -194,15 +194,17 @@ class CameraSettingsDialogFragment : DialogFragment() {
         val resolutions = capabilities.photoResolutions.filter {
             CameraUseCaseFactory.resolutionMatchesAspect(it, aspectForResolutions)
         }
-        val resolutionLabels = resolutions.map(::resolutionLabel)
-        binding.rowCameraResolution.isVisible = resolutionLabels.isNotEmpty()
-        if (resolutionLabels.isNotEmpty()) {
-            // S1457: -1 when nothing is applied yet, which SettingsDropdownRow renders as no
-            // selection. Coercing it to 0 showed the first entry as chosen while the session ran on
-            // whatever CameraX picked for itself.
-            val selectedResolution = resolutions.indexOf(draft.resolution)
-            bindDropdown(binding.rowCameraResolution, resolutionLabels, selectedResolution) { index ->
-                draft = draft.copy(resolution = resolutions[index])
+        binding.rowCameraResolution.isVisible = resolutions.isNotEmpty()
+        if (resolutions.isNotEmpty()) {
+            // S1457: with nothing applied the session runs on whatever CameraX picked, so no real size
+            // may read as chosen. The leading null names that state; a draft size missing from the list
+            // is dropped by CameraUseCaseFactory and therefore is the same state.
+            val choices = listOf<Size?>(null) + resolutions
+            val labels = listOf(getString(R.string.camera_setting_resolution_auto)) +
+                resolutions.map(::resolutionLabel)
+            val selectedResolution = choices.indexOf(draft.resolution).coerceAtLeast(0)
+            bindDropdown(binding.rowCameraResolution, labels, selectedResolution) { index ->
+                draft = draft.copy(resolution = choices[index])
             }
         }
 

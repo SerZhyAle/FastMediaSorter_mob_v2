@@ -59,21 +59,53 @@ steps:
     title: Where the gesture bands sit
     text: |
       The two bands per edge sit wherever the phone's own system bars leave the screen free - on the left and right in the usual layout, or across the top and bottom on a device whose bars run down both sides. Turning the phone does not move them by itself: the bands, the swipe directions and the map on screen all turn together, so **Up** still means up from where you are holding the phone.
+    image_bookmark:
+      shot_id: launcher.desktop-gestures-and-shortcuts-where-bands-sit
+      device_profile: phone
+      screen_state: launcher-desktop-gestures-and-shortcuts-where-bands-sit
+      alt: "Fast Media Sorter & Organizer screen showing Where the gesture bands sit"
+      caption: "Where the gesture bands sit."
+      title: "Screenshot: Where the gesture bands sit"
+      desc: "App UI demonstrating Where the gesture bands sit (phone)."
   - number: 5
     id: cancel-target
     title: Change your mind mid-swipe (sideload only)
     text: |
       In the noLegal edition, an edge gesture opens as a hint menu instead of firing the moment you touch the edge: the action runs only when you lift your finger, and dragging back to the spot you started from - the cancel target - runs nothing at all. This is only in the [sideload (noLegal) version](page:flavors.overview-and-comparison) of the app.
+    image_bookmark:
+      shot_id: launcher.desktop-gestures-and-shortcuts-cancel-target
+      device_profile: phone
+      screen_state: launcher-desktop-gestures-and-shortcuts-cancel-target
+      alt: "Fast Media Sorter & Organizer screen showing Change your mind mid-swipe (sideload only)"
+      caption: "Change your mind mid-swipe (sideload only)."
+      title: "Screenshot: Change your mind mid-swipe (sideload only)"
+      desc: "App UI demonstrating Change your mind mid-swipe (sideload only) (phone)."
   - number: 6
     id: all-apps-and-paging
     title: Reach All apps or turn the page with a gesture
     text: |
       Assign **All apps** to a gesture slot the same way as any other action, and it brings the running desktop forward with the list already open, instead of starting a second copy. The desktop's own four swipes - set up in the **Gestures** group of the launcher settings - can do the same, plus **Next screen** and **Previous screen** for paging between desktop screens - left and right turn the page first and run their own action only on the last or the first screen - and in edit mode you can tap a shortcut and send it straight to another screen. Both are covered in full in [Arranging the desktop](page:launcher.desktop-folders-and-pages).
+    image_bookmark:
+      shot_id: launcher.desktop-gestures-and-shortcuts-all-apps-and-paging
+      device_profile: phone
+      screen_state: launcher-desktop-gestures-and-shortcuts-all-apps-and-paging
+      alt: "Fast Media Sorter & Organizer screen showing Reach All apps or turn the page with a gesture"
+      caption: "Reach All apps or turn the page with a gesture."
+      title: "Screenshot: Reach All apps or turn the page with a gesture"
+      desc: "App UI demonstrating Reach All apps or turn the page with a gesture (phone)."
   - number: 7
     id: clock-gestures
     title: Swipe the clock to change how it looks
     text: |
       The **Clock** [gadget](term:gadget) answers its own swipes: hide or bring back the seconds, or swipe for a random dial color and time typeface, or swipe back to the theme color. Twenty distinct time typefaces take turns, colors run from soft pastels to bright tones, and a paired watch face shows the same typeface and color. The date keeps its own typeface while sharing whichever dial color you land on, and the choice survives a launcher restart.
+    image_bookmark:
+      shot_id: launcher.desktop-gestures-and-shortcuts-clock-gestures
+      device_profile: phone
+      screen_state: launcher-desktop-gestures-and-shortcuts-clock-gestures
+      alt: "Fast Media Sorter & Organizer screen showing Swipe the clock to change how it looks"
+      caption: "Swipe the clock to change how it looks."
+      title: "Screenshot: Swipe the clock to change how it looks"
+      desc: "App UI demonstrating Swipe the clock to change how it looks (phone)."
   - number: 8
     id: double-tap-lock
     title: Double-tap to lock the screen

@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">लॉग पढ़ा नहीं जा सका। फिर कोशिश करें।</string>
     <string name="settings_manage_permissions">अनुमतियाँ प्रबंधित करें</string>
     <string name="settings_manage_permissions_desc">ऐप की अनुमतियाँ देखें और दें</string>
-    <string name="settings_mic_recording_ask_filename_desc">रिकॉर्डिंग सहेजने से पहले नाम बदलने का डायलॉग दिखाएँ</string>
+    <string name="settings_mic_recording_ask_filename_desc">फ़ाइल ब्राउज़र में की गई रिकॉर्डिंग के लिए नाम बदलने वाला डायलॉग दिखाएँ। क्विक रिकॉर्डिंग और विजेट उन्हें अपने आप नाम देते हैं</string>
     <string name="settings_mic_recording_ask_filename_title">फ़ाइल का नाम पूछें</string>
     <string name="settings_mic_recording_enable_desc">फ़ाइल ब्राउज़र में माइक्रोफ़ोन बटन दिखाएँ, ताकि चुने गए स्रोत या डाउनलोड फ़ोल्डर में ऑडियो रिकॉर्ड हो</string>
     <string name="settings_mic_recording_enable_title">माइक्रोफ़ोन रिकॉर्डिंग चालू करें</string>
@@ -149,9 +149,9 @@
     <string name="setting_enable_moving_desc">फ़ाइलें गंतव्य फ़ोल्डरों में ले जाने की अनुमति दें</string>
     <string name="setting_enable_pip">पिक्चर-इन-पिक्चर चालू करें</string>
     <string name="setting_enable_pip_desc">प्लेयर में PiP बटन दिखाएँ और होम दबाने पर अपने आप PiP में जाएँ (Android 12+)</string>
-    <string name="setting_enable_translation_desc">OCR के ज़रिये पाठ अनुवाद चालू करें</string>
+    <string name="setting_enable_translation_desc">दस्तावेज़ों और तस्वीरों में टेक्स्ट का अनुवाद करें</string>
     <string name="setting_file_ops_in_overflow_menu_desc">कॉपी/मूव/रीनेम/डिलीट को प्रति-पंक्ति ⋮ मेनू में समेटें</string>
-    <string name="setting_follow_system_rotation_summary">चालू होने पर प्लेयर छोड़कर ऐप की सभी विंडो सिस्टम की स्वतः-घुमाव सेटिंग का अनुसरण करती हैं। बंद होने पर वे सिस्टम सेटिंग की परवाह किए बिना डिवाइस सेंसर का अनुसरण करती हैं।</string>
+    <string name="setting_follow_system_rotation_summary">चालू होने पर ऐप की विंडो सिस्टम की ऑटो-रोटेट सेटिंग के अनुसार चलती हैं; बंद होने पर वे डिवाइस के सेंसर के अनुसार चलती हैं। प्लेयर और प्रसारण स्क्रीन प्लेयर की रोटेशन सेटिंग का उपयोग करते हैं, और कैमरा हमेशा पोर्ट्रेट में रहता है।</string>
     <string name="setting_follow_system_rotation_title">सिस्टम स्वतः-घुमाव के साथ स्क्रीन घुमाएँ (प्लेयर को छोड़कर)</string>
     <string name="setting_follow_system_rotation_player_title">सिस्टम स्वतः-घुमाव के साथ प्लेयर स्क्रीन घुमाएँ</string>
     <string name="setting_follow_system_rotation_player_summary">प्लेयर को ऐप-व्यापी सेटिंग से स्वतंत्र रूप से सिस्टम के स्वतः-घुमाव का अनुसरण करने देता है।</string>
@@ -303,4 +303,6 @@
     <string name="settings_profile_confirm_title">\"%1$s\" प्रोफ़ाइल पर स्विच करें?</string>
     <string name="settings_profile_confirm_apply">स्विच करें</string>
     <string name="setting_video_recording_destination_default_camera">डिफ़ॉल्ट: अगर मौजूदा संसाधन उपलब्ध नहीं है, तो डिवाइस का कैमरा फ़ोल्डर</string>
+    <string name="setting_translation_desc_without_ocr">दस्तावेज़ों और किताबों में टेक्स्ट का अनुवाद करता है। इस डिवाइस पर कैमरा अनुवादक उपलब्ध नहीं है।</string>
+    <string name="settings_category_statistics_logs">आँकड़े और डीबग लॉग</string>
 </resources>

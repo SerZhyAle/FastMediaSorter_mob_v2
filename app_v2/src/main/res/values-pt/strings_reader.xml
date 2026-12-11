@@ -96,4 +96,14 @@
     <string name="text_unreadable_bytes">Alguns caracteres não podem ser lidos como %1$s e aparecem como marcas de substituição.</string>
     <string name="pdf_search_scanning_page">Página %1$d..</string>
     <string name="pdf_search_document_no_text">Nenhum texto encontrado neste documento</string>
+    <string name="text_editor_mode_switch_to_list">Mudar para visualização em lista</string>
+    <string name="text_editor_mode_switch_to_text">Mudar para o modo de texto</string>
+    <string name="text_editor_checklist_add_item">Adicionar item</string>
+    <string name="text_editor_checklist_item_hint">Item da lista..</string>
+    <string name="text_editor_checklist_edit_item">Editar item</string>
+    <string name="text_editor_checklist_done_editing">Concluir edição</string>
+    <string name="text_editor_checklist_delete_item">Excluir item</string>
+    <string name="text_editor_checklist_state_plain">Item %1$s, normal. Toque para marcar como pronto.</string>
+    <string name="text_editor_checklist_state_ready">Item %1$s, pronto. Toque para marcar como concluído.</string>
+    <string name="text_editor_checklist_state_done">Item %1$s, concluído. Toque para voltar ao normal.</string>
 </resources>

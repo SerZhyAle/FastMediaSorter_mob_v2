@@ -26,5 +26,7 @@ data class StreamUserStateEntity(
     val playOutcome: String?,
     /** Epoch millis of [playOutcome]; null exactly when [playOutcome] is null. */
     val outcomeAt: Long?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** S5508, STREAM-BANK 2.17: durable last-played timestamp preserved across catalog churn. */
+    val lastPlayedAt: Long? = null,
 )

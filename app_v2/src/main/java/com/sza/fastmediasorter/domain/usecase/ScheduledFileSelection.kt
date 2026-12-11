@@ -43,7 +43,7 @@ internal object ScheduledFileSelection {
         return files
             // When ALL_FILES - type filtering was already applied at the scanner level via buildEffectiveResource
             .filter { if (FileTypeFlags.isAllFiles(op.fileTypeMask)) true else matchesTypeMask(it, op.fileTypeMask) }
-            .filter { matchesTimeFilter(it, op.timeFilter, op.sinceLastMarkerAt, now) }
+            .filter { matchesTimeFilter(it, op.timeFilter, op.sinceLastWindowStart(now), now) }
             .filter { op.fileConditions.matches(it, now) }
     }
 

@@ -1,29 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S5133: one archive entry - name, then size and state as text so the state never rests on colour. -->
+<!-- S5133: one archive entry - name, then size and state as text so the state never rests on colour.
+     S5390: the checkbox keeps the entry in the archive; the text beside it opens the preview. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
-    android:orientation="vertical"
-    android:paddingTop="@dimen/margin_small"
-    android:paddingBottom="@dimen/margin_small">
+    android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/tvLogEntryName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="middle"
-        android:singleLine="true"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
+    <!-- Title left empty: the text beside it is a separate target that opens the preview. -->
+    <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
+        android:id="@+id/cbLogEntryInclude"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
 
-    <TextView
-        android:id="@+id/tvLogEntryDetails"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:id="@+id/layoutLogEntryOpen"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:textAppearance="?attr/textAppearanceBodySmall" />
+        android:layout_weight="1"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/margin_small"
+        android:paddingBottom="@dimen/margin_small">
+
+        <TextView
+            android:id="@+id/tvLogEntryName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+        <TextView
+            android:id="@+id/tvLogEntryDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+    </LinearLayout>
 
 </LinearLayout>

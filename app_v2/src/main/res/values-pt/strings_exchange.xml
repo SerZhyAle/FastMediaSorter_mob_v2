@@ -394,4 +394,14 @@
     <string name="remote_control_log_verb_unknown">comando desconhecido</string>
     <string name="remote_control_outcome_refused">rejeitado</string>
     <string name="exchange_failure_settings_not_addressed">Este dispositivo foi adicionado depois que as configurações padrão foram salvas, por isso não consegue abri-las. Salve as configurações padrão novamente em um dispositivo que já as tenha.</string>
+    <string name="exchange_failure_unavailable_command">O outro dispositivo não está disponível no momento. Só é possível consultar um programa enquanto ele está em execução e conectado.</string>
+    <string name="exchange_failure_unsupported_command">Este programa não aceita comandos de outros dispositivos.</string>
+    <string name="exchange_failure_not_permitted_command">Este programa não aceita este comando deste dispositivo. Ative a escuta e permita este dispositivo nas configurações desse programa.</string>
+    <string name="exchange_failure_declined_command">O outro dispositivo não aceitou este comando.</string>
+    <string name="exchange_failure_expired_command">O comando chegou tarde demais e não foi executado. Verifique o relógio nos dois dispositivos e envie novamente.</string>
+    <string name="exchange_failure_timeout_command">O outro dispositivo não respondeu a tempo. Se ele estiver aguardando uma confirmação, confirme-a nesse dispositivo.</string>
+    <string name="remote_command_verb_playback_play_pause">Pausar ou retomar o áudio em reprodução</string>
+    <string name="remote_command_verb_playback_next">Pular para o próximo item da lista em reprodução</string>
+    <string name="remote_command_verb_playback_previous">Voltar ao item anterior da lista em reprodução</string>
+    <string name="remote_command_verb_playback_start">Iniciar a reprodução neste aplicativo: %1$s</string>
 </resources>

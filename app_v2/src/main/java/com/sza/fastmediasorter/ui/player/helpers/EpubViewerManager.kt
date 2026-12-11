@@ -655,25 +655,49 @@ class EpubViewerManager(
 
     /** Increase EPUB body font size. S0760: shared proportional step (px scale). */
     fun increaseFontSize() {
-        val next = FontResizeController.increase(
-            currentFontSize.toFloat(),
-            MIN_FONT_SIZE.toFloat(),
-            MAX_FONT_SIZE.toFloat(),
-        ).roundToInt()
-        if (next != currentFontSize) {
-            currentFontSize = next
-            saveFontSize()
-            reloadCurrentChapter()
-        }
+        applyFontSize(
+            FontResizeController.increase(
+                currentFontSize.toFloat(),
+                MIN_FONT_SIZE.toFloat(),
+                MAX_FONT_SIZE.toFloat(),
+            ).roundToInt()
+        )
     }
 
     /** Decrease EPUB body font size. S0760: shared proportional step (px scale). */
     fun decreaseFontSize() {
-        val next = FontResizeController.decrease(
-            currentFontSize.toFloat(),
-            MIN_FONT_SIZE.toFloat(),
-            MAX_FONT_SIZE.toFloat(),
-        ).roundToInt()
+        applyFontSize(
+            FontResizeController.decrease(
+                currentFontSize.toFloat(),
+                MIN_FONT_SIZE.toFloat(),
+                MAX_FONT_SIZE.toFloat(),
+            ).roundToInt()
+        )
+    }
+
+    /** Font "+" button: a fine multiplicative step; the swipe keeps the proportional [increaseFontSize]. */
+    fun increaseFontSizeStep() {
+        applyFontSize(
+            FontResizeController.increaseStep(
+                currentFontSize.toFloat(),
+                MIN_FONT_SIZE.toFloat(),
+                MAX_FONT_SIZE.toFloat(),
+            ).roundToInt()
+        )
+    }
+
+    /** Font "-" button: a fine multiplicative step; the swipe keeps the proportional [decreaseFontSize]. */
+    fun decreaseFontSizeStep() {
+        applyFontSize(
+            FontResizeController.decreaseStep(
+                currentFontSize.toFloat(),
+                MIN_FONT_SIZE.toFloat(),
+                MAX_FONT_SIZE.toFloat(),
+            ).roundToInt()
+        )
+    }
+
+    private fun applyFontSize(next: Int) {
         if (next != currentFontSize) {
             currentFontSize = next
             saveFontSize()

@@ -21,7 +21,10 @@
 #   FMS_STUB_AVD_NAMES comma-separated target=avdname pairs `emu avd name` answers from; a target with
 #                      no pair answers nothing, like a console that names no AVD (S4304)
 #   FMS_STUB_SERIALNO  what `getprop ro.serialno` reports (default EMULATOR35X1) (S4304)
+#   FMS_STUB_TREE_PROBED  tree served between the set-text probe `input text 0` and the next `input text`
 #   FMS_STUB_IDLE      1 = `uiautomator dump` refuses with 'could not get idle state' (S4922)
+#   FMS_STUB_INPUT_DEVICES  comma-separated input device names `dumpsys input` lists (S5391)
+#   FMS_STUB_KEYBOARD  the keyboard qualifier `am get-config` reports (default qwerty) (S5391)
 #
 # Exit codes:
 #   0  - the call matched the table
@@ -131,6 +134,26 @@ switch -Regex ($sig) {
         exit 0
     }
     '^shell dumpsys SurfaceFlinger --display-id$' { Write-Output 'Display 4619827259835644672 (HWC display 0)'; exit 0 }
+    # The hid-* verbs (S5391) judge attach and detach by the device list of `dumpsys input`: the
+    # names in FMS_STUB_INPUT_DEVICES plus every virtual device a `uinput` start below registered.
+    '^shell dumpsys input$' {
+        Write-Output 'INPUT MANAGER (dumpsys input)'
+        Write-Output 'Event Hub State:'
+        $names = @("$env:FMS_STUB_INPUT_DEVICES" -split ',' | Where-Object { $_ })
+        $names += @(Get-ChildItem -LiteralPath $home_ -Filter 'hid-*.attached' -File -ErrorAction SilentlyContinue |
+            ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() })
+        $n = 1
+        foreach ($name in $names) {
+            Write-Output "  Device ${n}: $name"
+            $n++
+        }
+        exit 0
+    }
+    '^shell am get-config$' {
+        $keyboard = if ($env:FMS_STUB_KEYBOARD) { $env:FMS_STUB_KEYBOARD } else { 'qwerty' }
+        Write-Output "config: mcc0-mnc0-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-notlong-notround-lowdr-nowidecg-port-notnight-420dpi-finger-keysexposed-$keyboard-navhidden-nonav-v34"
+        exit 0
+    }
 
     # ---- package metadata (S2855) ----
     # The install verb's recording hook reads the version back through dumpsys. The body comes from
@@ -152,9 +175,9 @@ switch -Regex ($sig) {
     '^shell pm clear \S+$' { Write-Output 'Success'; exit 0 }
 
     # ---- app lifecycle ----
-    '^shell am start -n \S+$'    { Write-Output 'Starting: Intent { cmp=com.sza.fastmediasorter.debug/.ui.main.MainActivity }'; exit 0 }
+    '^shell am start (-a \S+ -c \S+ )?-n \S+$'    { Write-Output 'Starting: Intent { cmp=com.sza.fastmediasorter.debug/.ui.main.MainActivity }'; exit 0 }
     # S3201: the watch test parameters ride on the same start, after the component.
-    '^shell am start -n \S+( --es fms_test_geometry (ORIGINAL|STORE))?( --ei fms_test_screen_dp \d+)?$' {
+    '^shell am start (-a \S+ -c \S+ )?-n \S+( --es fms_test_geometry (ORIGINAL|STORE))?( --ei fms_test_screen_dp \d+)?$' {
         Write-Output 'Starting: Intent { cmp=com.sza.fastmediasorter.debug/com.sza.fastmediasorter.wear.MainActivity (has extras) }'
         exit 0
     }
@@ -164,7 +187,10 @@ switch -Regex ($sig) {
     '^uninstall \S+$'            { Write-Output 'Success'; exit 0 }
 
     # ---- input ----
-    '^shell input (tap|swipe|text|keyevent) .+$' { exit 0 }
+    # set-text types a '0' probe first; until its next `input text`, a case may serve another tree.
+    '^shell input text 0$' { Set-Content -LiteralPath (Join-Path $home_ 'probe-typed.txt') -Value '1'; exit 0 }
+    '^shell input text .+$' { Remove-Item -LiteralPath (Join-Path $home_ 'probe-typed.txt') -ErrorAction SilentlyContinue; exit 0 }
+    '^shell input (tap|swipe|text|keyevent|keycombination) .+$' { exit 0 }
 
     # ---- log harvesting ----
     '^logcat -d -v threadtime -t \d+$' { Write-Output (Get-Fixture 'logcat_threadtime.txt').TrimEnd(); exit 0 }
@@ -175,6 +201,7 @@ switch -Regex ($sig) {
     '^exec-out uiautomator dump /dev/tty$' {
         if ($env:FMS_STUB_IDLE -eq '1') { Write-Output 'ERROR: could not get idle state.'; exit 0 }
         $tree = $env:FMS_STUB_TREE
+        if ($env:FMS_STUB_TREE_PROBED -and (Test-Path -LiteralPath (Join-Path $home_ 'probe-typed.txt'))) { $tree = $env:FMS_STUB_TREE_PROBED }
         if (-not $tree) { Add-Content -LiteralPath (Join-Path $home_ 'stub-misses.txt') -Value "exec-out tree with no FMS_STUB_TREE: $sig"; exit 99 }
         $content = Get-Content -LiteralPath $tree -Raw -Encoding UTF8
         Write-Output "$content`nUI hierchary dumped to: /dev/tty"
@@ -195,6 +222,15 @@ switch -Regex ($sig) {
     }
     '^shell settings put system font_scale \S+$' { exit 0 }
     '^shell settings delete system font_scale$' { exit 0 }
+
+    # ---- system rotation settings (S5321) ----
+    '^shell settings get system (?<k>accelerometer_rotation|user_rotation)$' {
+        $marker = Join-Path $home_ "system-$($Matches['k']).txt"
+        if (Test-Path -LiteralPath $marker) { Write-Output (Get-Content -LiteralPath $marker -Raw).Trim() } else { Write-Output '1' }
+        exit 0
+    }
+    '^shell settings put system (?<k>accelerometer_rotation|user_rotation) (?<v>\S+)$' { Set-Content -LiteralPath (Join-Path $home_ "system-$($Matches['k']).txt") -Value $Matches['v']; exit 0 }
+    '^shell settings delete system (?<k>accelerometer_rotation|user_rotation)$' { Remove-Item -LiteralPath (Join-Path $home_ "system-$($Matches['k']).txt") -ErrorAction SilentlyContinue; exit 0 }
 
     # ---- animation scales (S4922) ----
     # Stateful like `wm density`, so a case can write 0 and watch the journal put the original back.
@@ -249,6 +285,7 @@ switch -Regex ($sig) {
         switch -Regex ($remote) {
             '_fms_tree\.xml$' {
                 $tree = $env:FMS_STUB_TREE
+                if ($env:FMS_STUB_TREE_PROBED -and (Test-Path -LiteralPath (Join-Path $home_ 'probe-typed.txt'))) { $tree = $env:FMS_STUB_TREE_PROBED }
                 if (-not $tree) { Add-Content -LiteralPath (Join-Path $home_ 'stub-misses.txt') -Value "pull tree with no FMS_STUB_TREE: $sig"; exit 99 }
                 Copy-Item -LiteralPath $tree -Destination $local -Force
             }
@@ -261,6 +298,29 @@ switch -Regex ($sig) {
         Write-Output "1 file pulled, 0 skipped."
         exit 0
     }
+    # ---- virtual input devices (S5391) ----
+    # A device-side state machine in files under FMS_STUB_HOME: the pushed descriptor is the feed,
+    # the `uinput` start registers the descriptor's name, an appended key press is counted, and
+    # `pkill` unregisters the device again.
+    '^push \S+ /data/local/tmp/fms-hid-(?<kind>\w+)\.feed$' {
+        Copy-Item -LiteralPath $call[1] -Destination (Join-Path $home_ "hid-$($Matches['kind']).feed") -Force
+        Write-Output '1 file pushed, 0 skipped.'; exit 0
+    }
+    '^shell nohup sh -c .*fms-hid-(?<kind>\w+)\.feed \| uinput -.*$' {
+        $feed = Join-Path $home_ "hid-$($Matches['kind']).feed"
+        $name = (Get-Content -LiteralPath $feed -Raw | ConvertFrom-Json).name
+        Set-Content -LiteralPath (Join-Path $home_ "hid-$($Matches['kind']).attached") -Value $name -Encoding UTF8
+        exit 0
+    }
+    '^shell echo .*fms-hid-(?<kind>\w+)\.feed$' {
+        Add-Content -LiteralPath (Join-Path $home_ "hid-$($Matches['kind']).presses") -Value 'press' -Encoding UTF8
+        exit 0
+    }
+    '^shell pkill -f .*fms-hid-(?<kind>\w+)\[\.\]feed.*$' {
+        Remove-Item -LiteralPath (Join-Path $home_ "hid-$($Matches['kind']).attached") -ErrorAction SilentlyContinue
+        exit 0
+    }
+
     '^push .+$' {
         if ((Test-Path -LiteralPath $dataStoreDir) -and $call[-1] -match '^/data/local/tmp/(?<tmp>fms_state_[\w.\-]+)$') {
             Copy-Item -LiteralPath $call[1] -Destination (Join-Path $home_ $Matches['tmp']) -Force

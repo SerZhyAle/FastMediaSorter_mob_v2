@@ -37,6 +37,9 @@ class StrictModeReportingCanary : Application.ActivityLifecycleCallbacks {
     private var armedPolicyText: String? = null
     private var lastProbeMs = NEVER_PROBED
     private var lastIdleCheckMs = NEVER_CHECKED
+    private var lastRestoredPolicyText: String? = null
+    private var lastRestoreLogMs = NEVER_LOGGED
+    private var suppressedRestoreCount = 0
 
     /**
      * Call on the main thread with the policy just set.
@@ -89,7 +92,27 @@ class StrictModeReportingCanary : Application.ActivityLifecycleCallbacks {
         val policy = StrictMode.getThreadPolicy().toString()
         if (policy == armedPolicyText) return
         StrictMode.setThreadPolicy(restored)
-        Timber.w("StrictMode reporting: policy changed before $where, $armedPolicyText -> $policy, re-applied")
+        val nowMs = SystemClock.uptimeMillis()
+        if (shouldLogPolicyRestore(policy, lastRestoredPolicyText, nowMs, lastRestoreLogMs)) {
+            val suppressed = suppressedRestoreCount
+            suppressedRestoreCount = 0
+            lastRestoreLogMs = nowMs
+            if (lastRestoredPolicyText == null || policy != lastRestoredPolicyText) {
+                lastRestoredPolicyText = policy
+                val suffix = if (suppressed > 0) " (after $suppressed suppressed)" else ""
+                Timber.i(
+                    "StrictMode reporting: policy changed before $where, " +
+                        "$armedPolicyText -> $policy, re-applied$suffix",
+                )
+            } else {
+                Timber.d(
+                    "StrictMode reporting: policy re-applied ${suppressed + 1} times " +
+                        "before $where ($armedPolicyText -> $policy)",
+                )
+            }
+        } else {
+            suppressedRestoreCount++
+        }
     }
 
     private fun probe(context: Context, nowMs: Long) {
@@ -136,9 +159,11 @@ class StrictModeReportingCanary : Application.ActivityLifecycleCallbacks {
         private const val NOT_PENDING = 0L
         private const val NEVER_PROBED = 0L
         private const val NEVER_CHECKED = 0L
+        private const val NEVER_LOGGED = 0L
         private const val CANARY_FILE_NAME = ".strictmode-canary"
         private val DELIVERY_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(5)
         private val PROBE_INTERVAL_MS = TimeUnit.MINUTES.toMillis(1)
+        private val RESTORE_LOG_INTERVAL_MS = TimeUnit.MINUTES.toMillis(1)
 
         // The idle handler runs between every burst of main-thread messages; reading the policy
         // allocates, so the check is throttled rather than run on every idle.
@@ -152,5 +177,15 @@ class StrictModeReportingCanary : Application.ActivityLifecycleCallbacks {
 
         fun isIdleCheckDue(nowMs: Long, lastCheckMs: Long): Boolean =
             lastCheckMs == NEVER_CHECKED || nowMs - lastCheckMs >= IDLE_CHECK_INTERVAL_MS
+
+        fun shouldLogPolicyRestore(
+            policy: String,
+            lastLoggedPolicy: String?,
+            nowMs: Long,
+            lastLogMs: Long,
+        ): Boolean =
+            lastLoggedPolicy == null ||
+                policy != lastLoggedPolicy ||
+                nowMs - lastLogMs >= RESTORE_LOG_INTERVAL_MS
     }
 }

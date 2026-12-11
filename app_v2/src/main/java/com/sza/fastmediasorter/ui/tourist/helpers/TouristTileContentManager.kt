@@ -100,9 +100,6 @@ class TouristTileContentManager(
         }
     }
 
-    /** Every tile of the trip resets the whole trip; steps keep their own counter. */
-    fun supportsReset(tile: TouristTileType): Boolean = tile in RESETTABLE
-
     private companion object {
         const val MILLIS_PER_SECOND = 1000L
         const val SECONDS_PER_MINUTE = 60L
@@ -110,15 +107,5 @@ class TouristTileContentManager(
 
         const val FORMAT_MINUTES = "%d:%02d"
         const val FORMAT_WITH_HOURS = "%d:%02d:%02d"
-
-        val RESETTABLE = setOf(
-            TouristTileType.SPEED,
-            TouristTileType.STEPS,
-            TouristTileType.TRIP_DISTANCE,
-            TouristTileType.ELEVATION_GAIN_LOSS,
-            TouristTileType.ELAPSED_TIME,
-            TouristTileType.MOVING_TIME,
-            TouristTileType.AVERAGE_PACE,
-        )
     }
 }

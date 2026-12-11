@@ -7,7 +7,6 @@
     { "id": "full-size-images", "viewId": "rowLoadFullSizeImages", "labelKey": "load_full_size_images" },
     { "id": "crop-fullscreen", "viewId": "rowCropImagesToFullscreen", "labelKey": "pref_crop_images_fullscreen_title" },
     { "id": "dynamic-background", "viewId": "rowDynamicBackground", "labelKey": "pref_dynamic_background_title" },
-    { "id": "slideshow-music", "viewId": "rowSlideshowBackgroundMusic", "labelKey": "enable_slideshow_background_music" },
     { "id": "default-image-viewer", "viewId": "btnSetDefaultImageViewer", "labelKey": "settings_set_default_image_viewer" },
     { "id": "support-video", "viewId": "rowSupportVideos", "labelKey": "support_video_description" },
     { "id": "video-thumbnails", "viewId": "rowShowVideoThumbnails", "labelKey": "show_video_thumbnails" },
@@ -28,7 +27,7 @@
     { "id": "enable-translation", "viewId": "rowEnableTranslation", "labelKey": "enable_translation" },
     { "id": "translation-source", "viewId": "spinnerTranslationSourceLanguage", "labelKey": "translation_source_language" },
     { "id": "translation-target", "viewId": "spinnerTranslationTargetLanguage", "labelKey": "translation_target_language" },
-    { "id": "ocr-translation-downloads", "viewId": "layoutExtensionsManager", "labelKey": "ext_shortcut_packs_title" },
+    { "id": "ocr-translation-downloads", "viewId": "layoutExtensionsManager", "labelKey": "ext_manager_title" },
     { "id": "enable-streams", "viewId": "rowEnableStreams", "labelKey": "settings_streams_toggle" },
     { "id": "streams-sort", "viewId": "rowDefaultSort", "labelKey": "settings_streams_default_sort" },
     { "id": "streams-filter", "viewId": "rowDefaultMediaFilter", "labelKey": "settings_streams_default_filter" },
@@ -39,6 +38,7 @@
     { "id": "cast-play-at-once", "viewId": "rowCastPlayAtOnce", "labelKey": "settings_streams_cast_play_at_once" },
     { "id": "streams-pip", "viewId": "rowStreamsEnablePip", "labelKey": "setting_enable_pip" },
     { "id": "clear-play-marks", "viewId": "btnClearPlayStatuses", "labelKey": "settings_streams_clear_statuses" },
+    { "id": "clear-streams-database", "viewId": "btnClearStreamsDatabase", "labelKey": "settings_streams_clear_database" },
     { "id": "enable-broadcast", "viewId": "rowEnableBroadcasting", "labelKey": "settings_broadcast_enable_title" },
     { "id": "broadcast-title", "viewId": "rowStreamTitle", "labelKey": "settings_broadcast_stream_title" },
     { "id": "broadcast-port", "viewId": "rowPort", "labelKey": "settings_broadcast_port" },
@@ -67,12 +67,12 @@
       "purpose": "Media is where you decide which kinds of files the app handles and how each kind behaves: images, video, audio, documents, translation, streams and live broadcasting.",
       "orderNote": "There is no fixed order here - every option works on its own. The tab folds into groups, one per kind of media, and each group lists its options below. Some groups, such as Streams and Broadcast, show up only in editions that include them.",
       "groups": [
-        { "title": "Images, GIFs and slideshow", "elements": ["support-images", "support-gifs", "full-size-images", "crop-fullscreen", "dynamic-background", "slideshow-music", "default-image-viewer"] },
+        { "title": "Images, GIFs and slideshow", "elements": ["support-images", "support-gifs", "full-size-images", "crop-fullscreen", "dynamic-background", "default-image-viewer"] },
         { "title": "Video and player settings", "elements": ["support-video", "video-thumbnails", "video-fullscreen", "video-frame-clipboard", "default-video-player"] },
         { "title": "Audio playback, covers and visuals", "elements": ["support-audio", "audio-covers", "audio-photos", "audio-empty-state", "default-audio-player"] },
         { "title": "Text, PDF, EPUB and Office viewing", "elements": ["support-text", "support-pdf", "support-epub", "support-office", "default-docs-viewer"] },
         { "title": "Translation, digitization (OCR)", "elements": ["enable-ocr", "enable-translation", "translation-source", "translation-target", "ocr-translation-downloads"] },
-        { "title": "Streams", "elements": ["enable-streams", "streams-sort", "streams-filter", "catalog-refresh", "streams-audio-language", "streams-subtitle-language", "smart-buffering", "cast-play-at-once", "streams-pip", "clear-play-marks"] },
+        { "title": "Streams", "elements": ["enable-streams", "streams-sort", "streams-filter", "catalog-refresh", "streams-audio-language", "streams-subtitle-language", "smart-buffering", "cast-play-at-once", "streams-pip", "clear-play-marks", "clear-streams-database"] },
         { "title": "Broadcast", "elements": ["enable-broadcast", "broadcast-title", "broadcast-port", "bit-rate", "audio-format", "mic-gain", "feedback-guard", "auto-share"] },
         { "title": "Reset", "elements": ["reset-media"] }
       ],
@@ -96,10 +96,6 @@
         "dynamic-background": {
           "summary": "Fills the empty bars around an image with its own edge colors.",
           "details": "It softens letterboxing and pillarboxing when an image does not match the screen shape. Plain backgrounds get a uniform fill; busier ones get streaks that continue the picture."
-        },
-        "slideshow-music": {
-          "summary": "Plays music while a slideshow runs.",
-          "details": "Tracks from the resource you choose play in random order during image and GIF slideshows. Pick a resource that holds your music; the picker appears when the option is on."
         },
         "default-image-viewer": {
           "summary": "Makes Fast Media Sorter & Organizer the app that opens your images.",
@@ -226,6 +222,11 @@
           "details": "The channels themselves stay. The app asks you to confirm first.",
           "undo": "Only the marks are removed; the channels stay where they are."
         },
+        "clear-streams-database": {
+          "summary": "Deletes all stored stream channels, pins, play marks and curated collections.",
+          "details": "Removes catalog, imported and manually added channels together with saved stream state and catalog stamps. The app asks you to confirm first.",
+          "undo": "Cannot be undone; the curated catalog can be downloaded again later."
+        },
         "enable-broadcast": {
           "summary": "Allows live audio broadcasting from this device.",
           "details": "With it on, broadcast shortcuts appear in the app. The options below set the title, port, sound quality and microphone behavior."
@@ -269,12 +270,12 @@
       "purpose": "На вкладке «Медиа» вы решаете, какие виды файлов обрабатывает приложение и как ведёт себя каждый вид: изображения, видео, аудио, документы, перевод, трансляции и живое вещание.",
       "orderNote": "Единого порядка здесь нет - каждый параметр работает сам по себе. Вкладка сворачивается в группы, по одной на каждый вид медиа, и в каждой группе перечислены её параметры. Некоторые группы, например «Трансляции» и «Вещание», есть только в тех версиях приложения, где они предусмотрены.",
       "groups": [
-        { "title": "Изображения, GIF и слайд-шоу", "elements": ["support-images", "support-gifs", "full-size-images", "crop-fullscreen", "dynamic-background", "slideshow-music", "default-image-viewer"] },
+        { "title": "Изображения, GIF и слайд-шоу", "elements": ["support-images", "support-gifs", "full-size-images", "crop-fullscreen", "dynamic-background", "default-image-viewer"] },
         { "title": "Видео, настройки плеера", "elements": ["support-video", "video-thumbnails", "video-fullscreen", "video-frame-clipboard", "default-video-player"] },
         { "title": "Аудио, обложки и фоновые визуализации", "elements": ["support-audio", "audio-covers", "audio-photos", "audio-empty-state", "default-audio-player"] },
         { "title": "Просмотр текста, PDF, EPUB и Office", "elements": ["support-text", "support-pdf", "support-epub", "support-office", "default-docs-viewer"] },
         { "title": "Перевод, оцифровка (OCR)", "elements": ["enable-ocr", "enable-translation", "translation-source", "translation-target", "ocr-translation-downloads"] },
-        { "title": "Трансляции", "elements": ["enable-streams", "streams-sort", "streams-filter", "catalog-refresh", "streams-audio-language", "streams-subtitle-language", "smart-buffering", "cast-play-at-once", "streams-pip", "clear-play-marks"] },
+        { "title": "Трансляции", "elements": ["enable-streams", "streams-sort", "streams-filter", "catalog-refresh", "streams-audio-language", "streams-subtitle-language", "smart-buffering", "cast-play-at-once", "streams-pip", "clear-play-marks", "clear-streams-database"] },
         { "title": "Вещание", "elements": ["enable-broadcast", "broadcast-title", "broadcast-port", "bit-rate", "audio-format", "mic-gain", "feedback-guard", "auto-share"] },
         { "title": "Сброс", "elements": ["reset-media"] }
       ],
@@ -298,10 +299,6 @@
         "dynamic-background": {
           "summary": "Заполняет пустые поля вокруг изображения цветами его краёв.",
           "details": "Смягчает полосы по бокам или сверху и снизу, когда изображение не совпадает по форме с экраном. Простой фон закрашивается однородно, а сложный продолжается лучами, как продолжение картинки."
-        },
-        "slideshow-music": {
-          "summary": "Включает музыку во время слайд-шоу.",
-          "details": "Во время показа изображений и GIF играют треки из выбранного ресурса в случайном порядке. Выберите ресурс с вашей музыкой; выбор появляется, когда параметр включён."
         },
         "default-image-viewer": {
           "summary": "Назначает Fast Media Sorter & Organizer приложением для открытия изображений.",
@@ -428,6 +425,11 @@
           "details": "Сами каналы остаются. Перед очисткой приложение просит подтвердить действие.",
           "undo": "Удаляются только отметки; сами каналы остаются на месте."
         },
+        "clear-streams-database": {
+          "summary": "Удаляет все сохранённые каналы трансляций, закрепления, отметки воспроизведения и подборки.",
+          "details": "Удаляются каналы из каталога, импортированные и добавленные вручную вместе с сохранённым состоянием трансляций. Перед очисткой приложение просит подтвердить действие.",
+          "undo": "Отменить нельзя; каталог каналов можно загрузить заново позже."
+        },
         "enable-broadcast": {
           "summary": "Разрешает вести живое аудиовещание с этого устройства.",
           "details": "Когда параметр включён, в приложении появляются ярлыки вещания. Параметры ниже задают название, порт, качество звука и работу микрофона."
@@ -471,12 +473,12 @@
       "purpose": "На вкладці «Медіа» ви вирішуєте, які види файлів обробляє застосунок і як поводиться кожен вид: зображення, відео, аудіо, документи, переклад, трансляції та живе мовлення.",
       "orderNote": "Єдиного порядку тут немає - кожен параметр працює сам по собі. Вкладка згортається в групи, по одній на кожен вид медіа, і в кожній групі перелічено її параметри. Деякі групи, наприклад «Трансляції» та «Мовлення», є лише в тих версіях застосунку, де вони передбачені.",
       "groups": [
-        { "title": "Зображення, GIF і слайд-шоу", "elements": ["support-images", "support-gifs", "full-size-images", "crop-fullscreen", "dynamic-background", "slideshow-music", "default-image-viewer"] },
+        { "title": "Зображення, GIF і слайд-шоу", "elements": ["support-images", "support-gifs", "full-size-images", "crop-fullscreen", "dynamic-background", "default-image-viewer"] },
         { "title": "Відео, налаштування плеєра", "elements": ["support-video", "video-thumbnails", "video-fullscreen", "video-frame-clipboard", "default-video-player"] },
         { "title": "Аудіо, обкладинки й фонові візуалізації", "elements": ["support-audio", "audio-covers", "audio-photos", "audio-empty-state", "default-audio-player"] },
         { "title": "Перегляд тексту, PDF, EPUB і Office", "elements": ["support-text", "support-pdf", "support-epub", "support-office", "default-docs-viewer"] },
         { "title": "Переклад, оцифрування (OCR)", "elements": ["enable-ocr", "enable-translation", "translation-source", "translation-target", "ocr-translation-downloads"] },
-        { "title": "Трансляції", "elements": ["enable-streams", "streams-sort", "streams-filter", "catalog-refresh", "streams-audio-language", "streams-subtitle-language", "smart-buffering", "cast-play-at-once", "streams-pip", "clear-play-marks"] },
+        { "title": "Трансляції", "elements": ["enable-streams", "streams-sort", "streams-filter", "catalog-refresh", "streams-audio-language", "streams-subtitle-language", "smart-buffering", "cast-play-at-once", "streams-pip", "clear-play-marks", "clear-streams-database"] },
         { "title": "Мовлення", "elements": ["enable-broadcast", "broadcast-title", "broadcast-port", "bit-rate", "audio-format", "mic-gain", "feedback-guard", "auto-share"] },
         { "title": "Скидання", "elements": ["reset-media"] }
       ],
@@ -500,10 +502,6 @@
         "dynamic-background": {
           "summary": "Заповнює порожні поля навколо зображення кольорами його країв.",
           "details": "Пом’якшує смуги збоку або зверху й знизу, коли зображення не збігається за формою з екраном. Простий фон зафарбовується однорідно, а складніший продовжується променями, як продовження картинки."
-        },
-        "slideshow-music": {
-          "summary": "Вмикає музику під час слайд-шоу.",
-          "details": "Під час показу зображень і GIF грають треки з вибраного ресурсу у випадковому порядку. Виберіть ресурс зі своєю музикою; вибір з’являється, коли параметр увімкнено."
         },
         "default-image-viewer": {
           "summary": "Призначає Fast Media Sorter & Organizer застосунком для відкривання зображень.",
@@ -629,6 +627,11 @@
           "summary": "Стирає зелені та червоні позначки відтворення на всіх каналах.",
           "details": "Самі канали залишаються. Перед очищенням застосунок просить підтвердити дію.",
           "undo": "Видаляються лише позначки; самі канали залишаються на місці."
+        },
+        "clear-streams-database": {
+          "summary": "Видаляє всі збережені канали трансляцій, закріплення, позначки відтворення та добірки.",
+          "details": "Видаляються канали з каталогу, імпортовані та додані вручну разом зі збереженим станом трансляцій. Перед очищенням застосунок просить підтвердити дію.",
+          "undo": "Скасувати не можна; каталог каналів можна завантажити знову пізніше."
         },
         "enable-broadcast": {
           "summary": "Дозволяє вести живе аудіомовлення з цього пристрою.",

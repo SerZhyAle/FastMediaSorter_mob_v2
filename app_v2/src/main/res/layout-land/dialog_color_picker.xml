@@ -73,10 +73,18 @@
     </LinearLayout>
 
     <!-- Color grid capped to avoid clipping in landscape -->
+    <!-- S5328: the track and the fading bottom edge are the only sign that the capped grid scrolls; the
+         scrollbar must not fade out, or the hint disappears a second after the dialog opens. -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/colorScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxHeight="@dimen/dialog_landscape_list_max_height">
+        android:fadeScrollbars="false"
+        android:fadingEdgeLength="@dimen/margin_large"
+        android:maxHeight="@dimen/dialog_landscape_list_max_height"
+        android:requiresFadingEdge="vertical"
+        android:scrollbarAlwaysDrawVerticalTrack="true"
+        android:scrollbars="vertical">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvColorPalette"

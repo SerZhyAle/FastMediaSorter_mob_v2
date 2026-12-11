@@ -115,11 +115,16 @@
         <!-- Right anchor, as in portrait: slideshow and navigation stay at the end of the bar, not packed after the scrolling commands. -->
         <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnSlideshowCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_slideshow" android:contentDescription="@string/slideshow" android:visibility="gone" />
 
-        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnPreviousCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_skip_previous" android:contentDescription="@string/previous_item" android:visibility="gone" />
+        <!-- S5407: media navigation stays left-to-right in RTL locales, matching its icons, the swipes and the tap zones. -->
+        <LinearLayout android:id="@+id/navigationCommandGroup" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:layoutDirection="ltr">
 
-        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnRandomCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_random_nav" android:visibility="gone" android:contentDescription="@string/random_file_description" />
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnPreviousCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_skip_previous" android:contentDescription="@string/previous_item" android:visibility="gone" />
 
-        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnNextCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_skip_next" android:contentDescription="@string/next_item" android:visibility="gone" />
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnRandomCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_random_nav" android:visibility="gone" android:contentDescription="@string/random_file_description" />
+
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnNextCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_skip_next" android:contentDescription="@string/next_item" android:visibility="gone" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
@@ -128,7 +133,7 @@
          are not hidden behind the Copy/Move panels in landscape mode.
          When both panels are gone (0 height), bottomPanelsContainer sits at parent bottom,
          so mediaContentArea naturally extends to the full remaining height. -->
-    <FrameLayout android:id="@+id/mediaContentArea" android:layout_width="0dp" android:layout_height="0dp" app:layout_constraintHeight_min="@dimen/player_media_content_area_min_height_land" app:layout_constraintBottom_toTopOf="@id/bottomPanelsContainer" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@id/topCommandPanel">
+    <FrameLayout android:id="@+id/mediaContentArea" android:layout_width="0dp" android:layout_height="0dp" app:layout_constraintBottom_toTopOf="@id/bottomPanelsContainer" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@id/topCommandPanel">
 
         <!-- Dynamic Background Extension layer (behind all other views) -->
         <ImageView android:id="@+id/ivDynamicBackground" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:scaleType="fitXY" android:contentDescription="@null" />
@@ -147,6 +152,8 @@
            <androidx.media3.ui.PlayerView android:id="@+id/playerView" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:focusable="false" app:surface_type="texture_view" app:show_buffering="when_playing" app:resize_mode="fit" app:use_artwork="true" app:default_artwork="@drawable/ic_audio" app:show_timeout="2147483647" app:hide_on_touch="false" app:controller_layout_id="?attr/customPlayerControlsLayout" />
 
         <ViewStub android:id="@+id/altEngineViewStub" android:layout_width="match_parent" android:layout_height="match_parent" android:layout="@layout/view_alt_engine_surface" />
+
+        <include android:id="@+id/videoErrorOverlayContainer" layout="@layout/player_video_error_overlay_content" />
 
         <!-- Vinyl record playback indicator (rotating during audio playback) -->
         <ImageView android:id="@+id/vinylIndicator" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="top|end" android:layout_margin="16dp" android:elevation="8dp" android:src="@drawable/ic_vinyl_record" android:visibility="gone" android:contentDescription="@string/vinyl_indicator_description" />
@@ -173,7 +180,7 @@
         </FrameLayout>
 
         <!-- PDF Vertical Scroll Mode RecyclerView -->
-        <androidx.recyclerview.widget.RecyclerView android:id="@+id/pdfScrollRecyclerView" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:background="@color/activity_player_unified_topCommandPanel_background" android:clipToPadding="false" android:scrollbars="vertical" />
+        <com.sza.fastmediasorter.ui.player.views.ZoomablePageListView android:id="@+id/pdfScrollRecyclerView" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:background="@color/activity_player_unified_topCommandPanel_background" android:clipToPadding="false" android:scrollbars="vertical" />
 
         <!-- Translation Overlay -->
         <com.sza.fastmediasorter.ui.player.views.TranslationOverlayView android:id="@+id/translationLensOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:elevation="@dimen/elevation_player_overlay" android:clickable="true" android:focusable="true" />
@@ -214,6 +221,9 @@
         <TextView android:id="@+id/tvVideoGestureIndicator" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:background="@drawable/bg_circle_dark" android:paddingHorizontal="@dimen/player_ocr_padding_horizontal" android:paddingVertical="@dimen/player_button_padding" android:textColor="@color/white" android:textSize="@dimen/activity_player_unified_audioSlideshowSongLabel_textSize" android:textStyle="bold" android:visibility="gone" />
 
         <include layout="@layout/player_pdf_controls_overlay_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" />
+
+        <!-- S5338: photo slideshow controls, inflated on the first photo show. -->
+        <ViewStub android:id="@+id/slideshowControlsStub" android:inflatedId="@+id/slideshowControlsRoot" android:layout="@layout/player_slideshow_controls_content" android:layout_width="match_parent" android:layout_height="match_parent" />
 
         <include layout="@layout/player_vr_launch_overlay_content" />
 
@@ -268,7 +278,7 @@
 
         <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 
-        <LinearLayout android:id="@+id/playbackButtonRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="@dimen/player_text_viewer_padding" android:background="@color/activity_player_unified_toolbar_background" android:gravity="center">
+        <LinearLayout android:id="@+id/playbackButtonRow" android:layoutDirection="ltr" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="@dimen/player_text_viewer_padding" android:background="@color/activity_player_unified_toolbar_background" android:gravity="center">
 
             <com.google.android.material.button.MaterialButton android:id="@+id/btnVolumeDown" style="@style/Widget.Material3.Button.IconButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="40dp" android:text="@string/player_volume_down_symbol" android:textSize="24sp" android:textColor="@color/white" android:visibility="gone" app:backgroundTint="@android:color/transparent" android:focusable="true" android:clickable="true" android:foreground="@drawable/focus_button_background" android:nextFocusRight="@id/btnPrevious" android:nextFocusDown="@id/btnSlideShow" />
 

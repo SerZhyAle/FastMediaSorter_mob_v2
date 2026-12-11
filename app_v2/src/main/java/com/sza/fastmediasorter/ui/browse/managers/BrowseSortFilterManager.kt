@@ -232,19 +232,8 @@ class BrowseSortFilterManager(
      * Apply [filter] predicate to [files] and return the matching subset.
      * Exposed as `internal` so [BrowseViewModel] callers (e.g. [setSortMode]) can reuse it.
      */
-    fun applyFilterToList(files: List<MediaFile>, filter: FileFilter): List<MediaFile> {
-        return files.filter { file ->
-            val matchesName = filter.nameContains == null ||
-                file.name.contains(filter.nameContains, ignoreCase = true)
-            val matchesMinDate = filter.minDate == null || file.createdDate >= filter.minDate
-            val matchesMaxDate = filter.maxDate == null || file.createdDate <= filter.maxDate
-            val fileSizeMb = file.size / (1024f * 1024f)
-            val matchesMinSize = filter.minSizeMb == null || fileSizeMb >= filter.minSizeMb
-            val matchesMaxSize = filter.maxSizeMb == null || fileSizeMb <= filter.maxSizeMb
-            val matchesType = filter.mediaTypes == null || filter.mediaTypes.contains(file.type)
-            matchesName && matchesMinDate && matchesMaxDate && matchesMinSize && matchesMaxSize && matchesType
-        }
-    }
+    fun applyFilterToList(files: List<MediaFile>, filter: FileFilter): List<MediaFile> =
+        files.filter(filter::matches)
 
     /**
      * Sort [files] by [mode]. Skips sorting for large folders during initial load

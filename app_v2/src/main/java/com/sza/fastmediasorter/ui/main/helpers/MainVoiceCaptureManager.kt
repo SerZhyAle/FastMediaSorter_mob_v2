@@ -2,13 +2,16 @@ package com.sza.fastmediasorter.ui.main.helpers
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaRecorder
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.snackbar.Snackbar
@@ -16,6 +19,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.MicRecordingSaver
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
+import com.sza.fastmediasorter.ui.player.dispatch.StandalonePlayerDispatcherActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.RecordingElapsedTimer
 import kotlinx.coroutines.CancellationException
@@ -238,14 +242,41 @@ class MainVoiceCaptureManager(
                 background = false,
             )
         }
+        val savedFile = saved?.savedPath?.let(::File)
+        val playUri = savedFile?.let { withContext(ioDispatcher) { providerUri(it) } }
         // A host destroyed mid-save cancels the scope here, so no snackbar is posted to a dead window.
         withContext(Dispatchers.Main) {
             if (saved != null) {
-                showSnackbar(activity.getString(R.string.mic_recording_saved, saved.savedName ?: name))
+                showSaved(saved.savedName ?: name, savedFile?.parentFile?.name, playUri)
             } else {
                 showSnackbar(R.string.mic_recording_error_save)
             }
         }
+    }
+
+    private fun providerUri(file: File): Uri? = try {
+        FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "quick voice: no provider uri, playback not offered")
+        null
+    }
+
+    private fun showSaved(name: String, folder: String?, playUri: Uri?) {
+        val message = if (folder == null) {
+            activity.getString(R.string.mic_recording_saved, name)
+        } else {
+            activity.getString(R.string.quick_voice_saved_in_folder, folder, name)
+        }
+        val snackbar = Snackbar.make(activity.window.decorView.rootView, message, Snackbar.LENGTH_LONG)
+        if (playUri != null) snackbar.setAction(R.string.play) { play(playUri) }
+        snackbar.show()
+    }
+
+    private fun play(uri: Uri) {
+        val intent = Intent(activity, StandalonePlayerDispatcherActivity::class.java)
+            .setData(uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        activity.startActivity(intent)
     }
 
     private fun requestAudioFocus(): Boolean {

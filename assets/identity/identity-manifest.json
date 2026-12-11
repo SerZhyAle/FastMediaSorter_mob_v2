@@ -1371,7 +1371,7 @@
       "format": "png",
       "width": 2560,
       "height": 1440,
-      "sha256": "4840c08b4806724f5f33a3f17dd49daf31753c972b6e2afbd547a63a499a7ca6",
+      "sha256": "02cfe2f4193369873282a03bf78e65b56259ebcbb58f73b647bcdc89a61e7297",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1382,7 +1382,7 @@
       "format": "png",
       "width": 1440,
       "height": 1440,
-      "sha256": "e18b3b541fd8de69b932ca1156dc2bb87bf31bbbd9fa51db173604006469d0d2",
+      "sha256": "cf0447283ff576c103a30e858da3e4fe5076cdf9ae53b7e04838f0f38805452e",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1393,7 +1393,7 @@
       "format": "png",
       "width": 1008,
       "height": 1440,
-      "sha256": "6a70a099d4a582a94b2c29e7c68557695a46bdcddf8eb1c69d9566a8cc23277c",
+      "sha256": "b8798657acd491504f65c12a84a317807a415297bafd806b5c8ab9461e82b3e0",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1404,7 +1404,7 @@
       "format": "png",
       "width": 3000,
       "height": 900,
-      "sha256": "4858cf644c35eced1ae125c8c876aa5b9edbd3a3ba9934aa65ef5de1da6f97de",
+      "sha256": "41c0a8e4237d305f65e5a843ae025d0d414e26b8f0cbf72ac2911f6330b53167",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1415,7 +1415,7 @@
       "format": "png",
       "width": 1080,
       "height": 360,
-      "sha256": "0d7ba68501955fee2d4dc19017f71a07c3d4e6bbccc34dea6ac1c3c5ce67f39f",
+      "sha256": "f186411b19daafd6a45bf785a398acd6b305a51297031fd378f2cdc73b4a4ece",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1426,7 +1426,7 @@
       "format": "png",
       "width": 2545,
       "height": 480,
-      "sha256": "fdbcb496ff5e5ada41fee00c124bfd19b763a52eeff0e04599b20eaadc238344",
+      "sha256": "3c824385d9438919e1e5f2f42053dc866ef636cd8503fee6bcf266068b0560cf",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"

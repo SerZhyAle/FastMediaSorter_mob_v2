@@ -54,6 +54,11 @@
     "ru": "Очищает зелёные и красные отметки воспроизведения на всех каналах. Сами каналы остаются.",
     "uk": "Очищає зелені та червоні позначки відтворення на всіх каналах. Самі канали залишаються."
   },
+  "btnClearStreamsDatabase": {
+    "en": "Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps.",
+    "ru": "Удаляет все сохранённые каналы трансляций (из каталога, импортированные и добавленные вручную), закрепления, отметки воспроизведения, память качества, подборки и состояние каталога.",
+    "uk": "Видаляє всі збережені канали трансляцій (з каталогу, імпортовані та додані вручну), закріплення, позначки відтворення, пам’ять якості, добірки та стан каталогу."
+  },
   "btnClearStreamingCache": {
     "en": "Deletes temporary files buffered during streaming playback.",
     "ru": "Удаляет временные файлы, накопленные при потоковом воспроизведении.",
@@ -439,10 +444,30 @@
     "ru": "Пропускает этап перевода и показывает распознанный текст как есть.",
     "uk": "Пропускає етап перекладу і показує розпізнаний текст як є."
   },
+  "etAudioSizeMax": {
+    "en": "Sets the maximum audio file size in MB included when scanning and listing resources.",
+    "ru": "Задаёт максимальный размер аудиофайла в МБ при сканировании и отображении ресурсов.",
+    "uk": "Задає максимальний розмір аудіофайлу в МБ під час сканування та відображення ресурсів."
+  },
+  "etAudioSizeMin": {
+    "en": "Sets the minimum audio file size in MB required when scanning and listing resources.",
+    "ru": "Задаёт минимальный размер аудиофайла в МБ при сканировании и отображении ресурсов.",
+    "uk": "Задає мінімальний розмір аудіофайлу в МБ під час сканування та відображення ресурсів."
+  },
   "etIconSize": {
     "en": "Sets the thumbnail icon size in pixels for grid view.",
     "ru": "Задаёт размер иконок-миниатюр в пикселях для режима отображения сеткой.",
     "uk": "Задає розмір іконок-мініатюр у пікселях для режиму відображення сіткою."
+  },
+  "etImageSizeMax": {
+    "en": "Sets the maximum image file size in KB included when scanning and listing resources.",
+    "ru": "Задаёт максимальный размер файла изображения в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає максимальний розмір файлу зображення в КБ під час сканування та відображення ресурсів."
+  },
+  "etImageSizeMin": {
+    "en": "Sets the minimum image file size in KB required when scanning and listing resources.",
+    "ru": "Задаёт минимальный размер файла изображения в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає мінімальний розмір файлу зображення в КБ під час сканування та відображення ресурсів."
   },
   "etMaxRecipients": {
     "en": "Sets the maximum number of recipients (1-30) when sharing files.",
@@ -453,6 +478,16 @@
     "en": "Sets the default number of seconds each slide is shown during a slideshow.",
     "ru": "Задаёт количество секунд по умолчанию, в течение которых показывается каждый слайд в слайдшоу.",
     "uk": "Задає кількість секунд за замовчуванням, протягом яких показується кожен слайд у слайдшоу."
+  },
+  "etVideoSizeMax": {
+    "en": "Sets the maximum video file size in KB included when scanning and listing resources.",
+    "ru": "Задаёт максимальный размер видеофайла в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає максимальний розмір відеофайлу в КБ під час сканування та відображення ресурсів."
+  },
+  "etVideoSizeMin": {
+    "en": "Sets the minimum video file size in KB required when scanning and listing resources.",
+    "ru": "Задаёт минимальный размер видеофайла в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає мінімальний розмір відеофайлу в КБ під час сканування та відображення ресурсів."
   },
   "headerAdditionalPrograms": {
     "en": "Settings for supplementary programs and scenarios: camera text translation, the calculator, and the mini-game.",
@@ -609,6 +644,11 @@
     "ru": "Настройки порядка сортировки файлов, поведения слайдшоу и последовательности воспроизведения.",
     "uk": "Налаштування порядку сортування файлів, поведінки слайдшоу й послідовності відтворення."
   },
+  "headerStatisticsLogs": {
+    "en": "Usage statistics kept on the device, and sharing or saving the debug logs.",
+    "ru": "Статистика использования, которая хранится на устройстве, а также отправка и сохранение логов отладки.",
+    "uk": "Статистика використання, що зберігається на пристрої, а також надсилання й збереження логів налагодження."
+  },
   "headerSystem": {
     "en": "Settings for background sync, network connection limits, and local cache management.",
     "ru": "Настройки фоновой синхронизации, сетевых подключений и управления локальным кэшем.",
@@ -705,9 +745,9 @@
     "uk": "Задає дію при свайпі праворуч по файлу у файловому браузері."
   },
   "rowCameraAskFilename": {
-    "en": "Prompts you to enter a name for each photo immediately after it is captured.",
-    "ru": "Предлагает ввести имя для каждого снятого фото сразу после съёмки.",
-    "uk": "Пропонує ввести ім'я для кожного знятого фото одразу після зйомки."
+    "en": "Prompts you to enter a name for a photo taken from the file browser or the camera widget. The camera on the main screen names photos automatically.",
+    "ru": "Предлагает ввести имя для фото, снятого из обозревателя файлов или виджета камеры. Камера главного экрана называет фото сама.",
+    "uk": "Пропонує ввести ім'я для фото, знятого з оглядача файлів або віджета камери. Камера головного екрана називає фото сама."
   },
   "rowCameraAspect": {
     "en": "Chooses the photo frame shape - 4:3, 16:9 (default) or full screen. The choice drives the live viewfinder and the saved file, not an overlay frame drawn over a 4:3 stream.",
@@ -1445,14 +1485,24 @@
     "uk": "Налаштовує прозорість підкладки віджетів на робочому столі лаунчера (від 0% прозоро до 100% непрозоро; за замовчуванням 25%)."
   },
   "rowLinkAutodownloadEnabled": {
-    "en": "Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination.",
-    "ru": "Предлагает скачать файл по ссылке, присланной через меню «Поделиться». Каждая загрузка сначала подтверждается, с выбором места сохранения.",
-    "uk": "Пропонує завантажити файл за посиланням, надісланим через меню «Поділитися». Кожне завантаження спершу підтверджується, з вибором місця збереження."
+    "en": "Downloads the file behind an http(s) link shared into the app. Each download is confirmed first, with a choice of destination, unless Download without asking is on. Turning this off also turns off Download without asking.",
+    "ru": "Скачивает файл по http(s)-ссылке, присланной через меню «Поделиться». Каждая загрузка сначала подтверждается, с выбором места сохранения, если не включено «Скачивать без подтверждения». Выключение этого переключателя также выключает «Скачивать без подтверждения».",
+    "uk": "Завантажує файл за http(s)-посиланням, надісланим через меню «Поділитися». Кожне завантаження спершу підтверджується, з вибором місця збереження, якщо не ввімкнено «Завантажувати без підтвердження». Вимкнення цього перемикача також вимикає «Завантажувати без підтвердження»."
   },
   "rowLinkAutodownloadOpenInPlayer": {
     "en": "Opens the downloaded file in the player immediately after the auto-download finishes.",
     "ru": "Открывает скачанный файл в плеере сразу после завершения автоматической загрузки.",
     "uk": "Відкриває завантажений файл у плеєрі одразу після завершення автоматичного завантаження."
+  },
+  "rowLinkAutodownloadSuppressSuccessNotification": {
+    "en": "Hides the completion notification and success toast when a download from a received link finishes without errors. Errors, partial batch failures, and sign-in prompts are still shown.",
+    "ru": "Скрывает уведомление о завершении и тост об успехе, когда загрузка по полученной ссылке проходит без ошибок. Ошибки, частичные сбои пакетов и запросы входа по-прежнему показываются.",
+    "uk": "Приховує сповіщення про завершення та тост про успіх, коли завантаження за отриманим посиланням проходить без помилок. Помилки, часткові збої пакетів і запити входу й надалі показуються."
+  },
+  "rowLinkAutodownloadWithoutAsking": {
+    "en": "Downloads a link shared from another app at once into the chosen destination, with no confirmation window. Enabling it also turns on Download incoming links. A link that arrives with other text is still confirmed. Off by default, because any app can then make the phone fetch its link.",
+    "ru": "Ссылка из другого приложения сразу скачивается в выбранное место, без окна подтверждения. Включение этого параметра также включает «Скачивать входящие ссылки». Если вместе со ссылкой пришёл другой текст, подтверждение остаётся. По умолчанию выключено: иначе любое приложение может заставить телефон скачать свою ссылку.",
+    "uk": "Посилання з іншого застосунку одразу завантажується в обране місце, без вікна підтвердження. Увімкнення цього параметра також вмикає «Завантажувати вхідні посилання». Якщо разом із посиланням надійшов інший текст, підтвердження лишається. За замовчуванням вимкнено: інакше будь-який застосунок може змусити телефон завантажити своє посилання."
   },
   "rowLoadFullSizeImages": {
     "en": "Loads images at their original resolution instead of downsampling them for display.",
@@ -1460,9 +1510,9 @@
     "uk": "Завантажує зображення в оригінальному розрізненні без зменшення для відображення."
   },
   "rowMicRecordingAskFilename": {
-    "en": "Prompts you to enter a filename before each microphone recording starts.",
-    "ru": "Предлагает ввести имя файла перед началом каждой записи с микрофона.",
-    "uk": "Пропонує ввести ім'я файлу перед початком кожного запису з мікрофона."
+    "en": "Prompts you to enter a filename before saving a recording made in the file browser. Quick recording and the widget name files automatically.",
+    "ru": "Предлагает ввести имя файла перед сохранением записи из обозревателя файлов. Быстрая запись и виджет называют файлы сами.",
+    "uk": "Пропонує ввести ім'я файлу перед збереженням запису з оглядача файлів. Швидкий запис і віджет називають файли самі."
   },
   "rowMicRecordingEnabled": {
     "en": "Enables the built-in microphone recording feature.",
@@ -1790,9 +1840,9 @@
     "uk": "Обмежує попереднє завантаження мініатюр з'єднанням по Wi-Fi, щоб не витрачати мобільний трафік."
   },
   "rowTicketInbox": {
-    "en": "Sends a task with a voice note, screenshots and logs to the SZA ticket inbox on your Google Drive.",
-    "ru": "Отправляет задачу с голосовой заметкой, скриншотами и логами во входящие тикеты SZA на вашем Google Диске.",
-    "uk": "Надсилає задачу з голосовою заміткою, скриншотами й логами до вхідних тікетів SZA на вашому Google Диску."
+    "en": "Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive.",
+    "ru": "Отправляет вам же задачу с голосовой заметкой, скриншотами и логами; она приходит на ваш компьютер через ваш Google Диск.",
+    "uk": "Надсилає вам же задачу з голосовою заміткою, скриншотами й логами; вона приходить на ваш комп'ютер через ваш Google Диск."
   },
   "rowWatchCameraStandby": {
     "en": "Arms the phone camera for the paired watch: turning it on starts a camera session while the app is on screen, so a request from the watch meets a stream that already exists and needs no tap on the phone. Available in the sideload build only, which is the one allowed to keep the camera on air after the app leaves the screen.",
@@ -2203,6 +2253,26 @@
     "en": "Shows every saved request, newest first.",
     "ru": "Показывает все сохранённые запросы, сначала самые новые.",
     "uk": "Показує всі збережені запити, спочатку найновіші."
+  },
+  "btnExternalControlAllowAll": {
+    "en": "Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed.",
+    "ru": "Разрешает присылать команды этому телефону всем устройствам учётной записи из списка, у которых ещё нет разрешения. Видна, только пока такое устройство есть в списке.",
+    "uk": "Дозволяє надсилати команди цьому телефону всім пристроям облікового запису зі списку, які ще не мають дозволу. Видно, лише поки такий пристрій є у списку."
+  },
+  "headerExternalControlTargets": {
+    "en": "Lists the other devices of your account that this phone can send commands to.",
+    "ru": "Показывает другие устройства вашей учётной записи, которым этот телефон может отправлять команды.",
+    "uk": "Показує інші пристрої вашого облікового запису, яким цей телефон може надсилати команди."
+  },
+  "headerExternalControlTargetCommands": {
+    "en": "Lists the commands you can send to the device chosen above.",
+    "ru": "Показывает команды, которые можно отправить выбранному выше устройству.",
+    "uk": "Показує команди, які можна надіслати вибраному вище пристрою."
+  },
+  "headerExternalControlSent": {
+    "en": "Shows the commands this phone sent and how each one ended.",
+    "ru": "Показывает команды, отправленные с этого телефона, и чем закончилась каждая.",
+    "uk": "Показує команди, надіслані з цього телефону, і чим закінчилася кожна."
   },
   "btnSftpExchangePortal": {
     "en": "Opens the portal page about reaching your shared folders from outside the home network, step by step.",

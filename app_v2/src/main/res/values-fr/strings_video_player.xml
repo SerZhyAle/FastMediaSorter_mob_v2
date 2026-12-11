@@ -48,18 +48,7 @@
     <string name="player_credentials_missing">Les informations d\'identification enregistrées sont manquantes. Veuillez les mettre à jour et réessayer.</string>
     <string name="player_file_moved">Fichier déplacé.</string>
     <string name="player_file_not_found_message">Le fichier « %1$s » ne peut plus être lu ; il a été supprimé ou déplacé.</string>
-    <string name="player_health_default_block">Détails : code d’erreur supplémentaire %1$d.\n\nLe fichier peut être corrompu, incomplet ou dans un format non pris en charge.</string>
-    <string name="player_health_dialog_header">Le lecteur de secours n\'a pas pu lire ce fichier.</string>
-    <string name="player_health_error_type_code">Type d\'erreur : code %1$d</string>
-    <string name="player_health_error_type_server_died">Type d\'erreur : le serveur multimédia s\'est arrêté.</string>
-    <string name="player_health_error_type_unknown">Type d\'erreur : inconnu</string>
-    <string name="player_health_fallback_failed">Impossible de lire ce fichier avec le lecteur de secours. %1$s</string>
-    <string name="player_health_file_label">Fichier : %1$s</string>
-    <string name="player_health_io_block">Ce qui s\'est passé : erreur d\'E/S - le fichier est peut-être corrompu, incomplet ou inaccessible.\n\nCe que vous pouvez essayer :\n• Vérifiez que le fichier est entièrement téléchargé\n• Vérifiez si le fichier est corrompu\n• Pour les fichiers réseau, vérifiez la connexion</string>
-    <string name="player_health_malformed_block">Ce qui s\'est passé : le format du fichier est incorrect ou endommagé.\n\nLa structure du fichier ne correspond pas à la spécification média.\n\nCe que vous pouvez essayer :\n• Le fichier est peut-être endommagé ou incomplet\n• Retéléchargez ou réencodez le fichier\n• Vérifiez que le fichier a été transféré correctement</string>
     <string name="player_health_switching_to_fallback">La lecture audio rencontre des problèmes - passage au lecteur de secours..</string>
-    <string name="player_health_timeout_block">Ce qui s\'est passé : l\'opération a expiré.\n\nCe que vous pouvez essayer :\n• Vérifiez la connexion réseau\n• Vérifiez que le serveur répond\n• Réessayez plus tard</string>
-    <string name="player_health_unsupported_block">Ce qui s\'est passé : ce format n\'est pas pris en charge.\n\nLe lecteur de secours ne peut pas gérer ce format ou ce codec.\n\nCe que vous pouvez essayer :\n• Ouvrez le fichier dans un lecteur multimédia externe\n• Convertissez-le dans un format standard (MP4, H.264)</string>
     <string name="player_media_files_load_failed">Impossible de charger la liste des fichiers. Veuillez réessayer.</string>
     <string name="player_open_link_failed">Impossible d\'ouvrir ce lien.</string>
     <string name="player_page_not_ready">Cette page n\'est pas encore disponible. Veuillez réessayer.</string>
@@ -106,4 +95,10 @@
     <string name="playback_control_low_speed_mute_title">Lecture lente</string>
     <string name="playback_control_low_speed_mute_message">L\'audio en dessous de 0.5x est difficile à distinguer. Couper le son ?</string>
     <string name="playback_control_low_speed_mute_cancel">Garder le son</string>
+    <string name="player_video_error_title">Impossible de lire ce fichier</string>
+    <string name="player_video_error_decoder">Le décodeur vidéo de cet appareil n\'a pas pu lire ce fichier. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_unsupported">Ce format de fichier n\'est pas pris en charge sur cet appareil. Ouvrez le fichier dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_corrupt">Ce fichier semble endommagé ou son format n\'est pas reconnu. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_network_unsupported">Ce format de fichier n\'est pas pris en charge ici. Copiez le fichier dans un dossier local pour l\'ouvrir dans un autre lecteur, ou passez au fichier suivant.</string>
+    <string name="player_video_error_generic">Ce fichier n\'a pas pu être lu sur cet appareil. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
 </resources>

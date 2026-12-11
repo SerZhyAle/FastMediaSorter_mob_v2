@@ -386,4 +386,14 @@
     <string name="remote_control_log_verb_unknown">unbekannter Befehl</string>
     <string name="remote_control_outcome_refused">abgelehnt</string>
     <string name="exchange_failure_settings_not_addressed">Dieses Gerät wurde hinzugefügt, nachdem die Standardeinstellungen gespeichert wurden, und kann sie deshalb nicht öffnen. Speichere die Standardeinstellungen erneut von einem Gerät, das sie bereits hat.</string>
+    <string name="exchange_failure_unavailable_command">Das andere Gerät ist gerade nicht verfügbar. Ein Programm kann nur gefragt werden, solange es läuft und online ist.</string>
+    <string name="exchange_failure_unsupported_command">Dieses Programm nimmt keine Befehle von anderen Geräten an.</string>
+    <string name="exchange_failure_not_permitted_command">Dieses Programm nimmt diesen Befehl von diesem Gerät nicht an. Schalte in dessen Einstellungen das Zuhören ein und erlaube dieses Gerät.</string>
+    <string name="exchange_failure_declined_command">Das andere Gerät hat diesen Befehl nicht angenommen.</string>
+    <string name="exchange_failure_expired_command">Der Befehl kam zu spät an und wurde nicht ausgeführt. Prüfe die Uhr auf beiden Geräten und sende ihn erneut.</string>
+    <string name="exchange_failure_timeout_command">Das andere Gerät hat nicht rechtzeitig geantwortet. Wenn es auf eine Bestätigung wartet, bestätige sie auf dem anderen Gerät.</string>
+    <string name="remote_command_verb_playback_play_pause">Die laufende Audiowiedergabe pausieren oder fortsetzen</string>
+    <string name="remote_command_verb_playback_next">Zum nächsten Element der Wiedergabeliste springen</string>
+    <string name="remote_command_verb_playback_previous">Zum vorherigen Element der Wiedergabeliste zurückkehren</string>
+    <string name="remote_command_verb_playback_start">Wiedergabe in dieser App starten: %1$s</string>
 </resources>

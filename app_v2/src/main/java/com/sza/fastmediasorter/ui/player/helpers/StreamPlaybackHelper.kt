@@ -20,6 +20,7 @@ import androidx.media3.extractor.metadata.icy.IcyHeaders
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
+import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoFailure
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryDecision
@@ -714,7 +715,11 @@ private fun VideoPlayerManager.streamPlaybackListener(
             // that file's already-restored position instead of recovering the stream that errored.
             val erroredPlayer = exoPlayer
             val failure = StreamVideoFailure(
-                failureClass = StreamFailureClass.classify(error.errorCode, error.httpStatusOrNull()),
+                failureClass = StreamFailureClass.classify(
+                    errorCode = error.errorCode,
+                    httpStatus = error.httpStatusOrNull(),
+                    untrustedCertificate = StreamPlaybackFailureReader.isUntrustedCertificate(error),
+                ),
                 errorCode = error.errorCode,
                 isRtsp = isRtsp,
                 isPasswordRefusal = BroadcastPlaybackPairs.isPasswordRefusal(error),

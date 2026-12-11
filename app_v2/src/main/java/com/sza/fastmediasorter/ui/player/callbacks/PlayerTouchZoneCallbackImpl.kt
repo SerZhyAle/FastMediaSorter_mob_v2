@@ -43,9 +43,13 @@ class PlayerTouchZoneCallbackImpl(
         }
     }
 
-    override fun onToggleSlideshow() {
-        viewModel.toggleSlideShow()
-        activity.dialogAndUiStateManager.updateSlideShowButton()
+    override fun onToggleSlideshow() = activity.photoSlideshowControlManager.toggle()
+
+    override fun onStopSlideshow() = activity.photoSlideshowControlManager.stop()
+
+    override fun onSlideshowCenterTap() {
+        activity.photoSlideshowControlManager.togglePause()
+        activity.slideshowControlsOverlayManager.reveal()
     }
 
     override fun onDelete() = activity.fileOperationsHandler.deleteCurrentFile()

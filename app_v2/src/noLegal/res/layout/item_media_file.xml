@@ -1,4 +1,4 @@
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.sza.fastmediasorter.ui.browse.BrowseListRowLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -256,4 +256,12 @@
         app:layout_constraintBottom_toBottomOf="@id/flThumbnailFrame"
         app:layout_constraintStart_toStartOf="@id/flThumbnailFrame" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- Top of the second action line that BrowseListRowLayout switches to on a narrow row. -->
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/barrierRowContent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="flThumbnailFrame,tvFileInfo,cbSelect" />
+
+</com.sza.fastmediasorter.ui.browse.BrowseListRowLayout>

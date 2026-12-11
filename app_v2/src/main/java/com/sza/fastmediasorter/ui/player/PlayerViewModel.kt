@@ -4,9 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.constants.AppConstants
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.security.SourcePinProofs
@@ -15,11 +13,11 @@ import com.sza.fastmediasorter.core.ui.BaseViewModel
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.StereoFormatOverrideDao
-import com.sza.fastmediasorter.data.local.db.StereoFormatOverrideEntity
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.BackgroundAudioExitBehavior
 import com.sza.fastmediasorter.domain.model.CleanupPromptRequest
+import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -27,25 +25,17 @@ import com.sza.fastmediasorter.domain.model.OffloadOffer
 import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
 import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.domain.model.PrefetchPlan
-import com.sza.fastmediasorter.domain.model.ResourceProfile
-import com.sza.fastmediasorter.domain.model.ResourceType
-import com.sza.fastmediasorter.domain.model.ResumeState
-import com.sza.fastmediasorter.domain.model.ScreenType
 import com.sza.fastmediasorter.domain.model.StereoMode
-import com.sza.fastmediasorter.domain.model.StreamingCacheCleanupMode
 import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamingCacheRepository
-import com.sza.fastmediasorter.domain.usecase.FileOperation
-import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.IsShareTargetEnabledUseCase
-import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import com.sza.fastmediasorter.domain.usecase.StreamOffloadUseCase
 import com.sza.fastmediasorter.ui.player.helpers.PrefetchPolicyManager
 import com.sza.fastmediasorter.ui.player.helpers.PrefetchProgress
@@ -53,22 +43,13 @@ import com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 // S0995: one quarter turn per tap; a full turn wraps the cumulative angle back to 0.
@@ -85,7 +66,7 @@ private const val FULL_ROTATION_DEGREES = 360
 class PlayerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     @param:ApplicationContext private val appContext: Context,
-    private val getResourcesUseCase: GetResourcesUseCase,
+    val getResourcesUseCase: GetResourcesUseCase,
     private val getMediaFilesUseCase: GetMediaFilesUseCase,
     val fileOperationUseCase: FileOperationUseCase,
     val getDestinationsUseCase: GetDestinationsUseCase,
@@ -105,11 +86,14 @@ class PlayerViewModel @Inject constructor(
     private val streamingCacheRepository: StreamingCacheRepository,
     // S0189: lookup for newly-created staged text notes (Downloads/FastMediaSorter/notes/)
     private val textNoteStagingRegistry: com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry,
+    private val activeNoteDraftStore: com.sza.fastmediasorter.domain.notes.ActiveNoteDraftStore,
     private val isShareTargetEnabled: IsShareTargetEnabledUseCase,
     // S0581: resolve/remove the saved stream behind a failing stream URL so the player can offer
     // a friendly "stream unavailable" dialog with a remove-from-list action.
     private val getStreamSourceByUrlUseCase: com.sza.fastmediasorter.domain.usecase.streams.GetStreamSourceByUrlUseCase,
     private val removeStreamSourceUseCase: com.sza.fastmediasorter.domain.usecase.streams.RemoveStreamSourceUseCase,
+    // S5508, STREAM-BANK 2.17: reversible Hide for catalog channels without deleting user state.
+    private val hideStreamSourceUseCase: com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase,
     // S1502: the play outcome left the catalog row for its own table, so the "about this channel"
     // window has to ask for it separately instead of reading it off the resolved entity.
     private val getStreamPlayOutcomeUseCase: com.sza.fastmediasorter.domain.usecase.streams.GetStreamPlayOutcomeUseCase,
@@ -152,6 +136,9 @@ class PlayerViewModel @Inject constructor(
         val showControls: Boolean = false,
         val isPaused: Boolean = false,
         val showCommandPanel: Boolean = true,
+        // Session-only: a centre tap on an unzoomed image hides the command chrome while
+        // showCommandPanel stays true, so the 3-zone map and the next tap still apply.
+        val commandChromeHidden: Boolean = false,
         val imageEditMode: PlayerImageEditMode = PlayerImageEditMode.NONE,
         val showSmallControls: Boolean = false,
         val useCompactElements: Boolean = false, // True if global compact mode is enabled
@@ -215,12 +202,15 @@ class PlayerViewModel @Inject constructor(
         /** Standard flavor: 3D content detected, suggest VR edition. */
         data class ShowVrInstallCta(val stereoMode: StereoMode) : PlayerEvent()
         object StopPlayback : PlayerEvent()
-        // S0581: a list stream failed to play; the Activity shows a retry / remove-from-list dialog.
-        // S1509: [offline] means the device had no network when it failed, so the dialog explains that
-        // instead of offering to remove a channel that was never asked anything.
+
+        // S0581 / S5508: a stream failed to play; surface the STREAM-BANK 2.17 failure dialog.
         data class ShowStreamUnavailable(
-            val source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity,
+            val source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity?,
+            val url: String,
+            val title: String,
+            val ownership: com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership,
             val offline: Boolean,
+            val detail: com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail?,
         ) : PlayerEvent()
         // S0162: fired when the player-level rotation sensor toggle is changed
         data class RotationSensorToggled(val sensorEnabled: Boolean) : PlayerEvent()
@@ -235,8 +225,12 @@ class PlayerViewModel @Inject constructor(
         return PlayerState(currentIndex = initialIndex)
     }
 
-    private val resourceId = savedStateHandle.get<Long>("resourceId")
-        ?: savedStateHandle.get<String>("resourceId")?.toLongOrNull() ?: 0L
+    // Untyped read: a typed get<Long> checkcasts a String extra and throws before any fallback runs.
+    private val resourceId: Long = when (val raw = savedStateHandle.get<Any?>("resourceId")) {
+        is Long -> raw
+        is String -> raw.toLongOrNull() ?: 0L
+        else -> 0L
+    }
 
     /** The PIN gate of the source this screen plays. */
     val sourcePinSession = SourcePinSession(resourceId, savedStateHandle.get<String>(SourcePinProofs.EXTRA_PROOF))
@@ -248,6 +242,7 @@ class PlayerViewModel @Inject constructor(
     val resumeIsPlaying: Boolean? = savedStateHandle.get<Boolean>("resumeIsPlaying")
     val resumeSlideshowEnabled: Boolean = savedStateHandle.get<Boolean>("resumeSlideshowEnabled") ?: false
     private val shuffleOnStart: Boolean = savedStateHandle.get<Boolean>("shuffleOnStart") ?: false
+    internal val activeFileFilter: FileFilter? = PlayerActivity.readFileFilter(savedStateHandle)
     // S0028: per-window resume state isolation
     val windowId: String = savedStateHandle.get<String>(PlayerActivity.EXTRA_WINDOW_ID)
         ?: ResumeStateRepository.WINDOW_ID_MAIN
@@ -286,6 +281,15 @@ class PlayerViewModel @Inject constructor(
         }
     )
 
+    private val resumeStateCoordinator =
+        com.sza.fastmediasorter.ui.player.helpers.PlayerResumeStateCoordinator(
+            scope = viewModelScope,
+            windowId = windowId,
+            resourceId = resourceId,
+            clearResumeStateUseCase = clearResumeStateUseCase,
+            saveResumeStateUseCase = saveResumeStateUseCase,
+        )
+
     fun setStereoMode(mode: StereoMode) = stereoCoordinator.setStereoMode(mode)
     fun setAutoDetectedStereoMode(mode: StereoMode, forFilePath: String = "") =
         stereoCoordinator.setAutoDetectedStereoMode(mode, forFilePath)
@@ -323,20 +327,52 @@ class PlayerViewModel @Inject constructor(
      * "stream unavailable" dialog (retry / remove); otherwise fall back to the generic error so the
      * existing behavior is preserved for arbitrary http(s) media that is not a stored stream.
      */
-    fun onStreamPlaybackFailed(url: String) {
+    fun onStreamPlaybackFailed(
+        url: String,
+        detail: com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail? = null,
+    ) {
         viewModelScope.launch {
             val source = getStreamSourceByUrlUseCase(url)
+            val hasNetwork = networkContextAnalyzer.hasAnyNetwork()
             if (source != null) {
                 // S1509: one connectivity sample feeds both the recorded outcome and the dialog, so the
                 // row bullet and the buttons cannot disagree about what just failed.
-                val hasNetwork = networkContextAnalyzer.hasAnyNetwork()
                 // S0593/S1509: red when the channel is to blame, amber when the device had no link.
                 recordStreamPlayOutcomeUseCase.recordPlayFailure(source.id, hasNetwork)
-                sendEvent(PlayerEvent.ShowStreamUnavailable(source, offline = !hasNetwork))
+                sendEvent(
+                    PlayerEvent.ShowStreamUnavailable(
+                        source = source,
+                        url = source.url,
+                        title = source.title,
+                        ownership = com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership.of(
+                            source.sourceOrigin
+                        ),
+                        offline = !hasNetwork,
+                        detail = detail,
+                    )
+                )
+            } else if (resourceId == SyntheticResourceIds.STREAM) {
+                val fallbackTitle = state.value.currentFile?.name?.takeIf { it.isNotBlank() }
+                    ?: appContext.getString(R.string.streams_unavailable_title)
+                sendEvent(
+                    PlayerEvent.ShowStreamUnavailable(
+                        source = null,
+                        url = url,
+                        title = fallbackTitle,
+                        ownership = com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership.UNKNOWN,
+                        offline = !hasNetwork,
+                        detail = detail,
+                    )
+                )
             } else {
                 sendEvent(PlayerEvent.ShowError(appContext.getString(R.string.error_playback_failed)))
             }
         }
+    }
+
+    /** S5508, STREAM-BANK 2.17: reversibly hide a catalog stream channel without removing its state. */
+    fun hideStreamSource(source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity) {
+        viewModelScope.launch { hideStreamSourceUseCase.hide(source) }
     }
 
     /**
@@ -448,12 +484,7 @@ class PlayerViewModel @Inject constructor(
      * S0107: Inserts a newly created file immediately after the current file and navigates to it.
      * Used after a draw overlay save to the same directory.
      */
-    fun onFileCreatedInCurrentDirectory(newFile: MediaFile) {
-        val currentFiles = state.value.files.toMutableList()
-        val insertAt = (state.value.currentIndex + 1).coerceAtMost(currentFiles.size)
-        currentFiles.add(insertAt, newFile)
-        updateState { it.copy(files = currentFiles, currentIndex = insertAt) }
-    }
+    fun onFileCreatedInCurrentDirectory(newFile: MediaFile) = fileListMutator.onFileCreatedInCurrentDirectory(newFile)
 
     fun updateCastState(isCasting: Boolean, deviceName: String?) {
         updateState { it.copy(isCasting = isCasting, castDeviceName = deviceName) }
@@ -469,9 +500,11 @@ class PlayerViewModel @Inject constructor(
         awaitSourceAccess = sourcePinSession::awaitAccess,
         initialFilePath = initialFilePath,
         initialIndex = initialIndex,
+        activeFileFilter = activeFileFilter,
         skipAvailabilityCheck = skipAvailabilityCheck,
         resumeIsPlaying = resumeIsPlaying,
         shuffleOnStart = shuffleOnStart,
+        enterFullscreenOnLaunch = savedStateHandle.get<Boolean>(PlayerActivity.EXTRA_ENTER_FULLSCREEN) ?: false,
         getResourcesUseCase = getResourcesUseCase,
         getMediaFilesUseCase = getMediaFilesUseCase,
         settingsRepository = settingsRepository,
@@ -479,6 +512,7 @@ class PlayerViewModel @Inject constructor(
         googleDriveClient = googleDriveClient,
         cachedFileListRepository = cachedFileListRepository,
         textNoteStagingRegistry = textNoteStagingRegistry,
+        activeNoteDraftStore = activeNoteDraftStore,
         stateFlow = state,
         updateState = { update -> updateState(update) },
         sendEvent = { event -> sendEvent(event) },
@@ -504,12 +538,33 @@ class PlayerViewModel @Inject constructor(
         sendEvent = { event -> sendEvent(event) }
     )
 
+    private val preferencesCoordinator = com.sza.fastmediasorter.ui.player.helpers.PlayerPreferencesCoordinator(
+        scope = viewModelScope,
+        settingsRepository = settingsRepository,
+        resourceRepository = resourceRepository,
+        stateFlow = state,
+        updateState = { update -> updateState(update) },
+        sendEvent = { event -> sendEvent(event) },
+    )
+
+    private val fileListMutator = com.sza.fastmediasorter.ui.player.helpers.PlayerFileListMutator(
+        context = appContext,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        favoritesUseCase = favoritesUseCase,
+        stateFlow = state,
+        updateState = { update -> updateState(update) },
+        sendEvent = { event -> sendEvent(event) },
+        saveResumeState = { saveResumeState() },
+    )
+
     // IMPORTANT: init must run AFTER mediaFilesLoader/navigationCoordinator are initialized -
     // loadSettings()/loadMediaFiles() delegate into mediaFilesLoader. Moving this block above
     // the helper property initializers causes NPE at ViewModel construction (Wave 4.1 regression).
     init {
         loadSettings()
         loadMediaFiles()
+        com.sza.fastmediasorter.ui.player.helpers.followCurrentFileInSavedState(viewModelScope, state, savedStateHandle)
     }
 
     /** Lookahead file info for prefetch system. */
@@ -578,129 +633,30 @@ class PlayerViewModel @Inject constructor(
     fun cancelLoading() = mediaFilesLoader.cancelLoading()
 
     /** Clear resume state when user explicitly exits the player. */
-    fun clearResumeState() {
-        viewModelScope.launch {
-            Timber.d("PlayerViewModel: clearResumeState - user explicitly exited player")
-            clearResumeStateUseCase(windowId)
-        }
-    }
+    fun clearResumeState() = resumeStateCoordinator.clear()
 
     /** Save resume state for the currently playing file (PLAYER screen). */
-    fun saveResumeState() {
-        val currentState = state.value
-        val currentFile = currentState.currentFile ?: return
-        val mediaType = currentFile.type
-        if (mediaType != MediaType.AUDIO && mediaType != MediaType.VIDEO) return
-        val resource = currentState.resource ?: return
+    fun saveResumeState() = resumeStateCoordinator.save(state.value)
 
-        viewModelScope.launch {
-            try {
-                val resumeState = ResumeState(
-                    filePath = currentFile.path,
-                    resourceId = resourceId,
-                    currentFolderPath = null,
-                    screenType = ScreenType.PLAYER,
-                    sortMode = resource.sortMode,
-                    isPlaying = !currentState.isPaused,
-                    isSlideshowEnabled = currentState.isSlideShowActive,
-                    mediaType = mediaType,
-                    savedAt = System.currentTimeMillis()
-                )
-                // NonCancellable: DB write must complete even if this coroutine is cancelled
-                // (e.g. fast navigation to next file) to avoid silently losing resume position.
-                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                    saveResumeStateUseCase(windowId, resumeState)
-                }
-            } catch (e: Exception) {
-                e.errorUnlessCancellation("PlayerViewModel: Failed to save resume state")
-            }
-        }
-    }
+    fun toggleSlideShow() = setSlideShowActive(!state.value.isSlideShowActive)
 
-    // MEDIA-VIEWER 5.2: a repeated start speeds up the running show only - the stored preference stays
-    // unchanged, so the interval it held before the first speed-up is kept here until the show stops.
-    private var storedSlideShowIntervalMs: Long? = null
+    fun setSlideShowActive(isActive: Boolean) = preferencesCoordinator.setSlideShowActive(isActive)
 
-    fun toggleSlideShow() {
-        setSlideShowActive(!state.value.isSlideShowActive)
-    }
+    fun setSlideShowInterval(interval: Long) = preferencesCoordinator.setSlideShowInterval(interval)
 
-    fun setSlideShowActive(isActive: Boolean) {
-        val restored = if (isActive) null else storedSlideShowIntervalMs
-        storedSlideShowIntervalMs = null
-        updateState { current ->
-            current.copy(
-                isSlideShowActive = isActive,
-                slideShowInterval = restored ?: current.slideShowInterval
-            )
-        }
-    }
+    fun accelerateRunningSlideShow(interval: Long) = preferencesCoordinator.accelerateRunningSlideShow(interval)
 
-    fun setSlideShowInterval(interval: Long) {
-        storedSlideShowIntervalMs = null
-        updateState { it.copy(slideShowInterval = interval) }
-        saveSlideshowSettings(interval, state.value.playToEndInSlideshow)
-    }
+    fun setPlayToEndInSlideshow(playToEnd: Boolean) = preferencesCoordinator.setPlayToEndInSlideshow(playToEnd)
 
-    fun accelerateRunningSlideShow(interval: Long) {
-        if (storedSlideShowIntervalMs == null) storedSlideShowIntervalMs = state.value.slideShowInterval
-        updateState { it.copy(slideShowInterval = interval) }
-    }
+    fun setSlideshowMusicEnabled(enabled: Boolean) = preferencesCoordinator.setSlideshowMusicEnabled(enabled)
 
-    fun setPlayToEndInSlideshow(playToEnd: Boolean) {
-        updateState { it.copy(playToEndInSlideshow = playToEnd) }
-        saveSlideshowSettings(persistedSlideShowInterval(), playToEnd)
-    }
+    fun setSlideshowMusicResourceId(resourceId: Long?) = preferencesCoordinator.setSlideshowMusicResourceId(resourceId)
 
-    private fun persistedSlideShowInterval(): Long = storedSlideShowIntervalMs ?: state.value.slideShowInterval
+    suspend fun resourceNameById(resourceId: Long): String? = resourceRepository.getResourceById(resourceId)?.name
 
-    private fun saveSlideshowSettings(intervalMs: Long, playToEnd: Boolean) {
-        viewModelScope.launch {
-            try {
-                settingsRepository.updateSettings { settings ->
-                    settings.copy(
-                        slideshowInterval = (intervalMs / 1000).toInt(),
-                        playToEndInSlideshow = playToEnd
-                    )
-                }
-            } catch (e: Exception) {
-                e.errorUnlessCancellation("Failed to save slideshow settings")
-            }
-        }
-    }
+    fun updateExitBehavior(behavior: BackgroundAudioExitBehavior) = preferencesCoordinator.updateExitBehavior(behavior)
 
-    fun updateExitBehavior(behavior: BackgroundAudioExitBehavior) {
-        viewModelScope.launch {
-            try {
-                settingsRepository.updateSettings { it.copy(backgroundAudioExitBehavior = behavior) }
-            } catch (e: Exception) {
-                e.errorUnlessCancellation("Failed to save background audio exit behavior")
-            }
-        }
-    }
-
-    private fun rebuildShuffleIndices() {
-        val files = state.value.files
-        if (files.isEmpty()) return
-        val indices = files.indices.toMutableList().also { it.shuffle(kotlin.random.Random) }
-        val current = state.value.currentIndex
-        val pos = indices.indexOf(current)
-        if (pos == 0 && indices.size > 1) {
-            val swap = kotlin.random.Random.nextInt(1, indices.size)
-            indices[0] = indices[swap].also { indices[swap] = indices[0] }
-        } else if (pos > 0) {
-            indices.removeAt(pos)
-            indices.add(0, current)
-        }
-        updateState { it.copy(shuffleIndices = indices) }
-    }
-
-    fun setPlaybackOrderMode(mode: PlaybackOrderMode) {
-        updateState { it.copy(playbackOrderMode = mode) }
-        if (mode == PlaybackOrderMode.SHUFFLE && state.value.files.isNotEmpty()) {
-            rebuildShuffleIndices()
-        }
-    }
+    fun setPlaybackOrderMode(mode: PlaybackOrderMode) = preferencesCoordinator.setPlaybackOrderMode(mode)
 
     fun cyclePlaybackOrderMode(): PlaybackOrderMode {
         val next = state.value.playbackOrderMode.next()
@@ -725,35 +681,7 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun toggleCommandPanel() {
-        val newShowCommandPanel = !state.value.showCommandPanel
-        updateState { it.copy(showCommandPanel = newShowCommandPanel) }
-
-        // Save user preference for this resource
-        val resource = state.value.resource
-        if (resource != null) {
-            // Only the latest toggle's value may land; a rapid second click supersedes the first write.
-            commandPanelSaveJob?.cancel()
-            commandPanelSaveJob = viewModelScope.launch {
-                try {
-                    // If new value matches global default, reset resource setting to null (use global)
-                    val currentSettings = settingsRepository.getSettings().first()
-                    val effectiveShowCommandPanel = if (newShowCommandPanel == currentSettings.defaultShowCommandPanel) {
-                        null // Reset to use global default
-                    } else {
-                        newShowCommandPanel // Override with specific value
-                    }
-                    // Re-read the row: the snapshot taken at load time would revert every column
-                    // written elsewhere since then.
-                    val stored = resourceRepository.getResourceById(resource.id) ?: return@launch
-                    resourceRepository.updateResource(stored.copy(showCommandPanel = effectiveShowCommandPanel))
-                    Timber.d("PlayerViewModel.toggleCommandPanel: Saved showCommandPanel=$effectiveShowCommandPanel for resource ${resource.id} (global default=${currentSettings.defaultShowCommandPanel})")
-                } catch (e: Exception) {
-                    e.errorUnlessCancellation("Failed to save command panel preference")
-                }
-            }
-        }
-    }
+    fun toggleCommandPanel() = preferencesCoordinator.toggleCommandPanel()
     
     /**
      * Enter fullscreen mode (hide command panel)
@@ -771,6 +699,11 @@ class PlayerViewModel @Inject constructor(
         if (!state.value.showCommandPanel) {
             toggleCommandPanel()
         }
+    }
+
+    /** Not persisted: the 1-tap sorting chrome returns on the next player session. */
+    fun toggleCommandChrome() {
+        updateState { it.copy(commandChromeHidden = !it.commandChromeHidden) }
     }
 
     fun setImageEditMode(mode: PlayerImageEditMode) {
@@ -819,49 +752,12 @@ class PlayerViewModel @Inject constructor(
         return if (projection != StereoMode.MONO && projection.isSpherical()) projection else s.stereoDefaultLayout
     }
 
-    // S0162: set once from PlayerActivity.onCreate via initRotationCapability()
-    private var hasAccelerometer: Boolean = false
-    private var rotationSettingsJob: Job? = null
-    private var commandPanelSaveJob: Job? = null
+    /** S0162: called from PlayerActivity.onCreate after ScreenRotationManager.isAccelerometerPresent(). */
+    fun initRotationCapability(hasAccelerometer: Boolean) =
+        preferencesCoordinator.initRotationCapability(hasAccelerometer)
 
-    /**
-     * S0162: Called from PlayerActivity.onCreate after ScreenRotationManager.isAccelerometerPresent().
-     * Launches a coroutine that maps rotation-related AppSettings → PlayerState on every settings
-     * emission; the coroutine lives for the ViewModel's lifetime. The ViewModel outlives activity
-     * recreation, which calls this again, so only the first call starts the collector.
-     */
-    fun initRotationCapability(hasAccelerometer: Boolean) {
-        this.hasAccelerometer = hasAccelerometer
-        if (rotationSettingsJob?.isActive == true) return
-        rotationSettingsJob = viewModelScope.launch {
-            settingsRepository.getSettings().collect { s ->
-                updateState {
-                    it.copy(
-                        playerFollowSystemRotation = s.playerFollowSystemRotation,
-                        playerRotationSensorEnabled = s.playerRotationSensorEnabled,
-                        showRotationToggle = !s.playerFollowSystemRotation &&
-                            this@PlayerViewModel.hasAccelerometer
-                    )
-                }
-            }
-        }
-    }
-
-    /**
-     * S0162: Toggle the player-level rotation sensor.
-     * Guard: only fires when the player is not following the OS (showRotationToggle must be visible).
-     * Persists the new state and emits RotationSensorToggled so the Activity applies it immediately.
-     */
-    fun toggleRotationSensor() {
-        val current = state.value
-        if (current.effectiveFollowSystemRotation) return   // guard: button hidden when the player follows the OS
-        val newEnabled = !current.playerRotationSensorEnabled
-        updateState { it.copy(playerRotationSensorEnabled = newEnabled) }
-        viewModelScope.launch {
-            settingsRepository.updateSettings { it.copy(playerRotationSensorEnabled = newEnabled) }
-            sendEvent(PlayerEvent.RotationSensorToggled(newEnabled))
-        }
-    }
+    /** S0162: persists the player-level rotation sensor and emits RotationSensorToggled. */
+    fun toggleRotationSensor() = preferencesCoordinator.toggleRotationSensor()
 
     /**
      * S0995: advance the session frame rotation by one clockwise quarter turn (0->90->180->270->0).
@@ -895,182 +791,21 @@ class PlayerViewModel @Inject constructor(
 
     fun saveLastViewedFile(filePath: String) = navigationCoordinator.saveLastViewedFile(filePath)
     
-    /**
-     * Handle file moved event (from MoveToDialog).
-     * Removes file from list and updates cache.
-     */
-    fun onFileMoved(path: String) {
-        val resource = state.value.resource ?: return
-        val updatedFiles = state.value.files.toMutableList()
-        val index = updatedFiles.indexOfFirst { it.path == path }
-        
-        if (index != -1) {
-            updatedFiles.removeAt(index)
-            MediaFilesCacheManager.removeFile(resource.id, path)
-            
-            if (updatedFiles.isEmpty()) {
-                sendEvent(PlayerEvent.ShowMessage(appContext.getString(R.string.player_file_moved)))
-                sendEvent(PlayerEvent.FinishActivity)
-            } else {
-                // Check if we moved the last file
-                if (index >= updatedFiles.size) {
-                    // We moved the last file. Loop back to first file.
-                    val newIndex = 0
-                    updateState { it.copy(files = updatedFiles, currentIndex = newIndex) }
-                    saveResumeState()
-                    sendEvent(PlayerEvent.ShowMessage(appContext.getString(R.string.player_file_moved)))
-                    Timber.d("File moved (was last), looping to first file. New list size: ${updatedFiles.size}")
-                } else {
-                    // Navigate to next file (which is now at the same index)
-                    val newIndex = index
-                    updateState { it.copy(files = updatedFiles, currentIndex = newIndex) }
-                    saveResumeState()
-                    sendEvent(PlayerEvent.ShowMessage(appContext.getString(R.string.player_file_moved)))
-                }
-            }
-        }
-    }
-    
-    /**
-     * Refresh current file info (size, modification date) after edit operations.
-     * This triggers cache invalidation in Glide because size changes.
-     */
-    fun refreshCurrentFileInfo() {
-        viewModelScope.launch {
-            try {
-                val currentFile = state.value.currentFile ?: return@launch
-                
-                // For network files, increment size by 1 as workaround (actual size changed on server)
-                // The main cache invalidation now happens via NetworkFileData.equals() using path+size
-                val updatedSize = when {
-                    currentFile.path.startsWith("smb://") || 
-                    currentFile.path.startsWith("sftp://") || 
-                    currentFile.path.startsWith("ftp://") ||
-                    currentFile.path.startsWith("cloud://") -> {
-                        // Network/cloud files: increment size to force cache invalidation
-                        // Real size will be fetched on next BrowseActivity refresh
-                        currentFile.size + 1
-                    }
-                    currentFile.path.startsWith("content://") || currentFile.path.startsWith("file://") -> {
-                        currentFile.size // Keep existing for content URIs
-                    }
-                    else -> withContext(ioDispatcher) {
-                        val file = java.io.File(currentFile.path)
-                        if (file.exists()) file.length() else currentFile.size
-                    }
-                }
-                
-                val updatedFiles = state.value.files.toMutableList()
-                val currentIndex = state.value.currentIndex
-                if (currentIndex in updatedFiles.indices) {
-                    updatedFiles[currentIndex] = currentFile.copy(size = updatedSize)
-                    updateState { it.copy(files = updatedFiles) }
-                    
-                    Timber.d("PlayerViewModel: Refreshed file info - old size: ${currentFile.size}, new size: $updatedSize")
-                }
-            } catch (e: Exception) {
-                e.errorUnlessCancellation("Failed to refresh file info")
-            }
-        }
-    }
-    
-    /**
-     * Remove moved file from the list and update state
-     * @param movedFilePath Path of the file that was moved
-     * @return true if there are files remaining, false if list is empty
-     */
-    fun removeMovedFile(movedFilePath: String): Boolean {
-        return removeFileFromList(movedFilePath, "moved")
-    }
-    
-    /**
-     * Remove deleted file from the list and update state
-     * @param deletedFilePath Path of the file that was deleted
-     * @return true if there are files remaining, false if list is empty
-     */
-    fun removeDeletedFile(deletedFilePath: String): Boolean {
-        return removeFileFromList(deletedFilePath, "deleted")
-    }
+    /** Handle file moved event (from MoveToDialog): drops the file from the list and the cache. */
+    fun onFileMoved(path: String) = fileListMutator.onFileMoved(path)
 
-    fun updateRenamedFilePath(oldPath: String, newPath: String): Boolean {
-        val currentState = state.value
-        val updatedFiles = currentState.files.toMutableList()
-        val fileIndex = updatedFiles.indexOfFirst { it.path == oldPath }
-        if (fileIndex == -1) {
-            Timber.w("updateRenamedFilePath: file not found by path '$oldPath'")
-            return false
-        }
-        updatedFiles[fileIndex] = updatedFiles[fileIndex].copy(
-            path = newPath,
-            name = java.io.File(newPath).name
-        )
-        updateState { it.copy(files = updatedFiles) }
-        saveResumeState()
-        Timber.d("File renamed in list at index=$fileIndex: '$oldPath' → '$newPath'")
-        return true
-    }
+    /** Refresh current file info after edit operations; a changed size invalidates the Glide cache. */
+    fun refreshCurrentFileInfo() = fileListMutator.refreshCurrentFileInfo()
 
-    /**
-     * Common logic to remove a file from the list and update state.
-     * Identifies the target by path, not by currentIndex, so it is safe to call
-     * after optimistic navigation has already advanced currentIndex.
-     * @param filePath Path of the file to remove
-     * @param operation Description of operation for logging
-     * @return true if there are files remaining, false if list is empty
-     */
-    private fun removeFileFromList(filePath: String, operation: String): Boolean {
-        val currentState = state.value
-        val updatedFiles = currentState.files.toMutableList()
-        val removeIndex = updatedFiles.indexOfFirst { it.path == filePath }
+    /** @return true if files remain, false if the list is now empty */
+    fun removeMovedFile(movedFilePath: String): Boolean = fileListMutator.removeFileFromList(movedFilePath, "moved")
 
-        if (removeIndex == -1) {
-            Timber.w("removeFileFromList: '$filePath' not found in list (already removed?)")
-            return updatedFiles.isNotEmpty()
-        }
+    /** @return true if files remain, false if the list is now empty */
+    fun removeDeletedFile(deletedFilePath: String): Boolean =
+        fileListMutator.removeFileFromList(deletedFilePath, "deleted")
 
-        updatedFiles.removeAt(removeIndex)
+    fun updateRenamedFilePath(oldPath: String, newPath: String): Boolean =
+        fileListMutator.updateRenamedFilePath(oldPath, newPath)
 
-        if (updatedFiles.isEmpty()) return false
-
-        val currentIndex = currentState.currentIndex
-        val newIndex = when {
-            currentIndex > removeIndex -> (currentIndex - 1).coerceAtLeast(0)
-            currentIndex >= updatedFiles.size -> 0
-            else -> currentIndex
-        }
-
-        updateState { it.copy(files = updatedFiles, currentIndex = newIndex) }
-        saveResumeState()
-        Timber.d("File $operation removed by path at index=$removeIndex, new size=${updatedFiles.size}, currentIndex=$newIndex")
-        return true
-    }
-
-    fun toggleFavorite() {
-        val currentFile = state.value.currentFile ?: return
-        val resource = state.value.resource ?: return
-
-        // Optimistic UI update
-        val updatedFiles = state.value.files.map {
-            if (it.path == currentFile.path) it.copy(isFavorite = !it.isFavorite) else it
-        }
-        updateState { it.copy(files = updatedFiles) }
-
-        viewModelScope.launch {
-            try {
-                // Use resourceId from file (original source) or fallback to current resource
-                val targetResourceId = currentFile.resourceId ?: resource.id
-                favoritesUseCase.toggleFavorite(currentFile, targetResourceId)
-            } catch (e: Exception) {
-                e.errorUnlessCancellation("Error toggling favorite")
-                // Revert UI on error
-                val revertedFiles = state.value.files.map {
-                    if (it.path == currentFile.path) it.copy(isFavorite = !it.isFavorite) else it
-                }
-                updateState { it.copy(files = revertedFiles) }
-                sendEvent(PlayerEvent.ShowError(appContext.getString(R.string.error_favorite_status_update_failed)))
-            }
-        }
-    }
-
+    fun toggleFavorite() = fileListMutator.toggleFavorite()
 }
-

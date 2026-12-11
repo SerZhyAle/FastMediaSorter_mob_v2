@@ -163,6 +163,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:nextFocusUp="@id/rowCatalogRefresh"
+                android:nextFocusDown="@id/btnClearStreamsDatabase"
                 android:nextFocusRight="@id/btnStreams"
                 android:text="@string/settings_streams_clear_statuses" />
 
@@ -176,12 +177,24 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:nextFocusUp="@id/rowCatalogRefresh"
+                android:nextFocusDown="@id/btnClearStreamsDatabase"
                 android:nextFocusLeft="@id/btnClearPlayStatuses"
                 android:text="@string/streams_title"
                 app:icon="@drawable/ic_video"
                 app:iconGravity="start" />
 
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClearStreamsDatabase"
+            style="@style/Widget.FastMediaSorter.SettingsButton.Destructive"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusUp="@id/btnClearPlayStatuses"
+            android:text="@string/settings_streams_clear_database" />
 
     </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
 

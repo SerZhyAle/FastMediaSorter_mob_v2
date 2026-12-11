@@ -14,7 +14,7 @@ why: |
 
   So these parts are [extensions](term:extension): you download each one only when you want it, and delete it again when you need the space. Until you download an extension, the rest of the app works exactly as before.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). The Lite, Photos and FOSS editions have no extensions screen, because the features the extensions add are not part of those editions. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). The Lite and Photos editions have no extensions screen, because the features the extensions add are not part of those editions. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "An internet connection. Wi-Fi is best: the largest extension is about 44 MB."
   - "Some free space on the phone. Each row of the screen shows how much the extension needs."
 steps:
@@ -26,7 +26,7 @@ steps:
 
       There are two more ways to reach the same screen:
 
-      * **Settings**, the **Media** tab, the **Translation, digitization (OCR)** section, the row **OCR & translation downloads**.
+      * **Settings**, the **Media** tab, the **Translation, digitization (OCR)** section, the row **Downloadable Extensions**.
       * The page about features in the [first-launch wizard](page:getting-started.welcome-and-setup).
 
     image_bookmark:
@@ -52,6 +52,14 @@ steps:
       * **Stream sources catalog**, **Channel preview atlas** and **Station logos** - the list of [Streams](term:stream) to choose from, and the pictures shown for them in the grid. See [Browsing the channel catalog](page:streams.channel-catalog-browsing).
 
       The screen shows only the extensions that your edition and your device can use. The OCR rows, for example, appear only on a device with a recent enough Android and enough memory to run text recognition. If a row you read about here is missing, your edition or your device does not have that feature.
+    image_bookmark:
+      shot_id: flavors.extensions-and-plugins-know-the-rows
+      device_profile: phone
+      screen_state: flavors-extensions-and-plugins-know-the-rows
+      alt: "Fast Media Sorter & Organizer screen showing Know what each extension adds"
+      caption: "Know what each extension adds."
+      title: "Screenshot: Know what each extension adds"
+      desc: "App UI demonstrating Know what each extension adds (phone)."
   - number: 3
     id: download
     title: Download an extension
@@ -82,6 +90,14 @@ steps:
       Sometimes a newer copy of an extension is published - a better model, a longer catalog, fresh station logos. Then the status of its row changes to **Update ready**. The old copy keeps working until you tap **Download** to take the new one.
 
       For the Streams rows, the size is measured on the file that is actually published, so the number you see is what you will download. Without an internet connection the row shows an estimate instead.
+    image_bookmark:
+      shot_id: flavors.extensions-and-plugins-keep-and-update
+      device_profile: phone
+      screen_state: flavors-extensions-and-plugins-keep-and-update
+      alt: "Fast Media Sorter & Organizer screen showing Keep your extensions up to date"
+      caption: "Keep your extensions up to date."
+      title: "Screenshot: Keep your extensions up to date"
+      desc: "App UI demonstrating Keep your extensions up to date (phone)."
   - number: 5
     id: delete
     title: Delete extensions to free space
@@ -106,11 +122,19 @@ steps:
       The noLegal edition has one more row under **Media playback**: **Extended Video Playback**. It adds a second video engine that plays video files and disc images the built-in player cannot open. It is a one-time download of about 44 MB.
 
       You can download it from this screen in advance, or simply open a video that does not play: the app then offers the same download on the spot.
+    image_bookmark:
+      shot_id: flavors.extensions-and-plugins-extended-video
+      device_profile: phone
+      screen_state: flavors-extensions-and-plugins-extended-video
+      alt: "Fast Media Sorter & Organizer screen showing Play video files the built-in player cannot open (noLegal edition only)"
+      caption: "Play video files the built-in player cannot open (noLegal edition only)."
+      title: "Screenshot: Play video files the built-in player cannot open (noLegal edition only)"
+      desc: "App UI demonstrating Play video files the built-in player cannot open (noLegal edition only) (phone)."
 outcome: |
   The app stays light, and you add exactly the extras you use - text recognition in your languages, rare audio formats, background videos, stream catalogs - and remove them again whenever you need the space.
 tips:
   - "**On mobile data?** Download the large extensions later over Wi-Fi. Their size is shown in each row before you tap anything."
-  - "**Moving to another edition?** Extensions are not part of a settings backup. Download them again in the new edition from the same screen. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "**Moving to another edition?** Extensions are not part of a settings backup. Download them again in the new edition from the same screen. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "**Text recognition reads Cyrillic badly?** Download the **Russian OCR Model** or the **Ukrainian OCR Model** - the basic engine alone recognizes those letters less accurately."
 next_recipes:
   - title: Extracting text with offline OCR
@@ -118,7 +142,7 @@ next_recipes:
     badge: Tools
     badge_type: docs
     description: Turn the text in a photo or scanned page into text you can copy.
-  - title: The seven editions
+  - title: The Six Editions
     url: page:flavors.overview-and-comparison
     badge: Editions
     badge_type: docs
@@ -130,6 +154,6 @@ next_recipes:
     description: Pick one of thirteen languages and switch between metric and US units.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.10 01:13</sub>
 
 [Extensions](term:extension) are optional parts of Fast Media Sorter & Organizer that you download only when you need them: text recognition, extra audio formats, background videos and stream catalogs. This page shows how to download, update and delete them.

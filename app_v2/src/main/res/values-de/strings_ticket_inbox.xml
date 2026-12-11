@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">Ticket einreichen</string>
-    <string name="ticket_inbox_row_subtitle">Sende eine Aufgabe mit Sprachnotiz, Screenshots und Logs an den SZA-Ticket-Eingang in deinem Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Schicke dir selbst eine Aufgabe mit Sprachnotiz, Screenshots und Logs - sie erreicht deinen Computer über dein Google Drive</string>
     <string name="ticket_inbox_text_hint">Was zu tun ist</string>
     <string name="ticket_inbox_project_label">Projekt</string>
     <string name="ticket_inbox_project_none">Kein Projekt - am PC einsortieren</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">Aufnehmen</string>
     <string name="ticket_inbox_attach_caption">Datei</string>
     <string name="ticket_inbox_logs_caption">Protokoll</string>
+    <string name="ticket_inbox_destination_exchange_direct">Dieser Computer (Austauschkonto)</string>
+    <string name="ticket_inbox_state_direct_sent">Auf dem Server - wartet auf den Computer</string>
+    <string name="ticket_inbox_state_direct_received">Vom Computer empfangen</string>
+    <string name="ticket_inbox_state_direct_waiting">Wartet auf das Senden an den Computer: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">Noch kein Computer von dir nimmt über dieses Konto Tickets an. Schalte im Programm auf dem Computer den Empfang von Tickets ein.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">Der Server kann dieses Ticket nicht aufnehmen: Es ist größer als sein Limit, oder die Warteschlange ist voll. Entferne große Dateien oder versuche es später erneut.</string>
+    <string name="ticket_inbox_direct_reason_capacity">Der Server ist gerade ausgelastet. Das Ticket bleibt auf deinem Telefon und wird erneut gesendet.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">Dieser Austauschserver unterstützt direkte Tickets noch nicht. Aktualisiere den Server oder wähle ein anderes Ziel.</string>
+    <string name="ticket_inbox_direct_reason_guest">Ein Gastkonto kann keine direkten Tickets senden. Melde dich mit deinem eigenen Konto an oder wähle ein anderes Ziel.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Der Austauschserver war nicht erreichbar - prüfe deine Verbindung und versuche es später erneut.</string>
+    <string name="ticket_inbox_refusal_expired">das Ticket ist abgelaufen, bevor der Computer es geöffnet hat - tippe auf Erneut senden, um ein neues zu senden</string>
+    <string name="ticket_inbox_intro">Eine Aufgabe für dich selbst: Sie wird auf deinen Computer geliefert. Um jemand anderem zu schreiben, nutze Feedback senden.</string>
+    <string name="ticket_inbox_account">Google-Konto: %1$s</string>
+    <string name="ticket_inbox_account_none">Noch kein Google-Konto angemeldet. Das Ticket wartet auf diesem Telefon, bis du den Zugriff auf Google Drive erlaubst.</string>
 </resources>

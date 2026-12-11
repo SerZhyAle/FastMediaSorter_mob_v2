@@ -6,6 +6,8 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
 import timber.log.Timber
@@ -32,6 +34,10 @@ class BrowseListSubmitManager(
     /** Flag for first-load scroll restoration. */
     var pendingScrollRestore = true
 
+    private var shownSortMode: SortMode? = null
+    private var shownFiles: List<MediaFile>? = null
+    private var awaitingReorderedList = false
+
     /**
      * Called inside the submitList {} callback. Handles thumbnail triggering,
      * empty state, scroll restoration, and heap protection.
@@ -47,7 +53,7 @@ class BrowseListSubmitManager(
 
         triggerDeferredThumbnails()
         updateEmptyState()
-        restoreScrollPosition(state)
+        restoreScrollPosition(state, consumeReorder(state))
 
         // Update scroll buttons after layout settles
         recyclerView.post { scrollButtonManager.updateScrollButtonsVisibility(adapter.itemCount) }
@@ -156,32 +162,55 @@ class BrowseListSubmitManager(
 
     // ── Scroll restoration ──────────────────────────────────────────────────
 
-    private fun restoreScrollPosition(state: BrowseState) {
+    private fun restoreScrollPosition(state: BrowseState, startAtTop: Boolean) {
         val itemCount = adapter.itemCount
         if (itemCount <= 0) return
 
-        // Priority 1: Restore to lastViewedFile (return from PlayerActivity)
-        if (shouldScrollToLastViewed) {
-            shouldScrollToLastViewed = false
-            val lastViewedPath = state.resource?.lastViewedFile ?: return
-            val position = state.mediaFiles.indexOfFirst { it.path == lastViewedPath }
-            if (position >= 0) {
-                scrollToPosition(position)
-                Timber.i("submitList: restored to lastViewedFile at $position")
-            } else {
-                Timber.w("submitList: lastViewedFile not found: $lastViewedPath")
-            }
-            return
+        when {
+            // Priority 1: return from PlayerActivity
+            shouldScrollToLastViewed -> restoreLastViewed(state)
+            // Priority 2: first open
+            pendingScrollRestore -> restoreSavedPosition(state, itemCount)
+            // Priority 3: a new order is read from its first row; RecyclerView would otherwise
+            // follow the previously visible item to wherever it moved.
+            startAtTop -> scrollToPosition(0)
         }
+    }
 
-        // Priority 2: Restore to lastScrollPosition (first open)
-        if (pendingScrollRestore) {
-            pendingScrollRestore = false
-            val position = state.resource?.lastScrollPosition ?: 0
-            if (position > 0 && position < itemCount) {
-                scrollToPosition(position)
-                Timber.i("submitList: restored to saved position $position")
-            }
+    /**
+     * True for the submission that first carries the list in a newly requested order. The request
+     * and the reordered list usually arrive in separate state emissions, so the request is held.
+     */
+    private fun consumeReorder(state: BrowseState): Boolean {
+        val modeChanged = shownSortMode != null && shownSortMode != state.sortMode
+        // isSorting also covers a repeated RANDOM pick, which reshuffles without changing the mode.
+        if (modeChanged || state.isSorting) awaitingReorderedList = true
+        val replaced = state.mediaFiles !== shownFiles && state.mediaFiles.isNotEmpty()
+        val arrived = awaitingReorderedList && replaced
+        if (arrived) awaitingReorderedList = false
+        shownSortMode = state.sortMode
+        shownFiles = state.mediaFiles
+        return arrived
+    }
+
+    private fun restoreLastViewed(state: BrowseState) {
+        shouldScrollToLastViewed = false
+        val lastViewedPath = state.resource?.lastViewedFile ?: return
+        val position = state.mediaFiles.indexOfFirst { it.path == lastViewedPath }
+        if (position >= 0) {
+            scrollToPosition(position)
+            Timber.i("submitList: restored to lastViewedFile at $position")
+        } else {
+            Timber.w("submitList: lastViewedFile not found: $lastViewedPath")
+        }
+    }
+
+    private fun restoreSavedPosition(state: BrowseState, itemCount: Int) {
+        pendingScrollRestore = false
+        val position = state.resource?.lastScrollPosition ?: 0
+        if (position > 0 && position < itemCount) {
+            scrollToPosition(position)
+            Timber.i("submitList: restored to saved position $position")
         }
     }
 

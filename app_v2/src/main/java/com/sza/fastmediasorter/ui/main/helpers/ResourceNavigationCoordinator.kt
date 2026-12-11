@@ -153,6 +153,7 @@ class ResourceNavigationCoordinator(
                         resource.type,
                         resource.path,
                         networkContextAnalyzer,
+                        resource.isCompanionOrigin,
                     )
                     NavigationResult.Error(userMessage, null)
                 }
@@ -179,6 +180,7 @@ class ResourceNavigationCoordinator(
                 resource.type,
                 resource.path,
                 networkContextAnalyzer,
+                resource.isCompanionOrigin,
             )
             NavigationResult.Error(userMessage, null)
         }

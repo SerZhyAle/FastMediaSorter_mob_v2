@@ -14,11 +14,11 @@ why: |
 
   The reader remembers where you stopped, can show a whole document as one long scroll, dims the page for reading at night, finds a word on the page, reads the text aloud and even translates it without the internet. When you need the pages somewhere else, it saves them as pictures or sends the document to a printer.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the reader: Standard, noLegal, Legacy, VR or FOSS. The Lite and Photos editions do not open documents."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the reader: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not open documents."
   - "A PDF file - on this device, in a [network folder](term:network-folder) or in [cloud storage](term:cloud-storage). Files from a network or the cloud are downloaded first, so the first page may take a moment."
   - "**Support PDF documents** switched on in **Settings**, the **Media** tab, **Documents**. It is on from the start."
   - "For tapping links inside a PDF and for picking the exact word under your finger: Android 15 or newer."
-  - "For translation: an edition with translation (all of the above except FOSS) and **Enable Translation** switched on in **Settings**."
+  - "For translation: an edition with translation (all of the above) and **Enable Translation** switched on in **Settings**."
 steps:
   - number: 1
     id: open
@@ -51,6 +51,14 @@ steps:
       - With the app in Arabic or Urdu, the page arrows point the other way, because the next page of a right-to-left document lies to the left. The same goes for the chapter arrows of the EPUB reader and the page arrows of the text viewer.
 
       Zoom in with two fingers as in any photo. When you turn the page, the reader keeps the same zoom and position, so a narrow column of small print stays readable page after page.
+    image_bookmark:
+      shot_id: documents.pdf-viewer-mode
+      device_profile: tablet
+      screen_state: document-pdf-viewer
+      alt: "PDF document viewer displaying a document page with navigation and zoom controls"
+      caption: "Turning pages and navigating inside the PDF viewer."
+      title: "Screenshot: PDF viewer page navigation"
+      desc: "PDF document viewer displaying a document page with navigation and zoom controls."
     callout:
       type: tip
       title: A single-page PDF
@@ -117,11 +125,21 @@ steps:
       Open the three-dots menu and tap **Search** (in landscape the search button sits right on the bar). Type the word. The matches on the current page are highlighted and the counter shows, for example, **2/5**; use the arrows to go from one match to the next.
 
       The search looks only at the page you are on, and it does not care about capital letters. To search a whole book, open it as an EPUB - see [reading EPUB books](page:documents.office-docs-support).
+    image_bookmark:
+      shot_id: documents.pdf-epub-viewing-search
+      device_profile: phone
+      screen_state: documents-pdf-epub-viewing-search
+      alt: "Fast Media Sorter & Organizer screen showing Find a word on the page"
+      caption: "Find a word on the page."
+      title: "Screenshot: Find a word on the page"
+      desc: "App UI demonstrating Find a word on the page (phone)."
   - number: 7
     id: links
     title: Open a link from the document
     text: |
       Many PDFs contain web links - a website address, a "read more" line. On Android 15 or newer, tap the link on the page and it opens in your web browser. This works in page mode; switch **Scroll Mode** off first if a link does not react. If the browser cannot open the address, you will see "Could not open that link."
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "External web browser opened from a PDF hyperlink (third-party browser UI)"
   - number: 8
     id: read-aloud
     title: Have the page read aloud
@@ -129,6 +147,14 @@ steps:
       Open the three-dots menu and tap **Read Aloud**. Your phone's own speech voice reads the text of the current page. Tap **Read Aloud** again to stop. Reading stops when you leave the reader.
 
       The voice and its language are the ones set in Android: **Settings**, **Accessibility** or **System**, **Text-to-speech output** (the exact place depends on the phone).
+    image_bookmark:
+      shot_id: documents.pdf-epub-viewing-read-aloud
+      device_profile: phone
+      screen_state: documents-pdf-epub-viewing-read-aloud
+      alt: "Fast Media Sorter & Organizer screen showing Have the page read aloud"
+      caption: "Have the page read aloud."
+      title: "Screenshot: Have the page read aloud"
+      desc: "App UI demonstrating Have the page read aloud (phone)."
   - number: 9
     id: translate
     title: Translate a page without the internet

@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 description: "Android के लिए Fast Media Sorter & Organizer: होम स्क्रीन लॉन्चर, मीडिया प्लेयर और लोकल स्टोरेज, SMB, SFTP, FTP व क्लाउड के लिए फ़ाइल मैनेजर।"
 permalink: /docs/README-hi.html
 ---
-<sub class="doc-stamp">26.12.01 18:01</sub>
+<sub class="doc-stamp">26.12.08 22:20</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
@@ -12,7 +12,7 @@ permalink: /docs/README-hi.html
 
 # Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
@@ -446,7 +446,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **डेटाबेस**: Room 2.7.0
 - **नेविगेशन**: AndroidX Navigation Component
 - **मीडिया**: ExoPlayer (Media3 1.2.1)
-- **इमेज लोडिंग**: कस्टम NetworkFileModelLoader के साथ Glide 5.0.9
+- **इमेज लोडिंग**: कस्टम NetworkFileModelLoader के साथ Glide 5.0.10
 - **नेटवर्क प्रोटोकॉल**:
   - SMB: BouncyCastle (transitive) के साथ SMBJ 0.15.0
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, बिल्ट-इन Ed25519)

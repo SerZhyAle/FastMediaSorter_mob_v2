@@ -80,7 +80,6 @@
 
     <!-- Copy Dialog -->
     <string name="copying_files">Copying..</string>
-    <string name="copied_n_files">Copied %1$d files.</string>
     <string name="copied_n_of_m_files">Copied %1$d of %2$d files.</string>
     <string name="copy_failed">Could not copy the files.</string>
     <string name="no_destinations_available">No destination resources configured</string>
@@ -270,7 +269,6 @@
     <string name="reset_settings_title">Reset All Settings?</string>
     <string name="reset_settings_message">This will reset all settings to their default values. Your resources and destinations will be preserved. Continue?</string>
     <string name="reset_settings_success">Settings reset to defaults successfully</string>
-    <string name="setup_content_first_toast">Setup the content first..</string>
     <string name="prevent_sleep">Prevent sleep</string>
     <string name="pref_disable_animations_title">Disable animations</string>
     <string name="pref_disable_animations_desc">Turn off visual transition and decorative animations</string>
@@ -292,7 +290,6 @@
     <string name="confirm_move_safe_mode">Confirm before move</string>
     <string name="confirm_delete_title">Delete Files?</string>
     <string name="confirm_move_title">Move Files?</string>
-    <string name="confirm_move_message">Move %1$d file(s) to %2$s?</string>
 
     <string name="user_guide">User Guide</string>
     <string name="how_to_guides">How-To Guides</string>
@@ -479,7 +476,7 @@
     <string name="authentication_required">Authentication Required</string>
     <string name="sign_in_now">Sign In Now</string>
     <string name="copy_error">Copy Error</string>
-    <string name="remove_resource">Remove Resource</string>
+    <string name="remove_resource">Remove from list</string>
     <string name="reset">Reset</string>
     <string name="connection_test_success_title">Connection Test - Success</string>
     <string name="connection_test_failed_title">Connection Test - Failed</string>
@@ -682,7 +679,6 @@
     <string name="menu_compress_copy">Compressed copy</string>
     <string name="dialog_crop_filename_hint">File name</string>
     <string name="crop_save_to_downloads_note">Read-only source - file will be saved to Downloads</string>
-    <string name="crop_file_created">File %s created</string>
     <string name="crop_error_outside_image">Crop selection is outside the image area. Please adjust and try again.</string>
     <string name="crop_failed">Couldn\'t crop the image. Try again.</string>
     <string name="crop_to_file_failed">Couldn\'t save the cropped copy. Try again.</string>
@@ -693,7 +689,7 @@
 
     <!-- Link auto-download (S0003) -->
     <string name="link_autodownload_master_label">Download incoming links</string>
-    <string name="link_autodownload_master_summary">Ask before fetching the file behind a shared http(s) link. Nothing is downloaded until you confirm.</string>
+    <string name="link_autodownload_master_summary">Download the file behind a shared http(s) link. Off: the shared text is saved as a file.</string>
     <string name="link_autodownload_resource_label">Download destination resource</string>
     <string name="link_autodownload_resource_not_set">Not selected (saves to Downloads)</string>
     <string name="link_autodownload_open_in_player_label">Open downloaded file in player</string>
@@ -1187,21 +1183,9 @@
     <string name="toast_delete_cancelled">Delete operation canceled</string>
     <string name="toast_unexpected_result">Unexpected result</string>
     <string name="error_deletion_failed">Deletion failed</string>
-    <string name="toast_filter_applied">Filter applied successfully</string>
-    <string name="toast_filter_failed">Couldn\'t apply that filter. Try again.</string>
-    <string name="toast_adjustments_applied">Adjustments applied successfully</string>
-    <string name="toast_adjustments_failed">Couldn\'t apply those adjustments. Try again.</string>
-    <string name="toast_image_rotated">Image rotated successfully</string>
-    <string name="toast_rotate_failed">Couldn\'t rotate the image. Try again.</string>
-    <string name="toast_image_flipped">Image flipped successfully</string>
-    <string name="toast_flip_failed">Couldn\'t flip the image. Try again.</string>
     <string name="toast_filter_active">Filter active..</string>
 
     <!-- Progress messages for image editing -->
-    <string name="progress_applying_filter">Applying filter..</string>
-    <string name="progress_applying_adjustments">Applying adjustments..</string>
-    <string name="progress_rotating_image">Rotating image..</string>
-    <string name="progress_flipping_image">Flipping image %1$s..</string>
 
     <string name="toast_no_files_to_play">No files to play</string>
     <string name="toast_resource_not_loaded">Resource not loaded</string>
@@ -1247,7 +1231,7 @@
         <item quantity="one">Selected %1$d file</item>
         <item quantity="other">Selected %1$d files</item>
     </plurals>
-    <string name="resource_deleted">Resource deleted</string>
+    <string name="resource_deleted">Removed from the list</string>
     <string name="msg_loading_timeout">Loading took too long</string>
 
     <!-- Speed Test -->
@@ -1266,7 +1250,7 @@
     <string name="use_trash">Use trash folder (.trash)</string>
     <string name="use_trash_summary">Move deleted files to .trash instead of permanent deletion. Allows recovery before closing resource.</string>
     <string name="tooltip_use_trash_title">Move to trash</string>
-    <string name="tooltip_use_trash_message">When enabled, deleted local files are moved to a hidden .trash folder and can be recovered via Undo. On Android 12+, some shared folders need MANAGE_MEDIA; without it, Trash may fall back to permanent deletion. When disabled, files are permanently deleted immediately and disk space is freed at once. Network and cloud files are always deleted permanently.</string>
+    <string name="tooltip_use_trash_message">When enabled, deleted local files are moved to a hidden .trash folder and can be recovered via Undo. This also covers folders added through the system folder picker; if their storage cannot move files, they are deleted permanently and the app tells you so. On Android 12+, some shared folders need MANAGE_MEDIA; without it, Trash may fall back to permanent deletion. When disabled, files are permanently deleted immediately and disk space is freed at once. Network and cloud files are always deleted permanently.</string>
     <!-- Media Settings Categories -->
 
     <!-- General Settings Categories -->
@@ -1346,7 +1330,6 @@
     <string name="fragment_settings_video_tilVideoSizeMin_hint">Min (KB)</string>
     <string name="item_folder_tvFolderName_text">Folder Name</string>
     <string name="item_resource_tvAvailabilityIndicator_text">N/A</string>
-    <string name="item_resource_tvWritableIndicator_text">🔒</string>
 
     <!-- Semantic alignment and style values for unified UI control -->
 
@@ -1590,7 +1573,7 @@
     <string name="perm_title_manage_external_storage">Full storage management</string>
     <string name="perm_desc_manage_external_storage">Access to any folder, including app folders</string>
     <string name="perm_title_manage_media">Media management</string>
-    <string name="perm_desc_manage_media">Bulk media edits</string>
+    <string name="perm_desc_manage_media">Move or delete photos and videos without extra prompts</string>
     <string name="perm_title_access_local_network">Local network access</string>
     <string name="perm_desc_access_local_network">SMB, SFTP, FTP and DLNA servers</string>
     <string name="perm_title_record_audio">Microphone</string>
@@ -1974,7 +1957,7 @@
     <string name="setting_camera_to_resource_enabled_title">Enable photo capture</string>
     <string name="setting_camera_to_resource_enabled_desc">Show the camera command in the file browser and save new photos to the current resource.</string>
     <string name="setting_camera_ask_filename_title">Ask for each photo name</string>
-    <string name="setting_camera_ask_filename_desc">Show a rename dialog before saving each captured photo.</string>
+    <string name="setting_camera_ask_filename_desc">Show a rename dialog for photos taken from the file browser or the camera widget. The main screen camera names them automatically.</string>
     <string name="setting_camera_open_for_editing_title">Open captured photo for editing</string>
     <string name="setting_camera_open_for_editing_desc">Open the saved photo in the drawing editor right after capture.</string>
     <string name="perm_group_optional">Optional permissions</string>
@@ -2010,7 +1993,7 @@
     <string name="ext_ocr_engines_title">OCR Engines</string>
     <string name="ext_ocr_engines_desc">Enables the Tesseract native recognition library to parse text from image and document layouts offline.</string>
     <string name="ext_translation_title">Translation Module</string>
-    <string name="ext_translation_desc">Enables offline ML Kit translator and language identifier to translate text across supported languages.</string>
+    <string name="ext_translation_desc">Enables offline translation and language detection to translate text across supported languages.</string>
     <string name="ext_audio_viz_title">Audio Visualizations</string>
     <string name="ext_audio_viz_desc">Enables looping background videos in the player when playing audio files.</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS Decoder</string>
@@ -2033,7 +2016,6 @@
     <string name="sftp_host_key_fingerprint_helper">Use this only if you want to pin the server and protect against server impersonation. Format: SHA256:..</string>
     <string name="ext_section_ocr_translation">Translation &amp; OCR recognition</string>
     <string name="ext_section_media_playback">Media playback</string>
-    <string name="ext_shortcut_packs_title">OCR &amp; translation downloads</string>
     <string name="ext_shortcut_packs_desc">Open downloadable extensions to install OCR and translation packs</string>
     <string name="download_runner_notif_channel_name">Element Downloads</string>
     <string name="download_runner_notif_title_running">Downloading %s</string>
@@ -2060,7 +2042,7 @@
     <string name="s0413_audio_track_skipped">Skipped \"%1$s\" - this file cannot be played.</string>
     <string name="s0413_audio_queue_unplayable">Nothing here could be played.</string>
     <string name="settings_remote_sources_title">Remote resources (SMB/(S)FTP/Cloud)</string>
-    <string name="settings_remote_source_smb_title">Local network (Ethernet) SMB</string>
+    <string name="settings_remote_source_smb_title">Local network (SMB)</string>
     <string name="settings_remote_source_smb_subtitle">Shared folders on your home network or NAS</string>
     <string name="settings_remote_source_smb_help_title">SMB sources</string>
     <string name="settings_remote_source_smb_help_message">Open shared folders over your local network - for example a home NAS, a Windows PC with file sharing turned on, a router with a USB drive, or any other device that exposes SMB shares.</string>
@@ -2068,7 +2050,7 @@
     <string name="settings_remote_source_ftp_subtitle">Server folders over FTP and SFTP</string>
     <string name="settings_remote_source_ftp_help_title">(S)FTP sources</string>
     <string name="settings_remote_source_ftp_help_message">Open folders on a server over FTP or SFTP - for example a home server, a NAS, web hosting, or a router that supports (S)FTP.</string>
-    <string name="settings_remote_source_cloud_title">In cloud resources</string>
+    <string name="settings_remote_source_cloud_title">Cloud storage</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
     <string name="settings_remote_source_cloud_help_title">Cloud sources</string>
     <string name="settings_remote_source_cloud_help_message">Open files in cloud storage - Google Drive, OneDrive, and Dropbox. Connect an account to browse your cloud folders right inside the app.</string>
@@ -2204,7 +2186,7 @@
     <string name="statistics_report_unknown">unknown</string>
     <string name="error_dialog_report_to_author">Email crash report to author</string>
     <string name="crash_report_email_subject">Fast Media Sorter &amp; Organizer crash report</string>
-    <string name="crash_report_email_body_intro">Please describe what you were doing when the problem occurred. Technical details and the app log are attached below.</string>
+    <string name="crash_report_email_body_intro">Technical details and the app log are attached.</string>
     <string name="crash_prompt_title">Send crash report?</string>
     <string name="crash_prompt_message">The app closed unexpectedly last time. Send a crash report with the app log to the author?</string>
     <string name="crash_prompt_send">Send report</string>
@@ -2249,7 +2231,6 @@
     <string name="streams_error_unsupported_in_build">This stream type is not supported in this app version.</string>
     <string name="streams_title">Streams</string>
     <string name="streams_add">Add stream</string>
-    <string name="streams_import">Import list</string>
     <string name="streams_refresh">Refresh channel status</string>
     <string name="streams_pin_to_top">Pin to top</string>
     <string name="streams_remove">Remove</string>
@@ -2263,8 +2244,7 @@
     <string name="streams_stop">Stop</string>
     <string name="streams_import_done">Imported %1$d streams</string>
     <string name="settings_streams_summary">Open internet audio, video and RTSP streams.</string>
-    <string name="streams_import_choose_title">Import list</string>
-    <string name="streams_import_catalog">Import catalog</string>
+    <string name="streams_import_catalog">Import channel list</string>
     <string name="streams_import_from_url">Import from URL</string>
     <string name="streams_catalog_updated">Catalog: +%1$d new, %2$d updated, %3$d removed</string>
     <string name="streams_catalog_empty">Catalog is empty or unavailable</string>
@@ -2284,7 +2264,7 @@
     <string name="settings_streams_toggle">Enable Streams</string>
     <string name="settings_take_screenshot_now">Screenshot test</string>
     <string name="streams_unavailable_title">Stream unavailable</string>
-    <string name="streams_unavailable_message">\"%1$s\" is not responding. Remove it from your list?</string>
+    <string name="streams_unavailable_message">\"%1$s\" is not responding.</string>
     <string name="background_audio_group_title">Background audio playback</string>
     <string name="streams_filter_category">Category</string>
     <string name="streams_filter_language">Language</string>
@@ -2603,7 +2583,7 @@
     <string name="gesture_action_explain_previous_app">Opens the recent apps overview.</string>
     <!-- S1038: WRITE_SETTINGS grant prompt shown when a brightness gesture action is chosen -->
     <string name="gesture_write_settings_title">Allow brightness control</string>
-    <string name="gesture_write_settings_message">To change screen brightness with a gesture, allow this app to modify system settings.</string>
+    <string name="perm_rationale_write_settings">To change screen brightness with a gesture, allow this app to modify system settings.</string>
     <string name="transfer_destination_unreachable">Destination server is unreachable - transfer aborted</string>
     <string name="rotate_content_90_title">Rotate 90°</string>
     <string name="rotate_content_90_desc">Rotate the frame 90 degrees clockwise</string>
@@ -2721,7 +2701,7 @@
     <string name="streams_filter_collection">Collection</string>
     <string name="launcher_gadget_weather">Weather</string>
     <string name="launcher_gadget_weather_actions">Weather. Tap to open the weather app, long press to change the place</string>
-    <string name="launcher_gadget_weather_no_location">Long press to choose a place</string>
+    <string name="launcher_gadget_weather_no_location">Tap to choose a place</string>
     <string name="launcher_gadget_weather_unavailable">Weather is unavailable right now</string>
     <string name="launcher_gadget_weather_stale">Last known</string>
     <string name="launcher_gadget_weather_attribution">Weather data by Open-Meteo.com</string>
@@ -2807,7 +2787,7 @@
     <string name="camera_profile_sport_notice">Sport freezes motion with a short exposure - frames get darker in low light.</string>
     <string name="perm_group_contacts">Contacts</string>
     <string name="perm_title_read_contacts">Contacts access</string>
-    <string name="perm_desc_read_contacts">Names for pinned cells</string>
+    <string name="perm_desc_read_contacts">Names and photos for pinned contact shortcuts</string>
     <string name="restart_app_color_theme_message">To apply the new color theme, the application needs to restart. Continue?</string>
     <string name="settings_debug_log_mirror_title">Mirror log to opened folder</string>
     <string name="settings_debug_log_mirror_desc">Copies the debug log into the folder currently open in the viewer. Off by default.</string>
@@ -2850,7 +2830,7 @@
     <string name="launcher_now_playing_access_title">Show music from other apps</string>
     <string name="launcher_now_playing_access_message">Fast Media Sorter &amp; Organizer reads the media session of whatever app is playing - the track title, the artist and the play state - so this gadget can show it and control playback. Android calls this permission notification access, but the app reads no notifications, only the media session. You grant it on an Android settings screen and can withdraw it there at any time.</string>
     <string name="perm_title_notification_listener">Notification access</string>
-    <string name="perm_desc_notification_listener">Lets the Now Playing gadget on the launcher desktop show and control what other apps are playing. The app reads media sessions only, never the content of notifications. Optional - granted on an Android settings screen.</string>
+    <string name="perm_desc_notification_listener">Now Playing controls on the launcher desktop</string>
     <string name="perm_title_write_external_storage">Saving to device storage</string>
     <string name="perm_desc_write_external_storage">Writing files on Android 9 and older</string>
     <string name="perm_title_system_alert_window">Display over other apps</string>
@@ -3166,7 +3146,6 @@
     <string name="network_monitor_actions_heading">Checks</string>
     <string name="network_monitor_target_label">What to check</string>
     <string name="network_monitor_target_internet">The internet</string>
-    <string name="network_monitor_range_heading">Address range to scan - leave empty to scan this device subnet</string>
     <string name="network_monitor_range_first_hint">From</string>
     <string name="network_monitor_range_last_hint">To</string>
     <string name="network_monitor_action_check_resource">Check the selected resource</string>
@@ -3179,12 +3158,12 @@
     <string name="network_monitor_running_scan_subnet">Scanning the network..</string>
     <string name="network_monitor_running_external_ip">Asking for the external address..</string>
     <string name="network_monitor_running_speed_test">Measuring the speed..</string>
+    <string name="network_monitor_warn_external_ip_title">Your address goes to another service</string>
+    <string name="network_monitor_warn_external_ip_message">To learn your external address the app asks a public service on the internet, and that service sees the address it answers with. The address is shown here only - it is never written to the measurement history.</string>
     <string name="network_monitor_warn_speed_test_title">This will use traffic</string>
     <string name="network_monitor_warn_speed_test_message">The speed test downloads and uploads about 20 MB in total. On a mobile plan that traffic is billed. You can stop it at any time.</string>
     <string name="network_monitor_warn_subnet_title">This will probe your local network</string>
     <string name="network_monitor_warn_subnet_message">The scan contacts addresses on your local network to see which ones answer. Nothing leaves the network, but some office and campus networks treat such a scan as unwanted. You can stop it at any time.</string>
-    <string name="network_monitor_warn_external_ip_title">Your address goes to another service</string>
-    <string name="network_monitor_warn_external_ip_message">To learn your external address the app asks a public service on the internet, and that service sees the address it answers with. The address is shown here only - it is never written to the measurement history.</string>
     <string name="network_monitor_warn_metered_title">This network charges for traffic</string>
     <string name="network_monitor_warn_metered_message">The speed test moves about 20 MB over a connection your operator bills. Run it anyway?</string>
     <string name="network_monitor_result_external_ip">External address: %1$s (%2$s)</string>
@@ -3242,8 +3221,8 @@
     <string name="launcher_gadget_map_unavailable">Position is unavailable right now</string>
     <string name="launcher_gadget_map_stale">Last known</string>
     <string name="launcher_gadget_map_actions_at">Map of %1$s. Tap to open the map application</string>
-    <string name="browse_empty_filtered_out">%1$d files are hidden by the maximum file size setting.</string>
-    <string name="browse_empty_filtered_out_hint">Raise the maximum file size in Settings to see them.</string>
+    <string name="browse_empty_filtered_out">%1$d files are hidden by the file size limit.</string>
+    <string name="browse_empty_filtered_out_hint">Check min/max file size limits in Settings &gt; Media to see them.</string>
     <string name="network_monitor_permission_grant">Permission not granted. Tap to grant it.</string>
     <string name="network_monitor_permission_open_settings">Permission is blocked. Tap to open app settings.</string>
     <string name="cast_cropping_stereo">Preparing the single-eye copy..</string>
@@ -3652,7 +3631,7 @@
     <string name="exif_orientation_rotate_270">Rotated 270° clockwise</string>
     <string name="exif_orientation_unknown">Unknown (%1$d)</string>
     <string name="storage_reach_limited_browse">Only photos, video and audio are available in this folder. To view documents, add the folder again and select it in the system folder window.</string>
-    <string name="reach_limited_nothing_readable">Add a folder to see documents</string>
+    <string name="reach_limited_nothing_readable">Documents open in added folders</string>
     <string name="storage_reach_limited_virtual">Documents and other files on this device are not visible to the app. To open them, add the folder you need through the system folder window.</string>
     <string name="storage_reach_limited_browse_reconnect">Only photos, video and audio are available in this folder. To view documents, open the three-dots menu on the folder row in the resource list and select Reconnect resource.</string>
     <string name="wear_settings_group_media_types">Media types</string>
@@ -3709,7 +3688,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">Hotspot</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">Hotspot: On</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">Hotspot: Off</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">Hotspot: Not determined</string>
     <string name="mirror_title">Mirror</string>
     <string name="mirror_settings_row_title">Mirror</string>
     <string name="mirror_settings_row_summary">Front camera with a bright field to light your face</string>
@@ -3752,7 +3730,7 @@
     <string name="wear_color_scheme_light_blue">Light blue</string>
     <string name="wear_color_scheme_light_red">Light red</string>
     <string name="water_flashlight_title">Water flashlight</string>
-    <string name="water_flashlight_locked_hint">Locked. Use the buttons</string>
+    <string name="water_flashlight_locked_hint">Locked. To exit, hold a volume key for 1.5 seconds or press it 3 times fast</string>
     <string name="water_flashlight_settings_toggle_title">Water flashlight</string>
     <string name="water_flashlight_settings_toggle_subtitle">Torch and screen at full brightness with touch lock</string>
     <string name="water_flashlight_help_title">Water flashlight</string>
@@ -3989,7 +3967,7 @@
     <string name="tourist_tile_weather">Weather</string>
     <string name="tourist_tile_dew_point">Dew point</string>
     <string name="tourist_action_reset_tile">Reset</string>
-    <string name="tourist_detail_speed">Max: %1$.1f %2$s • Trip: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">Max: %1$.1f %2$s • Trip: %3$s %4$s</string>
     <string name="tourist_detail_altitude">MSL / GPS Altitude</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">Session step counter</string>
@@ -4282,7 +4260,6 @@
     <string name="player_audio_channel_count">%1$d ch</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ Unsupported</string>
     <string name="system_info_save_failed">Could not save the system information to Downloads</string>
-    <string name="player_destination_fallback">another folder</string>
     <string name="msg_gif_changing_speed">Changing speed..</string>
     <string name="msg_gif_saving_first_frame">Saving first frame..</string>
     <string name="sos_watch_start_channel">SOS started on the watch</string>
@@ -4448,7 +4425,7 @@
     <string name="settings_streams_cast_play_at_once">Play casts at once</string>
     <string name="settings_streams_cast_play_at_once_summary">A broadcast your other device sends here starts without the Accept question</string>
     <string name="tourist_tile_counter">Counter</string>
-    <string name="tourist_detail_counter">Tap to count</string>
+    <string name="tourist_detail_counter">Tap to open counter</string>
     <string name="tourist_counter_step_plus">+%1$d</string>
     <string name="tourist_counter_step_minus">-%1$d</string>
     <string name="tourist_counter_plus_one_description">Add one</string>
@@ -4706,8 +4683,8 @@
     <string name="streams_pause">Pause</string>
     <string name="streams_resume">Resume</string>
     <string name="streams_paused">Paused</string>
-    <string name="streams_unavailable_refused_message">\"%1$s\" was refused by its server. Remove it from your list?</string>
-    <string name="streams_unavailable_certificate_message">\"%1$s\" uses a certificate this device does not trust. Remove it from your list?</string>
+    <string name="streams_unavailable_refused_message">\"%1$s\" was refused by its server.</string>
+    <string name="streams_unavailable_certificate_message">\"%1$s\" uses a certificate this device does not trust.</string>
     <string name="companion_import_no_access_path_error">This file has no address the app can connect to directly. Ask the sender to share it again with a local or forwarded address.</string>
     <string name="companion_share_unpinned_error">Connect to this server once before sharing - the app needs its verified key.</string>
     <string name="perm_rationale_access_coarse_location">Approximate location is used to write coordinates into the photos you take in the app. The coordinates travel with a photo when you share it. The app itself sends them nowhere.</string>
@@ -4746,7 +4723,7 @@
     <string name="notes_error_delete_selected">Some of the selected notes could not be deleted.</string>
     <string name="s4874_broadcast_ended_text">The broadcast has ended.</string>
     <string name="main_destination_legend">Quick Sort destinations are marked with a colored frame, a number and →. Files you sort go there; the number is the order in the Quick Sort list.</string>
-    <string name="main_first_step_hint_text">Add a folder to start: pick a device folder, a network share or a cloud folder with your files.</string>
+    <string name="main_first_step_hint_text">Built-in device folders are ready below. Open one, or add your own device folder, network share or cloud folder.</string>
     <string name="main_first_step_hint_action">Add folder</string>
     <string name="share_to_none_enabled">No Send to.. target is turned on for this kind of item. Turn one on in Settings - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Station added to Own</string>
@@ -4898,4 +4875,177 @@
     <string name="perm_addendum_post_notifications_watch">Notifications are off, so the phone cannot announce reports and files sent from the watch.</string>
     <string name="wear_notification_notice_open_settings">Open settings</string>
     <string name="launcher_section_action_remove_header">Remove Header Only</string>
+    <string name="remote_command_verb_device_keep_awake">Keep this device awake</string>
+    <string name="remote_command_verb_device_status">Tell this device\'s battery, screen and sound state</string>
+    <string name="remote_command_verb_device_volume_get">Read this device\'s volume</string>
+    <string name="remote_command_verb_device_volume_set">Set this device\'s volume</string>
+    <string name="remote_command_verb_device_media_control">Control media playback on this device</string>
+    <string name="remote_command_verb_device_brightness_set">Set this device\'s brightness</string>
+    <string name="remote_command_verb_device_dnd_set">Turn this device\'s Do Not Disturb on or off</string>
+    <string name="remote_command_verb_device_flashlight">Turn this device\'s flashlight on or off</string>
+    <string name="remote_command_verb_device_ring">Make this device ring</string>
+    <string name="remote_command_verb_device_notify">Show a notification on this device</string>
+    <string name="remote_command_verb_device_power_cancel">Cancel this device\'s power countdown</string>
+    <string name="link_download_without_asking_label">Download without asking</string>
+    <string name="link_download_without_asking_summary">A link from another app is downloaded at once into the destination below. Any app can then make the phone fetch its link. A link that comes with other text is still confirmed.</string>
+    <string name="link_download_notif_progress_channel_name">Link download progress</string>
+    <string name="remote_command_verb_device_screenshot">Take a screenshot of this device</string>
+    <string name="settings_expand_all">Expand all</string>
+    <string name="battery_runtime_dialog_title">Battery runtime</string>
+    <string name="battery_runtime_menu_title">Battery runtime</string>
+    <string name="battery_runtime_companion_action">Battery &amp; remaining time</string>
+    <string name="battery_runtime_companion_hint">Inspect battery drain and remaining time on this device and your watch.</string>
+    <string name="battery_runtime_section_phone">This device</string>
+    <string name="battery_runtime_section_watch">Paired watch</string>
+    <string name="battery_runtime_level_value">%1$d%%</string>
+    <string name="battery_runtime_level_unknown">Charge unavailable</string>
+    <string name="battery_runtime_status_discharging">On battery</string>
+    <string name="battery_runtime_status_charging">Charging</string>
+    <string name="battery_runtime_status_charging_usb">Charging (USB)</string>
+    <string name="battery_runtime_status_full">Full</string>
+    <string name="battery_runtime_remaining_label">Remaining</string>
+    <string name="battery_runtime_time_to_full_label">To full</string>
+    <string name="battery_runtime_duration_lt_min">&lt; 1 min</string>
+    <string name="battery_runtime_estimating">Estimating..</string>
+    <string name="battery_runtime_drain_rate_label">Drain rate</string>
+    <string name="battery_runtime_drain_percent_per_hour">%1$s%%/h</string>
+    <string name="battery_runtime_current_ma">%1$d mA</string>
+    <string name="battery_runtime_power_watts">%1$s W</string>
+    <string name="battery_runtime_capacity_label">Capacity</string>
+    <string name="battery_runtime_capacity_mah">%1$d / %2$d mAh</string>
+    <string name="battery_runtime_capacity_est_mah">~%1$d mAh</string>
+    <string name="battery_runtime_health_label">Temp / Voltage</string>
+    <string name="battery_runtime_health_value">%1$s °C / %2$s V</string>
+    <string name="battery_runtime_updated_label">Updated</string>
+    <string name="battery_runtime_updated_just_now">Just now</string>
+    <string name="battery_runtime_updated_minutes_ago">%1$d min ago</string>
+    <string name="battery_runtime_watch_stale_hint">Watch report is older than 1 h. Tap Refresh when watch is nearby.</string>
+    <string name="battery_runtime_watch_unavailable_hint">No report from paired watch yet. Tap Refresh while watch is connected.</string>
+    <string name="battery_runtime_value_unavailable">Not available</string>
+    <string name="battery_runtime_refresh">Refresh</string>
+    <string name="battery_runtime_close">Close</string>
+    <string name="wear_face_slot_behavior_date">Shows day/month date - tap opens the watch calendar</string>
+    <string name="share_link_download_off_hint">Downloading incoming links is off, so the link is saved as a text file.</string>
+    <string name="share_link_download_off_settings">Link settings</string>
+    <string name="notes_unsaved_draft_title">Unsaved note</string>
+    <string name="notes_unsaved_draft_discard">Delete draft</string>
+    <string name="notes_unsaved_draft_discard_title">Discard unsaved note?</string>
+    <string name="notes_unsaved_draft_discard_confirm">The unsaved text will be removed and cannot be restored.</string>
+    <string name="streams_filter_domain">Domain</string>
+    <string name="settings_streams_clear_database">Clear streams database</string>
+    <string name="settings_streams_clear_database_confirm_title">Clear streams database?</string>
+    <string name="settings_streams_clear_database_confirm_message">All channels (catalog, imported, and manually added), pins, play marks, and curated collections will be deleted. You can download the catalog again later.</string>
+    <string name="settings_streams_clear_database_done">Streams database cleared (%1$d channels removed).</string>
+    <string name="perm_rationale_notification_listener">Lets the Now Playing gadget on the launcher desktop show and control what other apps are playing. The app reads media sessions only, never the content of notifications.</string>
+    <string name="cd_resource_read_only">Locked: read-only resource - tap for details</string>
+    <string name="read_only_info_title">Read-only resource</string>
+    <string name="read_only_info_grant_all_files">Files here can be viewed, but moving, renaming and deleting are blocked until All files access is granted in Android Settings.</string>
+    <string name="read_only_info_all_files_scoped">Files here can be viewed, but Android blocks direct write access to the whole storage root in this build. Add a specific folder to move, rename or delete files there.</string>
+    <string name="read_only_info_reconnect">Files here can be viewed, but Android blocks direct write access to this folder. Reconnect it through the system folder picker to unlock moving, renaming and deleting.</string>
+    <string name="read_only_info_generic">Files here can be viewed, but moving, renaming and deleting are disabled. Open Edit to change Read-only mode, or check write permissions for this folder.</string>
+    <string name="filter_global_size_limits_note">Global min/max file size limits per media type are set in Settings &gt; Media.</string>
+    <string name="filter_open_size_limits_settings">Size limits in Settings</string>
+    <string name="filter_global_size_limits_hidden_note">%1$d files in this folder are hidden by global size limits in Settings &gt; Media.</string>
+    <string name="setting_image_size_min_title">Image minimum file size (KB)</string>
+    <string name="setting_image_size_max_title">Image maximum file size (KB)</string>
+    <string name="setting_video_size_min_title">Video minimum file size (KB)</string>
+    <string name="setting_video_size_max_title">Video maximum file size (KB)</string>
+    <string name="setting_audio_size_min_title">Audio minimum file size (MB)</string>
+    <string name="setting_audio_size_max_title">Audio maximum file size (MB)</string>
+    <string name="browse_added_to_favorites">Added to favorites</string>
+    <string name="browse_removed_from_favorites">Removed from favorites</string>
+    <string name="launcher_edit_cell_removed_generic">Item removed from desktop</string>
+    <string name="launcher_edit_cell_removed">Removed %1$s</string>
+    <string name="now_playing_stop_desc">Stop playback</string>
+    <string name="now_playing_open_player_desc">Open player</string>
+    <string name="launcher_primary_window_applies_next_start">Applies the next time you open the app from its icon.</string>
+    <string name="launcher_settings_needs_desktop_hint">Launcher settings open once the desktop or the device home screen is chosen above.</string>
+    <string name="programs_menu_more_programs">More programs..</string>
+    <string name="front_flashlight_exit_hint">Tap anywhere to close</string>
+    <string name="image_copy_saved">Saved as a new file: %1$s\nFolder: %2$s</string>
+    <string name="crop_copy_dialog_message">The original stays unchanged. A copy is saved under this name in: %1$s</string>
+    <string name="tourist_counter_start_message_idle">Sets the current count and the number a reset returns to.</string>
+    <string name="tourist_counter_start_message_active">The counter starts from the new number. The current count (%1$s) is saved to history.</string>
+    <string name="slideshow_pause">Pause slideshow</string>
+    <string name="slideshow_resume">Resume slideshow</string>
+    <string name="slideshow_status_running">Slideshow is playing</string>
+    <string name="slideshow_status_paused">Slideshow is paused</string>
+    <string name="duplicate_select_extra_copies">Select extra copies</string>
+    <string name="duplicate_group_selected">%1$d selected</string>
+    <string name="network_monitor_check_resource_hint">This button checks a saved network folder - choose one above. To test the internet itself, tap \"Measure the speed\".</string>
+    <string name="network_monitor_history_latency">Average reply time: %1$d ms</string>
+    <string name="network_monitor_hotspot_value_on">On</string>
+    <string name="network_monitor_hotspot_value_off">Off</string>
+    <string name="network_monitor_gnss_waiting_fix">Waiting for a position fix..</string>
+    <string name="network_monitor_path_internet_ok">Reachable</string>
+    <string name="network_monitor_path_internet_none">Not reachable</string>
+    <string name="network_monitor_speed_download_label">Download speed</string>
+    <string name="network_monitor_speed_upload_label">Upload speed</string>
+    <string name="app_launch_panel_edit_hint">Tap a tile to move, replace or remove it</string>
+    <string name="app_launch_panel_move_empty_slot">Empty</string>
+    <string name="app_launch_panel_removed">%1$s removed</string>
+    <string name="log_review_description_hint">What went wrong? (optional)</string>
+    <string name="camera_setting_resolution_auto">Auto</string>
+    <string name="camera_portrait_lock_notice">The camera screen always opens in portrait orientation</string>
+    <string name="quick_voice_saved_in_folder">Recording saved to %1$s: %2$s</string>
+    <string name="streams_empty_filtered">No streams match the search or filters.</string>
+    <string name="streams_empty_filtered_kind">No streams match the “%1$s” filter.</string>
+    <string name="feedback_intro">Say what is wrong or missing. Send opens the Send to.. menu, where you choose who gets it.</string>
+    <string name="feedback_paste_caption">Paste</string>
+    <string name="feedback_pick_caption">Picture</string>
+    <string name="feedback_photo_caption">Camera</string>
+    <string name="feedback_attachments_empty">Nothing attached yet. Add a picture, a voice note or the app logs with the buttons above.</string>
+    <string name="feedback_logs_contents">Recent app logs and details about this device - %1$s</string>
+    <string name="compose_discard_title">Discard what you wrote?</string>
+    <string name="compose_discard_message">The text and attachments in this form will be lost.</string>
+    <string name="compose_discard_action">Discard</string>
+    <string name="compose_discard_keep">Keep editing</string>
+    <string name="compose_destination_add_hint">To get more choices here, add a network folder of your computer that the app may write to.</string>
+    <string name="image_edit_apply">Apply</string>
+    <string name="image_edit_reset">Reset</string>
+    <string name="image_edit_preview_description">Preview of the edited picture</string>
+    <string name="progress_applying_image_edits">Applying edits..</string>
+    <string name="toast_image_edits_applied">Edits applied</string>
+    <string name="toast_image_edits_failed">Couldn\'t apply the edits. Try again.</string>
+    <string name="log_review_entry_left_out">Left out</string>
+    <string name="log_review_entry_always_included">Always included</string>
+    <string name="log_review_entry_include">Include %1$s</string>
+    <string name="log_review_leave_out_failed">The archive could not be changed. The ticked files are the ones that will be sent.</string>
+    <string name="browse_transfer_failed_destination_unavailable">Not transferred: %1$s. The destination folder is not available - check that the memory card or drive is connected.</string>
+    <string name="browse_transfer_failed_unfinished">Not completed: %1$s. Open the source folder to see why.</string>
+    <string name="error_folder_unavailable">Can\'t reach this folder. It may have been renamed or removed, or the memory card isn\'t mounted.</string>
+    <string name="transfer_failure_folder_unavailable">The folder %1$s is not available. It may have been deleted, or its storage was disconnected.</string>
+    <string name="transfer_failure_destination">Destination: %1$s</string>
+    <string name="browse_empty_no_access_title">No access to your photos and media</string>
+    <string name="browse_empty_no_access_hint">Your files are still on the device. Allow access to see them here.</string>
+    <string name="browse_empty_grant_access">Grant access</string>
+    <string name="media_gone_message_unsaved">The server says %1$s no longer exists. Go to another file or go back to the list.</string>
+    <string name="broadcast_import_unreadable">Could not open the broadcast descriptor file</string>
+    <string name="wear_listener_guard_channel_name">Watch connection</string>
+    <string name="storage_full_title">Storage is full</string>
+    <string name="storage_full_message">The device has no free space left, so the app cannot open its data. Free some space - delete files you no longer need or clear the cache of other apps - then tap Retry.</string>
+    <string name="storage_full_open_settings">Open storage settings</string>
+    <string name="storage_full_retry">Retry</string>
+    <string name="storage_full_still_full">Still not enough free space. Free some more and try again.</string>
+    <string name="link_download_suppress_success_notification_label">Hide success notification</string>
+    <string name="link_download_suppress_success_notification_summary">Do not show a notification when a download from a received link succeeds. Errors and sign-in prompts are still shown.</string>
+    <string name="streams_unavailable_keep">Keep</string>
+    <string name="streams_unavailable_copy_report">Copy report</string>
+    <string name="streams_unavailable_hide">Hide</string>
+    <string name="streams_unavailable_delete">Delete</string>
+    <string name="streams_unavailable_report_label">Stream failure report</string>
+    <string name="streams_delete_confirm_message">Delete \"%1$s\" from your list?</string>
+    <string name="streams_hidden_channels_menu">Hidden channels (%1$d)</string>
+    <string name="streams_hidden_channels_title">Hidden channels</string>
+    <string name="streams_hidden_channels_hint">Tap a channel to show it again. Pins, order, collections, and history stay intact.</string>
+    <string name="streams_unhide_all">Show all</string>
+    <string name="streams_channel_hidden_toast">Channel hidden.</string>
+    <string name="streams_channel_unhidden_toast">Channel restored.</string>
+    <string name="ocr_pack_failed_source_unreachable">Could not reach the download source. Try again later.</string>
+    <string name="feedback_voice_unavailable">Voice notes are not available in this edition</string>
+    <string name="perm_title_write_settings">Modify system settings</string>
+    <string name="perm_desc_write_settings">Screen brightness via gestures and remote control</string>
+    <string name="perm_title_access_notification_policy">Do Not Disturb access</string>
+    <string name="perm_desc_access_notification_policy">Switching Do Not Disturb via remote control</string>
+    <string name="perm_rationale_access_notification_policy">Lets remote control turn Do Not Disturb on or off on this device. Nothing else is changed; you grant or revoke it on an Android settings screen.</string>
 </resources>

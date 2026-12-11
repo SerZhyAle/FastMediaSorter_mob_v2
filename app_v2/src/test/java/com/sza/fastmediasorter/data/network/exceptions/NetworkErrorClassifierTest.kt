@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.data.network.exceptions
 
+import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSchException
+import com.jcraft.jsch.SftpException
 import com.sza.fastmediasorter.data.remote.sftp.HostKeyMismatchException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +68,17 @@ class NetworkErrorClassifierTest {
     fun `classify FileNotFoundException as NetworkFileNotFoundException`() {
         val result = NetworkErrorClassifier.classify(FileNotFoundException("missing"))
         assertTrue(result is NetworkFileNotFoundException)
+    }
+
+    @Test
+    fun `classify SFTP no-such-file status as NetworkFileNotFoundException`() {
+        val missing = SftpException(ChannelSftp.SSH_FX_NO_SUCH_FILE, "No such file")
+
+        listOf(missing, IOException("SFTP read failed", missing)).forEach { error ->
+            val result = NetworkErrorClassifier.classifyDetailedSilently(error)
+            assertTrue(result.exception is NetworkFileNotFoundException)
+            assertFalse(result.usedFallback)
+        }
     }
 
     // ── Message-based: access denied ─────────────────────────────────────────
@@ -312,6 +325,14 @@ class NetworkErrorClassifierTest {
         val result = NetworkErrorClassifier.classify(ConnectException("refused"))
         assertTrue(NetworkErrorClassifier.isTransient(result))
         assertTrue(result.message.orEmpty().startsWith("Connection refused"))
+    }
+
+    @Test
+    fun `wrapped refused connection whose message carries a port number stays transient`() {
+        val wrapped = JSchException("Session.connect: port 40312 refused", ConnectException("refused"))
+        val result = NetworkErrorClassifier.classify(wrapped)
+        assertTrue(result is NetworkTimeoutException)
+        assertTrue(NetworkErrorClassifier.isTransient(result))
     }
 
     @Test

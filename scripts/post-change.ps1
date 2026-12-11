@@ -47,7 +47,8 @@
 #     1  a gate failed. Something was inspected and judged defective. The run
 #        does NOT stop at that gate (S1598): every remaining gate still runs, and
 #        the full list, each with the command that reproduces it alone, is followed
-#        by the tail "post-change: FAIL (n gate(s): <names>; <ChangeType>)". Nothing is written.
+#        by the tail "post-change: FAIL (n gate(s): <names>; <ChangeType>)". No changelog row
+#        and no catalog sync; sources the detekt-format pass already rewrote are named.
 #     2  could not verify. Nothing was inspected, or a gate could not run:
 #        an invalid/absent/unexpanded file argument, missing tooling, (S2612)
 #        a build-backed gate that was QUEUED behind another session's hold on the
@@ -188,6 +189,7 @@ if ($szaMissingRequired.Count -gt 0) {
 # S4488: the tier this closure runs (Fast = checks of 5 s or less; Release = everything). Resolved once,
 # before any wrapper or pooled start asks. Exported so a gate child that resolves a tier itself agrees.
 . (Join-Path $root 'scripts/quality/lib/gate-tier.ps1')
+. (Join-Path $root 'scripts/utils/ticket-id-grammar.ps1')
 $script:ActiveTier = Resolve-ActiveTier $Tier
 $env:FMS_TIER = $script:ActiveTier
 $script:TierSkipped = @()
@@ -1065,8 +1067,8 @@ $ratchetRunner = if ($ScopeToFile) { 'Invoke-AdvisoryStep' } else { 'Invoke-Gate
 # S2326: the formatter's own judging pass is the preflight. -Fix runs the full configured rule set
 # over the whole changed set BEFORE it corrects anything; when that pass finds nothing there is
 # nothing to correct, the source is left untouched, and the preflight below would start a second
-# analyser over the same files to reach the same verdict. The verdict file records that case, and
-# only that case - a run that corrected anything still leaves the judging to the preflight.
+# analyser over the same files to reach the same verdict. The verdict file says which it was - a
+# run that corrected anything leaves the judging to the preflight and names what it rewrote (S5228).
 $detektFixVerdictPath = Join-Path $root ("temp/scratch/detekt-fix-verdict-{0}.json" -f $PID)
 if (Test-Path -LiteralPath $detektFixVerdictPath) { Remove-Item -LiteralPath $detektFixVerdictPath -Force -ErrorAction SilentlyContinue }
 
@@ -1082,17 +1084,7 @@ if ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
     }
 }
 
-$detektFixJudgedClean = $false
-if (Test-Path -LiteralPath $detektFixVerdictPath) {
-    try {
-        $detektFixJudgedClean = ((Get-Content -LiteralPath $detektFixVerdictPath -Raw | ConvertFrom-Json).status -eq 'clean')
-    }
-    catch {
-        # An unreadable verdict is not a clean one - fall through and run the preflight.
-        $detektFixJudgedClean = $false
-    }
-    Remove-Item -LiteralPath $detektFixVerdictPath -Force -ErrorAction SilentlyContinue
-}
+$detektFixJudgedClean = Read-DetektFixVerdict $detektFixVerdictPath
 
 if ($runsDetektPreflight -and $changedFiles.Count -gt 0 -and $detektFixJudgedClean) {
     Skip-Step "detekt-preflight" ("the detekt-format pass judged the whole changed set with the same analyser and " +
@@ -1547,7 +1539,8 @@ else {
 # (exit 2, an advisory here) for a ticket with no matching rollout on a process nothing identifies,
 # so this call cannot turn an ordinary Claude Code, Gemini or ZCode closure into a failure.
 # S3177: -Target too - Codex closed S3103 with the id in -Target only, and the gate was skipped.
-$codexHygieneTicketId = if ("$Target $Description" -match '(S\d{4})') { $Matches[1] } else { $null }
+$codexHygieneMatch = (Get-TicketIdTokenRegex -RepoRoot $root).Match("$Target $Description")
+$codexHygieneTicketId = if ($codexHygieneMatch.Success) { $codexHygieneMatch.Groups['id'].Value } else { $null }
 if ($codexHygieneTicketId) {
     Invoke-AdvisoryStep "codex-transcript-hygiene-gate" {
         & pwsh -NoProfile -File (Join-Path $root "scripts/quality/assert-codex-transcript-hygiene.ps1") -Id $codexHygieneTicketId
@@ -1835,7 +1828,7 @@ catch {
     # S4056: CHECK-VERDICT 0.11 rule 11 - a throw while building or running the gate batch is a
     # closure that could not run, and it still owes its caller a verdict line rather than a trace.
     Write-Host "  closure error: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "  Nothing was written: no changelog row, no catalog sync." -ForegroundColor Red
+    Write-Host "  $(Get-UnwrittenRunNote)" -ForegroundColor Red
     Write-ProtocolPointer
     Write-Host "post-change: COULD NOT VERIFY (closure error before the verdict)" -ForegroundColor Red
     exit 2
@@ -1917,7 +1910,7 @@ Invoke-Step "doc-stamp" {
     $global:LASTEXITCODE = 0
 }
 
-if ($Target -match '^S\d{4}$' -and -not $GatesOnly) {
+if ((Test-TicketId -Id $Target -RepoRoot $root) -and -not $GatesOnly) {
     # Silent by contract: the ledger is read later through the recorder's Summary verb, and printing
     # it here would add to the agent context it measures. A recorder failure never changes the verdict.
     #

@@ -1,10 +1,13 @@
 package com.sza.fastmediasorter.data.repository
 
+import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.model.ResourceType
@@ -16,6 +19,7 @@ import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.testing.createMediaResource
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,6 +47,7 @@ class ResourceRepositoryImplTest {
     private lateinit var storageVolumeRepository: StorageVolumeRepository
     private lateinit var wearWatchMediaScanner: WearWatchMediaScanner
     private lateinit var exchangePins: ExchangeResourcePinStore
+    private val localMediaScanner: LocalMediaScanner = mockk(relaxed = true)
     private lateinit var repo: ResourceRepositoryImpl
 
     @Before
@@ -66,7 +71,17 @@ class ResourceRepositoryImplTest {
             // S2502: the edit-stamp store. Relaxed - these tests assert on the DAO, not on stamping.
             mockk(relaxed = true),
             exchangePins,
+            dagger.Lazy { localMediaScanner },
         )
+    }
+
+    @Test
+    fun `local connection test fails while the folder does not answer`() = runTest {
+        every { localMediaScanner.isFolderReachable("/root") } returns false
+
+        val result = repo.testConnection(MediaResource(name = "lost", path = "/root", type = ResourceType.LOCAL))
+
+        assertTrue(result.exceptionOrNull() is FolderUnavailableException)
     }
 
     private fun entity(

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">File a ticket</string>
-    <string name="ticket_inbox_row_subtitle">Send a task with a voice note, screenshots and logs to the SZA ticket inbox on your Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Send yourself a task with a voice note, screenshots and logs - it reaches your computer through your Google Drive</string>
     <string name="ticket_inbox_text_hint">What needs to be done</string>
     <string name="ticket_inbox_project_label">Project</string>
     <string name="ticket_inbox_project_none">No project - sort it on the PC</string>
@@ -56,4 +56,18 @@
     <string name="ticket_inbox_voice_caption">Record</string>
     <string name="ticket_inbox_attach_caption">File</string>
     <string name="ticket_inbox_logs_caption">Log</string>
+    <string name="ticket_inbox_destination_exchange_direct">This computer (exchange account)</string>
+    <string name="ticket_inbox_state_direct_sent">On the server - waiting for the computer</string>
+    <string name="ticket_inbox_state_direct_received">Received by the computer</string>
+    <string name="ticket_inbox_state_direct_waiting">Waiting to send to the computer: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">None of your computers takes tickets through this account yet. Turn on receiving tickets in the program on the computer.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">The server cannot hold this ticket: it is larger than its limit or the queue is full. Remove large files or try again later.</string>
+    <string name="ticket_inbox_direct_reason_capacity">The server is busy right now. The ticket stays on your phone and will be sent again.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">This exchange server does not support direct tickets yet. Update the server or pick another destination.</string>
+    <string name="ticket_inbox_direct_reason_guest">A guest account cannot send direct tickets. Sign in with your own account or pick another destination.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Could not reach the exchange server - check your connection and try again later.</string>
+    <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap Resend to send a new one</string>
+    <string name="ticket_inbox_intro">A task for yourself: it is delivered to your computer. To write to someone else, use Send feedback.</string>
+    <string name="ticket_inbox_account">Google account: %1$s</string>
+    <string name="ticket_inbox_account_none">No Google account is signed in yet. The ticket waits on this phone until you allow access to Google Drive.</string>
 </resources>

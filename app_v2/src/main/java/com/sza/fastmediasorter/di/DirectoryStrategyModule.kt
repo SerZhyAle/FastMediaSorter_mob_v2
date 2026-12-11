@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.SafOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.SftpOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.SmbOperationStrategy
+import com.sza.fastmediasorter.data.transfer.trash.SafTrashManager
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import dagger.Module
 import dagger.Provides
@@ -57,7 +58,8 @@ object DirectoryStrategyModule {
     @StringKey("saf")
     fun provideSafDirectoryStrategy(
         @ApplicationContext context: Context,
-    ): FileOperationStrategy = SafOperationStrategy(context)
+        trashManager: SafTrashManager,
+    ): FileOperationStrategy = SafOperationStrategy(context, trashManager)
 
     @Provides
     @Singleton
@@ -72,8 +74,13 @@ object DirectoryStrategyModule {
         destinationClassifier: LocalDestinationClassifier,
         destinationWriter: LocalDestinationWriter
     ): FileOperationStrategy = SmbOperationStrategy(
-        context, smbClient, credentialsRepository, stagingDir, stagingRegistry,
-        destinationClassifier, destinationWriter
+        context,
+        smbClient,
+        credentialsRepository,
+        stagingDir,
+        stagingRegistry,
+        destinationClassifier,
+        destinationWriter
     )
 
     @Provides
@@ -90,8 +97,14 @@ object DirectoryStrategyModule {
         destinationClassifier: LocalDestinationClassifier,
         destinationWriter: LocalDestinationWriter
     ): FileOperationStrategy = SftpOperationStrategy(
-        context, sftpClient, credentialsRepository, endpointResolver, stagingDir, stagingRegistry,
-        destinationClassifier, destinationWriter
+        context,
+        sftpClient,
+        credentialsRepository,
+        endpointResolver,
+        stagingDir,
+        stagingRegistry,
+        destinationClassifier,
+        destinationWriter
     )
 
     @Provides
@@ -107,8 +120,13 @@ object DirectoryStrategyModule {
         destinationClassifier: LocalDestinationClassifier,
         destinationWriter: LocalDestinationWriter
     ): FileOperationStrategy = FtpOperationStrategy(
-        context, ftpClient, credentialsRepository, stagingDir, stagingRegistry,
-        destinationClassifier, destinationWriter
+        context,
+        ftpClient,
+        credentialsRepository,
+        stagingDir,
+        stagingRegistry,
+        destinationClassifier,
+        destinationWriter
     )
 
     @Provides
@@ -125,8 +143,14 @@ object DirectoryStrategyModule {
         destinationClassifier: LocalDestinationClassifier,
         destinationWriter: LocalDestinationWriter
     ): FileOperationStrategy = CloudOperationStrategy(
-        context, googleDriveClient, dropboxClient, oneDriveClient, stagingDir, stagingRegistry,
-        destinationClassifier, destinationWriter
+        context,
+        googleDriveClient,
+        dropboxClient,
+        oneDriveClient,
+        stagingDir,
+        stagingRegistry,
+        destinationClassifier,
+        destinationWriter
     )
 
     // S0231: scoped-storage-aware writer for network -> local public collections.

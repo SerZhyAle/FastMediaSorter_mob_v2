@@ -20,9 +20,21 @@
         <item quantity="one">Moving %1$d file from %2$s..</item>
         <item quantity="other">Moving %1$d files from %2$s..</item>
     </plurals>
+    <plurals name="confirm_move_files_to_plural">
+        <item quantity="one">Move %1$d file to %2$s?</item>
+        <item quantity="other">Move %1$d files to %2$s?</item>
+    </plurals>
     <plurals name="renaming_n_files_from_folder_plural">
         <item quantity="one">Renaming %1$d file from %2$s..</item>
         <item quantity="other">Renaming %1$d files from %2$s..</item>
+    </plurals>
+    <plurals name="copied_n_files_plural">
+        <item quantity="one">Copied %1$d file.</item>
+        <item quantity="other">Copied %1$d files.</item>
+    </plurals>
+    <plurals name="deleted_n_files_plural">
+        <item quantity="one">Deleted %1$d file.</item>
+        <item quantity="other">Deleted %1$d files.</item>
     </plurals>
     <plurals name="moved_n_files_plural">
         <item quantity="one">Moved %1$d file.</item>
@@ -43,5 +55,13 @@
     <plurals name="delete_n_folders_trash_confirm_plural">
         <item quantity="one">Delete %1$d folder and all its contents? It moves to the trash instead of being erased.</item>
         <item quantity="other">Delete %1$d folders and all their contents? They move to the trash instead of being erased.</item>
+    </plurals>
+    <plurals name="browse_hidden_by_size_filter">
+        <item quantity="one">%1$d file hidden by file size limit (Settings > Media)</item>
+        <item quantity="other">%1$d files hidden by file size limits (Settings > Media)</item>
+    </plurals>
+    <plurals name="staging_hidden_by_size_filter">
+        <item quantity="one">%1$d hidden by size limit</item>
+        <item quantity="other">%1$d hidden by size limit</item>
     </plurals>
 </resources>

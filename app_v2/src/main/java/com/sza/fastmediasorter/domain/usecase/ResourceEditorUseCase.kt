@@ -54,6 +54,8 @@ data class ResourceEditorSaveResult(
 private const val MIN_SLIDESHOW_INTERVAL_SEC = 1
 private const val MAX_SLIDESHOW_INTERVAL_SEC = 3600
 
+// DI use-case facade aggregating resource persistence, credentials, cache, icon, and schedule-pause collaborators.
+@Suppress("LongParameterList")
 class ResourceEditorUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val settingsRepository: SettingsRepository,
@@ -63,6 +65,7 @@ class ResourceEditorUseCase @Inject constructor(
     private val smbOperationsUseCase: SmbOperationsUseCase,
     private val persistResourceCredentialsUseCase: PersistResourceCredentialsUseCase,
     private val resolveResourceIconUseCase: ResolveResourceIconUseCase,
+    private val pauseProtectedSourceSchedulesUseCase: PauseProtectedSourceSchedulesUseCase,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
@@ -238,20 +241,7 @@ class ResourceEditorUseCase @Inject constructor(
                         model = overlayEdit(stored = existing, edited = model)
                     }
                     updateResourceUseCase(model).getOrThrow()
-                    // Invalidate caches when the saved settings reshape the list - a stale root-only
-                    // list must not survive a scan-depth change, and a list built in the old
-                    // subfolder mode must not survive a showSubfoldersAsItems change (S1315).
-                    // Cached rows also carry dot entries (or lack them) from the old hidden-files
-                    // visibility, so that flag invalidates them too.
-                    val depthChanged = existing != null && existing.scanSubdirectories != model.scanSubdirectories
-                    val itemModeChanged =
-                        existing != null && existing.showSubfoldersAsItems != model.showSubfoldersAsItems
-                    val hiddenVisibilityChanged =
-                        existing != null && existing.showHiddenFiles != model.showHiddenFiles
-                    if (depthChanged || itemModeChanged || hiddenVisibilityChanged) {
-                        MediaFilesCacheManager.clearCache(existingId)
-                        cachedFileListRepository.deleteCachedFiles(existingId)
-                    }
+                    handlePostEditSideEffects(existing = existing, updated = model, resourceId = existingId)
                     existingId
                 }
 
@@ -286,6 +276,30 @@ class ResourceEditorUseCase @Inject constructor(
             )
         } catch (error: Exception) {
             Result.failure(error)
+        }
+    }
+
+    /**
+     * Invalidate file-list caches when scan-shaping flags or PIN protection changed (S1315),
+     * and pause pre-existing scheduled operations when a PIN was added or changed (SOURCE-PIN 0.1 rule 2).
+     */
+    private suspend fun handlePostEditSideEffects(
+        existing: MediaResource?,
+        updated: MediaResource,
+        resourceId: Long,
+    ) {
+        if (existing == null) return
+        val listShapeChanged = existing.scanSubdirectories != updated.scanSubdirectories ||
+            existing.showSubfoldersAsItems != updated.showSubfoldersAsItems ||
+            existing.showHiddenFiles != updated.showHiddenFiles
+        val pinTightened = updated.isPinProtected &&
+            (!existing.isPinProtected || existing.accessPin != updated.accessPin)
+        if (listShapeChanged || pinTightened) {
+            MediaFilesCacheManager.clearCache(resourceId)
+            cachedFileListRepository.deleteCachedFiles(resourceId)
+        }
+        if (pinTightened) {
+            pauseProtectedSourceSchedulesUseCase(resourceId)
         }
     }
 

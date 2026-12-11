@@ -202,6 +202,9 @@ class MainProgramsPanelManager(
             val menuButton = itemView.findViewById<MaterialButton>(R.id.btnProgramMenu)
             button.icon = model.icon
             button.text = if (showLabels) model.title else ""
+            // Center icon-only cells inside the 48dp lattice so they align with the command bar and streams panel.
+            button.iconGravity =
+                if (showLabels) MaterialButton.ICON_GRAVITY_START else MaterialButton.ICON_GRAVITY_TEXT_START
             button.contentDescription = model.title
             button.setTextColor(accentForeground)
             button.iconTint = ColorStateList.valueOf(

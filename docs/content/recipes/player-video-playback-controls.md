@@ -15,7 +15,7 @@ why: |
 
   So the player does two things at once. It plays the video with everything you expect - full screen, speed, resume - and it keeps your sorting tools one tap away: next, previous, copy, move, delete.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy, VR or FOSS [edition](term:edition). The Photos edition does not play video."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play video."
   - "A [resource](term:resource) with videos, for example the [All Videos](term:all-videos) collection, a folder on the phone or a [network folder](term:network-folder)."
   - "Optional: a [TV](term:tv) box or a car head unit with a remote - everything here works with a [D-pad](term:d-pad) too."
 steps:
@@ -47,6 +47,14 @@ steps:
       While a video plays, the top buttons hide together with the bottom playback controls. Tap the picture to bring them back. This works in portrait and landscape, both inside the app and when opening a video from another app. Change the embedded player's delay with **Player panel auto-hide duration (s)** in **Settings**, the **Player** tab - anything from 1 to 600 seconds.
 
       A file another app hands over does not open alone: the player reads the folder it lies in, so next, previous, random and the slideshow carry on through the files next to it.
+    image_bookmark:
+      shot_id: player.video-playback-controls-panel-fullscreen
+      device_profile: phone
+      screen_state: player-video-playback-controls-panel-fullscreen
+      alt: "Fast Media Sorter & Organizer screen showing Switch between full screen and the command panel"
+      caption: "Switch between full screen and the command panel."
+      title: "Screenshot: Switch between full screen and the command panel"
+      desc: "App UI demonstrating Switch between full screen and the command panel (phone)."
   - number: 3
     id: touch-zones
     title: Tap and swipe instead of hunting for buttons
@@ -83,13 +91,29 @@ steps:
       With a keyboard, use **+** and **-** to zoom and **0** to reset. With a mouse, hold **Ctrl** and turn the wheel.
 
       Volume and brightness sit one tap away: tap **Control**, then **Volume** or **Light**. In portrait the sliders stand upright, so you move them with your thumb from bottom to top.
+    image_bookmark:
+      shot_id: player.video-playback-controls-brightness-volume-zoom
+      device_profile: phone
+      screen_state: player-video-playback-controls-brightness-volume-zoom
+      alt: "Fast Media Sorter & Organizer screen showing Zoom, volume and brightness"
+      caption: "Zoom, volume and brightness."
+      title: "Screenshot: Zoom, volume and brightness"
+      desc: "App UI demonstrating Zoom, volume and brightness (phone)."
   - number: 5
     id: resume
     title: Pick up where you left off
     text: |
       The player remembers how far you watched every video. Open the same video later and it continues from there, with a short message such as "Resumed from 12:40".
 
-      It even survives a restart of the phone: with **Resume playback on next launch** turned on (**Settings**, the **Management** tab, section **App behavior and operating rules**; on by default), the app reopens the last video on start, including a video from a network or cloud folder. If that folder is not reachable any more, the app says "Cannot resume playback - resource unavailable or session expired" instead of waiting forever.
+      It even survives a restart of the phone: with **Resume playback on next launch** turned on (**Settings**, the **Management** tab, section **App behavior and operating rules**; see the [settings reference](../../docs/SETTINGS_REFERENCE.html)), the app reopens the last video on start, including a video from a network or cloud folder. If that folder is not reachable any more, the app says "Cannot resume playback - resource unavailable or session expired" instead of waiting forever.
+    image_bookmark:
+      shot_id: player.video-playback-controls-resume
+      device_profile: phone
+      screen_state: player-video-playback-controls-resume
+      alt: "Fast Media Sorter & Organizer screen showing Pick up where you left off"
+      caption: "Pick up where you left off."
+      title: "Screenshot: Pick up where you left off"
+      desc: "App UI demonstrating Pick up where you left off (phone)."
   - number: 6
     id: speed-loop
     title: Speed, repeat and the sound
@@ -97,6 +121,14 @@ steps:
       Tap **Control** to open the Control window: there you set the speed, the volume, the soundtrack, subtitles and colors - all explained in [subtitles, audio tracks and 3D](page:player.subtitles-and-audio-tracks). The speed slider includes **0.1x** and **0.3x** for very slow playback.
 
       To watch one video over and over, tap the **Playback order** button on the command panel and choose **Repeat one**. The other choices are **Loop list**, **Play through** and **Shuffle**.
+    image_bookmark:
+      shot_id: player.video-playback-controls-speed-loop
+      device_profile: phone
+      screen_state: player-video-playback-controls-speed-loop
+      alt: "Fast Media Sorter & Organizer screen showing Speed, repeat and the sound"
+      caption: "Speed, repeat and the sound."
+      title: "Screenshot: Speed, repeat and the sound"
+      desc: "App UI demonstrating Speed, repeat and the sound (phone)."
   - number: 7
     id: save-frame
     title: Save a still frame as a picture
@@ -106,7 +138,7 @@ steps:
       Where and how it is saved you choose in **Settings**, the **Media** tab, section **Video and player settings**:
 
       - **Resource for saving frames** - the folder for the pictures. When none is chosen, they go to Downloads.
-      - **Frame file type:** - **PNG** or **JPG** (the default).
+      - **Frame file type:** - **PNG** or **JPG** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
       - **Save video frames to clipboard** - also puts each frame on the clipboard, ready to paste into a chat.
     image_bookmark:
       shot_id: player.save-frame-menu
@@ -123,6 +155,14 @@ steps:
       The **Copy to..** and **Move to..** button groups under the command panel, the touch zones and **Delete** copy, move, rename and delete the video you are watching. A deleted or moved video leaves the list at once, so **Previous file** takes you to the video before it, not to an error. More in [moving, copying and deleting files](page:storage.file-copy-move-delete).
 
       **Send to..** in the three-dots menu hands the video to another app or person. It works for videos in network and cloud folders too: the app fetches a temporary copy first.
+    image_bookmark:
+      shot_id: player.video-playback-controls-sort-while-watching
+      device_profile: phone
+      screen_state: player-video-playback-controls-sort-while-watching
+      alt: "Fast Media Sorter & Organizer screen showing Sort your videos while you watch"
+      caption: "Sort your videos while you watch."
+      title: "Screenshot: Sort your videos while you watch"
+      desc: "App UI demonstrating Sort your videos while you watch (phone)."
   - number: 9
     id: screen
     title: Keep the screen the way you want
@@ -130,6 +170,14 @@ steps:
       - **Keep screen on while player is active** (**Settings**, the **Management** tab, section **Operating system interaction**) stops the screen going dark during a film.
       - **Rotate player screen with OS auto-rotate** (**Settings**, the **Player** tab) makes the player follow the Android rotation lock; when it is off, the player turns with the phone. On a device without a rotation sensor the option is hidden.
       - **Show clock and status while dimmed** shows a large clock, the date and the battery level when the screen is dimmed during playback. The picture shifts a little now and then so it does not burn into the screen; tap once to bring it back after it fades. You find the switch in the **Screens and wallpaper** window - see [wallpapers and live backgrounds](page:launcher.wallpapers-and-live-backgrounds).
+    image_bookmark:
+      shot_id: player.video-playback-controls-screen
+      device_profile: phone
+      screen_state: player-video-playback-controls-screen
+      alt: "Fast Media Sorter & Organizer screen showing Keep the screen the way you want"
+      caption: "Keep the screen the way you want."
+      title: "Screenshot: Keep the screen the way you want"
+      desc: "App UI demonstrating Keep the screen the way you want (phone)."
   - number: 10
     id: from-other-apps
     title: Videos opened from other apps
@@ -137,6 +185,8 @@ steps:
       When you open a video from a messenger, a file manager or a download, Android can let Fast Media Sorter & Organizer play it in a separate, simpler player window (not in the Lite edition). It keeps the picture and the sound through a screen rotation, keeps your pause when you switch apps and come back, and continues where it was when the file is renamed.
 
       The same simple window opens pictures, music, documents and text from other apps. Its **Copy to** and **Move to** buttons file the item straight into one of your destinations; copying keeps the window open, moving closes it. For pictures it can also **Print**. **Open in Fast Media Sorter & Organizer** switches to the full app. To make Fast Media Sorter & Organizer the default player, see [first launch and setup](page:getting-started.welcome-and-setup).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Opening a video from a third-party messenger or file manager chooser (third-party app/OS UI)"
 outcome: |
   You can watch a whole folder of videos without reaching for tiny buttons: tap or swipe to move on, zoom into the details, save the best moments as pictures, and file each video away as you go - and the player remembers where you stopped.
 tips:

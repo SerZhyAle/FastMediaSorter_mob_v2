@@ -39,7 +39,9 @@ data class RemapUiState(
     val expandedGroups: Set<CommandGroup> = emptySet(),
     val pendingCapture: CaptureRequest? = null,
     val pendingConfirmation: PendingConfirmation? = null,
-    val conflicts: Map<InputTrigger, List<String>> = emptyMap()
+    // Every resolved binding of this build, not only the already conflicting ones: a capture collides
+    // with a trigger that so far has a single owner.
+    val bindings: List<InputBinding> = emptyList()
 )
 
 data class KeybindingRow(
@@ -80,9 +82,8 @@ class KeybindingRemapViewModel @Inject constructor(
         viewModelScope.launch {
             repo.observeResolvedBindings().collect { bindings ->
                 val visibleBindings = filterForBuild(bindings)
-                val conflictMap = detectConflicts(visibleBindings)
-                allRows.value = buildRows(visibleBindings, conflictMap)
-                _state.update { it.copy(conflicts = conflictMap) }
+                allRows.value = buildRows(visibleBindings, detectConflicts(visibleBindings))
+                _state.update { it.copy(bindings = visibleBindings) }
                 refreshState()
             }
         }
@@ -103,6 +104,13 @@ class KeybindingRemapViewModel @Inject constructor(
 
     fun onRemapRequested(commandId: String, device: String, slot: Int) {
         _state.update { it.copy(pendingCapture = CaptureRequest(commandId, device, slot)) }
+    }
+
+    /** Commands that already own [trigger] and block it for the pending capture. */
+    fun commandsAlreadyUsing(trigger: InputTrigger): List<String> {
+        val current = _state.value
+        val commandId = current.pendingCapture?.commandId ?: return emptyList()
+        return detectConflicts.ownersOf(current.bindings, commandId, trigger)
     }
 
     fun onCaptureCompleted(trigger: InputTrigger) {

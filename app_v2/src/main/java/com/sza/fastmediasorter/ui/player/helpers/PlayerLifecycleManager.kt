@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
+import com.sza.fastmediasorter.core.playback.BackgroundAudioStopper
 import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.BackgroundAudioExitBehavior
@@ -23,10 +24,13 @@ import com.sza.fastmediasorter.domain.mutation.Mutation
 import com.sza.fastmediasorter.domain.mutation.MutationJournal
 import com.sza.fastmediasorter.domain.path.PathNormalizer
 import com.sza.fastmediasorter.domain.playback.PlaybackCompletionDetector
+import com.sza.fastmediasorter.domain.usecase.DeletePathPolicy
+import com.sza.fastmediasorter.ui.player.AudioPlaybackService
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperation
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.widget.AudioNowPlayingSnapshotStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -62,17 +66,28 @@ class PlayerLifecycleManager(
     // result arrives the correct file is attributed, not the one currently on screen.
     private var pendingBatchDeleteFilePath: String? = null
     private var pendingBatchDeleteOperation: PlayerFileOperation? = null
+    private var pendingConsentIsGrantOnly = false
+
+    // Set for a delete alone: a recreated host can run that again from the path and name, while a
+    // move or rename has lost its destination.
+    private var pendingRetryDeleteName: String? = null
 
     init {
-        // The system dialog outlives process death while the operation queue does not, so only the
-        // path is kept in saved state; a recreated host falls back to handleBatchDeleteResult(path).
+        // The system dialog outlives process death while the operation queue does not, so what is
+        // needed to finish the job is kept in saved state for handleBatchDeleteResult.
         val registry = activity.savedStateRegistry
         if (registry.isRestored) {
-            pendingBatchDeleteFilePath = registry.consumeRestoredStateForKey(PENDING_DELETE_STATE_KEY)
-                ?.getString(KEY_PENDING_FILE_PATH)
+            val restored = registry.consumeRestoredStateForKey(PENDING_DELETE_STATE_KEY)
+            pendingBatchDeleteFilePath = restored?.getString(KEY_PENDING_FILE_PATH)
+            pendingConsentIsGrantOnly = restored?.getBoolean(KEY_PENDING_GRANT_ONLY) == true
+            pendingRetryDeleteName = restored?.getString(KEY_PENDING_RETRY_DELETE_NAME)
         }
         registry.registerSavedStateProvider(PENDING_DELETE_STATE_KEY) {
-            bundleOf(KEY_PENDING_FILE_PATH to pendingBatchDeleteFilePath)
+            bundleOf(
+                KEY_PENDING_FILE_PATH to pendingBatchDeleteFilePath,
+                KEY_PENDING_GRANT_ONLY to pendingConsentIsGrantOnly,
+                KEY_PENDING_RETRY_DELETE_NAME to pendingRetryDeleteName,
+            )
         }
     }
 
@@ -147,6 +162,9 @@ class PlayerLifecycleManager(
         // VideoPlayerManager handles its own pause/resume
         // SlideshowController observes lifecycle automatically
         Timber.d("PlayerLifecycleManager.onPause")
+
+        // Flush any unsaved text editor draft before the activity leaves the foreground.
+        if (activity._textViewerManager != null) activity.textViewerManager.flushUnsavedDraft()
 
         // Pause image renderer (stops prefetch operations)
         if (activity.isImageLoadingManagerInitialized) activity.imageLoadingManager.onPause()
@@ -303,14 +321,17 @@ class PlayerLifecycleManager(
         viewModel.state.value.resource?.type
 
     /**
-     * Store the path of the file whose deletion requires a system permission dialog.
+     * Store the operation whose file access requires a system permission dialog.
      * Called before the dialog is launched so that when the result arrives the correct
-     * file is attributed - [handleBatchDeleteResult] reads this field, not currentFile,
+     * file is attributed - [handleBatchDeleteResult] reads the stored path, not currentFile,
      * because currentFile may have already advanced via optimistic navigation.
      */
-    fun storePendingBatchDeleteFilePath(path: String) {
-        pendingBatchDeleteFilePath = path
-        Timber.d("PlayerLifecycleManager: Stored pending batch delete path: $path")
+    fun storePendingBatchDelete(operation: PlayerFileOperation, grantOnly: Boolean) {
+        pendingBatchDeleteFilePath = operation.sourcePath
+        pendingBatchDeleteOperation = operation
+        pendingConsentIsGrantOnly = grantOnly
+        pendingRetryDeleteName = (operation as? PlayerFileOperation.Delete)?.sourceName
+        Timber.d("PlayerLifecycleManager: Stored pending batch delete path: ${operation.sourcePath}")
     }
 
     fun storePendingBatchDeleteOperation(operation: PlayerFileOperation?) {
@@ -351,7 +372,9 @@ class PlayerLifecycleManager(
     fun saveCurrentPlaybackPosition() {
         val currentFile = viewModel.state.value.currentFile ?: return
         if (currentFile.type != MediaType.VIDEO && currentFile.type != MediaType.AUDIO) return
-        viewModel.saveResumeState()
+        if (!activity.isFinishing) {
+            viewModel.saveResumeState()
+        }
         val player = if (activity._videoPlayerManager != null) activity.videoPlayerManager.getPlayer() else null
         val position = player?.currentPosition ?: return
         val duration = player.duration
@@ -463,7 +486,7 @@ class PlayerLifecycleManager(
         when (action) {
             AudioExitAction.FINISH -> doFinish(withTransition)
             AudioExitAction.STOP_AND_FINISH -> {
-                audioPlayer?.stop()
+                stopBackgroundAudio()
                 doFinish(withTransition)
             }
             AudioExitAction.ASK -> showExitAudioDialog(withTransition)
@@ -494,13 +517,13 @@ class PlayerLifecycleManager(
         BackgroundAudioExitDialog.show(
             context = activity,
             onStopThisTime = {
-                activity.audioServiceController?.player?.stop()
+                stopBackgroundAudio()
                 doFinish(withTransition)
             },
             onContinueThisTime = { doFinish(withTransition) },
             onAlwaysStop = {
                 viewModel.updateExitBehavior(BackgroundAudioExitBehavior.ALWAYS_STOP)
-                activity.audioServiceController?.player?.stop()
+                stopBackgroundAudio()
                 doFinish(withTransition)
             },
             onAlwaysContinue = {
@@ -508,6 +531,21 @@ class PlayerLifecycleManager(
                 doFinish(withTransition)
             },
         )
+    }
+
+    private fun stopBackgroundAudio() {
+        viewModel.clearResumeState()
+        activity.activityBinding.playerView.player = null
+        activity.audioServiceController?.player?.let { player ->
+            player.playWhenReady = false
+            player.stop()
+            player.clearMediaItems()
+        }
+        activity.audioServiceController?.release()
+        activity.audioServiceController = null
+        AudioPlaybackService.clearSessionContext()
+        AudioNowPlayingSnapshotStore.clear(activity)
+        BackgroundAudioStopper.stopIfRunning(activity)
     }
 
     fun doFinish(withTransition: Boolean = false) {
@@ -583,6 +621,7 @@ class PlayerLifecycleManager(
      * advances the playlist (or finishes if the list is empty).
      */
     fun handleDeleteSuccess(deletedFilePath: String) {
+        activity.activeNoteDraftStore.clearAsync(deletedFilePath)
         recordDeleteMutation(deletedFilePath)
         viewModel.state.value.resource?.let { resource ->
             MediaFilesCacheManager.removeFile(resource.id, deletedFilePath)
@@ -609,8 +648,9 @@ class PlayerLifecycleManager(
     }
 
     /**
-     * Handle Android 11+ batch delete permission result (createDeleteRequest).
+     * Handle a delete permission result when no live queued operation is waiting for it.
      * Called from the batchDeletePermissionLauncher result callback.
+     * Only a createDeleteRequest consent means the file is gone; a grant-only one runs the delete again.
      *
      * Uses [pendingBatchDeleteFilePath] rather than the current file because the player
      * may have already performed an optimistic advance to the next file before the dialog
@@ -619,39 +659,39 @@ class PlayerLifecycleManager(
     fun handleBatchDeleteResult(resultCode: Int) {
         val filePath = pendingBatchDeleteFilePath
         pendingBatchDeleteFilePath = null
-        if (resultCode == Activity.RESULT_OK) {
-            Timber.i("PlayerLifecycleManager: Batch delete permission granted")
-            if (filePath != null) {
-                handleDeleteSuccess(filePath)
-            } else {
-                Timber.e("PlayerLifecycleManager: Batch delete granted but pendingBatchDeleteFilePath was null - no file attributed")
-            }
-        } else {
+        if (resultCode != Activity.RESULT_OK) {
             Timber.w("PlayerLifecycleManager: Batch delete permission denied")
-            Toast.makeText(
-                activity,
-                activity.getString(R.string.error_delete_failed),
-                Toast.LENGTH_SHORT
-            ).show()
+            showDeleteFailed()
+            return
+        }
+        Timber.i("PlayerLifecycleManager: Batch delete permission granted")
+        when {
+            filePath == null ->
+                Timber.e("PlayerLifecycleManager: delete granted but no pending path - no file attributed")
+            pendingConsentIsGrantOnly -> retryDeleteAfterGrant(filePath)
+            else -> handleDeleteSuccess(filePath)
         }
     }
 
-    /**
-     * Handle Android 10 single-file delete permission result (RecoverableSecurityException).
-     * Called from the deletePermissionLauncher result callback.
-     */
-    fun handleDeletePermissionResult(resultCode: Int) {
-        if (resultCode == Activity.RESULT_OK) {
-            Timber.d("PlayerLifecycleManager: Delete permission granted, retrying delete")
-            activity.fileOperationsHandler.performDelete()
-        } else {
-            Timber.w("PlayerLifecycleManager: Delete permission denied")
-            Toast.makeText(
-                activity,
-                activity.getString(R.string.error_delete_failed),
-                Toast.LENGTH_SHORT
-            ).show()
+    private fun retryDeleteAfterGrant(filePath: String) {
+        val name = pendingRetryDeleteName
+        if (name == null || !activity.isPlayerFileOperationQueueInitialized) {
+            Timber.w("PlayerLifecycleManager: access granted but the operation cannot be rebuilt for $filePath")
+            showDeleteFailed()
+            return
         }
+        activity.playerFileOperationQueue.enqueue(
+            PlayerFileOperation.Delete(
+                sourcePath = filePath,
+                sourceName = name,
+                sourceCredentialsId = null,
+                softDeleteAllowed = DeletePathPolicy.canUseSoftDelete(filePath),
+            )
+        )
+    }
+
+    private fun showDeleteFailed() {
+        Toast.makeText(activity, activity.getString(R.string.error_delete_failed), Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -679,5 +719,7 @@ class PlayerLifecycleManager(
     private companion object {
         const val PENDING_DELETE_STATE_KEY = "player_pending_batch_delete"
         const val KEY_PENDING_FILE_PATH = "file_path"
+        const val KEY_PENDING_GRANT_ONLY = "grant_only"
+        const val KEY_PENDING_RETRY_DELETE_NAME = "retry_delete_name"
     }
 }

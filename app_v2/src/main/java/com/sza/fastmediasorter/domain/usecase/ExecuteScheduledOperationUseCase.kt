@@ -150,6 +150,14 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         val srcLabel = "${sourceResource.name} [${sourceResource.type.name}]"
         val dstLabel = targetResource?.let { "${it.name} [${it.type.name}]" } ?: "-"
 
+        // SOURCE-PIN 0.1 rule 3: fail closed when a protected source has lost its PIN verifier.
+        if (sourceResource.isPinMissing) {
+            val msg = PIN_REFUSED_MESSAGE
+            logOp(ts, opName, srcLabel, dstLabel, "ERROR: $msg")
+            Timber.w("ScheduledOp[$operationId] source PIN data missing - refusing execution")
+            return ScheduledExecutionResult(operationId, 0, listOf(msg), reason = ScheduledRunReason.PIN_REFUSED)
+        }
+
         val readOnlySide = readOnlyWriteSide(operation.operationType, sourceResource, targetResource)
         if (readOnlySide != null) {
             return skipped(operationId, readOnlySide, ts, opName, srcLabel, dstLabel)
@@ -518,7 +526,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         val now = System.currentTimeMillis()
         return when (operation.timeFilter) {
             TimeFilter.ALL -> null
-            TimeFilter.SINCE_LAST -> operation.sinceLastMarkerAt
+            TimeFilter.SINCE_LAST -> operation.sinceLastWindowStart(now)
             TimeFilter.LAST_HOUR -> now - TimeUnit.HOURS.toMillis(1)
             TimeFilter.LAST_DAY -> now - TimeUnit.DAYS.toMillis(1)
         }

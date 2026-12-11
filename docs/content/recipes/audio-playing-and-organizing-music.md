@@ -14,11 +14,11 @@ why: |
 
   The same [audio player](term:audio-player) finds missing album covers, shows song lyrics, and fills the screen with a calm animation when a track has no picture.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy, VR or FOSS [edition](term:edition). The Photos edition does not play audio."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play audio."
   - "Music files in any common format: MP3, FLAC, AAC, M4A, OGG, Opus, WMA, WAV, ALAC and more. MIDI files (MID, MIDI) play too."
   - "A [resource](term:resource) that holds your music - for example the ready-made [All Music](term:all-music) collection, a folder on this device, or a [network folder](term:network-folder)."
   - "For covers and lyrics from the internet: an internet connection."
-  - "For Chromecast: a Chromecast on the same Wi-Fi network, and any edition except VR and FOSS."
+  - "For Chromecast: a Chromecast on the same Wi-Fi network, and any edition except VR."
 steps:
   - number: 1
     id: open-track
@@ -37,9 +37,9 @@ steps:
     id: covers
     title: Get missing album covers from the internet
     text: |
-      Most music files carry their own cover picture, and the player shows it right away. For files without one, the app can look the cover up online. Go to **Settings**, the **Media** tab, section **Audio playback, covers and visuals**, and turn on **Search audio covers online**. It is off until you turn it on.
+      Most music files carry their own cover picture, and the player shows it right away. For files without one, the app can look the cover up online. Go to **Settings**, the **Media** tab, section **Audio playback, covers and visuals**, and turn on **Search audio covers online** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html) for initial switch states).
 
-      The app then asks three free music catalogs in turn - iTunes, Deezer and the Cover Art Archive - and shows the first good cover it finds. Two more switches appear below: **Search only on Wi-Fi** (on by default, so no mobile data is used) and **Save downloaded media data locally** (on by default, so each cover is fetched only once).
+      The app then asks three free music catalogs in turn - iTunes, Deezer and the Cover Art Archive - and shows the first good cover it finds. Two more switches appear below: **Search only on Wi-Fi** (to avoid mobile data) and **Save downloaded media data locally** (so each cover is fetched only once).
     image_bookmark:
       shot_id: audio.settings-covers-online
       device_profile: phone
@@ -102,12 +102,20 @@ steps:
       A download folder full of unsorted songs is easiest to clean up by ear. While a track plays, tap **Copy to..** or **Move to..** at the bottom of the player and pick a [destination](term:destination) folder - for example "Keep", "Car" or "Delete later". The player continues with the next track, so you can sort a whole folder in one listening session.
 
       How destinations are set up is explained in [Copy, move and delete files](page:storage.file-copy-move-delete).
+    image_bookmark:
+      shot_id: audio.playing-and-organizing-music-sort-while-listening
+      device_profile: phone
+      screen_state: audio-playing-and-organizing-music-sort-while-listening
+      alt: "Fast Media Sorter & Organizer screen showing Sort tracks while you listen"
+      caption: "Sort tracks while you listen."
+      title: "Screenshot: Sort tracks while you listen"
+      desc: "App UI demonstrating Sort tracks while you listen (phone)."
 outcome: |
   Your music plays from wherever it is stored, with covers found automatically, lyrics one tap away, a calm animation or your own photos when there is no cover, and a Chromecast when you want the big speakers. A messy folder gets sorted while you listen.
 tips:
   - "**A WAV file opened a menu instead of playing?** Current versions open WAV files in the audio player directly. Update the app if you still see the menu."
   - "**Covers do not appear?** Check that **Search audio covers online** is on, and that you are on Wi-Fi if **Search only on Wi-Fi** is on. Very rare recordings may simply not be in the catalogs."
-  - "**Cast button missing?** The VR and FOSS editions do not include Chromecast support. Also check that Wi-Fi is on."
+  - "**Cast button missing?** The VR edition do not include Chromecast support. Also check that Wi-Fi is on."
   - "**Want the music to keep playing after you leave the player?** See [Playback order, sleep timer and listening in the background](page:audio.playlists-and-audio-queues)."
 next_recipes:
   - title: Playback order, sleep timer and listening in the background

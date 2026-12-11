@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.ImageClipboardWriter
 import com.sza.fastmediasorter.core.notification.NotificationIcons
 import com.sza.fastmediasorter.core.notification.NotificationIds
+import com.sza.fastmediasorter.core.screencapture.RemoteScreenshotResult
 import com.sza.fastmediasorter.core.screencapture.ScreenshotGestureActionDispatcher
 import com.sza.fastmediasorter.domain.model.ScreenshotGestureAction
 import com.sza.fastmediasorter.domain.model.ScreenshotGestureDirection
@@ -34,6 +35,7 @@ import com.sza.fastmediasorter.domain.model.ScreenshotGestureZone
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.SaveScreenshotUseCase
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.ScreenshotDestinationPolicy
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
@@ -45,6 +47,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -71,9 +76,13 @@ class ScreenCaptureService : Service() {
     @Inject
     lateinit var saveFallbackNotifier: Lazy<com.sza.fastmediasorter.core.save.SaveFallbackNotifier>
 
+    @Inject
+    lateinit var remotePerformer: Lazy<RemoteScreenshotPerformerImpl>
+
     private var gestureDirection: String? = null
     private var gestureZone: String? = null
     private var requestedAction: String? = null
+    private var remoteCapture = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -105,6 +114,7 @@ class ScreenCaptureService : Service() {
         gestureDirection = intent?.getStringExtra(EXTRA_GESTURE_DIRECTION)
         gestureZone = intent?.getStringExtra(EXTRA_GESTURE_ZONE)
         requestedAction = intent?.getStringExtra(EXTRA_ACTION)
+        remoteCapture = intent?.getBooleanExtra(EXTRA_REMOTE_CAPTURE, false) ?: false
         val resultData = intent?.readResultData()
         if (resultCode != Activity.RESULT_OK || resultData == null) {
             Timber.w("ScreenCaptureService: missing MediaProjection consent extras")
@@ -166,6 +176,15 @@ class ScreenCaptureService : Service() {
     private suspend fun processCapture(image: Image) {
         try {
             val bitmap = withContext(Dispatchers.Default) { imageToBitmap(image) }
+
+            // Remote single-frame mode (REMOTE-CONTROL rule 26): one PNG into the app's own
+            // exported files folder; the gallery destination, the clipboard copy and every
+            // post-capture action belong to the person-initiated path only.
+            if (remoteCapture) {
+                processRemoteCapture(bitmap)
+                return
+            }
+
             val settings = settingsRepository.get().getSettings().first()
 
             // Copy to clipboard from the live bitmap before the save use case recycles it;
@@ -230,6 +249,49 @@ class ScreenCaptureService : Service() {
         }
     }
 
+    /**
+     * The remote capture's own completion: publish the file to the performer, then stop the
+     * projection either way (rule 26 - no capture outlives its answer).
+     */
+    private suspend fun processRemoteCapture(bitmap: Bitmap) {
+        val file = withContext(Dispatchers.IO) { saveRemoteFrame(bitmap) }
+        if (file != null) {
+            remotePerformer.get().publish(RemoteScreenshotResult.Saved(file))
+            finishSuccessfully()
+        } else {
+            Timber.e("ScreenCaptureService: remote screenshot save failed")
+            finishWithError()
+        }
+    }
+
+    /**
+     * One PNG into the folder the app's file feature exports (`context.filesDir`), named by the
+     * shared capture grammar so the capture time is in the name (rule 26). A failed write returns
+     * null, which the caller answers as a failed capture with no file left behind.
+     */
+    private fun saveRemoteFrame(bitmap: Bitmap): File? {
+        val dir = File(applicationContext.filesDir, REMOTE_SCREENSHOT_DIR)
+        if (!dir.exists() && !dir.mkdirs()) return null
+        val fileName = CaptureFileNamer.shared.allocate(CaptureFileNamer.CaptureKind.SCREENSHOT, PNG_EXTENSION)
+        return try {
+            val file = File(dir, fileName)
+            val written = FileOutputStream(file).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_FULL, out)
+            }
+            if (written) {
+                file
+            } else {
+                file.delete()
+                null
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "ScreenCaptureService: remote screenshot write failed")
+            null
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     /** Resolves the configured gesture action for the fired zone+direction; absent -> silent save. */
     private suspend fun resolveGestureAction(): ScreenshotGestureAction {
         requestedAction?.let { actionName ->
@@ -288,6 +350,11 @@ class ScreenCaptureService : Service() {
     }
 
     private fun finishWithError() {
+        // Every failure path of a remote request answers it at once - a missing consent extra, a
+        // stopped projection, a failed write - instead of leaving the verb to its wait's ceiling.
+        if (remoteCapture) {
+            remotePerformer.get().publish(RemoteScreenshotResult.Failed(REMOTE_FAILED_MESSAGE))
+        }
         releaseCaptureResources()
         toast(getString(R.string.save_frame_error), Toast.LENGTH_LONG)
         stopForegroundCompat()
@@ -372,10 +439,15 @@ class ScreenCaptureService : Service() {
         const val EXTRA_GESTURE_DIRECTION = "gesture_direction"
         const val EXTRA_GESTURE_ZONE = "gesture_zone"
         const val EXTRA_ACTION = "screen_capture_action"
+        const val EXTRA_REMOTE_CAPTURE = "screen_capture_remote"
 
         private const val CHANNEL_ID = "screen_capture_service"
         private const val NOTIFICATION_ID = NotificationIds.SCREEN_CAPTURE
         private const val VIRTUAL_DISPLAY_NAME = "screen_capture_service"
+        private const val REMOTE_SCREENSHOT_DIR = "remote-screenshots"
+        private const val REMOTE_FAILED_MESSAGE = "The screenshot was not saved."
+        private const val PNG_EXTENSION = ".png"
+        private const val PNG_QUALITY_FULL = 100
 
         fun start(
             context: Context,
@@ -384,6 +456,7 @@ class ScreenCaptureService : Service() {
             direction: String? = null,
             zone: String? = null,
             action: String? = null,
+            remoteCapture: Boolean = false,
         ) {
             val intent = Intent(context, ScreenCaptureService::class.java).apply {
                 putExtra(EXTRA_RESULT_CODE, resultCode)
@@ -391,6 +464,7 @@ class ScreenCaptureService : Service() {
                 direction?.let { putExtra(EXTRA_GESTURE_DIRECTION, it) }
                 zone?.let { putExtra(EXTRA_GESTURE_ZONE, it) }
                 action?.let { putExtra(EXTRA_ACTION, it) }
+                if (remoteCapture) putExtra(EXTRA_REMOTE_CAPTURE, true)
             }
             ContextCompat.startForegroundService(context, intent)
         }

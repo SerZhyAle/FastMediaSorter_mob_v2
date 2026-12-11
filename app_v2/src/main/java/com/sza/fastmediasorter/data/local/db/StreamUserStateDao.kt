@@ -31,11 +31,12 @@ interface StreamUserStateDao {
      */
     @Query(
         "INSERT OR REPLACE INTO stream_user_state " +
-            "(identityKey, pinned, sortIndex, playOutcome, outcomeAt, updatedAt) " +
+            "(identityKey, pinned, sortIndex, playOutcome, outcomeAt, updatedAt, lastPlayedAt) " +
             "SELECT :identityKey, :pinned, :sortIndex, " +
             "(SELECT playOutcome FROM stream_user_state WHERE identityKey = :identityKey), " +
             "(SELECT outcomeAt FROM stream_user_state WHERE identityKey = :identityKey), " +
-            ":atMillis"
+            ":atMillis, " +
+            "(SELECT lastPlayedAt FROM stream_user_state WHERE identityKey = :identityKey)"
     )
     suspend fun setPin(identityKey: String, pinned: Boolean, sortIndex: Int, atMillis: Long)
 
@@ -45,13 +46,30 @@ interface StreamUserStateDao {
      */
     @Query(
         "INSERT OR REPLACE INTO stream_user_state " +
-            "(identityKey, pinned, sortIndex, playOutcome, outcomeAt, updatedAt) " +
+            "(identityKey, pinned, sortIndex, playOutcome, outcomeAt, updatedAt, lastPlayedAt) " +
             "SELECT :identityKey, " +
             "COALESCE((SELECT pinned FROM stream_user_state WHERE identityKey = :identityKey), 0), " +
             "COALESCE((SELECT sortIndex FROM stream_user_state WHERE identityKey = :identityKey), 0), " +
-            ":outcome, :recordedAt, :atMillis"
+            ":outcome, :recordedAt, :atMillis, " +
+            "(SELECT lastPlayedAt FROM stream_user_state WHERE identityKey = :identityKey)"
     )
     suspend fun setOutcome(identityKey: String, outcome: String, recordedAt: Long, atMillis: Long)
+
+    /**
+     * S5508: persists the last-played timestamp in durable user state so play history survives
+     * catalog omissions and reappearances while a channel is hidden (STREAM-BANK 2.17 item AK.4).
+     */
+    @Query(
+        "INSERT OR REPLACE INTO stream_user_state " +
+            "(identityKey, pinned, sortIndex, playOutcome, outcomeAt, updatedAt, lastPlayedAt) " +
+            "SELECT :identityKey, " +
+            "COALESCE((SELECT pinned FROM stream_user_state WHERE identityKey = :identityKey), 0), " +
+            "COALESCE((SELECT sortIndex FROM stream_user_state WHERE identityKey = :identityKey), 0), " +
+            "(SELECT playOutcome FROM stream_user_state WHERE identityKey = :identityKey), " +
+            "(SELECT outcomeAt FROM stream_user_state WHERE identityKey = :identityKey), " +
+            ":atMillis, :lastPlayedAt"
+    )
+    suspend fun setLastPlayedAt(identityKey: String, lastPlayedAt: Long, atMillis: Long)
 
     /** S0756: the pin order the main-window streams panel renders, lowest [sortIndex] first. */
     @Query("SELECT * FROM stream_user_state WHERE pinned = 1 ORDER BY sortIndex ASC")
@@ -72,12 +90,20 @@ interface StreamUserStateDao {
     suspend fun clearOutcomes()
 
     /**
-     * Bounds the table. A pinned row is never pruned - it is the thing the user asked to keep - so only
-     * unpinned rows, which carry at most a stale OK/FAIL bullet, age out.
+     * Bounds the table. A pinned or hidden row is never pruned - it is state the user explicitly
+     * chose to keep - so only unpinned, unhidden rows carrying stale outcomes age out.
      */
-    @Query("DELETE FROM stream_user_state WHERE pinned = 0 AND updatedAt < :cutoffMillis")
+    @Query(
+        "DELETE FROM stream_user_state WHERE pinned = 0 " +
+            "AND identityKey NOT IN (SELECT identityKey FROM stream_hidden_channels) " +
+            "AND updatedAt < :cutoffMillis"
+    )
     suspend fun pruneUnpinnedOlderThan(cutoffMillis: Long): Int
 
     @Query("DELETE FROM stream_user_state WHERE identityKey = :identityKey")
     suspend fun deleteByIdentity(identityKey: String)
+
+    /** Removes all durable user stream state (pins, ordering, and play outcomes). */
+    @Query("DELETE FROM stream_user_state")
+    suspend fun deleteAll()
 }

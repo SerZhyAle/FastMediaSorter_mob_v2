@@ -6,7 +6,7 @@ permalink: /docs/TECH_STACK.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.08 22:43</sub>
 
 # Technology Stack
 
@@ -29,10 +29,10 @@ The pins below are maintained by `scripts/quality/generate-toolchain-pins.ps1`; 
 - targetSdk: 37
 - minSdk (standard): 26
 - minSdk (legacy): 23
-- Kotlin: 2.2.10
-- Room: 2.7.0
-- Media3 (ExoPlayer): 1.11.0
-- Glide: 5.0.9
+- Kotlin: 2.4.21
+- Room: 2.8.5
+- Media3 (ExoPlayer): 1.11.1
+- Glide: 5.0.10
 
 <!-- toolchain-pins:end -->
 
@@ -40,12 +40,12 @@ The pins below are maintained by `scripts/quality/generate-toolchain-pins.ps1`; 
 
 | Component | Declared version or setting |
 |---|---|
-| Gradle wrapper | `9.4.1` |
-| Android Gradle Plugin | `9.2.1` |
-| Kotlin and Compose compiler plugin | `2.2.10` |
-| KSP | `2.3.8` |
-| Hilt plugin | `2.59` |
-| Chaquopy plugin | `17.0.0` |
+| Gradle wrapper | `9.9.3` |
+| Android Gradle Plugin | `9.5.3` |
+| Kotlin and Compose compiler plugin | `2.4.21` |
+| KSP | `2.3.15` |
+| Hilt plugin | `2.61` |
+| Chaquopy plugin | `17.2.0` |
 | Java bytecode target for phone and Wear | `17` |
 | Java used by Android CI | `21` |
 
@@ -82,9 +82,9 @@ For the authoritative capability-by-edition grid, read the [generated flavor mat
 - Hilt provides dependency injection; Room provides persistence; WorkManager provides background scheduling.
 - Media3 provides media playback and the optional streaming protocol modules. Casting uses the edition-specific Cast SDK path and a local `nanohttpd:2.3.1` proxy.
 - Glide is used for phone-side image loading; Coil is used in Wear Compose surfaces.
-- SMBJ, JSch and Apache Commons Net provide SMB, SFTP and FTP integrations respectively. `org.bouncycastle:bcprov-jdk18on:1.85.2` is also explicitly declared in the phone module for the encrypted-container implementation, including editions without network access. The build asserts the resolved crypto version rather than silently forcing it.
+- SMBJ, JSch and Apache Commons Net provide SMB, SFTP and FTP integrations respectively. `org.bouncycastle:bcprov-jdk18on:1.87` is also explicitly declared in the phone module for the encrypted-container implementation, including editions without network access. The build asserts the resolved crypto version rather than silently forcing it.
 - Google Drive, Dropbox and OneDrive integrations have separate authentication and provider requirements.
-- Compose BOM is declared as `2024.12.01`; Wear Compose libraries are declared as `1.4.1` in the version catalog. These are separate version families, not the Kotlin compiler version.
+- Compose BOM is declared as `2026.09.00`; Wear Compose libraries are declared as `1.7.2` in the version catalog. These are separate version families, not the Kotlin compiler version.
 - Chaquopy, Python download integrations and OpenXR dependencies are variant-specific. Presence in `main` does not imply inclusion in the standard Play package.
 
 The [version catalog](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/gradle/libs.versions.toml) and module dependency blocks are the current inventory. Gradle resolves transitive dependencies; the [dependency-scan workflow](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/.github/workflows/dependency-scan.yml) publishes SBOM artifacts and submits the dependency graph.

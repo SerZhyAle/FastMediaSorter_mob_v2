@@ -55,4 +55,9 @@
     <string name="game_help_legend_wall_kryvavitsa">Black wall - can be pushed</string>
     <string name="game_help_rules_kryvavitsa">Use arrows, keyboard, D-pad, swipe, or tap the board to move one cell.\nThe woman with the machine gun hunts the man. Her knife-wielding helpers wander randomly, stomping as they move.\nPush black walls into free cells to clear a path. The thick border blocks leaving the board.\nScore: -10 per move, +10 for pushing a wall, +50 for crushing a helper, +1000 for reaching the door.\nIf any enemy reaches the same or neighboring cell, the game ends.</string>
     <string name="game_skip_turn">Next turn</string>
+    <string name="game_level_complete_toast">Level %1$d complete!</string>
+    <string name="game_help_notes">The hunter steps straight toward you, so walls can hold it in place for many turns.\nThe score never drops below zero. Score and turns add up from level to level.\n\nGame modes change only the look of the board and keep your current game:</string>
+    <string name="game_mode_classic_hint">simple coloured shapes</string>
+    <string name="game_mode_kryvavitsa_hint">drawn characters instead of shapes</string>
+    <string name="game_mode_contrast_hint">solid colour squares, easier to see on a small screen</string>
 </resources>

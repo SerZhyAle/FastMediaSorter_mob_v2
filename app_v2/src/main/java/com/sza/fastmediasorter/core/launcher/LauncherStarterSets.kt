@@ -331,6 +331,9 @@ object LauncherStarterSets {
         // and every later owner of that package is defined by what the earlier ones already took.
         val profileGroup = profileGadgetGroup(profile, resources, streamsAvailable, installedPackages)
         val profileOwned = profileGroup.mapNotNullTo(mutableSetOf()) { appPackageOrNull(it.target) }
+        val profileGadgetTargets = profileGroup
+            .filter { it.kind == LauncherCellKind.GADGET }
+            .mapTo(mutableSetOf()) { it.target }
 
         // S2015: the Google membership is resolved before the Android-apps group is built, never after,
         // because that group subtracts it (see the itemsFor KDoc and strategic ADR-1).
@@ -352,7 +355,7 @@ object LauncherStarterSets {
             StarterSectionGroup.GOOGLE_APPS to
                 (googleOwned - profileOwned).map { shortcut(LauncherCellCommand.App(it)) },
             StarterSectionGroup.UTILITY_WIDGETS to utilityWidgetGroup(routeLaunchable),
-            StarterSectionGroup.MEDIA_WINDOWS to mediaWindowGroup(resources),
+            StarterSectionGroup.MEDIA_WINDOWS to mediaWindowGroup(resources, profileGadgetTargets),
             StarterSectionGroup.STREAMS to streamGroup(streamsAvailable),
         )
     }
@@ -449,10 +452,11 @@ object LauncherStarterSets {
                 )
             )
         }
+        // S5320: place media window before storage so wide tablet row fills cleanly beside translator.
+        mediaWindowOrNull(profile, resources)?.let(::add)
         if (profile in STORAGE_PROFILES) {
             add(gadget(GADGET_STORAGE))
         }
-        mediaWindowOrNull(profile, resources)?.let(::add)
     }
 
     /**
@@ -512,15 +516,18 @@ object LauncherStarterSets {
         }
     }
 
-    /** S1886: the media windows, each falling back to the last resource when its own is absent. */
-    private fun mediaWindowGroup(resources: StarterResources): List<StarterItem> = buildList {
+    /** S1886/S5320: the media windows, excluding any target already placed in [profileGadgetGroup]. */
+    private fun mediaWindowGroup(
+        resources: StarterResources,
+        excludedTargets: Set<String> = emptySet(),
+    ): List<StarterItem> = buildList {
         (resources.allImagesId ?: resources.lastResourceId)?.let { add(gadget(GADGET_MEDIA_IMAGE_WINDOW, it)) }
         (resources.allVideoId ?: resources.lastResourceId)?.let { add(gadget(GADGET_MEDIA_VIDEO_WINDOW, it)) }
         resources.allAudioId?.let { add(gadget(GADGET_MEDIA_AUDIO_WINDOW, it)) }
-    }
+    }.filterNot { it.target in excludedTargets }
 
     private fun streamGroup(streamsAvailable: Boolean): List<StarterItem> = if (streamsAvailable) {
-        listOf(streams(), streams())
+        listOf(streams())
     } else {
         emptyList()
     }

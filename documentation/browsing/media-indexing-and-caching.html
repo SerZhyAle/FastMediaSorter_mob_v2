@@ -8,7 +8,7 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thumbnail Caching and Indexing - Fast Media Sorter</title>
+    <title>Thumbnail Caching.. - Fast Media Sorter &amp; Organizer</title>
     <meta name="description" content="Why thumbnails and folder listings load quickly, how a folder is remembered between visits, how the list updates itself when files change on the device, why..">
     <link rel="canonical" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching.html">
     <link rel="alternate" hreflang="en" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching.html">
@@ -17,16 +17,16 @@ layout: null
     <link rel="alternate" hreflang="x-default" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching.html">
-    <meta property="og:title" content="Thumbnail Caching and Indexing - Fast Media Sorter">
+    <meta property="og:title" content="Thumbnail Caching.. - Fast Media Sorter &amp; Organizer">
     <meta property="og:description" content="Why thumbnails and folder listings load quickly, how a folder is remembered between visits, how the list updates itself when files change on the device, why..">
     <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Thumbnail Caching and Indexing - Fast Media Sorter">
+    <meta name="twitter:title" content="Thumbnail Caching.. - Fast Media Sorter &amp; Organizer">
     <meta name="twitter:description" content="Why thumbnails and folder listings load quickly, how a folder is remembered between visits, how the list updates itself when files change on the device, why..">
     <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -123,7 +124,7 @@ layout: null
         <div class="doc-header-inner">
             <div class="doc-header-start">
                 <button class="doc-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h2v2H3v-2zm0 4h2v2H3v-2zm0 4h2v2H3v-2zm4-8h14v2H7V7zm0 4h14v2H7v-2zm0 4h14v2H7v-2z"/></svg></button>
-                <a class="doc-header-brand" href="../../index.html">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="../../index.html">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="../index.html" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -221,7 +222,7 @@ layout: null
                 <div class="doc-sidebar-section">
                     <div class="doc-sidebar-title">Editions, Extensions & Languages</div>
                     <ul class="doc-sidebar-list">
-                        <li><a href="../flavors/overview-and-comparison.html" class="doc-sidebar-link">The seven editions</a></li>
+                        <li><a href="../flavors/overview-and-comparison.html" class="doc-sidebar-link">The Six Editions</a></li>
                         <li><a href="../flavors/extensions-and-plugins.html" class="doc-sidebar-link">Downloadable extensions</a></li>
                         <li><a href="../flavors/multilingual-support.html" class="doc-sidebar-link">Language and units</a></li>
                     </ul>
@@ -445,6 +446,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>When it is turned on for a resource, the scanned file list is saved after the first look, so opening that resource again restores the list at once instead of scanning the folder from the start. This matters most on a slow network share or a folder with thousands of files, where a full re-scan is the part that used to make you wait.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="browsing.media-indexing-and-caching-instant-reopen"
+                             data-device-profile="phone"
+                             data-screen-state="browsing-media-indexing-and-caching-instant-reopen"
+                             data-alt="Fast Media Sorter & Organizer screen showing Reopening a folder is instant the second time"
+                             data-caption="Reopening a folder is instant the second time."
+                             data-title="Screenshot: Reopening a folder is instant the second time"
+                             data-desc="App UI demonstrating Reopening a folder is instant the second time (phone)."></div>
                     </div>
                 </div>
 
@@ -457,6 +466,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>For a local resource, the app keeps a light watch on the folder on disk. When something changes there - a file renamed outside the app, a new one dropped in - the list quietly updates in place, or reloads if the change is too large to patch, without you tapping refresh.</p>
                         <p>A second watch looks specifically at the device's own media collection, so a photo the camera just saved shows up in the matching resource on its own.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="browsing.media-indexing-and-caching-list-updates-itself"
+                             data-device-profile="phone"
+                             data-screen-state="browsing-media-indexing-and-caching-list-updates-itself"
+                             data-alt="Fast Media Sorter & Organizer screen showing The list updates itself when files change"
+                             data-caption="The list updates itself when files change."
+                             data-title="Screenshot: The list updates itself when files change"
+                             data-desc="App UI demonstrating The list updates itself when files change (phone)."></div>
                     </div>
                 </div>
 
@@ -484,6 +501,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A file that is truly empty, zero bytes, is recognized before the app tries to decode it: the folder shows its plain file-type icon right away and remembers not to try again, instead of asking for a thumbnail on every single re-scroll. Animated WebP and APNG files, which used to fall back to a broken-file icon, now show a still picture of their first frame instead, in the file list, in launcher folder previews and in the file details sheet.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="browsing.media-indexing-and-caching-thumbnail-edge-cases"
+                             data-device-profile="phone"
+                             data-screen-state="browsing-media-indexing-and-caching-thumbnail-edge-cases"
+                             data-alt="Fast Media Sorter & Organizer screen showing Broken and animated thumbnails are handled gracefully"
+                             data-caption="Broken and animated thumbnails are handled gracefully."
+                             data-title="Screenshot: Broken and animated thumbnails are handled gracefully"
+                             data-desc="App UI demonstrating Broken and animated thumbnails are handled gracefully (phone)."></div>
                     </div>
                 </div>
 
@@ -510,6 +535,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Collections such as All Images or Recent Media are put together on the fly rather than pointing at one folder, which used to make them reload or blink empty for a moment while a copy or move was running in the background. They now stay loaded and steady through a transfer instead of flickering.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="browsing.media-indexing-and-caching-synthetic-resources-stable"
+                             data-device-profile="phone"
+                             data-screen-state="browsing-media-indexing-and-caching-synthetic-resources-stable"
+                             data-alt="Fast Media Sorter & Organizer screen showing Built-in collections stay steady during a copy or move"
+                             data-caption="Built-in collections stay steady during a copy or move."
+                             data-title="Screenshot: Built-in collections stay steady during a copy or move"
+                             data-desc="App UI demonstrating Built-in collections stay steady during a copy or move (phone)."></div>
                     </div>
                 </div>
 
@@ -521,6 +554,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Moving through the file list with a keyboard, a D-pad or a mouse draws a focus ring around the current row. Selecting that row - ticking its checkbox - used to make the ring disappear, since selection and focus shared the same highlight; now they are drawn separately, so you can always see both which row is selected and which one focus is on. More on keyboard and remote control: <a href="../general/keyboard-dpad-tv-navigation.html" class="doc-link">Keyboard, D-pad and TV navigation</a>.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="browsing.media-indexing-and-caching-focus-ring"
+                             data-device-profile="phone"
+                             data-screen-state="browsing-media-indexing-and-caching-focus-ring"
+                             data-alt="Fast Media Sorter & Organizer screen showing Keyboard focus stays visible when you select a row"
+                             data-caption="Keyboard focus stays visible when you select a row."
+                             data-title="Screenshot: Keyboard focus stays visible when you select a row"
+                             data-desc="App UI demonstrating Keyboard focus stays visible when you select a row (phone)."></div>
                     </div>
                 </div>
 
@@ -532,6 +573,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A few small things used to have a chance of resetting when the app updated itself in the background: whether a file was marked hidden or read-only, what kind of file or transfer job a cached record referred to, and whether a copy or move that just finished was reported as done. All three now survive an update untouched - and if a record from before an update ever turns out unreadable, it is quietly dropped instead of making the app stumble.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="browsing.media-indexing-and-caching-stable-across-updates"
+                             data-device-profile="phone"
+                             data-screen-state="browsing-media-indexing-and-caching-stable-across-updates"
+                             data-alt="Fast Media Sorter & Organizer screen showing Your marks and settings survive an app update"
+                             data-caption="Your marks and settings survive an app update."
+                             data-title="Screenshot: Your marks and settings survive an app update"
+                             data-desc="App UI demonstrating Your marks and settings survive an app update (phone)."></div>
                     </div>
                 </div>
 
@@ -599,7 +648,7 @@ layout: null
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.</div>
+            <div>Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Free and open-source Android organizer.</div>
             <div class="doc-footer-links">
                 <a href="../../docs/PRIVACY_POLICY.html">Privacy Policy</a>
                 <a href="../../docs/TERMS_OF_SERVICE.html">Terms of Service</a>

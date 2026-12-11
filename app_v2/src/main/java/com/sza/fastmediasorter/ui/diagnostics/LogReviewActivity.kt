@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
@@ -46,7 +47,10 @@ class LogReviewActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLogReviewBinding
     private lateinit var handoff: LogHandoffManager
     private var initialFocusPending = false
-    private val entryAdapter = LogReviewEntryAdapter { entry -> viewModel.onEntrySelected(entry.name) }
+    private val entryAdapter = LogReviewEntryAdapter(
+        onEntryClick = { entry -> viewModel.onEntrySelected(entry.name) },
+        onIncludedChange = { entry, included -> viewModel.onEntryIncludedChanged(entry.name, included) },
+    )
 
     private val saveDocument = registerForActivityResult(
         ActivityResultContracts.CreateDocument(LogHandoffManager.ARCHIVE_MIME)
@@ -64,6 +68,9 @@ class LogReviewActivity : AppCompatActivity() {
 
         binding.rvLogReviewEntries.layoutManager = LinearLayoutManager(this)
         binding.rvLogReviewEntries.adapter = entryAdapter
+        binding.etLogReviewDescription.doAfterTextChanged {
+            viewModel.onDescriptionChanged(it?.toString().orEmpty())
+        }
         binding.tvLogReviewMessageRow.setOnClickListener { showMessage() }
         binding.btnLogReviewSendToAuthor.setOnClickListener { send(handoff::sendToAuthor) }
         binding.btnLogReviewShare.setOnClickListener { send(handoff::share) }
@@ -82,7 +89,7 @@ class LogReviewActivity : AppCompatActivity() {
     }
 
     private fun render(state: LogReviewUiState) {
-        val ready = !state.loading
+        val ready = state.ready
         binding.tvLogReviewArchiveName.text = when {
             state.loading -> getString(R.string.log_review_building)
             state.buildFailed -> getString(R.string.log_review_build_failed)
@@ -95,7 +102,7 @@ class LogReviewActivity : AppCompatActivity() {
         binding.btnLogReviewShare.isEnabled = ready
         // A failed build leaves no archive to save; the message text still goes by mail or share.
         binding.btnLogReviewSaveToFile.isEnabled = ready && !state.buildFailed
-        entryAdapter.submitList(state.entries)
+        entryAdapter.submitList(state.entries.map { LogReviewRow(it, included = it.name !in state.leftOut) })
         // The button is disabled while the archive builds and cannot take focus until then.
         if (ready && initialFocusPending) {
             initialFocusPending = false
@@ -118,6 +125,8 @@ class LogReviewActivity : AppCompatActivity() {
                 finish()
             }
             LogReviewEvent.SaveFailed -> Toast.makeText(this, R.string.save_logs_failed, Toast.LENGTH_LONG).show()
+            LogReviewEvent.SelectionFailed ->
+                Toast.makeText(this, R.string.log_review_leave_out_failed, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -147,7 +156,7 @@ class LogReviewActivity : AppCompatActivity() {
         ScrollableTextDialog.show(
             context = this,
             title = getString(R.string.log_review_message_row),
-            message = viewModel.state.value.message,
+            message = viewModel.outgoingMessage(),
             showShare = false,
             showSave = false,
         )

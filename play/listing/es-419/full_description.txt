@@ -5,8 +5,8 @@ Ordenar es para lo que existe la app:
 • Tú eliges las carpetas de ambos lados - DCIM, Descargas, medios de chats, tarjeta SD, USB, recursos SMB/CIFS, FTP y SFTP, Google Drive, OneDrive y Dropbox.
 • Decide y sigue - copiar, mover, renombrar o borrar, y directo al siguiente archivo.
 • Todo tipo de archivo, no solo medios - fotos, videos, música, PDF, EPUB, texto y comprimidos.
-• Operaciones por lotes entre carpetas y protocolos, incluso de nube a nube, con progreso y tiempo estimado.
-• Operaciones programadas - configura una vez la transferencia entre dos carpetas y luego corre sola.
+• Operaciones por lotes entre carpetas y protocolos, incluso de nube a nube, con progreso y ETA.
+• Operaciones programadas - configura una transferencia entre dos carpetas y corre sola.
 • Papelera con 5 minutos para recuperar, miniaturas, orden y filtros avanzados, selección múltiple y reordenar arrastrando.
 • Comparte una carpeta de red como código QR: otro dispositivo se suma con solo escanearlo.
 
@@ -27,7 +27,7 @@ Como hay que ver un archivo antes de decidir sobre él, los visores y reproducto
 • Editor de texto - detección automática de codificación, render de Markdown, resaltado de sintaxis.
 • Presentación - música de fondo, intervalo por elemento, video hasta el final, transiciones configurables.
 • Cámara integrada - lentes, zoom y tamaños de foto según el equipo, disparando directo a la carpeta que elijas.
-• Radio y TV por internet - un catálogo de canales públicos de libre acceso, más tus propios enlaces, con búsqueda, filtros por tema, favoritos fijados, arte de las emisoras y qué suena ahora.
+• Radio y TV por internet - un catálogo de canales públicos gratuitos, más tus enlaces, con búsqueda, filtros por tema, favoritos fijados y qué suena ahora.
 
 Para cada pantalla y cada forma de control:
 
@@ -37,10 +37,10 @@ Para cada pantalla y cada forma de control:
 
 En tu reloj:
 
-• Apps - Calculadora, Cronómetro y Minijuego.
-• Mosaico Programas - agrégalo a tu carrusel de mosaicos para abrir cualquiera de ellas con un solo toque.
+• Mosaicos: Programas (calculadora, cronómetro, minijuego), Recurso, Transmisión, Favoritos y Secciones (accesos a inicio).
+• Complicaciones: Último recurso, Favoritos, Reproduciendo ahora, Estilo de reloj del teléfono, Foto de fondo, Apagar pantalla y seis botones de la esfera con fuente a elegir.
 
-Libre, abierto y privado - el código fuente se publica bajo la Apache License 2.0, y la navegación local, SMB, FTP y SFTP, junto con los visores de imagen, video, audio, PDF y EPUB, funcionan del todo sin conexión y sin ninguna cuenta.
+Libre, abierto y privado - el código fuente se publica bajo la Apache License 2.0, y la navegación local, SMB, FTP y SFTP, junto con los visores de imagen, video, audio, PDF y EPUB, funcionan sin conexión y sin cuenta.
 
 Source and issues: https://github.com/SerZhyAle/FastMediaSorter_mob_v2
 User guide: https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/

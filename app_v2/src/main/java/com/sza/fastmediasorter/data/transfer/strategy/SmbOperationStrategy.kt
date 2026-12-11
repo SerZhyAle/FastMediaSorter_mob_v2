@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.transfer.strategy
 
 import android.content.Context
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
@@ -337,7 +338,7 @@ class SmbOperationStrategy @Inject constructor(
         if (destUri.scheme == "content") {
             val outputStream = try {
                 // "wt": plain "w" leaves the tail of a longer previous document behind on some providers.
-                context.contentResolver.openOutputStream(destUri, "wt")
+                context.contentResolver.openSyncedOutputStream(destUri, "wt")
                     ?: return Result.failure(Exception("Failed to open output stream for content URI: $localPath"))
             } catch (e: Exception) {
                 e.rethrowIfCancellation()

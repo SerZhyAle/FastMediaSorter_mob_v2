@@ -13,6 +13,7 @@ import androidx.fragment.app.viewModels
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.ui.battery.BatteryRuntimeDialogFragment
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.common.compose.FastMediaSorterComposeTheme
 import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
@@ -82,7 +83,8 @@ class WearSyncSettingsFragment : Fragment() {
                         groupHosts = WearCompanionGroupHosts(
                             faceSlots = faceSlotsViewModel,
                             streamPins = streamPinsViewModel,
-                            onAddStreamPins = ::openStreamPicker
+                            onAddStreamPins = ::openStreamPicker,
+                            onBatteryRuntimeClick = { BatteryRuntimeDialogFragment.show(parentFragmentManager) }
                         ),
                         onPushClick = { launchBeamDialog() },
                         showResourceSelection = mediaCapabilities.supportsWearCompanion,

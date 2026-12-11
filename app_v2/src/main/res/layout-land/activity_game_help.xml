@@ -39,37 +39,42 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnGameHelpBack">
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="@dimen/margin_large"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_weight="1">
 
-            <TextView
-                android:id="@+id/txtGameHelpIntro"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/game_help_intro"
-                android:textSize="@dimen/text_size_normal" />
+                android:orientation="vertical">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_large"
-                android:text="@string/game_help_rules_title"
-                android:textSize="@dimen/text_size_normal"
-                android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/txtGameHelpIntro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_help_intro"
+                    android:textSize="@dimen/text_size_normal" />
 
-            <TextView
-                android:id="@+id/txtGameHelpRules"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_normal"
-                android:lineSpacingExtra="@dimen/text_line_spacing_extra"
-                android:text="@string/game_help_rules"
-                android:textSize="@dimen/text_size_small" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_large"
+                    android:text="@string/game_help_rules_title"
+                    android:textSize="@dimen/text_size_normal"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtGameHelpRules"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_normal"
+                    android:lineSpacingExtra="@dimen/text_line_spacing_extra"
+                    android:text="@string/game_help_rules"
+                    android:textSize="@dimen/text_size_small" />
+            </LinearLayout>
+        </ScrollView>
 
         <ScrollView
             android:layout_width="0dp"

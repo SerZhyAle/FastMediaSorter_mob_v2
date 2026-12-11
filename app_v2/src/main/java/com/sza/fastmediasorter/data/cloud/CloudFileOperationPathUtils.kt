@@ -5,7 +5,8 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 
 /**
  * Pure path/scheme/MIME helpers for CloudFileOperationHandler:
- * - Normalize legacy `scheme:/foo` URIs to `scheme://foo` and strip leading slashes.
+ * - Normalize legacy `scheme:/foo` URIs to `scheme://foo` and drop the slash put before a URI scheme;
+ *   a local absolute path keeps it.
  * - Classify a normalized path into [ResourceType].
  * - Strip the `scheme://host[:port]` prefix from SFTP/FTP URIs to get a remote path.
  * - Guess a MIME type from the file extension.
@@ -15,7 +16,8 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 class CloudFileOperationPathUtils(private val cloudPathParser: CloudPathParser) {
 
     fun normalizeNetworkPath(path: String): String {
-        val stripped = if (path.startsWith("/")) path.substring(1) else path
+        // java.io.File(..).absolutePath turns a URI into "/smb:/..", which no scheme check recognises.
+        val stripped = if (SLASH_PREFIXED_SCHEMES.any { path.startsWith(it) }) path.substring(1) else path
         return when {
             stripped.startsWith("cloud:/") && !stripped.startsWith("cloud://") -> stripped.replaceFirst("cloud:/", "cloud://")
             stripped.startsWith("smb:/") && !stripped.startsWith("smb://") -> stripped.replaceFirst("smb:/", "smb://")
@@ -64,6 +66,9 @@ class CloudFileOperationPathUtils(private val cloudPathParser: CloudPathParser) 
     }
 
     companion object {
+        // content: belongs here because the SAF upload branch recognises its URI only without the slash.
+        private val SLASH_PREFIXED_SCHEMES = listOf("/cloud:/", "/smb:/", "/sftp:/", "/ftp:/", "/content:/")
+
         fun getMimeType(fileName: String): String =
             when (fileName.substringAfterLast('.', "").lowercase()) {
                 "jpg", "jpeg" -> "image/jpeg"

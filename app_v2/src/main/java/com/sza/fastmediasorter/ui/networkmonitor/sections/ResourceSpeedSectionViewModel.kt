@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbe
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbeResult
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import com.sza.fastmediasorter.domain.usecase.networkmonitor.GetHistoryNetworkLabelUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.MeasureThroughputUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputMode
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputState
@@ -42,6 +43,10 @@ data class ResourceSpeedUiState(
     // S2348: the "run anyway?" question is still open. Separate from the METERED_NETWORK error arm so
     // that answering the question closes the dialog without also erasing the result line behind it.
     val isMeteredWarning: Boolean = false,
+    // S5470: the first-time "this sends about 20 MB" question for the Internet-mode test is still open.
+    val isTrafficWarning: Boolean = false,
+    // SOURCE-PIN 0.1 rule 2: the protected resource whose PIN must be confirmed before any probe or transfer.
+    val pinPromptResource: MediaResource? = null,
     val error: ResourceSpeedError? = null,
     val status: ResourceSpeedStatus? = null
 )
@@ -50,6 +55,7 @@ data class ResourceSpeedUiState(
 class ResourceSpeedSectionViewModel @Inject constructor(
     private val measureThroughputUseCase: MeasureThroughputUseCase,
     private val resourceRepository: ResourceRepository,
+    private val getHistoryNetworkLabel: GetHistoryNetworkLabelUseCase,
     private val hostProbe: HostProbe
 ) : ViewModel() {
 
@@ -57,6 +63,16 @@ class ResourceSpeedSectionViewModel @Inject constructor(
     val uiState: StateFlow<ResourceSpeedUiState> = _uiState.asStateFlow()
 
     private var activeJob: Job? = null
+
+    /**
+     * Per open screen, like the Internet section's address warning: the question is asked once and the answer
+     * holds for the rest of the screen, and nothing is stored across launches.
+     */
+    private var trafficWarned = false
+
+    // Per-session verified source ids (SOURCE-PIN 0.1 rule 2): never shared across sources or new screens.
+    private val unlockedResourceIds = mutableSetOf<Long>()
+    private var pendingAllowMetered = false
 
     init {
         viewModelScope.launch {
@@ -71,7 +87,14 @@ class ResourceSpeedSectionViewModel @Inject constructor(
         // along with the result it refused - otherwise the dialog outlives the selection that raised it.
         if (resourceId == null) {
             _uiState.update {
-                it.copy(selectedResourceId = null, isWritable = true, isMeteredWarning = false, error = null)
+                it.copy(
+                    selectedResourceId = null,
+                    isWritable = true,
+                    isMeteredWarning = false,
+                    isTrafficWarning = false,
+                    pinPromptResource = null,
+                    error = null
+                )
             }
         } else {
             val writable = _uiState.value.resources.firstOrNull { it.id == resourceId }?.isWritable ?: false
@@ -80,18 +103,51 @@ class ResourceSpeedSectionViewModel @Inject constructor(
                     selectedResourceId = resourceId,
                     isWritable = writable,
                     isMeteredWarning = false,
+                    isTrafficWarning = false,
+                    pinPromptResource = null,
                     error = null
                 )
             }
         }
     }
 
-    fun startSpeedTest(networkLabel: String, allowMetered: Boolean = false) {
+    fun startSpeedTest(allowMetered: Boolean = false) {
         val current = _uiState.value
-        val mode = if (current.selectedResourceId == null) {
+        val lockedResource = current.selectedResourceId?.let { id ->
+            current.resources.firstOrNull { it.id == id && it.isPinProtected && id !in unlockedResourceIds }
+        }
+        when {
+            current.selectedResourceId == null && !trafficWarned -> {
+                _uiState.update { it.copy(isTrafficWarning = true) }
+            }
+            lockedResource != null -> {
+                pendingAllowMetered = allowMetered
+                _uiState.update { it.copy(pinPromptResource = lockedResource) }
+            }
+            else -> launchSpeedTest(current.selectedResourceId, allowMetered)
+        }
+    }
+
+    fun onPinValidated(resourceId: Long) {
+        unlockedResourceIds += resourceId
+        val allowMetered = pendingAllowMetered
+        pendingAllowMetered = false
+        _uiState.update { it.copy(pinPromptResource = null) }
+        if (_uiState.value.selectedResourceId == resourceId) {
+            launchSpeedTest(resourceId, allowMetered)
+        }
+    }
+
+    fun onPinDismissed() {
+        pendingAllowMetered = false
+        _uiState.update { it.copy(pinPromptResource = null) }
+    }
+
+    private fun launchSpeedTest(selectedResourceId: Long?, allowMetered: Boolean) {
+        val mode = if (selectedResourceId == null) {
             ThroughputMode.Internet
         } else {
-            ThroughputMode.Resource(current.selectedResourceId)
+            ThroughputMode.Resource(selectedResourceId)
         }
 
         activeJob?.cancel()
@@ -128,6 +184,7 @@ class ResourceSpeedSectionViewModel @Inject constructor(
 
             _uiState.update { it.copy(status = ResourceSpeedStatus.MEASURING) }
 
+            val networkLabel = getHistoryNetworkLabel()
             measureThroughputUseCase(mode, networkLabel, allowMetered).collect { state ->
                 onThroughputState(state)
             }
@@ -172,6 +229,17 @@ class ResourceSpeedSectionViewModel @Inject constructor(
      */
     fun dismissMeteredWarning() {
         _uiState.update { it.copy(isMeteredWarning = false) }
+    }
+
+    /** S5470: accepting the first-time question starts the Internet test; a metered network then asks again. */
+    fun confirmTrafficWarning() {
+        trafficWarned = true
+        _uiState.update { it.copy(isTrafficWarning = false) }
+        startSpeedTest()
+    }
+
+    fun dismissTrafficWarning() {
+        _uiState.update { it.copy(isTrafficWarning = false) }
     }
 
     fun cancelTest() {

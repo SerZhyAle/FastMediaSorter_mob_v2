@@ -6,13 +6,16 @@ import android.os.Build
 import android.os.Environment
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
+import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
+import com.sza.fastmediasorter.data.transfer.local.LocalSink
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -101,56 +104,10 @@ class LinkDownloadWriter @Inject constructor(
             }
 
             // Step 2/3: try the configured resource, else fall through to Downloads.
-            if (resourceId != null) {
-                val destinations = getDestinationsUseCase.invoke().first()
-                val resource = destinations.find { it.id == resourceId }
-                if (resource == null) {
-                    Timber.w("LinkDownloadWriter: resource id=%d not found, falling back to Downloads", resourceId)
-                    val uri = saveToDownloads(tempFile, fileName, mime)
-                    return@withContext WriteResult.FellBackToDownloads(fileName, SaveFallbackReason.ResourceUnavailable, uri)
-                }
-                // S0522: skip the copy when a network/cloud resource is unreachable on the current
-                // transport and save locally instead, so the download is never lost.
-                if (resource.type.isNetworkResource && !networkStateMonitor.canReach(resource.type)) {
-                    Timber.w("LinkDownloadWriter: resource '%s' unreachable, falling back to Downloads", resource.name)
-                    val uri = saveToDownloads(tempFile, fileName, mime)
-                    return@withContext WriteResult.FellBackToDownloads(fileName, SaveFallbackReason.ResourceUnavailable, uri)
-                }
-                val operation = FileOperation.Copy(
-                    sources = listOf(tempFile),
-                    destination = File(resource.path),
-                    overwrite = false,
-                )
-                when (val result = fileOperationUseCase.execute(operation)) {
-                    is FileOperationResult.Success -> {
-                        Timber.i("LinkDownloadWriter: saved '%s' to resource '%s'", fileName, resource.name)
-                        // S0980: expose the real written path so the "open in player" setting can launch
-                        // the saved file. Only local resources yield a playable file:// URI; a network/cloud
-                        // copy has no local URI, so leave it null (the presenter then falls back to a toast).
-                        val savedUri = result.copiedFilePaths.firstOrNull()
-                            ?.takeIf { !resource.type.isNetworkResource }
-                            ?.let { Uri.fromFile(File(it)) }
-                        return@withContext WriteResult.Saved(resource.name, fileName, destinationUri = savedUri)
-                    }
-                    is FileOperationResult.AuthenticationRequired -> {
-                        Timber.w("LinkDownloadWriter: auth required for '%s' (%s)", resource.name, result.provider)
-                        val uri = saveToDownloads(tempFile, fileName, mime)
-                        return@withContext WriteResult.FellBackToDownloads(fileName, SaveFallbackReason.ResourceUnavailable, uri)
-                    }
-                    is FileOperationResult.Failure -> {
-                        Timber.e("LinkDownloadWriter: copy failed for '%s': %s", resource.name, result.error)
-                        val uri = saveToDownloads(tempFile, fileName, mime)
-                        return@withContext WriteResult.FellBackToDownloads(fileName, SaveFallbackReason.ResourceWriteFailed, uri)
-                    }
-                    else -> {
-                        Timber.w("LinkDownloadWriter: unexpected result %s for '%s'", result::class.simpleName, resource.name)
-                        val uri = saveToDownloads(tempFile, fileName, mime)
-                        return@withContext WriteResult.FellBackToDownloads(fileName, SaveFallbackReason.ResourceWriteFailed, uri)
-                    }
-                }
+            return@withContext if (resourceId != null) {
+                writeToResourceOrFallback(tempFile, runDir, fileName, mime, resourceId)
             } else {
-                val uri = saveToDownloads(tempFile, fileName, mime)
-                return@withContext WriteResult.FellBackToDownloads(fileName, SaveFallbackReason.NoResourceConfigured, uri)
+                fallbackToDownloads(tempFile, fileName, mime, SaveFallbackReason.NoResourceConfigured)
             }
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
@@ -161,43 +118,191 @@ class LinkDownloadWriter @Inject constructor(
         }
     }
 
-    private suspend fun saveToDownloads(tempFile: File, fileName: String, mime: String): Uri? {
-        return try {
-            // Build the Downloads destination directly with the caller-supplied MIME so the
-            // shared writer keeps the link's content type instead of re-deriving it from the
-            // extension (strategic non-goal: MIME must not change).
-            val category = LocalDestinationCategory.PublicCollection(
-                collection = LocalDestinationCategory.PublicCollection.Kind.DOWNLOADS,
-                relativePath = Environment.DIRECTORY_DOWNLOADS + "/",
-                displayName = fileName,
-                mimeType = mime
+    private data class SavedDownload(val fileName: String, val uri: Uri?)
+
+    private suspend fun writeToResourceOrFallback(
+        tempFile: File,
+        runDir: File,
+        fileName: String,
+        mime: String,
+        resourceId: Long,
+    ): WriteResult {
+        val destinations = getDestinationsUseCase.invoke().first()
+        val resource = destinations.find { it.id == resourceId }
+        return when {
+            resource == null -> {
+                Timber.w("LinkDownloadWriter: resource id=%d not found, falling back to Downloads", resourceId)
+                fallbackToDownloads(tempFile, fileName, mime, SaveFallbackReason.ResourceUnavailable)
+            }
+            // S0522: skip the copy when a network/cloud resource is unreachable on the current
+            // transport and save locally instead, so the download is never lost.
+            resource.type.isNetworkResource && !networkStateMonitor.canReach(resource.type) -> {
+                Timber.w("LinkDownloadWriter: resource '%s' unreachable, falling back to Downloads", resource.name)
+                fallbackToDownloads(tempFile, fileName, mime, SaveFallbackReason.ResourceUnavailable)
+            }
+            else -> {
+                val sourceForCopy = if (!resource.type.isNetworkResource) {
+                    prepareSourceForLocalResource(tempFile, runDir, fileName, resource.path)
+                } else {
+                    tempFile
+                }
+                val operation = FileOperation.Copy(
+                    sources = listOf(sourceForCopy),
+                    destination = File(resource.path),
+                    overwrite = false,
+                )
+                mapCopyOutcome(
+                    result = fileOperationUseCase.execute(operation),
+                    resourceName = resource.name,
+                    isNetworkResource = resource.type.isNetworkResource,
+                    sourceForCopy = sourceForCopy,
+                    fileName = fileName,
+                    mime = mime,
+                )
+            }
+        }
+    }
+
+    private suspend fun mapCopyOutcome(
+        result: FileOperationResult,
+        resourceName: String,
+        isNetworkResource: Boolean,
+        sourceForCopy: File,
+        fileName: String,
+        mime: String,
+    ): WriteResult = when (result) {
+        is FileOperationResult.Success -> {
+            val savedName = sourceForCopy.name
+            Timber.i("LinkDownloadWriter: saved '%s' to resource '%s'", savedName, resourceName)
+            // S0980: expose the real written path so the "open in player" setting can launch
+            // the saved file. Only local resources yield a playable file:// URI; a network/cloud
+            // copy has no local URI, so leave it null (the presenter then falls back to a toast).
+            val savedUri = result.copiedFilePaths.firstOrNull()
+                ?.takeIf { !isNetworkResource }
+                ?.let { Uri.fromFile(File(it)) }
+            WriteResult.Saved(resourceName, savedName, destinationUri = savedUri)
+        }
+        is FileOperationResult.AuthenticationRequired -> {
+            Timber.w("LinkDownloadWriter: auth required for '%s' (%s)", resourceName, result.provider)
+            fallbackToDownloads(sourceForCopy, fileName, mime, SaveFallbackReason.ResourceUnavailable)
+        }
+        is FileOperationResult.Failure -> {
+            Timber.e("LinkDownloadWriter: copy failed for '%s': %s", resourceName, result.error)
+            fallbackToDownloads(sourceForCopy, fileName, mime, SaveFallbackReason.ResourceWriteFailed)
+        }
+        else -> {
+            Timber.w(
+                "LinkDownloadWriter: unexpected result %s for '%s'",
+                result::class.simpleName,
+                resourceName,
             )
-            val sink = destinationWriter.open(category, overwrite = true).getOrElse { e ->
-                Timber.e(e, "LinkDownloadWriter: failed to open Downloads sink")
-                return null
+            fallbackToDownloads(sourceForCopy, fileName, mime, SaveFallbackReason.ResourceWriteFailed)
+        }
+    }
+
+    private suspend fun fallbackToDownloads(
+        tempFile: File,
+        fileName: String,
+        mime: String,
+        reason: SaveFallbackReason,
+    ): WriteResult {
+        val saved = saveToDownloads(tempFile, fileName, mime)
+            ?: return WriteResult.Failed(IOException("Failed to save '$fileName' to Downloads"))
+        return WriteResult.FellBackToDownloads(saved.fileName, reason, saved.uri)
+    }
+
+    // SYSTEM-SHARING 0.2 rules 4 & 6: pick a free name in local destination folders before
+    // FileOperation.Copy(overwrite = false) so a same-name download is numbered instead of failing.
+    private fun prepareSourceForLocalResource(
+        tempFile: File,
+        runDir: File,
+        fileName: String,
+        resourcePath: String,
+    ): File {
+        val destDir = File(resourcePath).takeIf { !resourcePath.startsWith("content:") && it.isDirectory }
+        val targetName = destDir?.let { CaptureFileNamer.freeNameIn(it, fileName) }
+        val renamed = targetName?.takeIf { it != fileName }?.let { File(runDir, it) }
+        return if (renamed != null && tempFile.renameTo(renamed)) renamed else tempFile
+    }
+
+    private suspend fun saveToDownloads(tempFile: File, fileName: String, mime: String): SavedDownload? {
+        return try {
+            openUniqueDownloadsSink(fileName, mime)?.let { (finalName, sink) ->
+                writeAndCommitDownloadsSink(tempFile, finalName, sink)
             }
-            try {
-                FileInputStream(tempFile).use { input -> input.copyTo(sink.outputStream) }
-            } catch (e: Exception) {
-                sink.abort()
-                Timber.e(e, "LinkDownloadWriter: failed to write to Downloads")
-                return null
-            }
-            val savedPath = sink.commit().getOrElse { e ->
+        } catch (e: Exception) {
+            e.errorUnlessCancellation("LinkDownloadWriter: failed to save to Downloads")
+            null
+        }
+    }
+
+    private suspend fun writeAndCommitDownloadsSink(
+        tempFile: File,
+        finalName: String,
+        sink: LocalSink,
+    ): SavedDownload? {
+        val written = try {
+            FileInputStream(tempFile).use { input -> input.copyTo(sink.outputStream) }
+            true
+        } catch (e: Exception) {
+            sink.abort()
+            Timber.e(e, "LinkDownloadWriter: failed to write to Downloads")
+            false
+        }
+        val savedPath = if (written) {
+            sink.commit().getOrElse { e ->
                 Timber.e(e, "LinkDownloadWriter: failed to commit Downloads sink")
-                return null
+                null
             }
+        } else {
+            null
+        }
+        return if (savedPath == null) {
+            null
+        } else {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 // Pre-Q the writer lands a plain file the system has not indexed; the manual scan
                 // makes it visible. On Q+ the MediaStore publish already indexes it.
                 MediaStoreNotifier.notifyFile(context, savedPath, "link-download")
             }
-            Timber.i("LinkDownloadWriter: saved '%s' to Downloads", fileName)
-            if (savedPath.startsWith("content:")) Uri.parse(savedPath) else Uri.fromFile(File(savedPath))
-        } catch (e: Exception) {
-            e.errorUnlessCancellation("LinkDownloadWriter: failed to save to Downloads")
-            null
+            Timber.i("LinkDownloadWriter: saved '%s' to Downloads", finalName)
+            val uri = if (savedPath.startsWith("content:")) Uri.parse(savedPath) else Uri.fromFile(File(savedPath))
+            SavedDownload(finalName, uri)
         }
+    }
+
+    // SYSTEM-SHARING 0.2 rules 4 & 6: never overwrite an existing file in Downloads; advance to
+    // the next free numbered name when MediaStore or the filesystem refuses a taken name.
+    private suspend fun openUniqueDownloadsSink(fileName: String, mime: String): Pair<String, LocalSink>? {
+        val refused = HashSet<String>()
+        var candidateName = fileName
+        var found: Pair<String, LocalSink>? = null
+        while (found == null && refused.size < MAX_NAME_ATTEMPTS) {
+            val category = LocalDestinationCategory.PublicCollection(
+                collection = LocalDestinationCategory.PublicCollection.Kind.DOWNLOADS,
+                relativePath = Environment.DIRECTORY_DOWNLOADS + "/",
+                displayName = candidateName,
+                mimeType = mime,
+            )
+            val opened = destinationWriter.open(category, overwrite = false)
+            val sink = opened.getOrNull()
+            if (sink != null) {
+                found = candidateName to sink
+            } else {
+                val error = opened.exceptionOrNull()
+                if (error is FileExistsException) {
+                    refused += candidateName
+                    candidateName = CaptureFileNamer.nextFreeName(fileName) { it in refused }
+                } else {
+                    Timber.e(error, "LinkDownloadWriter: failed to open Downloads sink")
+                    break
+                }
+            }
+        }
+        if (found == null && refused.size >= MAX_NAME_ATTEMPTS) {
+            Timber.e("LinkDownloadWriter: exhausted %d name attempts for '%s'", MAX_NAME_ATTEMPTS, fileName)
+        }
+        return found
     }
 
     /**
@@ -300,6 +405,7 @@ class LinkDownloadWriter @Inject constructor(
 
     private companion object {
         const val RUN_DIRECTORY_ATTEMPTS = 3
+        const val MAX_NAME_ATTEMPTS = 64
         const val BOX_HEADER_BYTES = 8L
         const val LARGE_BOX_HEADER_BYTES = 16L
         const val UINT32_MASK = 0xFFFFFFFFL

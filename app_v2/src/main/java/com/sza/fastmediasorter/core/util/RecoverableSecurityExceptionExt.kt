@@ -16,3 +16,8 @@ fun Throwable.recoverableSecurityActionIntent(): PendingIntent? =
     } else {
         null
     }
+
+/** Lets an API 29 consent request pass a handler that would otherwise record it as an ordinary failure. */
+fun Throwable.rethrowIfRecoverableSecurity() {
+    if (recoverableSecurityActionIntent() != null) throw this
+}

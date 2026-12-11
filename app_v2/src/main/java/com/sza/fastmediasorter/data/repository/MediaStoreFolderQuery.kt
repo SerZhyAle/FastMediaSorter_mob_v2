@@ -1,8 +1,11 @@
 package com.sza.fastmediasorter.data.repository
 
 import android.content.ContentResolver
+import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import com.sza.fastmediasorter.domain.model.MediaType
+import timber.log.Timber
 import java.io.File
 
 /**
@@ -76,4 +79,81 @@ private fun isVisibleDirectChild(path: String, pathArg: String, isTrashPath: (St
     if (path.isEmpty() || isTrashPath(path)) return false
     val relative = path.removePrefix(pathArg)
     return !relative.contains('/') && !relative.startsWith(".")
+}
+
+internal fun findCameraFolderPathInternal(resolver: ContentResolver): String {
+    val fallbackPath = "/storage/emulated/0/DCIM/Camera"
+    val uri = MediaStore.Images.Media.getContentUri("external")
+    val projection = arrayOf(MediaStore.Images.Media.DATA)
+    val selection = "${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ?"
+    val selectionArgs = arrayOf("Camera")
+
+    try {
+        val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val queryArgs = Bundle().apply {
+                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selectionArgs)
+                putStringArray(
+                    ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                    arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
+                )
+                putInt(
+                    ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                    ContentResolver.QUERY_SORT_DIRECTION_DESCENDING
+                )
+                putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
+            }
+            resolver.query(uri, projection, queryArgs, null)
+        } else {
+            resolver.query(
+                uri,
+                projection,
+                selection,
+                selectionArgs,
+                "${MediaStore.Images.Media.DATE_MODIFIED} DESC LIMIT 1"
+            )
+        }
+
+        cursor?.use { c ->
+            if (c.moveToFirst()) {
+                val dataCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATA)
+                val filePath = c.getString(dataCol)
+                val parentFolder = filePath?.takeIf { it.isNotEmpty() }?.let { File(it).parent }
+                if (!parentFolder.isNullOrEmpty()) {
+                    Timber.d("MediaStoreRepository: Found camera folder via MediaStore: $parentFolder")
+                    return parentFolder
+                }
+            }
+        }
+    } catch (e: SecurityException) {
+        Timber.e(e, "Permission denied finding Camera folder path in MediaStore")
+    } catch (e: IllegalArgumentException) {
+        Timber.e(e, "Error querying Camera folder path in MediaStore")
+    }
+
+    Timber.d("MediaStoreRepository: Camera folder not found in MediaStore. Using fallback: $fallbackPath")
+    return fallbackPath
+}
+
+internal fun resolveMediaStoreRowType(
+    name: String,
+    mime: String?,
+    mediaTypeInt: Int,
+    isAllFilesMode: Boolean = false
+): MediaType? = when {
+    mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE && name.endsWith(".gif", ignoreCase = true) ->
+        MediaType.GIF
+    mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> MediaType.IMAGE
+    mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> MediaType.VIDEO
+    mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO -> {
+        val ext = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+        if (ext in com.sza.fastmediasorter.data.common.MediaTypeUtils.AUDIO_EXTENSIONS) {
+            MediaType.AUDIO
+        } else {
+            MediaType.BINARY_OTHER
+        }
+    }
+    else -> com.sza.fastmediasorter.data.common.MediaTypeUtils.getMediaType(name)
+        ?: com.sza.fastmediasorter.data.common.MediaTypeUtils.getMediaTypeFromMime(mime)
+        ?: com.sza.fastmediasorter.data.common.MediaTypeUtils.getMediaTypeForAllFiles(name, isAllFilesMode)
 }

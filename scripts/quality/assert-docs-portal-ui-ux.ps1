@@ -162,15 +162,18 @@ if (-not (Test-Path -LiteralPath $docsCssPath)) {
 
     # SITE-EXPERIENCE rule 2: a colour the kit has a token for is a reference to it, never a copy.
     # Paper colours of the print rules are outside the theme and are not judged.
-    $kitPath = Join-Path $RepoRoot 'styles.css'
+    # Prefer the vendored assets/sza-kit.css when present; fall back to styles.css for fixtures.
+    $vendoredKitPath = Join-Path $RepoRoot 'assets/sza-kit.css'
+    $kitPath = if (Test-Path -LiteralPath $vendoredKitPath -PathType Leaf) { $vendoredKitPath } else { Join-Path $RepoRoot 'styles.css' }
     if (-not (Test-Path -LiteralPath $kitPath)) {
-        $errors.Add("styles.css missing at $kitPath - the kit tokens the portal layer references (SITE-EXPERIENCE rule 2)")
+        $errors.Add("sza-kit.css / styles.css missing at $kitPath - the kit tokens the portal layer references (SITE-EXPERIENCE rule 2)")
     } else {
         $kitNames = @('bg', 'bg-2', 'bg-3', 'card', 'card-hover', 'border', 'border-hover', 'text', 'text-2', 'muted',
             'acc', 'acc-strong', 'acc-ink', 'gold', 'gold-strong', 'gold-ink', 'code-bg', 'code-ink', 'ok', 'warn',
             'danger', 'blob-1', 'blob-2', 'blob-3')
         $kitValues = @{}
-        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $kitPath -Raw -Encoding utf8), '--([a-z0-9-]+)\s*:\s*([^;]+);')) {
+        $kitText = Remove-CssPrintRules ([regex]::Replace((Get-Content -LiteralPath $kitPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', ''))
+        foreach ($m in [regex]::Matches($kitText, '--([a-z0-9-]+)\s*:\s*([^;}]+)')) {
             $value = $m.Groups[2].Value
             if ($kitNames -contains $m.Groups[1].Value -and $value -notmatch 'var\(') {
                 $kitValues[(ConvertTo-CssColorKey $value)] = '--' + $m.Groups[1].Value
@@ -319,10 +322,15 @@ foreach ($file in $htmlFiles) {
 
     # 3f-bis. SITE-EXPERIENCE rules 2, 3, 4 and 15 on the page itself (S4099).
     # The Jekyll layout names a stylesheet as {{ '/x.css' | relative_url }}; both forms are judged.
+    $vendoredKitLink = [regex]::Match($content, '<link\b[^>]*href="[^"]*sza-kit\.css(?:''\s*\|\s*relative_url\s*\}\})?"')
     $kitLink = [regex]::Match($content, '<link\b[^>]*href="[^"]*styles\.css(?:''\s*\|\s*relative_url\s*\}\})?"')
     $layerLink = [regex]::Match($content, '<link\b[^>]*href="[^"]*docs\.css(?:''\s*\|\s*relative_url\s*\}\})?"')
     if ($layerLink.Success -and (-not $kitLink.Success -or $kitLink.Index -gt $layerLink.Index)) {
-        $errors.Add("$relPath - styles.css (the kit tokens) is not linked before docs.css (SITE-EXPERIENCE rule 2)")
+        $errors.Add("$relPath - styles.css (the product layer) is not linked before docs.css (SITE-EXPERIENCE rule 2)")
+    }
+    if ($layerLink.Success -and (Test-Path -LiteralPath (Join-Path $RepoRoot 'assets/sza-kit.css') -PathType Leaf) -and
+        (-not $vendoredKitLink.Success -or ($kitLink.Success -and $vendoredKitLink.Index -gt $kitLink.Index) -or $vendoredKitLink.Index -gt $layerLink.Index)) {
+        $errors.Add("$relPath - assets/sza-kit.css (the vendored kit) is not linked before styles.css and docs.css (SITE-EXPERIENCE rule 2)")
     }
     $markup = [regex]::Replace($content, '(?is)<script\b[^>]*>.*?</script>', '<script></script>')
     $styleAttributes = ([regex]::Matches($markup, '<[a-zA-Z][^>]*\sstyle\s*=')).Count

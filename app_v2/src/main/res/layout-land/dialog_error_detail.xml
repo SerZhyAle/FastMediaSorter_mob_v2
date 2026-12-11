@@ -2,13 +2,16 @@
 <!-- Landscape (S0544): action row pinned at the TOP so it is always visible. Landscape windows are
      short; with the row at the bottom the title + fixed-height message scroll + row exceeded the
      window height and the whole action row was clipped off-screen. Mirrors dialog_resource_picker.
-     Both ScrollViews keep dialog_landscape_list_max_height; main message sits on a distinct surface. -->
+     S5349: the message box hugs short text and, being the one weighted child, gives up height first
+     when long text does not fit; the details box keeps dialog_landscape_list_max_height. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="@dimen/padding_large">
+    android:paddingStart="@dimen/padding_large"
+    android:paddingEnd="@dimen/padding_large"
+    android:paddingBottom="@dimen/padding_large">
 
     <!-- Compact icon action row (all actions wired in ScrollableTextDialog). Pinned at the top in
          landscape (S0544) so it is never clipped by the short window. -->
@@ -16,7 +19,7 @@
         android:id="@+id/layoutDialogActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/padding_large"
+        android:layout_marginBottom="@dimen/padding_small"
         android:gravity="end|center_vertical"
         android:orientation="horizontal">
 
@@ -103,7 +106,8 @@
     <!-- Main user-readable message on a distinct surface, scrollbar always visible -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dialog_landscape_list_max_height"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:background="@drawable/bg_dialog_scroll_surface"
         android:padding="@dimen/padding_small"
         android:scrollbars="vertical"

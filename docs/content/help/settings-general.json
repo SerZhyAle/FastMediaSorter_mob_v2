@@ -30,6 +30,7 @@
     { "id": "import-settings", "viewId": "btnImportSettings", "labelKey": "import_settings" },
     { "id": "backup", "viewId": "btnBackup", "labelKey": "backup_to_google_drive" },
     { "id": "restore", "viewId": "btnRestore", "labelKey": "restore_from_google_drive" },
+    { "id": "file-ticket", "viewId": "rowTicketInbox", "labelKey": "ticket_inbox_row_title" },
     { "id": "reset-settings", "viewId": "btnResetSettings", "labelKey": "reset_settings_to_defaults" },
     { "id": "parallelism", "viewId": "actvNetworkParallelism", "labelKey": "network_parallelism_title" },
     { "id": "prefetch", "viewId": "actvPrefetchCache", "labelKey": "pref_prefetch_cache_title" },
@@ -43,7 +44,16 @@
     { "id": "permissions", "viewId": "btnPermissionsManagement", "labelKey": "settings_category_permissions" },
     { "id": "system-info", "viewId": "btnSystemInfo", "labelKey": "settings_system_info_button" },
     { "id": "user-guide", "viewId": "btnUserGuide", "labelKey": "user_guide" },
-    { "id": "welcome", "viewId": "btnOpenWelcome", "labelKey": "open_welcome_tutorial" }
+    { "id": "welcome", "viewId": "btnOpenWelcome", "labelKey": "open_welcome_tutorial" },
+    { "id": "external-control", "viewId": "btnOpenExternalControl", "labelKey": "external_control_name" },
+    { "id": "external-control-this-device", "viewId": "headerExternalControlThis", "labelKey": "external_control_t1" },
+    { "id": "external-control-waiting", "viewId": "headerExternalControlWaiting", "labelKey": "external_control_t2" },
+    { "id": "external-control-devices", "viewId": "headerExternalControlControllers", "labelKey": "external_control_t3" },
+    { "id": "external-control-commands", "viewId": "headerExternalControlCommands", "labelKey": "external_control_t4" },
+    { "id": "external-control-log", "viewId": "headerExternalControlLog", "labelKey": "external_control_t5" },
+    { "id": "external-control-targets", "viewId": "headerExternalControlTargets", "labelKey": "external_control_c1" },
+    { "id": "external-control-target-commands", "viewId": "headerExternalControlTargetCommands", "labelKey": "external_control_c2" },
+    { "id": "external-control-sent", "viewId": "headerExternalControlSent", "labelKey": "external_control_c3" }
   ],
   "related": [
     { "help": "main" },
@@ -75,10 +85,12 @@
         { "title": "Share from phone", "elements": ["sftp-server"] },
         { "title": "Access from anywhere", "elements": ["drive-access", "exchange-server"] },
         { "title": "Authorization and accounts", "elements": ["saved-auth", "secure-screens"] },
-        { "title": "Backups, restore and settings export", "elements": ["export-settings", "import-settings", "backup", "restore", "reset-settings"] },
-        { "title": "Background sync, network and cache", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache", "statistics"] },
+        { "title": "Backups, restore and settings export", "elements": ["export-settings", "import-settings", "backup", "restore", "file-ticket", "reset-settings"] },
+        { "title": "Background sync, network and cache", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache"] },
+        { "title": "Statistics and debug logs", "elements": ["statistics"] },
         { "title": "Reset General section", "elements": ["reset-general"] },
-        { "title": "All about this application", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] }
+        { "title": "All about this application", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] },
+        { "title": "External control", "elements": ["external-control", "external-control-this-device", "external-control-waiting", "external-control-devices", "external-control-commands", "external-control-log", "external-control-targets", "external-control-target-commands", "external-control-sent"] }
       ],
       "elements": {
         "language": {
@@ -191,6 +203,10 @@
           "summary": "Brings settings back from your Google Drive backup.",
           "details": "Use it on a new device or after a reset. Cloud sign-ins are not part of a backup, so sign in to Google Drive, OneDrive or Dropbox again afterwards."
         },
+        "file-ticket": {
+          "summary": "Sends yourself a task that reaches your computer.",
+          "details": "Write what needs doing, add a voice note, files or the app logs, and press Send. The ticket goes to your own Google Drive, where a program on your computer picks it up; if you added a network folder of that computer, you can send it there instead. The form names the Google account it uses, and the list below it shows what happened to each ticket. To tell someone else about a problem, use Send feedback."
+        },
         "reset-settings": {
           "summary": "Returns all settings to their defaults.",
           "details": "Your resources and destinations stay in place. The app asks you to confirm before it resets anything.",
@@ -248,6 +264,44 @@
         "reset-general": {
           "summary": "Returns only this tab to its defaults.",
           "details": "Settings on the other tabs keep their values. The app asks you to confirm first."
+        },
+        "external-control": {
+          "summary": "A separate screen where you decide what your other devices may do with this one, and where you control them.",
+          "details": "It opens from this tab, under Access from anywhere, with Open External control. The switch next to that button is the same one the screen has. The screen first decides who may control this device and what each of them may do. Below that it lists your other devices that accept commands and sends them.\n\nUse the ? button or F1 on that screen to read about the part you are on."
+        },
+        "external-control-this-device": {
+          "summary": "Turns command listening on or off and shows whether commands can arrive now.",
+          "details": "Listen to commands from my other devices stays off until you turn it on. The line under it says how things stand: off, no connected exchange server carries commands, sign in to the account again, the server cannot be reached, or ready.\n\nWhen there is something you can do about it, a button under the line leads there: Open exchange settings or Sign in again.",
+          "undo": "Turn the switch off, and commands from other devices are no longer accepted."
+        },
+        "external-control-waiting": {
+          "summary": "A command that is waiting for your answer.",
+          "details": "This section shows only while a command waits for you. It names the device that asks, what it wants and the kind of command, and counts down the time left. Choose Allow or Decline. With the focus in this section, Enter and Escape mean Decline, and so does no answer within 60 seconds.\n\nThe same question arrives as a notification with the same two buttons, and an answer in either place answers both. If notifications are turned off for the app, the command is declined without asking."
+        },
+        "external-control-devices": {
+          "summary": "Which of your devices may send commands, and what each of them may do.",
+          "details": "With listening on, the section lists the other devices of your account that can send commands, with the program on each and whether it is online. Allow this device lets one in. A newly allowed device may run safe commands without asking; every other kind stays closed.\n\nFor each kind of command choose No access, Ask each time or Always allow. The kinds are safe commands and commands that read your data, change it or send it off this device. Always allow for any kind but safe asks you to confirm first. Allow all devices lets in every listed device that has no access yet, with safe commands only. If a change cannot be saved, the screen says so and keeps the earlier choice.",
+          "undo": "Clear the Allow this device tick to take the access away."
+        },
+        "external-control-commands": {
+          "summary": "Every command this app can be asked to run.",
+          "details": "A read-only list, folded when the screen opens. Each line says what a command does and its kind. Some are marked Asks on this device every time: they wait for your answer even when their kind is set to Always allow."
+        },
+        "external-control-log": {
+          "summary": "What your other devices asked for, and how it ended.",
+          "details": "Shows the last 20 requests, newest first: the time, the device, the command and the outcome. Open the full log shows everything kept on this device, and Back returns to the short list. The log stays on this device, nothing from it goes to the exchange server, and there is no button to clear it."
+        },
+        "external-control-targets": {
+          "summary": "Your other devices that you can send commands to.",
+          "details": "Lists the devices of your account whose program takes commands: the program, the device name, whether it is online and that it is reached through the exchange server. Choose one to see what it can be asked. A device whose key is missing or has changed shows why and cannot be chosen.\n\nA device runs your command only after its own External control screen has listening turned on and allows this phone and that kind of command. So do that on the other device first."
+        },
+        "external-control-target-commands": {
+          "summary": "What the chosen device can be asked to do.",
+          "details": "The list comes from that device, so a new command of its program shows up without updating this app. Fill in the fields a command has and choose Send. A command that changes data or sends it off that device asks you to confirm first. The line under the command waits for the answer and then shows the result, or why the command did not run and what to do. If that device asks for a confirmation, confirm it there - without an answer in time the command is not run."
+        },
+        "external-control-sent": {
+          "summary": "The commands this phone sent, and how each one ended.",
+          "details": "Newest first: the time, the device, the command and the outcome. The list stays on this phone after the app is closed, and nothing from it goes to the exchange server."
         }
       }
     },
@@ -263,10 +317,12 @@
         { "title": "Доступ к этому телефону", "elements": ["sftp-server"] },
         { "title": "Доступ отовсюду", "elements": ["drive-access", "exchange-server"] },
         { "title": "Авторизация и аккаунты", "elements": ["saved-auth", "secure-screens"] },
-        { "title": "Резервные копии, восстановление и экспорт", "elements": ["export-settings", "import-settings", "backup", "restore", "reset-settings"] },
-        { "title": "Фоновая синхронизация, сеть и кэш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache", "statistics"] },
+        { "title": "Резервные копии, восстановление и экспорт", "elements": ["export-settings", "import-settings", "backup", "restore", "file-ticket", "reset-settings"] },
+        { "title": "Фоновая синхронизация, сеть и кэш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache"] },
+        { "title": "Статистика и логи", "elements": ["statistics"] },
         { "title": "Сброс раздела «Общие»", "elements": ["reset-general"] },
-        { "title": "Всё об этом приложении", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] }
+        { "title": "Всё об этом приложении", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] },
+        { "title": "Внешнее управление", "elements": ["external-control", "external-control-this-device", "external-control-waiting", "external-control-devices", "external-control-commands", "external-control-log", "external-control-targets", "external-control-target-commands", "external-control-sent"] }
       ],
       "elements": {
         "language": {
@@ -379,6 +435,10 @@
           "summary": "Возвращает настройки из резервной копии в Google Drive.",
           "details": "Пригодится на новом устройстве или после сброса. Входы в облака в копию не входят, поэтому потом войдите в Google Drive, OneDrive или Dropbox заново."
         },
+        "file-ticket": {
+          "summary": "Отправляет вам же задачу, которая придёт на ваш компьютер.",
+          "details": "Напишите, что нужно сделать, приложите голосовую заметку, файлы или логи приложения и нажмите «Отправить». Тикет попадает на ваш Google Диск, откуда его забирает программа на компьютере; если вы добавили сетевую папку этого компьютера, можно отправить его туда. Форма показывает, какой аккаунт Google используется, а список под ней - что стало с каждым тикетом. Чтобы сообщить о проблеме кому-то другому, используйте «Отправить отзыв»."
+        },
         "reset-settings": {
           "summary": "Возвращает все настройки к значениям по умолчанию.",
           "details": "Ресурсы и назначения остаются на месте. Перед сбросом приложение просит подтвердить действие.",
@@ -436,6 +496,44 @@
         "reset-general": {
           "summary": "Возвращает к значениям по умолчанию только эту вкладку.",
           "details": "Настройки на других вкладках сохраняются. Перед сбросом приложение просит подтвердить действие."
+        },
+        "external-control": {
+          "summary": "Отдельный экран, где вы решаете, что ваши другие устройства могут делать с этим, и сами управляете ими.",
+          "details": "Открывается на этой вкладке, в разделе «Доступ отовсюду», кнопкой «Открыть внешнее управление». Переключатель рядом с кнопкой тот же, что и на экране. Сначала на экране решается, кто может управлять этим устройством и что каждому из них разрешено. Ниже перечислены другие ваши устройства, принимающие команды, и оттуда им отправляют команды.\n\nКнопка «?» или клавиша F1 на этом экране открывают справку о той его части, где вы находитесь."
+        },
+        "external-control-this-device": {
+          "summary": "Включает и выключает приём команд и показывает, могут ли они прийти прямо сейчас.",
+          "details": "«Принимать команды с моих других устройств» выключено, пока вы не включите. Строка под переключателем говорит, как обстоят дела: выключено, ни один подключённый сервер обмена не передаёт команды, нужно снова войти в аккаунт, сервер недоступен или всё готово.\n\nЕсли с этим можно что-то сделать, под строкой появится кнопка: «Открыть настройки обмена» или «Войти снова».",
+          "undo": "Выключите переключатель, и команды с других устройств перестанут приниматься."
+        },
+        "external-control-waiting": {
+          "summary": "Команда, которая ждёт вашего ответа.",
+          "details": "Раздел виден только пока команда ждёт вас. В нём указано, какое устройство спрашивает, что именно оно хочет и какого вида команда, и идёт обратный отсчёт. Выберите «Разрешить» или «Отклонить». Когда фокус в этом разделе, Enter и Escape означают «Отклонить», как и отсутствие ответа за 60 секунд.\n\nТот же вопрос приходит уведомлением с теми же двумя кнопками, и ответ в любом из двух мест закрывает оба. Если уведомления приложения выключены, команда отклоняется без вопроса."
+        },
+        "external-control-devices": {
+          "summary": "Какие ваши устройства могут присылать команды и что каждому из них разрешено.",
+          "details": "Когда приём включён, здесь перечислены другие устройства вашего аккаунта, которые умеют присылать команды: с программой на каждом и отметкой, в сети ли оно. «Разрешить это устройство» впускает его. Только что разрешённое устройство выполняет безопасные команды без вопросов, остальные виды закрыты.\n\nДля каждого вида команд выберите «Нет доступа», «Спрашивать каждый раз» или «Разрешать всегда». Виды: безопасные команды и команды, которые читают ваши данные, изменяют их или отправляют с этого устройства. «Разрешать всегда» для любого вида, кроме безопасного, сначала попросит подтверждение. «Разрешить все устройства» впускает все устройства из списка, у которых ещё нет доступа, и только с безопасными командами. Если изменение не сохранится, экран скажет об этом и оставит прежний выбор.",
+          "undo": "Снимите отметку «Разрешить это устройство», и доступ будет отобран."
+        },
+        "external-control-commands": {
+          "summary": "Все команды, которые это приложение могут попросить выполнить.",
+          "details": "Список только для чтения, при открытии экрана свёрнут. В каждой строке написано, что делает команда и какого она вида. У некоторых есть пометка «Каждый раз спрашивает на этом устройстве»: они ждут вашего ответа, даже если для их вида выбрано «Разрешать всегда»."
+        },
+        "external-control-log": {
+          "summary": "Что просили другие ваши устройства и чем это кончилось.",
+          "details": "Показаны последние 20 запросов, сначала новые: время, устройство, команда и результат. «Открыть весь журнал» показывает всё, что хранится на этом устройстве, а «Назад» возвращает к короткому списку. Журнал остаётся на этом устройстве, на сервер обмена из него ничего не отправляется, и кнопки очистки нет."
+        },
+        "external-control-targets": {
+          "summary": "Другие ваши устройства, которым можно отправить команду.",
+          "details": "Перечислены устройства вашего аккаунта, программа на которых принимает команды: программа, имя устройства, в сети ли оно и что связь идёт через сервер обмена. Выберите устройство, чтобы увидеть, о чём его можно попросить. Устройство без ключа или с изменившимся ключом показывает причину, и выбрать его нельзя.\n\nУстройство выполнит вашу команду, только если на его собственном экране внешнего управления включён приём команд и разрешены этот телефон и такой вид команд. Поэтому сначала сделайте это на том устройстве."
+        },
+        "external-control-target-commands": {
+          "summary": "О чём можно попросить выбранное устройство.",
+          "details": "Список приходит от самого устройства, поэтому новая команда его программы появится без обновления этого приложения. Заполните поля, если они есть у команды, и нажмите «Отправить». Команда, которая изменяет данные или отправляет их с того устройства, сначала просит вашего подтверждения. Строка под командой ждёт ответа, а потом показывает результат или почему команда не выполнена и что делать. Если то устройство спрашивает подтверждение, подтвердите на нём: без ответа вовремя команда не выполняется."
+        },
+        "external-control-sent": {
+          "summary": "Команды, отправленные с этого телефона, и чем каждая кончилась.",
+          "details": "Сначала новые: время, устройство, команда и результат. Список остаётся на этом телефоне и после закрытия приложения, на сервер обмена из него ничего не отправляется."
         }
       }
     },
@@ -451,10 +549,12 @@
         { "title": "Доступ з телефону", "elements": ["sftp-server"] },
         { "title": "Доступ звідусіль", "elements": ["drive-access", "exchange-server"] },
         { "title": "Авторизація й акаунти", "elements": ["saved-auth", "secure-screens"] },
-        { "title": "Резервні копії, відновлення й експорт", "elements": ["export-settings", "import-settings", "backup", "restore", "reset-settings"] },
-        { "title": "Фонова синхронізація, мережа й кеш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache", "statistics"] },
+        { "title": "Резервні копії, відновлення й експорт", "elements": ["export-settings", "import-settings", "backup", "restore", "file-ticket", "reset-settings"] },
+        { "title": "Фонова синхронізація, мережа й кеш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache"] },
+        { "title": "Статистика та логи", "elements": ["statistics"] },
         { "title": "Скидання розділу «Загальні»", "elements": ["reset-general"] },
-        { "title": "Усе про цей застосунок", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] }
+        { "title": "Усе про цей застосунок", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] },
+        { "title": "Зовнішнє керування", "elements": ["external-control", "external-control-this-device", "external-control-waiting", "external-control-devices", "external-control-commands", "external-control-log", "external-control-targets", "external-control-target-commands", "external-control-sent"] }
       ],
       "elements": {
         "language": {
@@ -567,6 +667,10 @@
           "summary": "Повертає налаштування з резервної копії в Google Drive.",
           "details": "Стане в пригоді на новому пристрої або після скидання. Входи в хмари до копії не входять, тож потім увійдіть у Google Drive, OneDrive або Dropbox знову."
         },
+        "file-ticket": {
+          "summary": "Надсилає вам же завдання, яке прийде на ваш комп’ютер.",
+          "details": "Напишіть, що треба зробити, додайте голосову нотатку, файли або журнали застосунку й натисніть «Надіслати». Тікет потрапляє на ваш Google Диск, звідки його забирає програма на комп’ютері; якщо ви додали мережеву папку цього комп’ютера, можна надіслати його туди. Форма показує, який обліковий запис Google використовується, а список під нею - що сталося з кожним тікетом. Щоб повідомити про проблему комусь іншому, скористайтеся «Надіслати відгук»."
+        },
         "reset-settings": {
           "summary": "Повертає всі налаштування до значень за замовчуванням.",
           "details": "Ресурси й призначення залишаються на місці. Перед скиданням застосунок просить підтвердити дію.",
@@ -624,6 +728,44 @@
         "reset-general": {
           "summary": "Повертає до значень за замовчуванням лише цю вкладку.",
           "details": "Налаштування на інших вкладках зберігаються. Перед скиданням застосунок просить підтвердити дію."
+        },
+        "external-control": {
+          "summary": "Окремий екран, де ви вирішуєте, що ваші інші пристрої можуть робити з цим, і самі керуєте ними.",
+          "details": "Відкривається на цій вкладці, у розділі «Доступ звідусіль», кнопкою «Відкрити зовнішнє керування». Перемикач поруч із кнопкою той самий, що й на екрані. Спершу на екрані вирішується, хто може керувати цим пристроєм і що кожному з них дозволено. Нижче перелічено інші ваші пристрої, які приймають команди, і звідти їм надсилають команди.\n\nКнопка «?» або клавіша F1 на цьому екрані відкривають довідку про ту його частину, де ви перебуваєте."
+        },
+        "external-control-this-device": {
+          "summary": "Вмикає й вимикає приймання команд і показує, чи можуть вони прийти просто зараз.",
+          "details": "«Приймати команди з моїх інших пристроїв» вимкнено, доки ви не ввімкнете. Рядок під перемикачем каже, як стоять справи: вимкнено, жоден під’єднаний сервер обміну не передає команди, треба знову увійти в акаунт, сервер недоступний або все готово.\n\nЯкщо з цим можна щось зробити, під рядком з’явиться кнопка: «Відкрити налаштування обміну» або «Увійти знову».",
+          "undo": "Вимкніть перемикач, і команди з інших пристроїв більше не прийматимуться."
+        },
+        "external-control-waiting": {
+          "summary": "Команда, яка чекає на вашу відповідь.",
+          "details": "Розділ видно, лише поки команда чекає на вас. У ньому вказано, який пристрій питає, що саме він хоче і якого виду команда, і триває зворотний відлік. Виберіть «Дозволити» або «Відхилити». Коли фокус у цьому розділі, Enter і Escape означають «Відхилити», як і відсутність відповіді протягом 60 секунд.\n\nТе саме запитання приходить сповіщенням із тими самими двома кнопками, і відповідь у будь-якому з двох місць закриває обидва. Якщо сповіщення застосунку вимкнено, команда відхиляється без запитання."
+        },
+        "external-control-devices": {
+          "summary": "Які ваші пристрої можуть надсилати команди і що кожному з них дозволено.",
+          "details": "Коли приймання ввімкнено, тут перелічено інші пристрої вашого акаунта, які вміють надсилати команди: з програмою на кожному та позначкою, чи він у мережі. «Дозволити цей пристрій» впускає його. Щойно дозволений пристрій виконує безпечні команди без запитань, інші види закрито.\n\nДля кожного виду команд виберіть «Немає доступу», «Питати щоразу» або «Дозволяти завжди». Види: безпечні команди та команди, які читають ваші дані, змінюють їх або надсилають із цього пристрою. «Дозволяти завжди» для будь-якого виду, крім безпечного, спершу попросить підтвердження. «Дозволити всі пристрої» впускає всі пристрої зі списку, які ще не мають доступу, і лише з безпечними командами. Якщо зміну не вдасться зберегти, екран про це скаже й залишить попередній вибір.",
+          "undo": "Зніміть позначку «Дозволити цей пристрій», і доступ буде забрано."
+        },
+        "external-control-commands": {
+          "summary": "Усі команди, які цей застосунок можуть попросити виконати.",
+          "details": "Список лише для читання, під час відкриття екрана згорнутий. У кожному рядку написано, що робить команда і якого вона виду. Деякі мають позначку «Щоразу питає на цьому пристрої»: вони чекають на вашу відповідь, навіть якщо для їхнього виду вибрано «Дозволяти завжди»."
+        },
+        "external-control-log": {
+          "summary": "Що просили інші ваші пристрої і чим це закінчилося.",
+          "details": "Показано останні 20 запитів, спершу нові: час, пристрій, команда й результат. «Відкрити весь журнал» показує все, що зберігається на цьому пристрої, а «Назад» повертає до короткого списку. Журнал залишається на цьому пристрої, на сервер обміну з нього нічого не надсилається, і кнопки очищення немає."
+        },
+        "external-control-targets": {
+          "summary": "Інші ваші пристрої, яким можна надіслати команду.",
+          "details": "Перелічено пристрої вашого акаунта, програма на яких приймає команди: програма, назва пристрою, чи він у мережі та що зв'язок іде через сервер обміну. Виберіть пристрій, щоб побачити, про що його можна попросити. Пристрій без ключа або зі зміненим ключем показує причину, і вибрати його не можна.\n\nПристрій виконає вашу команду, лише якщо на його власному екрані зовнішнього керування увімкнено приймання команд і дозволено цей телефон та такий вид команд. Тож спершу зробіть це на тому пристрої."
+        },
+        "external-control-target-commands": {
+          "summary": "Про що можна попросити вибраний пристрій.",
+          "details": "Список надходить від самого пристрою, тож нова команда його програми з'явиться без оновлення цього застосунку. Заповніть поля, якщо вони є в команди, і натисніть «Надіслати». Команда, яка змінює дані або надсилає їх з того пристрою, спершу просить вашого підтвердження. Рядок під командою чекає на відповідь, а потім показує результат або чому команду не виконано і що робити. Якщо той пристрій питає підтвердження, підтвердіть на ньому: без відповіді вчасно команда не виконується."
+        },
+        "external-control-sent": {
+          "summary": "Команди, надіслані з цього телефону, і чим кожна закінчилася.",
+          "details": "Спершу нові: час, пристрій, команда й результат. Список залишається на цьому телефоні й після закриття застосунку, на сервер обміну з нього нічого не надсилається."
         }
       }
     }

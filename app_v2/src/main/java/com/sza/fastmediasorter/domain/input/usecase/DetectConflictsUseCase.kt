@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.input.usecase
 
 import com.sza.fastmediasorter.domain.input.InputBinding
+import com.sza.fastmediasorter.domain.input.InputSurface
 import com.sza.fastmediasorter.domain.input.InputTrigger
 import javax.inject.Inject
 
@@ -21,6 +22,27 @@ class DetectConflictsUseCase @Inject constructor() {
             .values
             .associate { list -> list.first().trigger to list.map { it.commandId }.distinct() }
     }
+
+    /**
+     * @return the other commands of [commandId]'s input surface that already own [trigger]. Binding it to
+     * [commandId] as well would leave one of them unreachable.
+     */
+    fun ownersOf(bindings: List<InputBinding>, commandId: String, trigger: InputTrigger): List<String> {
+        val surface = InputSurface.of(commandId)
+        return bindings
+            .filter { it.commandId != commandId && InputSurface.of(it.commandId) == surface }
+            .filter { isSameInput(it.trigger, trigger) }
+            .map { it.commandId }
+            .distinct()
+    }
+
+    // A stick deflection is the same physical input whatever threshold a binding was stored with.
+    private fun isSameInput(first: InputTrigger, second: InputTrigger): Boolean =
+        if (first is InputTrigger.GamepadAxis && second is InputTrigger.GamepadAxis) {
+            first.axis == second.axis && first.direction == second.direction
+        } else {
+            first == second
+        }
 
     private fun deviceOf(trigger: InputTrigger): String = when (trigger) {
         is InputTrigger.Key -> "keyboard"

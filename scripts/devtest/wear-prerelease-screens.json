@@ -246,9 +246,20 @@
       "screen": "SystemInfoScreen",
       "expectRes": "system_info_refresh",
       "wearApp": "SYSTEM_INFO",
-      "backAfter": 1,
+      "backAfter": 0,
       "note": "S2008 moved this screen out of Settings and into the Apps list, so it is reached from there. The marker is the refresh chip, which replaces the loading line as soon as the first read completes and is absent from the Apps list itself.",
-      "note2": "One level back, into the Apps list, because the next entry is a row of that list. It was two - out of the report and out of Apps - which suited a successor starting from Home; measured on the Galaxy Watch 7 at 227 dp 2026-09-12, the stopwatch entry after it then hunted its row on Home and scored unreachable. An entry's backAfter describes where it leaves the app, so it moves whenever the entry after it does."
+      "note2": "S5265: backAfter is 0 because apps-battery-status opens directly from this screen, then returns two levels to the Apps list."
+    },
+    {
+      "id": "apps-battery-status",
+      "name": "Apps - Battery",
+      "label": "Battery",
+      "expect": "Watch",
+      "screen": "WearBatteryStatusScreen",
+      "expectRes": "wear_battery_device_watch",
+      "wearApp": "SYSTEM_INFO",
+      "backAfter": 2,
+      "note": "Opened from SystemInfoScreen via the Battery action button; two back steps return to the Apps list."
     },
     {
       "id": "apps-stopwatch",

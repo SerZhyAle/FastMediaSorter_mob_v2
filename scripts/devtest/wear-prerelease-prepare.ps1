@@ -239,8 +239,11 @@ $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-
 New-Item -ItemType Directory -Path $outPath -Force | Out-Null
 $result.outDir = $outPath
 
+# The walk drives the package named here. Without it a debug build left on the watch makes the walk
+# refuse with two packages installed, although this run judges only the release one.
 $manifest = [ordered]@{
     device    = $id
+    package   = $RELEASE_PACKAGE
     skipBuild = [bool]$SkipBuild
     apk       = $apk
     aab       = $aab

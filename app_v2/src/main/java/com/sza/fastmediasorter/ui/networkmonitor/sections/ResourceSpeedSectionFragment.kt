@@ -13,6 +13,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorResourceSpeedBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +29,10 @@ class ResourceSpeedSectionFragment : Fragment() {
     private val viewModel: ResourceSpeedSectionViewModel by viewModels()
 
     private var meteredDialog: AlertDialog? = null
+
+    private var trafficDialog: AlertDialog? = null
+
+    private var promptingPinResourceId: Long? = null
 
     private var pickerResources: List<MediaResource> = emptyList()
     private var pickerLabels: List<String>? = null
@@ -53,6 +58,8 @@ class ResourceSpeedSectionFragment : Fragment() {
         // fragment, which outlives the view: a recreated view would see a stale non-null dialog and never
         // rebuild one while the question is still open.
         meteredDialog = null
+        trafficDialog = null
+        promptingPinResourceId = null
         pickerResources = emptyList()
         pickerLabels = null
         _binding = null
@@ -60,7 +67,7 @@ class ResourceSpeedSectionFragment : Fragment() {
 
     private fun bindActions() {
         binding.btnSpeedStartTest.setOnClickListener {
-            viewModel.startSpeedTest(getNetworkLabel())
+            viewModel.startSpeedTest()
         }
 
         binding.btnSpeedCancel.setOnClickListener {
@@ -93,6 +100,50 @@ class ResourceSpeedSectionFragment : Fragment() {
         binding.speedResultStatus.isVisible = resultRes != null
 
         renderMeteredWarning(state.isMeteredWarning)
+        renderTrafficWarning(state.isTrafficWarning)
+        renderPinPrompt(state.pinPromptResource)
+    }
+
+    private fun renderPinPrompt(resource: MediaResource?) {
+        if (resource == null) {
+            promptingPinResourceId = null
+        } else if (promptingPinResourceId != resource.id) {
+            promptingPinResourceId = resource.id
+            ResourcePasswordManager(requireContext(), layoutInflater).checkResourcePin(
+                resource = resource,
+                onDismissedWithoutPin = {
+                    promptingPinResourceId = null
+                    viewModel.onPinDismissed()
+                },
+                onPasswordValidated = {
+                    promptingPinResourceId = null
+                    viewModel.onPinValidated(resource.id)
+                },
+            )
+        }
+    }
+
+    /**
+     * S5470: the first-time question before an Internet-mode test, which sends about 20 MB through the operator.
+     * Held in its own field so an open metered question is not torn down by this one, and the other way round.
+     */
+    private fun renderTrafficWarning(isWarning: Boolean) {
+        if (!isWarning) {
+            trafficDialog?.dismiss()
+            trafficDialog = null
+            return
+        }
+        if (trafficDialog != null) return
+
+        trafficDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.network_monitor_warn_speed_test_title)
+            .setMessage(R.string.network_monitor_warn_speed_test_message)
+            .setPositiveButton(R.string.network_monitor_action_continue) { _, _ ->
+                viewModel.confirmTrafficWarning()
+            }
+            .setNegativeButton(R.string.cancel) { _, _ -> viewModel.dismissTrafficWarning() }
+            .setOnCancelListener { viewModel.dismissTrafficWarning() }
+            .showBoundTo(this)
     }
 
     /**
@@ -113,7 +164,7 @@ class ResourceSpeedSectionFragment : Fragment() {
             .setTitle(R.string.network_monitor_warn_metered_title)
             .setMessage(R.string.network_monitor_warn_metered_message)
             .setPositiveButton(R.string.network_monitor_action_continue) { _, _ ->
-                viewModel.startSpeedTest(getNetworkLabel(), allowMetered = true)
+                viewModel.startSpeedTest(allowMetered = true)
             }
             .setNegativeButton(R.string.cancel) { _, _ -> viewModel.dismissMeteredWarning() }
             .setOnCancelListener { viewModel.dismissMeteredWarning() }
@@ -127,9 +178,10 @@ class ResourceSpeedSectionFragment : Fragment() {
 
     private fun setupTargetPicker(state: ResourceSpeedUiState) {
         pickerResources = state.resources
+        val lockedSuffix = getString(R.string.cd_resource_pin_protected)
         val options = buildList {
             add(getString(R.string.network_monitor_target_internet))
-            addAll(state.resources.map { it.name })
+            addAll(state.resources.map { if (it.isPinProtected) "${it.name} ($lockedSuffix)" else it.name })
         }
         // A running test emits progress many times a second; a new adapter each time would close the open
         // dropdown under the finger.
@@ -152,8 +204,6 @@ class ResourceSpeedSectionFragment : Fragment() {
             }
         }
     }
-
-    private fun getNetworkLabel(): String = getString(R.string.network_monitor_section_resource_speed)
 
     private companion object {
         // A typographic placeholder, not a phrase - it reads the same in every locale.

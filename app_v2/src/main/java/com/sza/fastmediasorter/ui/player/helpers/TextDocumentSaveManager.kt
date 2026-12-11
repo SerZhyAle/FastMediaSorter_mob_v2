@@ -12,6 +12,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.util.findLifecycleOwner
 import com.sza.fastmediasorter.util.showBoundToHost
@@ -119,7 +120,7 @@ internal class TextDocumentSaveManager(
         }
 
     private fun write(uri: Uri, bytes: ByteArray): Int? = try {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+        context.contentResolver.openSyncedOutputStream(uri, "wt")?.use { it.write(bytes) }
             ?: throw IOException("Document provider did not open a write stream")
         null
     } catch (error: SecurityException) {

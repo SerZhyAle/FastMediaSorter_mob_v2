@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S4554: the composer form shared by both orientations of dialog_ticket_composer.xml.
+<!-- S4554: the composer form shared by both orientations of activity_ticket_composer.xml.
      Focus order: text -> voice -> attach -> attach logs -> attachments -> project -> destination.
-     S4663 added the destination selector; both orientations include this one file, so no layout-land
-     twin exists. -->
+     S5361: project and destination live in include_ticket_composer_target.xml, which landscape places
+     in its second column. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_small"
+        android:text="@string/ticket_inbox_intro"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
@@ -19,6 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="top|start"
+            android:imeOptions="flagNoExtractUi|flagNoFullscreen"
             android:inputType="textMultiLine|textCapSentences"
             android:minLines="3"
             android:nextFocusDown="@+id/btnTicketVoice" />
@@ -37,7 +45,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/ticket_inbox_record_voice"
             android:nextFocusUp="@id/etTicketText"
-            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusDown="@+id/spinnerTicketProject"
             android:nextFocusRight="@id/btnTicketAttach"
             android:nextFocusForward="@id/btnTicketAttach"
             android:text="@string/ticket_inbox_voice_caption"
@@ -51,7 +59,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/ticket_inbox_attach"
             android:nextFocusUp="@id/etTicketText"
-            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusDown="@+id/spinnerTicketProject"
             android:nextFocusLeft="@id/btnTicketVoice"
             android:nextFocusRight="@id/btnTicketAttachLogs"
             android:nextFocusForward="@id/btnTicketAttachLogs"
@@ -66,7 +74,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/ticket_inbox_attach_logs"
             android:nextFocusUp="@id/etTicketText"
-            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusDown="@+id/spinnerTicketProject"
             android:nextFocusLeft="@id/btnTicketAttach"
             android:text="@string/ticket_inbox_logs_caption"
             android:tooltipText="@string/ticket_inbox_attach_logs"
@@ -101,53 +109,4 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:nestedScrollingEnabled="false" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_small"
-        android:labelFor="@+id/spinnerTicketProject"
-        android:text="@string/ticket_inbox_project_label" />
-
-    <Spinner
-        android:id="@+id/spinnerTicketProject"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/ticket_inbox_project_label"
-        android:focusable="true"
-        android:minHeight="@dimen/touch_target_min_height"
-        android:nextFocusDown="@+id/spinnerTicketDestination"
-        android:nextFocusUp="@+id/btnTicketAttachLogs" />
-
-    <TextView
-        android:id="@+id/tvTicketProjectsHint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/ticket_inbox_projects_unavailable"
-        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
-        android:visibility="gone" />
-
-    <LinearLayout
-        android:id="@+id/ticketDestinationRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_small"
-        android:orientation="vertical">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:labelFor="@+id/spinnerTicketDestination"
-            android:text="@string/ticket_inbox_destination_label" />
-
-        <Spinner
-            android:id="@+id/spinnerTicketDestination"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/ticket_inbox_destination_label"
-            android:focusable="true"
-            android:minHeight="@dimen/touch_target_min_height"
-            android:nextFocusDown="@+id/btnTicketRefresh"
-            android:nextFocusUp="@+id/spinnerTicketProject" />
-    </LinearLayout>
 </LinearLayout>

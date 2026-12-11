@@ -279,12 +279,12 @@ class BrowseNavigationManager(
     /**
      * Navigate to a specific breadcrumb depth.
      * @param depth 0 = resource root, 1 = first subfolder, etc.
+     * @return `true` if the folder changed; `false` for a no-op. The caller clears the selection
+     * only on `true`, so a no-op click never drops the user's checked files.
      */
-    fun navigateToDepth(depth: Int) {
+    fun navigateToDepth(depth: Int): Boolean {
         val s = stateFlow.value
-        if (!s.isSubfolderMode) return
-        s.resource ?: return
-        val currentPath = s.currentPath ?: return
+        if (!isBreadcrumbJump(s, depth)) return false
 
         // S0917: reconstruct the target from the tracked path/name stacks by breadcrumb index
         // instead of string-parsing currentPath against resource.path. Cloud resources use flat
@@ -292,14 +292,8 @@ class BrowseNavigationManager(
         // name, so startsWith/removePrefix/split never matched and any non-adjacent cloud
         // breadcrumb silently no-op'd. The stacks already hold the real per-level path and name
         // for every resource type (local, network, cloud), so index == depth needs no parsing.
-        val fullPaths = s.pathStack + currentPath
+        val fullPaths = s.pathStack + listOfNotNull(s.currentPath)
         val fullNames = s.folderNameStack + listOfNotNull(s.currentFolderName)
-
-        if (depth < 0 || depth >= fullPaths.size) {
-            Timber.w("BrowseNavigationManager.navigateToDepth: invalid depth $depth (max ${fullPaths.size - 1})")
-            return
-        }
-        if (depth == fullPaths.size - 1) return // already at this level - breadcrumb self-click
 
         val targetPath = fullPaths[depth]
         val newStack = fullPaths.take(depth)
@@ -318,6 +312,21 @@ class BrowseNavigationManager(
             )
         }
         scope.launch(ioDispatcher) { loadDirectoryContents(targetPath) }
+        return true
+    }
+
+    /**
+     * Whether a breadcrumb click at [depth] moves the folder. [navigateToDepth] returns this result,
+     * and the ViewModel clears the selection only on `true`.
+     */
+    private fun isBreadcrumbJump(s: BrowseState, depth: Int): Boolean {
+        val levels = s.pathStack.size + 1
+        val inSubfolder = s.isSubfolderMode && s.resource != null && s.currentPath != null
+        if (inSubfolder && depth !in 0 until levels) {
+            Timber.w("BrowseNavigationManager.navigateToDepth: invalid depth $depth (max ${levels - 1})")
+        }
+        // The last index is the current level: a self-click is not a jump.
+        return inSubfolder && depth in 0 until levels - 1
     }
 
     // ── Breadcrumb helpers ────────────────────────────────────────────────────

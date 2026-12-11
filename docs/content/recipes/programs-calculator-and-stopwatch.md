@@ -15,7 +15,7 @@ why: |
 
   A children's race, laps around the stadium, a plank that must last two minutes - the stopwatch measures up to four people at once, plays music while it runs, and writes the result into a file you can send to the coach.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "**Calculator** and **Stopwatch** switched on in **Settings**, the **Management** tab, **Additional programs and scenarios** - both are off after installation. See [Built-in programs](page:programs.built-in-mini-apps)."
   - "For music during a run: some audio files on the phone."
 steps:
@@ -43,6 +43,14 @@ steps:
       If there is no answer yet - for example you are dividing and the divisor is still 0 - nothing is shown rather than an error. The error comes only when you press **=**: **Can't divide by zero.**
 
       Tap the result to copy it. Tap the three-dots key for the menu: **Copy**, **Paste**, **Round**, **Function**, **Send result**, **Save history**, **Clear history** and **Calculator settings**.
+    image_bookmark:
+      shot_id: programs.calculator-and-stopwatch-count
+      device_profile: phone
+      screen_state: programs-calculator-and-stopwatch-count
+      alt: "Fast Media Sorter & Organizer screen showing Count - and see the answer as you type"
+      caption: "Count - and see the answer as you type."
+      title: "Screenshot: Count - and see the answer as you type"
+      desc: "App UI demonstrating Count - and see the answer as you type (phone)."
   - number: 3
     id: long-press
     title: Touch and hold a key for its second job
@@ -74,11 +82,27 @@ steps:
       - **Group digits** - put a comma between every three digits, on both sides of the decimal point, so 1234567 reads as 1,234,567.
       - **Result size** - a slider for the size of the result.
       - **Keypad** - **Normal**, **Large keys** for easier tapping, or **Compact, bottom right** to reach every key with one thumb.
+    image_bookmark:
+      shot_id: programs.calculator-and-stopwatch-history-and-settings
+      device_profile: phone
+      screen_state: programs-calculator-and-stopwatch-history-and-settings
+      alt: "Fast Media Sorter & Organizer screen showing Use the history and set the calculator up"
+      caption: "Use the history and set the calculator up."
+      title: "Screenshot: Use the history and set the calculator up"
+      desc: "App UI demonstrating Use the history and set the calculator up (phone)."
   - number: 5
     id: watch-calculator
     title: The calculator on your watch
     text: |
       FastMedia Wear on a paired [watch](term:watch) has its own calculator. The **C** key sits in its own row below the keypad, with a gap above it, so you do not clear a sum by accident, and the result field is wide. Holding **0** types three zeros, holding the menu key leaves the calculator, and turning the crown on the history page makes the history text bigger or smaller. More about the programs of the watch: [Wrist programs, timers and tools](page:wear.wrist-mini-apps-and-tools).
+    image_bookmark:
+      shot_id: programs.calculator-and-stopwatch-watch-calculator
+      device_profile: watch
+      screen_state: programs-calculator-and-stopwatch-watch-calculator
+      alt: "Fast Media Sorter & Organizer screen showing The calculator on your watch"
+      caption: "The calculator on your watch."
+      title: "Screenshot: The calculator on your watch"
+      desc: "App UI demonstrating The calculator on your watch (watch)."
   - number: 6
     id: stopwatch-open
     title: Open the stopwatch and choose the participants

@@ -71,8 +71,8 @@
         },
         "start-value": {
           "summary": "Sets the number the counter begins from and returns to after a reset.",
-          "details": "A window asks for a whole number from 0. A new starting number also becomes the current count at once. If you were in the middle of a count, it is not saved in the history, so press Reset first when you want to keep it.",
-          "undo": "The count in progress is replaced by the starting number and is not archived. There is no undo."
+          "details": "A window asks for a whole number from 0. A new starting number also becomes the current count at once. If you were in the middle of a count, the current count is saved in the history first, just like Reset.",
+          "undo": "The count in progress is saved in the history and the counter starts from the new starting number; you can read the finished count in the history, though you cannot put it back on the counter."
         },
         "reset": {
           "summary": "Finishes the current count and starts over from the starting number.",
@@ -91,11 +91,11 @@
         "start-field": {
           "name": "Starting number field",
           "summary": "Where you type the starting number.",
-          "details": "The field opens with the current starting number selected, so you can type over it. Confirm with OK or with the Done key of the keyboard. An empty entry, a number below 0 or one above 999,999,999 keeps the window open and shows a message asking for a whole number from 0."
+          "details": "The window says what happens to the current count, and the field opens focused with the current starting number selected and the keyboard ready, so you can type over it at once. Confirm with OK or with the Done key of the keyboard. An empty entry, a number below 0 or one above 999,999,999 keeps the window open and shows a message asking for a whole number from 0."
         },
         "start-ok": {
           "summary": "Accepts the starting number.",
-          "details": "The counter jumps to the new number and the start time is cleared until the next press."
+          "details": "If a count was in progress, it goes to the top of the history. The counter jumps to the new number and the start time is cleared until the next press."
         },
         "confirm-reset": {
           "name": "Reset the counter?",
@@ -161,8 +161,8 @@
         },
         "start-value": {
           "summary": "Задаёт число, с которого счётчик начинает и к которому возвращается после сброса.",
-          "details": "Окно просит целое число от 0. Новое начальное число сразу становится и текущим счётом. Если вы были посреди подсчёта, он не попадёт в историю, поэтому сначала нажмите «Сбросить», если хотите его сохранить.",
-          "undo": "Идущий подсчёт заменяется начальным числом и не архивируется. Отменить это нельзя."
+          "details": "Окно просит целое число от 0. Новое начальное число сразу становится и текущим счётом. Если вы были посреди подсчёта, текущий счёт сначала сохраняется в истории - так же, как при сбросе.",
+          "undo": "Идущий подсчёт сохраняется в истории, а счётчик переходит на новое начальное число; законченный подсчёт остаётся в истории, но вернуть его на счётчик нельзя."
         },
         "reset": {
           "summary": "Завершает текущий подсчёт и начинает заново с начального числа.",
@@ -181,11 +181,11 @@
         "start-field": {
           "name": "Поле начального числа",
           "summary": "Здесь вводится начальное число.",
-          "details": "Поле открывается с выделенным текущим начальным числом, так что можно сразу печатать поверх. Подтвердите кнопкой «ОК» или клавишей «Готово» на клавиатуре. Пустой ввод, число меньше 0 или больше 999 999 999 оставляет окно открытым и показывает сообщение с просьбой ввести целое число от 0."
+          "details": "Окно сообщает, что произойдёт с текущим счётом, а поле открывается уже в фокусе с выделенным начальным числом и открытой клавиатурой, так что можно сразу печатать поверх. Подтвердите кнопкой «ОК» или клавишей «Готово» на клавиатуре. Пустой ввод, число меньше 0 или больше 999 999 999 оставляет окно открытым и показывает сообщение с просьбой ввести целое число от 0."
         },
         "start-ok": {
           "summary": "Принимает начальное число.",
-          "details": "Счётчик переходит на новое число, а время начала сбрасывается до следующего нажатия."
+          "details": "Если шёл подсчёт, он попадает в начало истории. Счётчик переходит на новое число, а время начала сбрасывается до следующего нажатия."
         },
         "confirm-reset": {
           "name": "Сбросить счётчик?",
@@ -251,8 +251,8 @@
         },
         "start-value": {
           "summary": "Задає число, з якого лічильник починає і до якого повертається після скидання.",
-          "details": "Вікно просить ціле число від 0. Нове початкове число одразу стає й поточним ліком. Якщо ви були посеред підрахунку, він не потрапить в історію, тому спершу натисніть «Скинути», якщо хочете його зберегти.",
-          "undo": "Підрахунок, що йде, замінюється початковим числом і не архівується. Скасувати це не можна."
+          "details": "Вікно просить ціле число від 0. Нове початкове число одразу стає й поточним ліком. Якщо ви були посеред підрахунку, поточний лік спершу зберігається в історії - так само, як під час скидання.",
+          "undo": "Підрахунок, що йде, зберігається в історії, а лічильник переходить на нове початкове число; завершений підрахунок лишається в історії, але повернути його на лічильник не можна."
         },
         "reset": {
           "summary": "Завершує поточний підрахунок і починає заново з початкового числа.",
@@ -271,11 +271,11 @@
         "start-field": {
           "name": "Поле початкового числа",
           "summary": "Тут вводиться початкове число.",
-          "details": "Поле відкривається з виділеним поточним початковим числом, тож можна одразу друкувати поверх. Підтвердьте кнопкою «OK» або клавішею «Готово» на клавіатурі. Порожній ввід, число менше за 0 чи більше за 999 999 999 залишає вікно відкритим і показує повідомлення з проханням ввести ціле число від 0."
+          "details": "Вікно повідомляє, що станеться з поточним ліком, а поле відкривається вже у фокусі з виділеним початковим числом і відкритою клавіатурою, тож можна одразу друкувати поверх. Підтвердьте кнопкою «OK» або клавішею «Готово» на клавіатурі. Порожній ввід, число менше за 0 чи більше за 999 999 999 залишає вікно відкритим і показує повідомлення з проханням ввести ціле число від 0."
         },
         "start-ok": {
           "summary": "Приймає початкове число.",
-          "details": "Лічильник переходить на нове число, а час початку скидається до наступного натискання."
+          "details": "Якщо тривав підрахунок, він потрапляє на початок історії. Лічильник переходить на нове число, а час початку скидається до наступного натискання."
         },
         "confirm-reset": {
           "name": "Скинути лічильник?",

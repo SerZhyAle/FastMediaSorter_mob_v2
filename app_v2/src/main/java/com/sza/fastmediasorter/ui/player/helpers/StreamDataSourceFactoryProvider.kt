@@ -12,7 +12,6 @@ import androidx.media3.datasource.HttpDataSource
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.domain.player.BroadcastPasswordRequiredException
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
-import timber.log.Timber
 import java.io.OutputStream
 
 /**
@@ -75,7 +74,6 @@ private class RadioHttpDataSource(
             delegate.clearRequestProperty(HEADER_AUTHORIZATION)
             dataSpec
         }
-        Timber.d("S5108: radio open without the ICY override")
         val effectiveSpec = if (!userInfo.isNullOrEmpty() && host != null) {
             authSpec.withAdditionalHeaders(mapOf(HEADER_AUTHORIZATION to basicAuthHeaderValue(userInfo)))
         } else {

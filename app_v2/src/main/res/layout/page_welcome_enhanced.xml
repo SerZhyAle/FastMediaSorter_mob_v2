@@ -16,6 +16,8 @@
         android:id="@+id/layoutContent"
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:paddingHorizontal="@dimen/margin_large"
+        android:paddingBottom="@dimen/margin_normal"
         app:layout_constraintWidth_max="@dimen/welcome_content_max_width"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -74,8 +76,10 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/welcome_description_margin_top"
+            android:paddingBottom="@dimen/margin_medium"
             android:fillViewport="true"
             android:clipToPadding="false"
+            android:scrollbars="vertical"
             android:requiresFadingEdge="vertical"
             android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -104,7 +108,11 @@
                     android:clickable="true"
                     android:visibility="gone"
                     android:contentDescription="@string/welcome_language_picker_hint"
-                    tools:text="English" />
+                    app:icon="@drawable/ic_language"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/token_spacing_8"
+                    app:iconTint="?attr/colorPrimary"
+                    tools:text="Language: English" />
 
                 <!-- Theme picker: visible only on the first Welcome page. Mirrors the language picker
                      (styling, focusability) and recreates the activity immediately after a selection
@@ -161,7 +169,7 @@
                     android:id="@+id/tvThemeAppliesHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/token_spacing_8"
                     android:gravity="center"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"

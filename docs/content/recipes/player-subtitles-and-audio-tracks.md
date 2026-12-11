@@ -13,7 +13,7 @@ canonical_url: documentation/player/subtitles-and-audio-tracks.html
 why: |
   A film downloaded from the internet often carries several soundtracks - the original language, a dubbed one, a commentary - and several sets of subtitles. The phone does not know which one you want. This recipe shows where to pick them, how streams pick your language by themselves, and a few extras that live in the same window: loudness, the balance between the ears, the playback speed, colors and 3D.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy, VR or FOSS [edition](term:edition). The Photos edition does not play video."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play video."
   - "A video with more than one soundtrack or with subtitles - for example an MKV film."
   - "Color controls (HUE and Light) are in Standard, noLegal, Legacy and VR."
 steps:
@@ -41,6 +41,14 @@ steps:
       Some formats cannot be played by every phone. Such tracks are marked in the list. If none of the soundtracks can be played, the film plays without sound and the app says so once - "Audio format not supported - playing without sound" - so you know the file is fine and it is the phone that cannot decode that sound. For Blu-ray files the message also names the formats it found.
 
       For [streams](term:stream) the app can pick your language by itself: set **Audio language for streams** in **Settings**, the **Media** tab, section **Streams**. When a stream offers a soundtrack in that language, the player chooses it, and a track you pick for one channel is remembered for that channel.
+    image_bookmark:
+      shot_id: player.subtitles-and-audio-tracks-audio-track
+      device_profile: phone
+      screen_state: player-subtitles-and-audio-tracks-audio-track
+      alt: "Fast Media Sorter & Organizer screen showing Switch the language of the soundtrack"
+      caption: "Switch the language of the soundtrack."
+      title: "Screenshot: Switch the language of the soundtrack"
+      desc: "App UI demonstrating Switch the language of the soundtrack (phone)."
   - number: 3
     id: subtitles
     title: Turn subtitles on and make them readable
@@ -63,6 +71,14 @@ steps:
       **Volume** sets how loud this player is, separately from the phone volume: **Mute**, **50%** or **MAX**, or anything in between with the slider.
 
       **Balance** moves the sound between the left and right ear: **50/50** is even, **30/70** favors the right, **70/30** the left. It helps with one weak earbud or a hearing difference, and it applies everywhere the app plays sound - videos, music and background listening. A file with a single sound channel (mono) plays normally; there is nothing to balance, and the section says "Mono audio - no channels to balance".
+    image_bookmark:
+      shot_id: player.subtitles-and-audio-tracks-volume-balance
+      device_profile: phone
+      screen_state: player-subtitles-and-audio-tracks-volume-balance
+      alt: "Fast Media Sorter & Organizer screen showing Loudness and the balance between the ears"
+      caption: "Loudness and the balance between the ears."
+      title: "Screenshot: Loudness and the balance between the ears"
+      desc: "App UI demonstrating Loudness and the balance between the ears (phone)."
   - number: 5
     id: speed-color
     title: Speed and colors
@@ -70,15 +86,31 @@ steps:
       **Speed** has quick buttons **0.5x**, **1.5x** and **2x**, and a slider from 0.1x to 3x, including 0.3x. The player remembers the last speed and uses it for the next video.
 
       **HUE** turns all the colors of the picture around the color wheel, **Light** makes the picture brighter or darker. Both change only what you see, never the file, and the player remembers them for next time.
+    image_bookmark:
+      shot_id: player.subtitles-and-audio-tracks-speed-color
+      device_profile: phone
+      screen_state: player-subtitles-and-audio-tracks-speed-color
+      alt: "Fast Media Sorter & Organizer screen showing Speed and colors"
+      caption: "Speed and colors."
+      title: "Screenshot: Speed and colors"
+      desc: "App UI demonstrating Speed and colors (phone)."
   - number: 6
     id: stereo-3d
     title: Watch 3D films on an ordinary screen
     text: |
       A 3D film stores two pictures, one for each eye, side by side (SBS) or one above the other (OU). On a normal screen that looks like a double image. Fast Media Sorter & Organizer recognizes such films: when the file itself says it is 3D, the player trusts that label; otherwise it guesses from the shape of the picture, and ordinary widescreen films are not mistaken for 3D.
 
-      With **Show 3D content from one eye** turned on (**Settings**, the **Player** tab; on by default) a 3D film shows the picture of one eye, filling the screen.
+      With **Show 3D content from one eye** turned on (**Settings**, the **Player** tab; see the [settings reference](../../docs/SETTINGS_REFERENCE.html)) a 3D film shows the picture of one eye, filling the screen.
 
       In the VR and noLegal editions, with 3D and VR switched on in the settings, the Control window has a **3D** section where you can choose the format yourself: **Auto-detect**, **Side-by-Side (SBS)**, **Over-Under (OU)** or **Mono (Disabled)**, plus the 360° and 180° formats. For the full headset experience see [spatial 3D and 360 cinema](page:vr.spatial-cinema-playback).
+    image_bookmark:
+      shot_id: player.subtitles-and-audio-tracks-stereo-3d
+      device_profile: phone
+      screen_state: player-subtitles-and-audio-tracks-stereo-3d
+      alt: "Fast Media Sorter & Organizer screen showing Watch 3D films on an ordinary screen"
+      caption: "Watch 3D films on an ordinary screen."
+      title: "Screenshot: Watch 3D films on an ordinary screen"
+      desc: "App UI demonstrating Watch 3D films on an ordinary screen (phone)."
 outcome: |
   The film plays in your language with subtitles you can read from the sofa, the sound sits where your ears want it, and 3D films look right on the phone.
 tips:

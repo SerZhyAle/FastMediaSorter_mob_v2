@@ -150,6 +150,7 @@ class OperationsProgramsManager(
         if (binding.rowEnableStopwatch.isChecked != settings.enableStopwatch) {
             binding.rowEnableStopwatch.setCheckedSilently(settings.enableStopwatch)
         }
+        binding.rowOpenStopwatchSettings.isEnabled = settings.enableStopwatch
         binding.rowEnableNetworkMonitor.isVisible = networkMonitorAvailableInBuild
         if (binding.rowEnableNetworkMonitor.isChecked != settings.enableNetworkMonitor) {
             binding.rowEnableNetworkMonitor.setCheckedSilently(settings.enableNetworkMonitor)

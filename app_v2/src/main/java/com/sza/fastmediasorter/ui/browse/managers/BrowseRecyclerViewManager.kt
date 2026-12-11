@@ -59,6 +59,8 @@ class BrowseRecyclerViewManager(
         const val GRID_CARD_PADDING_DP = 8f
         const val TABLET_WIDTH_DP = 600f
         const val TABLET_MIN_GRID_SPAN = 3
+        const val WIDE_TABLET_WIDTH_DP = 840f
+        const val WIDE_TABLET_MIN_GRID_ITEM_WIDTH_DP = 160f
     }
     
     init {
@@ -196,7 +198,12 @@ class BrowseRecyclerViewManager(
         // In compact mode use half the icon size for span count so more columns fit;
         // the adapter's onBindViewHolder renders each thumbnail at iconSize/2 internally.
         val effectiveIconSizeDp = (if (isCompactMode) iconSize / 2 else iconSize).toFloat()
-        val itemWidthDp = effectiveIconSizeDp + GRID_CARD_PADDING_DP
+        val rawItemWidthDp = effectiveIconSizeDp + GRID_CARD_PADDING_DP
+        val itemWidthDp = if (!isCompactMode && !disableThumbnails && screenWidthDp >= WIDE_TABLET_WIDTH_DP) {
+            maxOf(rawItemWidthDp, WIDE_TABLET_MIN_GRID_ITEM_WIDTH_DP)
+        } else {
+            rawItemWidthDp
+        }
 
         // Calculate span count with minimum for tablets
         val calculatedSpanCount = (screenWidthDp / itemWidthDp).toInt()

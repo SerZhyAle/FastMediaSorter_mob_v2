@@ -135,6 +135,10 @@ class PhoneWearListenerService : WearableListenerService() {
 
     @Inject lateinit var wearTouristWeatherRequestHandler: WearTouristWeatherRequestHandler
 
+    @Inject lateinit var wearWatchBatteryReceiver: WearWatchBatteryReceiver
+
+    @Inject lateinit var phoneBatteryReportSender: com.sza.fastmediasorter.domain.repository.PhoneBatteryReportSender
+
     // S2462: built from the injected Gson rather than injected itself - it carries no state and no
     // dependency of its own, so a Hilt binding would be ceremony around a constructor call.
     private val settingsPayloadDecoder: WearSettingsPayloadDecoder by lazy {
@@ -144,6 +148,14 @@ class PhoneWearListenerService : WearableListenerService() {
     @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
+
+    // The Data Layer only binds this service (WearableListenerService handles no start command), so a
+    // start carries no work whatever action it names - but a foreground start must still be answered.
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Timber.d("S5460: start command received, action=${intent?.action}")
+        WearListenerStartGuard.answerAndStop(this, startId)
+        return START_NOT_STICKY
+    }
 
     override fun onMessageReceived(event: MessageEvent) {
         when (event.path) {
@@ -179,7 +191,7 @@ class PhoneWearListenerService : WearableListenerService() {
             WearDataLayerPaths.LOG_REPORT_REQUEST ->
                 handleLogReport(event.sourceNodeId, event.data)
             WearDataLayerPaths.SYSTEM_INFO_REPORT ->
-                handleSystemInfoReport(event.sourceNodeId, event.data)
+                applicationScope.launch { wearSystemInfoReportReceiver.handle(event.sourceNodeId, event.data) }
             // Launched inline rather than through a handler of its own: this class sits on detekt's
             // function ceiling, and the receiver is what the branch would delegate to anyway.
             WearDataLayerPaths.CLIPBOARD_TEXT_FROM_WATCH ->
@@ -219,6 +231,8 @@ class PhoneWearListenerService : WearableListenerService() {
                 phoneCameraSessionCommandManager.handleStop(event.sourceNodeId, event.data)
             WearDataLayerPaths.CAMERA_VIEW_SWITCH ->
                 phoneCameraSessionCommandManager.handleSwitch(event.sourceNodeId, event.data)
+            WearDataLayerPaths.PHONE_BATTERY_REQUEST ->
+                applicationScope.launch { phoneBatteryReportSender.pushNow() }
             // S3216: the distress-signal routes are matched by the handler rather than by two branches
             // here. This class is AT detekt's 40-function ceiling, so a third dispatch half of its own
             // would not compile clean, and the handler is what a branch would delegate to anyway. An
@@ -424,6 +438,7 @@ class PhoneWearListenerService : WearableListenerService() {
             WearDataLayerPaths.TOURIST_WEATHER_REQUEST -> applicationScope.launch {
                 wearTouristWeatherRequestHandler.handle(payloadBytes)
             }
+            WearDataLayerPaths.WATCH_BATTERY -> wearWatchBatteryReceiver.handle(payloadBytes)
         }
     }
 
@@ -550,12 +565,6 @@ class PhoneWearListenerService : WearableListenerService() {
     private fun handleLogReport(nodeId: String, data: ByteArray) {
         applicationScope.launch {
             wearLogReportReceiver.handle(nodeId, data)
-        }
-    }
-
-    private fun handleSystemInfoReport(nodeId: String, data: ByteArray) {
-        applicationScope.launch {
-            wearSystemInfoReportReceiver.handle(nodeId, data)
         }
     }
 

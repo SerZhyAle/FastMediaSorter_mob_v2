@@ -263,6 +263,18 @@ class DeliverableInventoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun cancelDownload(item: ExtensionItem) {
+        when (item) {
+            is ExtensionItem.Module -> runner.cancel(item.set)
+            is ExtensionItem.LanguageData -> tesseractModelManager.cancelDownload(item.languageCode, item.tier)
+            is ExtensionItem.Catalog, is ExtensionItem.TranslationLanguage -> Unit
+        }
+        val status = statusFlowFor(item)
+        if (status.value is ExtensionStatus.Downloading) {
+            status.value = ExtensionStatus.NotInstalled
+        }
+    }
+
     override suspend fun uninstall(item: ExtensionItem) {
         when (item) {
             is ExtensionItem.Module -> {
@@ -418,6 +430,7 @@ class DeliverableInventoryImpl @Inject constructor(
     private fun failureMessage(failure: OcrPackFailure): String = appContext.getString(
         when (failure) {
             OcrPackFailure.OFFLINE -> R.string.ocr_pack_failed_offline
+            OcrPackFailure.SOURCE_UNREACHABLE -> R.string.ocr_pack_failed_source_unreachable
             OcrPackFailure.NO_SPACE -> R.string.ocr_pack_failed_no_space
             OcrPackFailure.CORRUPT -> R.string.ocr_pack_failed_corrupt
             OcrPackFailure.UNSUPPORTED_LANGUAGE -> R.string.ocr_language_unsupported
@@ -535,7 +548,7 @@ class DeliverableInventoryImpl @Inject constructor(
             // (pack + coords sidecar) and kept honest by assert-delivery-size-estimates.ps1.
             DeliverableSet.CHANNEL_PREVIEW_ATLAS to 14_806_317L,
             DeliverableSet.STREAM_LOGO_ATLAS to 10_232_740L,
-            DeliverableSet.VLC_ENGINE to 46_181_608L
+            DeliverableSet.VLC_ENGINE to 45_976_496L
         )
     }
 }

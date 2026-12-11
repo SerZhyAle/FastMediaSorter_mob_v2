@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">تعذّرت قراءة السجل. حاول مرة أخرى.</string>
     <string name="settings_manage_permissions">إدارة الأذونات</string>
     <string name="settings_manage_permissions_desc">عرض أذونات التطبيق ومنحها</string>
-    <string name="settings_mic_recording_ask_filename_desc">إظهار مربع إعادة التسمية قبل حفظ التسجيل</string>
+    <string name="settings_mic_recording_ask_filename_desc">عرض مربع حوار لإعادة التسمية للتسجيلات التي تُجرى في مستعرض الملفات. يسمّيها التسجيل السريع والأداة تلقائيًا</string>
     <string name="settings_mic_recording_ask_filename_title">السؤال عن اسم الملف</string>
     <string name="settings_mic_recording_enable_desc">إظهار زر ميكروفون في متصفّح الملفات لتسجيل الصوت إلى مصدر مختار أو مجلد التنزيلات</string>
     <string name="settings_mic_recording_enable_title">تفعيل التسجيل بالميكروفون</string>
@@ -153,9 +153,9 @@
     <string name="setting_enable_moving_desc">السماح بنقل الملفات إلى مجلدات الوجهة</string>
     <string name="setting_enable_pip">تفعيل صورة داخل صورة</string>
     <string name="setting_enable_pip_desc">إظهار زر PiP في المشغّل والانتقال إليه تلقائيًا عند الضغط على الشاشة الرئيسية (Android 12+)</string>
-    <string name="setting_enable_translation_desc">تفعيل ترجمة النص عبر التعرّف الضوئي</string>
+    <string name="setting_enable_translation_desc">ترجمة النص في المستندات والصور</string>
     <string name="setting_file_ops_in_overflow_menu_desc">طيّ نسخ/نقل/إعادة تسمية/حذف في قائمة ⋮ لكل صف</string>
-    <string name="setting_follow_system_rotation_summary">عند التفعيل تتبع كل نوافذ التطبيق - عدا المشغّل - إعداد التدوير التلقائي في النظام. وعند الإيقاف تتبع مستشعر الجهاز بغضّ النظر عن إعداد النظام.</string>
+    <string name="setting_follow_system_rotation_summary">عند التفعيل تتبع نوافذ التطبيق إعداد التدوير التلقائي للنظام؛ وعند الإيقاف تتبع مستشعر الجهاز. يستخدم المشغّل وشاشة البث إعداد تدوير المشغّل، وتبقى الكاميرا دائمًا في الوضع العمودي.</string>
     <string name="setting_follow_system_rotation_title">تدوير الشاشة مع التدوير التلقائي للنظام (عدا المشغّل)</string>
     <string name="setting_follow_system_rotation_player_title">تدوير شاشة المشغّل مع التدوير التلقائي للنظام</string>
     <string name="setting_follow_system_rotation_player_summary">يتيح للمشغّل اتّباع التدوير التلقائي للنظام بمعزل عن إعداد التطبيق العام.</string>
@@ -307,4 +307,6 @@
     <string name="settings_profile_confirm_title">هل تريد التبديل إلى ملف التعريف \"%1$s\"؟</string>
     <string name="settings_profile_confirm_apply">تبديل</string>
     <string name="setting_video_recording_destination_default_camera">الافتراضي: إذا كان المورد الحالي غير متاح، فمجلد كاميرا الجهاز</string>
+    <string name="setting_translation_desc_without_ocr">يترجم النص في المستندات والكتب. مترجم الكاميرا غير متاح على هذا الجهاز.</string>
+    <string name="settings_category_statistics_logs">الإحصاءات وسجلات التصحيح</string>
 </resources>

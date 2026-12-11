@@ -123,7 +123,6 @@ class ImportCompanionConfigUseCase @Inject constructor(
      * refuse before it asks the person to confirm an import that would be rejected anyway.
      */
     fun hasAcceptableFingerprint(config: CompanionConfigDto): Boolean {
-        Timber.d("S4905: companion fingerprint check present=%s", config.hostKeyFingerprintSha256 != null)
         val supplied = config.hostKeyFingerprintSha256 ?: return false
         return SshFingerprintNormalizer.canonical(supplied) == supplied
     }

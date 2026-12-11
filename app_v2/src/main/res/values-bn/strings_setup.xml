@@ -12,7 +12,7 @@
     <string name="welcome_description_1">আপনার সবকিছু এক জায়গায় রাখা মিডিয়া ব্যবস্থাপক।\nলোকাল, নেটওয়ার্ক ও ক্লাউড স্টোরেজের ফাইল ব্রাউজ করুন, সাজান ও পরিচালনা করুন - সবই সহজ স্পর্শ অঙ্গভঙ্গিতে।</string>
     <string name="welcome_description_1_details">Fast Media Sorter &amp; Organizer সব ধরনের মিডিয়া এক জায়গায় নিয়ে আসে। আপনার ডিভাইস থেকে, নেটওয়ার্ক শেয়ার থেকে বা ক্লাউড স্টোরেজ থেকে ছবি, ভিডিও, GIF ও গান খুলুন - এবং দীর্ঘক্ষণ চেপে ধরা মেনুর বদলে দ্রুত ট্যাপে সেগুলো সাজান।\n\nএখানে যা কিছু ঠিক করবেন তা পরে সেটিংসে বদলানো যাবে, তাই এই পর্দায় ভুল পছন্দ বলে কিছু নেই - এগোতে শুধু পরবর্তী চাপুন।</string>
     <string name="welcome_description_3" formatted="false">প্লেয়ার দ্রুত অ্যাকশনের জন্য 9টি টাচ জোন (3×3 গ্রিড) ব্যবহার করে। নেভিগেট করতে, ফাইল কপি/মুভ/ডিলিট করতে, বা কমান্ড প্যানেল অ্যাক্সেস করতে জোনে ট্যাপ করুন। বিস্তারিত জানতে উপরের স্কিমটি দেখুন।</string>
-    <string name="welcome_language_picker_hint">অ্যাপের ভাষা বেছে নিন</string>
+    <string name="welcome_language_picker_hint">ইন্টারফেসের ভাষা বেছে নিন</string>
     <string name="welcome_profile_audio_player_desc">শুধু অডিও ডিভাইস বা MP3 প্লেয়ারের জন্য সবচেয়ে উপযুক্ত। ছবি ও ভিডিও লুকায়; পটভূমির অডিও ও এখন বাজছে পর্দা উন্নত করে।</string>
     <string name="welcome_profile_audio_player_title">অডিও প্লেয়ার</string>
     <string name="welcome_profile_car_head_unit_desc">Android গাড়ির স্টিরিওর জন্য সবচেয়ে উপযুক্ত। অতিরিক্ত বড় বোতাম ব্যবহার করে, পর্দা চালু রাখে এবং ফাইলের কাজের চেয়ে মিডিয়া চালানোকে অগ্রাধিকার দেয়।</string>
@@ -128,7 +128,7 @@
     <string name="welcome_func_documents">নথি</string>
     <string name="welcome_func_ocr">লেখা শনাক্তকরণ (OCR)</string>
     <string name="welcome_func_translation">অনুবাদ</string>
-    <string name="welcome_func_file_manager_desc">সব ফাইল মোডের অনুমতি দেয়। প্রতিটি উৎসের জন্য এটি আলাদাভাবে চালু করতে হবে।</string>
+    <string name="welcome_func_file_manager_desc">মিডিয়া নয় এমন ফাইলও দেখান - আর্কাইভ, ইনস্টলার ও অন্যান্য ধরন। প্রতিটি রিসোর্সের জন্য আলাদাভাবে চালু করুন।</string>
     <string name="welcome_func_audio_desc">গান ও অডিও চালান, ট্র্যাক ফোল্ডারে সাজান।</string>
     <string name="welcome_func_video_desc">ভিডিও চালান ও অন্তর্নির্মিত প্লেয়ার দিয়ে ক্লিপ সাজান।</string>
     <string name="welcome_func_documents_desc">PDF, লেখা, ই-বুক ও অফিস ফাইল খুলুন।</string>
@@ -272,4 +272,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU সিঙ্গেল-থ্রেড</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU মাল্টি-থ্রেড</string>
     <string name="welcome_skip">এড়িয়ে যান</string>
+    <string name="welcome_default_player_hint_tv">যেকোনো একটি বোতাম বেছে নিন - একটি ডায়ালগ আসবে। Fast Media Sorter &amp; Organizer বেছে নিয়ে <b>সবসময়</b> চাপুন।</string>
+    <string name="welcome_language_button_label">ভাষা: %1$s</string>
+    <string name="welcome_enable_all_hint">সব ফিচার ও অনুমতি চালু করে এবং সেটআপ শেষ করে</string>
 </resources>

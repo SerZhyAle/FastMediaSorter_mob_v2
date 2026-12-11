@@ -51,4 +51,5 @@
     <string name="calculator_prank_title">खतरनाक प्रणाली संचालन</string>
     <string name="calculator_prank_message">एक खतरनाक सिस्टम ऑपरेशन पूरा हो गया है, जिसके कारण इस डिवाइस पर मौजूद सारा डेटा डिलीट हो गया है।</string>
     <string name="calculator_prank_details">अधिक जानकारी..</string>
+    <string name="calculator_history_long_press_hint">दूसरी क्रिया के लिए कुंजी को दबाए रखें</string>
 </resources>

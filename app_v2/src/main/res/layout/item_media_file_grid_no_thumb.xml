@@ -8,6 +8,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     style="@style/Widget.FastMediaSorter.Item.Row"
+    android:descendantFocusability="blocksDescendants"
     android:padding="@dimen/item_media_file_grid_unknown_padding">
 
     <!-- S3247: transparent card, so the row root's state-list paints the selection and the focus ring

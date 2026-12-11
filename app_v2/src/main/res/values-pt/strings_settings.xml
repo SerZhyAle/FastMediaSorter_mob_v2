@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">Não foi possível ler o registro. Tente de novo.</string>
     <string name="settings_manage_permissions">Gerenciar permissões</string>
     <string name="settings_manage_permissions_desc">Ver e conceder as permissões do aplicativo</string>
-    <string name="settings_mic_recording_ask_filename_desc">Mostrar a caixa de renomear antes de salvar a gravação</string>
+    <string name="settings_mic_recording_ask_filename_desc">Mostra uma caixa de renomeação para as gravações feitas no navegador de arquivos. A gravação rápida e o widget dão nome a elas automaticamente</string>
     <string name="settings_mic_recording_ask_filename_title">Perguntar o nome do arquivo</string>
     <string name="settings_mic_recording_enable_desc">Mostrar um botão de microfone no navegador de arquivos para gravar áudio numa fonte escolhida ou na pasta Downloads</string>
     <string name="settings_mic_recording_enable_title">Ativar a gravação por microfone</string>
@@ -150,9 +150,9 @@
     <string name="setting_enable_moving_desc">Permitir mover arquivos para pastas de destino</string>
     <string name="setting_enable_pip">Ativar picture-in-picture</string>
     <string name="setting_enable_pip_desc">Mostrar o botão PiP no leitor e entrar em PiP ao tocar em Início (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Ativar a tradução de texto por OCR</string>
+    <string name="setting_enable_translation_desc">Traduzir o texto em documentos e imagens</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Agrupar Copiar/Mover/Renomear/Eliminar num menu ⋮ por linha</string>
-    <string name="setting_follow_system_rotation_summary">Quando ligado, todas as janelas do aplicativo, exceto o leitor, seguem a rotação automática do sistema. Quando desligado, seguem o sensor do aparelho independentemente da configuração do sistema.</string>
+    <string name="setting_follow_system_rotation_summary">Quando ligado, as janelas do aplicativo seguem a rotação automática do sistema; quando desligado, seguem o sensor do dispositivo. O leitor e a tela de difusão usam a configuração de rotação do leitor, e a câmera fica sempre em retrato.</string>
     <string name="setting_follow_system_rotation_title">Girar a tela com a rotação automática do sistema (exceto o leitor)</string>
     <string name="setting_follow_system_rotation_player_title">Girar a tela do leitor com a rotação automática do sistema</string>
     <string name="setting_follow_system_rotation_player_summary">Deixa o leitor seguir a rotação automática do sistema independentemente da configuração geral do aplicativo.</string>
@@ -304,4 +304,6 @@
     <string name="settings_profile_confirm_title">Mudar para o perfil \"%1$s\"?</string>
     <string name="settings_profile_confirm_apply">Mudar</string>
     <string name="setting_video_recording_destination_default_camera">Padrão: se o recurso atual estiver indisponível, a pasta da câmera do dispositivo</string>
+    <string name="setting_translation_desc_without_ocr">Traduz o texto em documentos e livros. O tradutor por câmera não está disponível neste dispositivo.</string>
+    <string name="settings_category_statistics_logs">Estatísticas e logs de depuração</string>
 </resources>

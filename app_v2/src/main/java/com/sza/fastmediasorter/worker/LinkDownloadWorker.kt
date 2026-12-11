@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.worker
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -72,6 +73,10 @@ class LinkDownloadWorker @AssistedInject constructor(
         // for a run that uses the configured destination.
         const val KEY_DESTINATION = "link_dl_destination"
 
+        // S5259 / SYSTEM-SHARING 0.2 rule 6: true when enqueued via standing consent so the worker
+        // covers downloading only and suppresses foreground auto-open on Activity resume.
+        const val KEY_STANDING_CONSENT = "link_dl_standing_consent"
+
         // S0202: passed through workData so the worker can mirror the activity's auth-retry
         // context. Reserved for future single-URL retry-aware logic; currently unused inside
         // the worker but the share-Activity sets it on every enqueue.
@@ -83,6 +88,9 @@ class LinkDownloadWorker @AssistedInject constructor(
         const val KEY_RESULT_KIND = "link_dl_result_kind"
 
         const val NOTIFICATION_CHANNEL_ID = "link_download_channel"
+
+        // S5241: progress is quiet; the results channel above keeps announcing the outcome.
+        private const val PROGRESS_CHANNEL_ID = "link_download_progress_channel"
         private const val NOTIF_ID_PROGRESS = NotificationIds.LINK_DOWNLOAD_PROGRESS
 
         // Result notifications are informational; expire them automatically so stale
@@ -105,6 +113,7 @@ class LinkDownloadWorker @AssistedInject constructor(
         val url = inputData.getString(KEY_URL)
         val urls = inputData.getStringArray(KEY_URLS)
         val accountId = inputData.getString(KEY_ACCOUNT_ID)
+        val isStandingConsent = inputData.getBoolean(KEY_STANDING_CONSENT, false)
 
         if (url == null && urls.isNullOrEmpty()) {
             Timber.e("LinkDownloadWorker: no url(s) in inputData - aborting")
@@ -163,16 +172,14 @@ class LinkDownloadWorker @AssistedInject constructor(
         // same setting as the foreground auto-open path. Read here (suspend context) so
         // postResultNotification stays non-suspend, and default to false if the read fails - a
         // notification that does not open the player is the recoverable half of the mistake.
-        val openInPlayer = runCatching { settingsRepository.getSettings().first().linkAutoDownloadOpenInPlayer }
-            .onFailure {
-                it.warnUnlessCancellation("LinkDownloadWorker: open-in-player setting read failed - treating as off")
-            }
-            .getOrDefault(false)
-        postResultNotification(
-            result,
-            originalUrl = url ?: urls?.firstOrNull() ?: "",
+        val (openInPlayer, suppressSuccessNotification) = readNotificationSettings()
+        val originalUrl = url ?: urls?.firstOrNull() ?: ""
+        dispatchResultNotification(
+            result = result,
+            originalUrl = originalUrl,
             isDismissedHost = isDismissedHost,
             openInPlayer = openInPlayer,
+            suppressSuccessNotification = suppressSuccessNotification,
         )
         // S0202: surface the coordinator Result kind in outputData so the share Activity
         // observer can dispatch on it (e.g. unknown-host NoMediaFound auth escalation) when
@@ -184,15 +191,20 @@ class LinkDownloadWorker @AssistedInject constructor(
         // Activity (typically MainActivity when the user returns from Instagram/Threads)
         // can present it on resume - toast, open-in-player, or auth-required dialog -
         // without depending on whether the share Activity is still alive.
-        runCatching {
-            resultBus.publish(
-                ShareDownloadResultBus.Pending(
-                    url = url ?: urls?.firstOrNull() ?: "",
-                    result = result,
-                    notificationShown = true,
+        // S5259 / SYSTEM-SHARING 0.2 rule 6: standing consent covers downloading only - never
+        // opening, executing or importing what was fetched - so skip the bus when enqueued under
+        // standing consent; the result notification stays as the explicit user-tapped channel.
+        if (!isStandingConsent) {
+            runCatching {
+                resultBus.publish(
+                    ShareDownloadResultBus.Pending(
+                        url = url ?: urls?.firstOrNull() ?: "",
+                        result = result,
+                        notificationShown = true,
+                    )
                 )
-            )
-        }.onFailure { Timber.w(it, "result bus emit failed") }
+            }.onFailure { Timber.w(it, "result bus emit failed") }
+        }
         return Result.success(outputData)
     }
 
@@ -229,10 +241,11 @@ class LinkDownloadWorker @AssistedInject constructor(
 
     private fun updateNotification(state: LinkAutoDownloadCoordinator.ProgressState) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val builder = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, PROGRESS_CHANNEL_ID)
             .setSmallIcon(NotificationIcons.STATUS_BAR)
             .setContentTitle(context.getString(R.string.link_download_notif_title_downloading))
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .addAction(buildCancelAction())
         when (state) {
             LinkAutoDownloadCoordinator.ProgressState.Probing -> {
@@ -289,6 +302,43 @@ class LinkDownloadWorker @AssistedInject constructor(
     }
 
     // ── Result notification ───────────────────────────────────────────────────
+
+    private suspend fun readNotificationSettings(): Pair<Boolean, Boolean> {
+        val currentSettings = runCatching { settingsRepository.getSettings().first() }
+            .onFailure {
+                it.warnUnlessCancellation("LinkDownloadWorker: settings read failed - treating defaults as off")
+            }
+            .getOrNull()
+        return (currentSettings?.linkAutoDownloadOpenInPlayer ?: false) to
+            (currentSettings?.linkDownloadSuppressSuccessNotification ?: false)
+    }
+
+    private fun dispatchResultNotification(
+        result: LinkAutoDownloadCoordinator.Result,
+        originalUrl: String,
+        isDismissedHost: Boolean,
+        openInPlayer: Boolean,
+        suppressSuccessNotification: Boolean,
+    ) {
+        if (suppressSuccessNotification && isCompleteSuccess(result)) {
+            clearStaleResultSlot(originalUrl, result)
+            return
+        }
+        postResultNotification(
+            result,
+            originalUrl = originalUrl,
+            isDismissedHost = isDismissedHost,
+            openInPlayer = openInPlayer,
+        )
+    }
+
+    private fun clearStaleResultSlot(originalUrl: String, result: LinkAutoDownloadCoordinator.Result) {
+        // A retried URL must still clear any stale failure notification in its slot.
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val urlSlot = NotificationIds.slotIn(NotificationIds.LINK_DOWNLOAD_RESULTS, originalUrl.hashCode())
+        nm.cancel(urlSlot)
+        Timber.i("LinkDownloadWorker: suppressed success notification result=%s", result::class.java.simpleName)
+    }
 
     private fun postResultNotification(
         result: LinkAutoDownloadCoordinator.Result,
@@ -386,10 +436,34 @@ class LinkDownloadWorker @AssistedInject constructor(
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
         }
 
-        // Spread result notifications across 100 slots keyed by URL hash to avoid
-        // overwriting unrelated results while bounding the ID range.
-        val notifId = NotificationIds.slotIn(NotificationIds.LINK_DOWNLOAD_RESULTS, originalUrl.hashCode())
-        nm.notify(notifId, builder.build())
+        postInResultSlot(nm, result, originalUrl, builder.build())
+    }
+
+    // S5241: only the last finished download stays in the shade. Anything that asks for something keeps
+    // one of 100 slots keyed by URL hash, so an unrelated success cannot remove it.
+    private fun postInResultSlot(
+        nm: NotificationManager,
+        result: LinkAutoDownloadCoordinator.Result,
+        originalUrl: String,
+        notification: Notification,
+    ) {
+        val urlSlot = NotificationIds.slotIn(NotificationIds.LINK_DOWNLOAD_RESULTS, originalUrl.hashCode())
+        if (isCompleteSuccess(result)) {
+            // A retried URL must not keep the failure it has just overcome.
+            nm.cancel(urlSlot)
+            nm.notify(NotificationIds.LINK_DOWNLOAD_DONE, notification)
+        } else {
+            nm.notify(urlSlot, notification)
+        }
+    }
+
+    private fun isCompleteSuccess(result: LinkAutoDownloadCoordinator.Result): Boolean = when (result) {
+        is LinkAutoDownloadCoordinator.Result.Saved,
+        is LinkAutoDownloadCoordinator.Result.FellBackToDownloads,
+        -> true
+        is LinkAutoDownloadCoordinator.Result.BatchCompleted ->
+            result.summary.successCount == result.summary.totalItems
+        else -> false
     }
 
     /**
@@ -525,7 +599,7 @@ class LinkDownloadWorker @AssistedInject constructor(
      * share path. The notification is updated incrementally by `updateNotification`
      * (Step 01.5) as the coordinator emits ProgressState events.
      *
-     * Uses the existing `link_download_channel` (no new channel introduced).
+     * Posts to the low-importance progress channel (S5241), so a running download never pops up.
      */
     private fun buildForegroundInfo(text: String): ForegroundInfo {
         // S0416: the single-URL doWork path calls setForeground WITHOUT going through
@@ -533,11 +607,12 @@ class LinkDownloadWorker @AssistedInject constructor(
         // foreground notification posted to a missing channel with
         // CannotPostForegroundServiceNotificationException. ensureChannel is idempotent.
         ensureChannel(context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-        val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, PROGRESS_CHANNEL_ID)
             .setSmallIcon(NotificationIcons.STATUS_BAR)
             .setContentTitle(context.getString(R.string.link_download_notif_title_downloading))
             .setContentText(text)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setProgress(0, 0, true)
             .addAction(buildCancelAction())
             .build()
@@ -563,15 +638,25 @@ class LinkDownloadWorker @AssistedInject constructor(
     private fun ensureChannel(nm: NotificationManager) {
         // Channels are API 26; below it (legacy, API 23) a notification needs none.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        if (nm.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            NOTIFICATION_CHANNEL_ID,
-            context.getString(R.string.link_download_notif_channel_name),
-            // HIGH = heads-up notification (pops up visibly without needing to open the shade)
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = context.getString(R.string.link_download_notif_channel_description)
+        if (nm.getNotificationChannel(NOTIFICATION_CHANNEL_ID) == null) {
+            val results = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                context.getString(R.string.link_download_notif_channel_name),
+                // HIGH = heads-up notification (pops up visibly without needing to open the shade)
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.link_download_notif_channel_description)
+            }
+            nm.createNotificationChannel(results)
         }
-        nm.createNotificationChannel(channel)
+        if (nm.getNotificationChannel(PROGRESS_CHANNEL_ID) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    PROGRESS_CHANNEL_ID,
+                    context.getString(R.string.link_download_notif_progress_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+        }
     }
 }

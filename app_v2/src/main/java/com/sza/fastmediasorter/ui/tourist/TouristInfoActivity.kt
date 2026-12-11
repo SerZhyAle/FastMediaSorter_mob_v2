@@ -64,7 +64,7 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
         heroTileManager = TouristHeroTileManager(
             binding,
             contentManager,
-            onResetClicked = { focusedTile -> viewModel.resetFor(focusedTile) },
+            onStepsResetClicked = { viewModel.resetSteps() },
             // S4202: the STOPWATCH tile runs inline; the row's three buttons are its whole control surface.
             onStopwatchToggleClicked = { viewModel.toggleStopwatch() },
             onStopwatchResetClicked = { viewModel.resetStopwatch() },
@@ -93,7 +93,7 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
             actionsManager.shareLocation(state.latitude, state.longitude)
         }
 
-        binding.btnResetTrip.setOnClickListener { viewModel.resetFor(viewModel.state.value.focusedTile) }
+        binding.btnResetTrip.setOnClickListener { viewModel.resetTrip() }
 
         // S3216: the dashboard is where the owner already is when something goes wrong outdoors, so
         // the distress signal is one tap from it rather than back through the programs menu.

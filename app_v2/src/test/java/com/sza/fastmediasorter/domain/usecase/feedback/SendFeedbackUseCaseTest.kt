@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
@@ -27,9 +28,11 @@ class SendFeedbackUseCaseTest {
 
     private val inbox = mockk<TicketInboxRepository>()
     private val settings = mockk<SettingsRepository>()
-    private val useCase = SendFeedbackUseCase(inbox, settings)
+    private val ticketChannel = mockk<TicketChannelRemote>()
+    private val useCase = SendFeedbackUseCase(inbox, settings, ticketChannel)
     private val log = TicketAttachmentSource("content://logs", "logs.zip", "application/zip", TicketAttachmentRole.LOG)
     private val withFolder = AppSettings().withPrograms { copy(feedbackInboxResourceId = FOLDER_ID) }
+    private val withDirect = AppSettings().withPrograms { copy(feedbackDirectChannel = true) }
 
     @Test
     fun `without a chosen folder nothing is staged`() = runTest {
@@ -70,6 +73,31 @@ class SendFeedbackUseCaseTest {
         coEvery { inbox.stage(any()) } returns Result.failure(IOException("disk full"))
 
         assertTrue(useCase("hello", emptyList()).isFailure)
+    }
+
+    @Test
+    fun `with direct channel selected and available the form stages an ExchangeDirect packet`() = runTest {
+        every { settings.getSettings() } returns flowOf(withDirect)
+        every { ticketChannel.available } returns flowOf(true)
+        val draft = slot<TicketDraft>()
+        coEvery { inbox.stage(capture(draft)) } returns Result.success("p-direct")
+
+        val result = useCase("hello", listOf(log)).getOrThrow()
+
+        assertEquals("p-direct", result.packetId)
+        assertEquals(TicketDestination.ExchangeDirect, draft.captured.destination)
+        assertEquals(TicketOrigin.FEEDBACK, draft.captured.origin)
+    }
+
+    @Test
+    fun `with direct channel selected but unavailable nothing is staged`() = runTest {
+        every { settings.getSettings() } returns flowOf(withDirect)
+        every { ticketChannel.available } returns flowOf(false)
+
+        val result = useCase("hello", listOf(log)).getOrThrow()
+
+        assertNull(result.packetId)
+        coVerify(exactly = 0) { inbox.stage(any()) }
     }
 
     private companion object {

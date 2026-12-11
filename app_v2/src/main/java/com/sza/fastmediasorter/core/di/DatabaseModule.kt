@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.core.di
 import android.content.Context
 import androidx.room.Room
 import com.sza.fastmediasorter.core.db.DatabaseResetNotice
+import com.sza.fastmediasorter.core.storage.StorageFullGate
 import com.sza.fastmediasorter.core.util.CachedMediaMetadataExtractor
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.AppLaunchPanelTileDao
@@ -51,6 +52,7 @@ import com.sza.fastmediasorter.data.local.db.MIGRATION_61_62
 import com.sza.fastmediasorter.data.local.db.MIGRATION_62_63
 import com.sza.fastmediasorter.data.local.db.MIGRATION_63_64
 import com.sza.fastmediasorter.data.local.db.MIGRATION_64_65
+import com.sza.fastmediasorter.data.local.db.MIGRATION_65_66
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsDao
 import com.sza.fastmediasorter.data.local.db.NetworkMeasurementDao
 import com.sza.fastmediasorter.data.local.db.PendingRevocationDao
@@ -60,6 +62,7 @@ import com.sza.fastmediasorter.data.local.db.ScheduledOperationDao
 import com.sza.fastmediasorter.data.local.db.SensorSeriesDao
 import com.sza.fastmediasorter.data.local.db.StereoFormatOverrideDao
 import com.sza.fastmediasorter.data.local.db.StreamCollectionDao
+import com.sza.fastmediasorter.data.local.db.StreamHiddenChannelDao
 import com.sza.fastmediasorter.data.local.db.StreamQualityMemoryDao
 import com.sza.fastmediasorter.data.local.db.StreamSourceDao
 import com.sza.fastmediasorter.data.local.db.StreamUserStateDao
@@ -91,6 +94,14 @@ object DatabaseModule {
             // A full disk, a lock or an unopenable file says nothing about the data: wiping it would
             // turn a transient failure into permanent loss. Rethrowing leaves the file for the next launch.
             if (!DatabaseResetNotice.isResettableOpenFailure(e)) {
+                // Rethrowing here kills Application injection on every launch while the disk stays full.
+                // The unopened instance lets the process reach the storage-full screen; the gate keeps
+                // startup work and MainActivity from querying it, and Room opens it lazily once space is back.
+                if (StorageFullGate.isStorageExhausted(context, e)) {
+                    StorageFullGate.activate("database open failed: ${e.javaClass.simpleName}")
+                    Timber.e(e, "Database open failed on exhausted storage, deferring open")
+                    return buildDatabase(context)
+                }
                 Timber.e(e, "Database open failed with a non-schema error, keeping the database")
                 throw e
             }
@@ -175,7 +186,8 @@ object DatabaseModule {
                 MIGRATION_61_62,
                 MIGRATION_62_63,
                 MIGRATION_63_64,
-                MIGRATION_64_65
+                MIGRATION_64_65,
+                MIGRATION_65_66
             )
             // No fallbackToDestructiveMigration: a missing/failed migration now throws and is routed
             // through provideAppDatabase's recovery (backup + reset + user notice), not a silent
@@ -223,6 +235,12 @@ object DatabaseModule {
     @Singleton
     fun provideStreamCollectionDao(database: AppDatabase): StreamCollectionDao {
         return database.streamCollectionDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideStreamHiddenChannelDao(database: AppDatabase): StreamHiddenChannelDao {
+        return database.streamHiddenChannelDao()
     }
 
     @Provides

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.transfer.strategies
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.NetworkCredentialsResolver
 import com.sza.fastmediasorter.data.network.SmbClient
@@ -43,7 +44,7 @@ class SmbToLocalStrategy @Inject constructor(
         destFile.parentFile?.mkdirs()
 
         return try {
-            destFile.outputStream().use { outputStream ->
+            SyncedFileOutputStream(destFile).use { outputStream ->
                 when (val result = smbClient.downloadFile(
                     smbConnectionInfo.connectionInfo,
                     smbConnectionInfo.remotePath,

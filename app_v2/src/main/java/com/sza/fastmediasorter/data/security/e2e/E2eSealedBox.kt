@@ -52,7 +52,12 @@ object E2eSealedBox {
 
     fun settingsContext(appId: String): String = "settings:$appId"
 
+    fun ticketContext(packetId: String): String = "ticket:$packetId"
+
+    fun ticketResultContext(packetId: String): String = "ticket-result:$packetId"
+
     const val CLIPBOARD_CONTEXT = "clipboard"
+    const val TICKET_PROJECTS_CONTEXT = "ticket-projects"
 
     /** Seals [payload]; the caller has already cut [recipients] to the 40 seen most recently. */
     fun seal(

@@ -66,6 +66,32 @@ class DetectConflictsUseCaseTest {
     }
 
     @Test
+    fun `a trigger with a single owner blocks another command of the same surface`() {
+        val trigger = InputTrigger.Key(53)
+        val bindings = listOf(binding("navigation.random_file", trigger))
+
+        assertEquals(listOf("navigation.random_file"), useCase.ownersOf(bindings, "navigation.file_grid", trigger))
+        assertTrue(useCase.ownersOf(bindings, "navigation.random_file", trigger).isEmpty())
+    }
+
+    @Test
+    fun `a trigger owned on another surface stays free`() {
+        val trigger = InputTrigger.GamepadButton(96)
+        val bindings = listOf(binding("browser.select", trigger))
+
+        assertTrue(useCase.ownersOf(bindings, "playback.pause_play", trigger).isEmpty())
+    }
+
+    @Test
+    fun `an axis direction is owned whatever threshold it was stored with`() {
+        val bindings = listOf(binding("view.zoom_in", InputTrigger.GamepadAxis(1, 1, 0.5f)))
+
+        val owners = useCase.ownersOf(bindings, "view.zoom_out", InputTrigger.GamepadAxis(1, 1, 0.7f))
+
+        assertEquals(listOf("view.zoom_in"), owners)
+    }
+
+    @Test
     fun `conflicting command ids are de-duplicated in the result`() {
         val trigger = InputTrigger.MouseButton(1)
         val result = useCase(

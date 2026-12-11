@@ -398,4 +398,14 @@
     <string name="remote_control_log_verb_unknown">未知命令</string>
     <string name="remote_control_outcome_refused">被拒绝</string>
     <string name="exchange_failure_settings_not_addressed">此设备是在标准设置保存之后添加的，因此无法打开它。请在已有这些设置的设备上重新保存标准设置。</string>
+    <string name="exchange_failure_unavailable_command">对方设备当前不可用。只有程序正在运行且在线时，才能向其发送请求。</string>
+    <string name="exchange_failure_unsupported_command">此程序不接受来自其他设备的命令。</string>
+    <string name="exchange_failure_not_permitted_command">此程序不接受来自此设备的该命令。请开启监听，并在该程序的设置中允许此设备。</string>
+    <string name="exchange_failure_declined_command">对方设备未接受此命令。</string>
+    <string name="exchange_failure_expired_command">命令到达得太晚，未被运行。请检查两台设备的时钟，然后重新发送。</string>
+    <string name="exchange_failure_timeout_command">对方设备未及时响应。如果它在等待确认，请在那台设备上确认。</string>
+    <string name="remote_command_verb_playback_play_pause">暂停或继续正在播放的音频</string>
+    <string name="remote_command_verb_playback_next">跳到播放列表的下一项</string>
+    <string name="remote_command_verb_playback_previous">返回播放列表的上一项</string>
+    <string name="remote_command_verb_playback_start">在此应用中开始播放：%1$s</string>
 </resources>

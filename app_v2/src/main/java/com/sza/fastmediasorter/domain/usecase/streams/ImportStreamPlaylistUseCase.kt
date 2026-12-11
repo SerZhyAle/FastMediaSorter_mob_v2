@@ -61,7 +61,6 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         }
         val entries = acceptedEntries(parsed)
         val skipped = parsed.size - entries.size
-        Timber.d("S4905: playlist import parsed=%d unique=%d", parsed.size, entries.size)
 
         if (entries.isEmpty()) return@withContext ImportResult.Empty
 

@@ -8,8 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
+import com.sza.fastmediasorter.core.util.TransferFailureText
 import com.sza.fastmediasorter.databinding.DialogCopyToBinding
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -21,6 +24,7 @@ import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
+import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +79,28 @@ class FileOperationDestinationDialog(
 
     companion object {
         private const val TAG = "FileOperationDestinationDialog"
+
+        internal fun showMoveConfirmationDialog(
+            context: Context,
+            itemCount: Int,
+            destinationName: String,
+            onConfirm: () -> Unit,
+        ) {
+            val count = itemCount.coerceAtLeast(1)
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.confirm_move_title)
+                .setMessage(
+                    context.resources.getQuantityString(
+                        R.plurals.confirm_move_files_to_plural,
+                        count,
+                        count,
+                        destinationName,
+                    )
+                )
+                .setPositiveButton(R.string.move) { _, _ -> onConfirm() }
+                .setNegativeButton(R.string.cancel, null)
+                .showBoundToHost(context)
+        }
     }
 
     private lateinit var binding: DialogCopyToBinding
@@ -109,6 +135,17 @@ class FileOperationDestinationDialog(
      */
     var directoryCount: Int = 0
 
+    /**
+     * When true in MOVE mode, confirms the chosen destination before starting the move. Set before `show()`.
+     */
+    var confirmMove: Boolean = false
+
+    /**
+     * The share target sets it only when a shared link was skipped because link download is off; its
+     * presence is what shows the hint, so every other caller keeps the dialog unchanged. Set before `show()`.
+     */
+    var onOpenLinkSettings: (() -> Unit)? = null
+
     private fun setupUI() {
         binding.apply {
             // Set message based on operation type
@@ -142,6 +179,12 @@ class FileOperationDestinationDialog(
             }
 
             btnCancel.setOnClickListenerDebounced { dismiss() }
+
+            layoutLinkDownloadOffHint.isVisible = onOpenLinkSettings != null
+            btnOpenLinkSettings.setOnClickListenerDebounced {
+                onOpenLinkSettings?.invoke()
+                dismiss()
+            }
 
             // ARCHIVE mode uses only registered destinations for folder selection -
             // SAF external folder picking is out of scope here.
@@ -260,7 +303,7 @@ class FileOperationDestinationDialog(
                                 if (operationRunning) {
                                     Timber.w("Destination tap ignored - an operation is already running")
                                 } else {
-                                    performOperation(destination)
+                                    onDestinationButtonClicked(destination)
                                 }
                             }
                             // Five buttons share a row, so a fifth of the dialog is narrower than
@@ -299,6 +342,19 @@ class FileOperationDestinationDialog(
         }
         dismiss()
         return true
+    }
+
+    private fun onDestinationButtonClicked(destination: MediaResource) {
+        if (confirmMove && operationType == FileOperationType.MOVE) {
+            val itemCount = (sourceFiles.size + directoryCount).coerceAtLeast(1)
+            showMoveConfirmationDialog(context, itemCount, destination.name) {
+                if (!operationRunning) {
+                    performOperation(destination)
+                }
+            }
+            return
+        }
+        performOperation(destination)
     }
 
     private fun performOperation(destination: MediaResource) {
@@ -603,7 +659,12 @@ class FileOperationDestinationDialog(
                         else -> R.string.copy_failed
                     }
 
-                    val message = if (result.errorRes != null) {
+                    val readable = TransferFailureText.fromBlocks(
+                        context,
+                        result.formatArgs.joinToString("\n"),
+                        destinationResource?.name
+                    )
+                    val message = readable ?: if (result.errorRes != null) {
                         context.getString(result.errorRes, *result.formatArgs.toTypedArray())
                     } else {
                         context.getString(failMsgResId)

@@ -77,4 +77,53 @@ class BrowseCommandBarAllocationTest {
         assertEquals(listOf(1, 2), result.visibleIds)
         assertEquals(listOf(3), result.overflowIds)
     }
+
+    @Test
+    fun `maxVisibleSlots caps visible commands even when width is ample`() {
+        val slots = listOf(
+            slot(1, 50, 0),
+            slot(2, 50, 1),
+            slot(3, 50, 2),
+            slot(4, 50, 3)
+        )
+        val result = allocateCommandBar(
+            slots = slots,
+            availableWidthPx = 1000,
+            reservedWidthPx = 100,
+            maxVisibleSlots = 2
+        )
+        assertEquals(listOf(1, 2), result.visibleIds)
+        assertEquals(listOf(3, 4), result.overflowIds)
+    }
+
+    @Test
+    fun `maxVisibleSlots preserves input order among highest priority visible items`() {
+        val slots = listOf(
+            slot(1, 50, 3),
+            slot(2, 50, 0),
+            slot(3, 50, 2),
+            slot(4, 50, 1)
+        )
+        val result = allocateCommandBar(
+            slots = slots,
+            availableWidthPx = 1000,
+            reservedWidthPx = 100,
+            maxVisibleSlots = 2
+        )
+        assertEquals(listOf(2, 4), result.visibleIds)
+        assertEquals(listOf(1, 3), result.overflowIds)
+    }
+
+    @Test
+    fun `zero maxVisibleSlots overflows all commands`() {
+        val slots = listOf(slot(1, 50, 0), slot(2, 50, 1))
+        val result = allocateCommandBar(
+            slots = slots,
+            availableWidthPx = 1000,
+            reservedWidthPx = 100,
+            maxVisibleSlots = 0
+        )
+        assertTrue(result.visibleIds.isEmpty())
+        assertEquals(listOf(1, 2), result.overflowIds)
+    }
 }

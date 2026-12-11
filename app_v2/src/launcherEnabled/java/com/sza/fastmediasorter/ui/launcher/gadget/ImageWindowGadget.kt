@@ -50,14 +50,12 @@ private class ImageWindowGadgetView(
     private val binding =
         GadgetLauncherMediaImageWindowBinding.inflate(LayoutInflater.from(context), this)
 
-    /** A paused frame stays on screen and only the timer stops, so a tap never blanks the cell. */
-    private var paused = false
-
     init {
-        binding.mediaImageWindowTitle.setOnClickListener {
+        val openSlideshow = View.OnClickListener {
             resourceId?.let { host.run(LauncherCellCommand.Resource(it, LauncherResourceMode.SLIDESHOW)) }
         }
-        binding.mediaImageWindowFrame.setOnClickListener { paused = !paused }
+        binding.mediaImageWindowTitle.setOnClickListener(openSlideshow)
+        binding.mediaImageWindowFrame.setOnClickListener(openSlideshow)
     }
 
     override suspend fun CoroutineScope.onActive() {
@@ -76,18 +74,12 @@ private class ImageWindowGadgetView(
         }
     }
 
-    /**
-     * Re-checks the pause flag on every tick rather than around the whole wait: a frame resumes on the
-     * next tick after the tap, not one full interval later.
-     */
     private suspend fun CoroutineScope.cycle(frames: List<Uri>) {
         var index = 0
         while (isActive) {
             show(frames[index % frames.size])
             delay(MediaWindow.TICK_MS)
-            if (!paused) {
-                index++
-            }
+            index++
         }
     }
 

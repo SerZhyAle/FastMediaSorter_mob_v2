@@ -71,6 +71,7 @@ $catalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
 
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
 if (-not (Test-Path $catalog)) {
     # S3075: PLAN/ is gitignored, so a fresh clone, a release worktree and a CI runner all lack the
@@ -108,10 +109,10 @@ $openerRx = Get-TimberOpenerRegex
 # S0200AuthStateWipe legitimately embed an id and are NOT provenance tags) -
 # hence the surrounding non-word boundaries. Local to this gate: it is how a FORBIDDEN
 # id is spotted, which is this gate's own half of the invariant.
-$idRx = [regex]'(?<![A-Za-z0-9])S(?<num>\d{4})(?![0-9A-Za-z])'
+$idRx = Get-TicketIdTokenRegex -RepoRoot $repoRoot
 # Probe form: Timber.d("Sxxxx: ..) - the string may sit on a later line, so the
 # span is matched from its start and \s spans newlines.
-$probeRx = Get-TimberProbeFormRegex
+$probeRx = Get-TicketIdProbeFormRegex -RepoRoot $repoRoot
 # S2934: the probe-line-shape predicate, judged against the trimmed physical opener line. It used to
 # be a literal spelled out at the point of use here, which made this file the ONLY home of the
 # sentence "a probe owns its line" - so check-probe-present.ps1, which admits the probe in the first
@@ -156,14 +157,15 @@ foreach ($root in $scanRoots) {
             if ($trimmed.StartsWith('*') -or $trimmed.StartsWith('/*')) { continue }
 
             $level = $m.Groups['level'].Value
-            $id = 'S' + $idm.Groups['num'].Value
+            $id = $idm.Groups['id'].Value
 
             $allowed = $false
             if ($level -eq 'd') {
                 $pm = $probeRx.Match($span)
                 if ($pm.Success) {
-                    [void]$probeIds.Add('S' + $pm.Groups['num'].Value)
-                    if ($blockNeedUserTest.Contains('S' + $pm.Groups['num'].Value)) {
+                    $probeId = $pm.Groups['id'].Value
+                    [void]$probeIds.Add($probeId)
+                    if ($blockNeedUserTest.Contains($probeId)) {
                         $allowed = $true
                     }
 
@@ -184,7 +186,7 @@ foreach ($root in $scanRoots) {
                             File   = ($rel -replace '\\', '/')
                             Line   = $lineNo
                             Level  = "Timber.$level"
-                            Ticket = 'S' + $pm.Groups['num'].Value
+                            Ticket = $probeId
                             Reason = 'probe shares its line with code, or wraps across lines - a bulk delete cannot drop it safely'
                             Text   = $wholeLine
                         })

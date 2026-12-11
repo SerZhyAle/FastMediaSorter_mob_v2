@@ -14,7 +14,7 @@ why: |
 
   You do not start from an empty grid. A fresh desktop arrives already filled with useful things, grouped under headings, and every square can be changed with a long press.
 ingredients:
-  - "Fast Media Sorter & Organizer in the [Standard edition](term:standard-edition) or the [noLegal edition](term:nolegal-edition). The [launcher](term:launcher) is not part of the Lite, Photos, Legacy, VR and FOSS [editions](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the [Standard edition](term:standard-edition) or the [noLegal edition](term:nolegal-edition). The [launcher](term:launcher) is not part of the Lite, Photos, Legacy and VR [editions](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "A few minutes to look around. No root access and no extra app are needed."
   - "Optional: one or two [resources](term:resource) you already added, so the desktop can offer your own folders."
 steps:
@@ -69,6 +69,14 @@ steps:
       Captions sit on a light plate, so they stay readable over any wallpaper, and icons line up along the top of each row even when one caption takes two lines. Removing a shortcut never deletes the thing it opens.
 
       The full list of your installed apps is always one step away in [All apps](term:all-apps): open the Start menu on the [taskbar](term:taskbar), then **All apps**. Apps there are shown as a scrollable grid of icons with their names. More about the list is in [Using the desktop dock and taskbar](page:launcher.taskbar-and-dock).
+    image_bookmark:
+      shot_id: launcher.desktop-grid-and-icons-open-shortcut
+      device_profile: phone
+      screen_state: launcher-desktop-grid-and-icons-open-shortcut
+      alt: "Fast Media Sorter & Organizer screen showing Open things with one tap"
+      caption: "Open things with one tap."
+      title: "Screenshot: Open things with one tap"
+      desc: "App UI demonstrating Open things with one tap (phone)."
   - number: 4
     id: add-item
     title: Put something new on an empty square
@@ -122,6 +130,14 @@ steps:
       Choose **Stream** in the add menu and pick a [channel](term:channel) from your list in [Streams](term:streams-screen). Tap its square to start playing.
 
       Touch and hold a channel square for its menu. **Edit** opens the same window as in Streams, where you change the address, the title, the type of media and the preferred audio and subtitle language. **Add window to desktop** places a live **Stream window** of this channel in the first free square; a short message says **Window added to desktop**, or **No free space on desktop**. More ways to keep stations close are in [Shortcuts, the stream widget and the streams panel](page:streams.shortcuts-widget-and-panel).
+    image_bookmark:
+      shot_id: launcher.desktop-grid-and-icons-channels
+      device_profile: phone
+      screen_state: launcher-desktop-grid-and-icons-channels
+      alt: "Fast Media Sorter & Organizer screen showing Keep a radio or TV channel on the desktop"
+      caption: "Keep a radio or TV channel on the desktop."
+      title: "Screenshot: Keep a radio or TV channel on the desktop"
+      desc: "App UI demonstrating Keep a radio or TV channel on the desktop (phone)."
   - number: 7
     id: widgets-and-other-apps
     title: Bring in the app's widgets and other apps' shortcuts
@@ -129,6 +145,14 @@ steps:
       The [widgets](term:widget) Fast Media Sorter & Organizer offers for the Android home screen - calculator, camera, photos, reading, music, recorder, game, OCR, favorites, scheduled tasks and Now Playing - can sit on this desktop too, working the same way. Go to **Settings**, the **Management** tab, and tap **Add a gadget to the launcher desktop**; the chosen one goes into the first free place. The button is there only while the desktop is your home screen. Details are in [Placing, resizing and styling gadgets and widgets](page:launcher.android-widgets-placement).
 
       Other apps can put their own shortcuts here, exactly as on any other home screen: when a browser or a messenger offers "Add to home screen", the shortcut lands on this desktop.
+    image_bookmark:
+      shot_id: launcher.desktop-grid-and-icons-widgets-and-other-apps
+      device_profile: phone
+      screen_state: launcher-desktop-grid-and-icons-widgets-and-other-apps
+      alt: "Fast Media Sorter & Organizer screen showing Bring in the app's widgets and other apps' shortcuts"
+      caption: "Bring in the app's widgets and other apps' shortcuts."
+      title: "Screenshot: Bring in the app's widgets and other apps' shortcuts"
+      desc: "App UI demonstrating Bring in the app's widgets and other apps' shortcuts (phone)."
   - number: 8
     id: import-all
     title: Put every installed app on the desktop at once
@@ -136,6 +160,14 @@ steps:
       Open the launcher settings - from the long-press menu, from the Start menu, or through **Settings**, **General**, **System launcher settings**. In the **System** group tap **Import all installed apps**.
 
       Every app gets a shortcut in one section called **Desktop**, in alphabetical order. The section grows as needed. Running the import again refills the same section rather than adding a second one. It cannot copy the layout of the launcher you used before - Android does not let any app read that.
+    image_bookmark:
+      shot_id: launcher.desktop-grid-and-icons-import-all
+      device_profile: phone
+      screen_state: launcher-desktop-grid-and-icons-import-all
+      alt: "Fast Media Sorter & Organizer screen showing Put every installed app on the desktop at once"
+      caption: "Put every installed app on the desktop at once."
+      title: "Screenshot: Put every installed app on the desktop at once"
+      desc: "App UI demonstrating Put every installed app on the desktop at once (phone)."
 outcome: |
   Your desktop opens the way you chose - as the home screen or as the app's start window - already filled with a clock, weather, search, your media and your apps, and you can put any app, folder, channel, gadget or setting on any square with a long press.
 tips:

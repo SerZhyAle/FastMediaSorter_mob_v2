@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.databinding.DialogFolderSelectionBinding
 import com.sza.fastmediasorter.domain.model.PermissionTask
 import com.sza.fastmediasorter.domain.model.StorageVolumeInfo
+import com.sza.fastmediasorter.ui.addresource.helpers.SafFolderPickerInitialUriResolver
 import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
@@ -59,6 +60,21 @@ internal class AddResourceScanManager(
     // user just came back from granting" from any other return to the screen.
     private var awaitingAllFilesAccessGrant = false
 
+    private var lastKnownRemovableVolumes: List<StorageVolumeInfo> = emptyList()
+
+    private fun launchFolderPicker(
+        targetPath: String? = null,
+        targetVolume: StorageVolumeInfo? = null,
+    ) {
+        val initialUri = SafFolderPickerInitialUriResolver.resolveInitialUri(
+            context = activity,
+            targetPath = targetPath,
+            targetVolume = targetVolume,
+            removableVolumes = lastKnownRemovableVolumes,
+        )
+        folderPickerLauncher.launch(initialUri)
+    }
+
     /**
      * S3735: an `OpenDocument` URI may belong to a cloud provider that downloads inside
      * `openInputStream`, so the read runs on IO in the ViewModel and only the text lands on Main.
@@ -88,6 +104,12 @@ internal class AddResourceScanManager(
                 Timber.w(e, "Could not take persistable permission")
             }
         }
+        SafFolderPickerInitialUriResolver.rememberSelectedFolder(
+            context = activity,
+            uri = uri,
+            displayPath = displayPath,
+            removableVolumes = lastKnownRemovableVolumes,
+        )
         val folderName = displayPath?.substringAfterLast("/") ?: uri.lastPathSegment ?: "Folder"
         Timber.d("Adding folder to resources list: name=$folderName, uri=$uri")
         viewModel.addManualFolder(
@@ -168,7 +190,7 @@ internal class AddResourceScanManager(
                     // accepted behind the dialog reads as a silent failure.
                     useSafOnly -> {
                         dialog.dismiss()
-                        folderPickerLauncher.launch(null)
+                        launchFolderPicker(targetPath = path)
                     }
                     else -> selectFolderByPath(path, dialog)
                 }
@@ -187,7 +209,7 @@ internal class AddResourceScanManager(
         )?.setOnClickListener {
             Timber.i("Using SAF picker")
             dialog.dismiss()
-            folderPickerLauncher.launch(null)
+            launchFolderPicker()
         }
 
         setupCollapsibleFolderSections(dialogView)
@@ -197,7 +219,7 @@ internal class AddResourceScanManager(
         }
 
         dialog.showBoundToHost(activity)?.let { DialogHelpEntryManager.attach(it, "dialog_folder_selection") }
-        sizeFolderSelectionDialog(dialog)
+        sizeFolderSelectionDialog(dialog, folderBinding)
     }
 
     private fun applyVirtualButtonStates(
@@ -221,7 +243,7 @@ internal class AddResourceScanManager(
         }
     }
 
-    private fun sizeFolderSelectionDialog(dialog: Dialog) {
+    private fun sizeFolderSelectionDialog(dialog: Dialog, folderBinding: DialogFolderSelectionBinding) {
         val host = activity.window.decorView
         val safeInsets = ViewCompat.getRootWindowInsets(host)?.getInsetsIgnoringVisibility(
             WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -230,6 +252,11 @@ internal class AddResourceScanManager(
         // The measured host bounds also respect split-screen; display metrics do not.
         val height = safeHeight.takeIf { it > 0 } ?: ViewGroup.LayoutParams.WRAP_CONTENT
         DialogWindowSizer.applyTo(dialog, height, wide = true)
+        // Move initial focus off the title-row Help button onto the folder list.
+        folderBinding.root.post {
+            val target = folderBinding.btnRoot.takeIf { it.isShown } ?: folderBinding.headerQuickFolders
+            target.requestFocus()
+        }
     }
 
     /**
@@ -243,8 +270,9 @@ internal class AddResourceScanManager(
         val container = dialogView.findViewById<android.widget.LinearLayout>(R.id.containerRemovableVolumes) ?: return
         activity.lifecycleScope.launch {
             val volumes = viewModel.getRemovableVolumes()
+            lastKnownRemovableVolumes = volumes
             if (volumes.isEmpty()) return@launch
-            volumes.forEach { container.addView(removableVolumeButton(it, dialog, useSafOnly)) }
+            volumes.forEach { container.addView(removableVolumeButton(it, container, dialog, useSafOnly)) }
             header.isVisible = true
             container.isVisible = true
         }
@@ -252,22 +280,22 @@ internal class AddResourceScanManager(
 
     private fun removableVolumeButton(
         volume: StorageVolumeInfo,
+        container: android.view.ViewGroup,
         dialog: Dialog,
         useSafOnly: Boolean,
     ): com.google.android.material.button.MaterialButton {
         val freeSpace = formatFileSize(activity, volume.availableBytes)
-        // Styled through a ContextThemeWrapper rather than the plain Material attribute: these
-        // buttons sit next to the quick-folder ones and have to carry the project's own outlined
-        // style, which only a themed context applies to a view built in code.
-        val styled = android.view.ContextThemeWrapper(activity, R.style.Widget_FastMediaSorter_Button_Outlined)
-        return com.google.android.material.button.MaterialButton(styled, null, 0).apply {
+        // Inflated, not constructed: a MaterialButton built in code rendered a solid primary fill with
+        // an unreadable primary-colored label, while the XML-styled buttons of this dialog render right.
+        val button = activity.layoutInflater.inflate(R.layout.item_removable_volume_button, container, false)
+            as com.google.android.material.button.MaterialButton
+        return button.apply {
             text = activity.getString(R.string.removable_volume_button_label, volume.displayName, freeSpace)
             contentDescription = activity.getString(
                 R.string.removable_volume_button_description,
                 volume.displayName,
                 freeSpace
             )
-            icon = androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.ic_resource_removable)
             // Same input contract as the quick-folder buttons next to it: reachable by keyboard and
             // D-pad, not only by touch.
             isFocusable = true
@@ -302,7 +330,7 @@ internal class AddResourceScanManager(
             .setMessage(activity.getString(R.string.removable_volume_access_request, volume.displayName))
             .setPositiveButton(R.string.ok) { _, _ ->
                 dialog.dismiss()
-                folderPickerLauncher.launch(null)
+                launchFolderPicker(targetVolume = volume)
             }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(activity)
@@ -350,7 +378,7 @@ internal class AddResourceScanManager(
             Timber.d("AddResourceScanManager: redirecting to SAF picker on Chrome OS")
             // S3354: same reason as the quick-folder branch - the picker owns the screen alone.
             dialog.dismiss()
-            folderPickerLauncher.launch(null)
+            launchFolderPicker(targetPath = path)
             return
         }
         // S3003: strip a doubled /storage/emulated prefix that results from the user
@@ -542,7 +570,7 @@ internal class AddResourceScanManager(
         // nothing to explain and nothing to grant, so the system tree picker is the whole flow and
         // opens straight away - no caller can reintroduce a request for the unobtainable.
         if (StoragePermissionRule.isDirectFileAccessUnobtainable(activity)) {
-            folderPickerLauncher.launch(null)
+            launchFolderPicker()
             return
         }
         // S1436: the shell is unchanged - the wording is the registry's, with the folder-picking
@@ -561,7 +589,7 @@ internal class AddResourceScanManager(
             }
             .setNeutralButton(R.string.continue_limited) { _, _ ->
                 Toast.makeText(activity, R.string.folder_selection_limitations, Toast.LENGTH_LONG).show()
-                folderPickerLauncher.launch(null)
+                launchFolderPicker()
             }
             .setNegativeButton(R.string.cancel, null)
             .setCancelable(true)
@@ -579,7 +607,7 @@ internal class AddResourceScanManager(
         awaitingAllFilesAccessGrant = false
         if (PermissionHelper.hasAllFilesAccessPermission(activity)) {
             Toast.makeText(activity, R.string.storage_permission_granted_continue, Toast.LENGTH_SHORT).show()
-            folderPickerLauncher.launch(null)
+            launchFolderPicker()
         } else {
             Toast.makeText(activity, R.string.folder_selection_limitations, Toast.LENGTH_LONG).show()
         }

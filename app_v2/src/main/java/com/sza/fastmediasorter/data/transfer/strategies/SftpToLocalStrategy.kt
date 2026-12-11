@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.data.transfer.strategies
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.NetworkCredentialsResolver
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
@@ -40,11 +42,11 @@ class SftpToLocalStrategy @Inject constructor(
                 "file", null -> {
                     val destFile = java.io.File(destination.path ?: destination.toString())
                     destFile.parentFile?.mkdirs()
-                    destFile.outputStream()
+                    SyncedFileOutputStream(destFile)
                 }
                 "content" -> {
                     // "wt": plain "w" leaves the tail of a longer previous document behind on some providers.
-                    context.contentResolver.openOutputStream(destination, "wt")
+                    context.contentResolver.openSyncedOutputStream(destination, "wt")
                         ?: throw IllegalStateException("Cannot open content:// for writing")
                 }
                 else -> {

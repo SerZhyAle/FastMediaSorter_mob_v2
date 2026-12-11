@@ -19,13 +19,13 @@ steps:
     id: choose-owner
     title: Choose who owns the status area
     text: |
-      Open the launcher settings, **Top bar** group, and turn on **Hide system status bar**. Off by default, so the Android status bar stays and the launcher's own tray simply drops whatever it would otherwise duplicate. Turn it on and the launcher takes over: it hides the system bar and draws its own clock, network and battery instead.
+      Open the launcher settings, **Top bar** group, and turn on **Hide system status bar** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). While it is off, the Android status bar stays and the launcher's own tray simply drops whatever it would otherwise duplicate. Turn it on and the launcher takes over: it hides the system bar and draws its own clock, network and battery instead.
     image_bookmark:
       shot_id: launcher.status-area-owner-setting
       device_profile: phone
       screen_state: launcher-settings-hide-system-status-bar
       alt: The Hide system status bar switch in the launcher settings Top bar group
-      caption: "Hide system status bar - off by default."
+      caption: "Hide system status bar in launcher settings."
       title: "Screenshot: Status area owner"
       desc: Launcher settings, Top bar group, Hide system status bar switch shown off then on.
   - number: 2
@@ -61,6 +61,14 @@ steps:
     title: Read the battery, and tap an icon for its settings
     text: |
       The battery number carries a lightning mark while charging, and its color says how: green from the mains, blue over USB, purple on a wireless pad - the low-battery warning color still wins below 15 percent. Tapping any status icon opens the matching Android settings screen directly: the battery icon opens battery settings, the network icon opens network settings, and so on for the rest of the row.
+    image_bookmark:
+      shot_id: launcher.status-area-and-notifications-battery-and-taps
+      device_profile: phone
+      screen_state: launcher-status-area-and-notifications-battery-and-taps
+      alt: "Fast Media Sorter & Organizer screen showing Read the battery, and tap an icon for its settings"
+      caption: "Read the battery, and tap an icon for its settings."
+      title: "Screenshot: Read the battery, and tap an icon for its settings"
+      desc: "App UI demonstrating Read the battery, and tap an icon for its settings (phone)."
   - number: 5
     id: other-apps-notifications
     title: See other apps' notifications, without reading them
