@@ -28,6 +28,9 @@ private const val LOOPBACK_HOST = "127.0.0.1"
 /** A request head longer than this is not a browser being verbose, it is something to hang up on. */
 private const val MAX_REQUEST_HEAD_BYTES = 8_192
 
+/** A refused listener gets this long to send its request; one that sends nothing must not hold a thread. */
+private const val REFUSED_REQUEST_TIMEOUT_MS = 2_000
+
 /**
  * S2509: what a watch is willing to spend on being heard by strangers.
  *
@@ -276,6 +279,7 @@ class LiveAudioLanServer @Inject constructor() {
     }
 
     private fun refuse(socket: Socket) {
+        discardRefusedRequestHead(socket)
         try {
             val output = socket.getOutputStream()
             output.write(BUSY_HEADER.toByteArray())
@@ -284,6 +288,20 @@ class LiveAudioLanServer @Inject constructor() {
             Timber.i(e, "Could not tell a listener that the watch is already serving its limit")
         } finally {
             closeQuietly(socket)
+        }
+    }
+
+    /**
+     * Closing a socket whose request is still unread answers with a reset, and a reset can discard the 503
+     * from the client's receive buffer before the client reads it - the listener then sees a dropped
+     * connection instead of the refusal. A failed drain still leaves the 503 worth sending.
+     */
+    private fun discardRefusedRequestHead(socket: Socket) {
+        try {
+            socket.soTimeout = REFUSED_REQUEST_TIMEOUT_MS
+            discardRequestHead(socket)
+        } catch (e: IOException) {
+            Timber.i(e, "A refused listener's request could not be read before the refusal")
         }
     }
 
