@@ -1,0 +1,8 @@
+• Control your other devices - playback, open, screenshots and device commands remotely.
+• Network Monitor - see connections, open Internet pages in one tap.
+• Rename files - one file, or a whole batch by name pattern.
+• Music - synced lyrics from .lrc files, now-playing bar while browsing.
+• Notes - checklist mode, auto-save and unsaved draft restore.
+• Stopwatch - several participants at once, home-screen widget.
+• Button remapping - assign gamepad, remote and keyboard keys to actions.
+..

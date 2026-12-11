@@ -1,0 +1,4 @@
+• Home screen keeps its grid columns and fits long section names
+• Battery screens: drain and remaining time for the watch and the phone
+• The athlete card stays inside the round screen
+• A clear notice when an image format cannot be shown
