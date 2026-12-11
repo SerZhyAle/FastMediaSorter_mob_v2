@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">Das Protokoll ließ sich nicht lesen. Versuchen Sie es erneut.</string>
     <string name="settings_manage_permissions">Berechtigungen verwalten</string>
     <string name="settings_manage_permissions_desc">App-Berechtigungen ansehen und erteilen</string>
-    <string name="settings_mic_recording_ask_filename_desc">Vor dem Speichern der Aufnahme einen Umbenennen-Dialog zeigen</string>
+    <string name="settings_mic_recording_ask_filename_desc">Zeigt einen Umbenennen-Dialog für Aufnahmen aus dem Dateibrowser. Die Schnellaufnahme und das Widget benennen sie automatisch</string>
     <string name="settings_mic_recording_ask_filename_title">Nach Dateinamen fragen</string>
     <string name="settings_mic_recording_enable_desc">Eine Mikrofon-Schaltfläche im Dateibrowser zeigen, um Ton in eine gewählte Quelle oder den Downloads-Ordner aufzunehmen</string>
     <string name="settings_mic_recording_enable_title">Mikrofonaufnahme aktivieren</string>
@@ -149,9 +149,9 @@
     <string name="setting_enable_moving_desc">Das Verschieben von Dateien in Zielordner erlauben</string>
     <string name="setting_enable_pip">Bild-in-Bild aktivieren</string>
     <string name="setting_enable_pip_desc">PiP-Schaltfläche im Player zeigen und beim Drücken der Home-Taste automatisch in PiP wechseln (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Textübersetzung über OCR aktivieren</string>
+    <string name="setting_enable_translation_desc">Text in Dokumenten und Bildern übersetzen</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Kopieren/Verschieben/Umbenennen/Löschen in ein ⋮-Menü pro Zeile zusammenfassen</string>
-    <string name="setting_follow_system_rotation_summary">Wenn aktiv, folgen alle App-Fenster außer dem Player der automatischen Bildschirmdrehung des Systems. Wenn aus, folgen sie dem Gerätesensor unabhängig von der Systemeinstellung.</string>
+    <string name="setting_follow_system_rotation_summary">Wenn aktiv, folgen die App-Fenster der automatischen Drehung des Systems; wenn aus, folgen sie dem Gerätesensor. Der Player und der Übertragungsbildschirm nutzen die Drehungseinstellung des Players, und die Kamera bleibt immer im Hochformat.</string>
     <string name="setting_follow_system_rotation_title">Bildschirm mit System-Autorotation drehen (außer Player)</string>
     <string name="setting_follow_system_rotation_player_title">Player-Bildschirm mit System-Autorotation drehen</string>
     <string name="setting_follow_system_rotation_player_summary">Lässt den Player der Autorotation des Systems unabhängig von der app-weiten Einstellung folgen.</string>
@@ -303,4 +303,6 @@
     <string name="settings_profile_confirm_title">Zum Profil \"%1$s\" wechseln?</string>
     <string name="settings_profile_confirm_apply">Wechseln</string>
     <string name="setting_video_recording_destination_default_camera">Standard: Ist die aktuelle Ressource nicht verfügbar, der Kameraordner des Geräts</string>
+    <string name="setting_translation_desc_without_ocr">Übersetzt Text in Dokumenten und Büchern. Der Kameraübersetzer ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="settings_category_statistics_logs">Statistik und Debug-Protokolle</string>
 </resources>

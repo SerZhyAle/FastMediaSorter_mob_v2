@@ -64,7 +64,7 @@ class LogReviewEntryAdapter(
             box.isChecked = row.included
             box.isEnabled = row.removable
             box.contentDescription = box.context.getString(R.string.log_review_entry_include, row.entry.name)
-            box.setOnCheckedChangeListener { _, checked -> onIncludedChange(row.entry, checked) }
+            box.setOnCheckedChangeListener { checked -> onIncludedChange(row.entry, checked) }
         }
     }
 

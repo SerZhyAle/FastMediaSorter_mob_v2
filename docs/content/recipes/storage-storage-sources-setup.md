@@ -86,12 +86,20 @@ steps:
     text: |
       Before you confirm, look at the options under the folder:
 
-      - **Scan subdirectories** (on by default) - also shows the files inside every folder within this one. Turn it off to see only the files that lie directly in the chosen folder.
+      - **Scan subdirectories** - also shows the files inside every folder within this one (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). Turn it off to see only the files that lie directly in the chosen folder.
       - **Add to Quick Sort** - makes this folder a [destination](term:destination), so you can later copy or move files into it with one tap (see [Sorting files into destinations](page:storage.destination-targets-setup)).
 
       Confirm, and the new resource appears in the [resource list](term:resource-list). The app counts its files in the background and shows the number on the resource.
 
       Later you can change everything - the name, the kinds of files shown, a [PIN](term:pin) - by long-pressing the resource and choosing **Edit**. With **All Files** mode on for a resource, the editor also offers **Show Hidden Files** for files whose names start with a dot.
+    image_bookmark:
+      shot_id: storage.storage-sources-setup-options
+      device_profile: phone
+      screen_state: storage-storage-sources-setup-options
+      alt: "Fast Media Sorter & Organizer screen showing Choose how the folder is read"
+      caption: "Choose how the folder is read."
+      title: "Screenshot: Choose how the folder is read"
+      desc: "App UI demonstrating Choose how the folder is read (phone)."
   - number: 5
     id: limited
     title: When a folder shows only photos, video and audio
@@ -101,6 +109,8 @@ steps:
       - The file count on the resource reads, for example, "124 - IVAG": the colored letters name the kinds of files the number covers - I images, V video, A audio, G GIF. The All Documents collection shows "Add a folder to see documents" instead of a zero.
       - The first time you open such a folder, a note at the top explains how to see the documents too.
       - The filter does not offer document types that the folder cannot return.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android system storage permissions and SAF folder picker UI (third-party OS UI)"
   - number: 6
     id: reconnect
     title: Reconnect a folder to see every file

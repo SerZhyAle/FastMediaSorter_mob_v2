@@ -163,6 +163,10 @@ class PlayerBindingSafeViews private constructor(
     val lyricsViewerContainerOrNull: View?
         get() = findNullable(R.id.lyricsViewerContainer)
 
+    // Absent until the lyrics stub is inflated; the highlighter treats a missing one as nothing to scroll.
+    val lyricsScrollViewOrNull: ScrollView?
+        get() = findNullable(R.id.lyricsScrollView)
+
     val lyricsViewerContainer: FrameLayout
         get() {
             ensureLyricsInflated()

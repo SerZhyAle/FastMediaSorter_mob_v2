@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">无法读取日志。请重试。</string>
     <string name="settings_manage_permissions">管理权限</string>
     <string name="settings_manage_permissions_desc">查看并授予应用权限</string>
-    <string name="settings_mic_recording_ask_filename_desc">保存录音前显示重命名对话框</string>
+    <string name="settings_mic_recording_ask_filename_desc">为在文件浏览器中录制的录音显示重命名对话框。快速录音和小组件会自动命名</string>
     <string name="settings_mic_recording_ask_filename_title">询问文件名</string>
     <string name="settings_mic_recording_enable_desc">在文件浏览器中显示麦克风按钮，把录音保存到选定资源或“下载”文件夹</string>
     <string name="settings_mic_recording_enable_title">启用麦克风录音</string>
@@ -148,9 +148,9 @@
     <string name="setting_enable_moving_desc">允许把文件移动到目标文件夹</string>
     <string name="setting_enable_pip">启用画中画</string>
     <string name="setting_enable_pip_desc">在播放器中显示画中画按钮，按主页键时自动进入画中画（Android 12+）</string>
-    <string name="setting_enable_translation_desc">启用基于 OCR 的文字翻译</string>
+    <string name="setting_enable_translation_desc">翻译文档和图片中的文字</string>
     <string name="setting_file_ops_in_overflow_menu_desc">将复制/移动/重命名/删除折叠为每行的 ⋮ 菜单</string>
-    <string name="setting_follow_system_rotation_summary">开启时，除播放器外的所有应用窗口都跟随系统的自动旋转设置。关闭时，无论系统如何设置都跟随设备传感器。</string>
+    <string name="setting_follow_system_rotation_summary">开启时，应用窗口遵循系统的自动旋转设置；关闭时，遵循设备传感器。播放器和广播屏幕使用播放器旋转设置，相机始终保持竖屏。</string>
     <string name="setting_follow_system_rotation_title">随系统自动旋转转屏（播放器除外）</string>
     <string name="setting_follow_system_rotation_player_title">播放器画面随系统自动旋转转屏</string>
     <string name="setting_follow_system_rotation_player_summary">让播放器独立于全应用设置，单独跟随系统的自动旋转。</string>
@@ -302,4 +302,6 @@
     <string name="settings_profile_confirm_title">要切换到“%1$s”场景吗？</string>
     <string name="settings_profile_confirm_apply">切换</string>
     <string name="setting_video_recording_destination_default_camera">默认：如果当前资源不可用，则使用设备相机文件夹</string>
+    <string name="setting_translation_desc_without_ocr">翻译文档和图书中的文字。此设备上无法使用相机翻译。</string>
+    <string name="settings_category_statistics_logs">统计信息和调试日志</string>
 </resources>

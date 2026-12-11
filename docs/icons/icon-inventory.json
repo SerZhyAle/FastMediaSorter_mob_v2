@@ -1243,7 +1243,7 @@
     "surface": "settings-header",
     "key": "headerBroadcast",
     "feature": "settings_broadcast_section",
-    "drawable": "ic_microphone",
+    "drawable": "ic_live_broadcast",
     "assetFormat": "vector",
     "public": true
   },
@@ -1425,17 +1425,17 @@
   },
   {
     "surface": "settings-header",
-    "key": "headerStreams",
-    "feature": "settings_streams_section",
-    "drawable": "ic_stream",
+    "key": "headerStatisticsLogs",
+    "feature": "settings_category_statistics_logs",
+    "drawable": "ic_series_chart",
     "assetFormat": "vector",
     "public": true
   },
   {
     "surface": "settings-header",
-    "key": "headerStatisticsLogs",
-    "feature": "settings_category_statistics_logs",
-    "drawable": "ic_series_chart",
+    "key": "headerStreams",
+    "feature": "settings_streams_section",
+    "drawable": "ic_stream",
     "assetFormat": "vector",
     "public": true
   },
@@ -1937,6 +1937,22 @@
   },
   {
     "surface": "settings-row",
+    "key": "rowLinkAutodownloadSuppressSuccessNotification",
+    "feature": "link_download_suppress_success_notification_label",
+    "drawable": "ic_cloud_download",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowLinkAutodownloadWithoutAsking",
+    "feature": "link_download_without_asking_label",
+    "drawable": "ic_cloud_download",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
     "key": "rowLoadFullSizeImages",
     "feature": "load_full_size_images",
     "drawable": "ic_hd",
@@ -1972,14 +1988,6 @@
     "key": "rowMirror",
     "feature": "mirror_settings_row_title",
     "drawable": "ic_mirror",
-    "assetFormat": "vector",
-    "public": true
-  },
-  {
-    "surface": "settings-row",
-    "key": "rowMusicSource",
-    "feature": "music_resource_label",
-    "drawable": "ic_resource",
     "assetFormat": "vector",
     "public": true
   },
@@ -2148,14 +2156,6 @@
     "key": "rowShowVideoThumbnails",
     "feature": "show_video_thumbnails",
     "drawable": "ic_view_grid",
-    "assetFormat": "vector",
-    "public": true
-  },
-  {
-    "surface": "settings-row",
-    "key": "rowSlideshowBackgroundMusic",
-    "feature": "enable_slideshow_background_music",
-    "drawable": "ic_audio",
     "assetFormat": "vector",
     "public": true
   },

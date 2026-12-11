@@ -55,4 +55,9 @@
     <string name="game_help_legend_wall_kryvavitsa">Muro nero - può essere spinto</string>
     <string name="game_help_rules_kryvavitsa">Usa le frecce, la tastiera, il D-pad, scorri o tocca la scacchiera per muoverti di una cella.\nLa donna con la mitragliatrice dà la caccia all\'uomo. I suoi aiutanti armati di coltello vagano a caso, pestando i piedi mentre si muovono.\nSpingi i muri neri nelle celle libere per creare un percorso. Il bordo spesso impedisce di uscire dalla scacchiera.\nPunteggio: -10 per mossa, +10 per aver spinto un muro, +50 per aver schiacciato un aiutante, +1000 per aver raggiunto la porta.\nSe un nemico raggiunge la stessa cella o una cella adiacente, il gioco termina.</string>
     <string name="game_skip_turn">Turno successivo</string>
+    <string name="game_level_complete_toast">Livello %1$d completato!</string>
+    <string name="game_help_notes">Il cacciatore avanza dritto verso di te, quindi i muri possono bloccarlo sul posto per molti turni.\nIl punteggio non scende mai sotto zero. Punteggio e turni si sommano da un livello all\'altro.\n\nLe modalità di gioco cambiano solo l\'aspetto della scacchiera e mantengono la partita in corso:</string>
+    <string name="game_mode_classic_hint">semplici forme colorate</string>
+    <string name="game_mode_kryvavitsa_hint">personaggi disegnati al posto delle forme</string>
+    <string name="game_mode_contrast_hint">quadrati di colore pieno, più facili da vedere su uno schermo piccolo</string>
 </resources>

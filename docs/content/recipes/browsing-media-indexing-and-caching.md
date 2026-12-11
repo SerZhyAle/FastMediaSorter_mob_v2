@@ -37,6 +37,14 @@ steps:
     title: Reopening a folder is instant the second time
     text: |
       When it is turned on for a resource, the scanned file list is saved after the first look, so opening that resource again restores the list at once instead of scanning the folder from the start. This matters most on a slow network share or a folder with thousands of files, where a full re-scan is the part that used to make you wait.
+    image_bookmark:
+      shot_id: browsing.media-indexing-and-caching-instant-reopen
+      device_profile: phone
+      screen_state: browsing-media-indexing-and-caching-instant-reopen
+      alt: "Fast Media Sorter & Organizer screen showing Reopening a folder is instant the second time"
+      caption: "Reopening a folder is instant the second time."
+      title: "Screenshot: Reopening a folder is instant the second time"
+      desc: "App UI demonstrating Reopening a folder is instant the second time (phone)."
   - number: 3
     id: list-updates-itself
     title: The list updates itself when files change
@@ -44,6 +52,14 @@ steps:
       For a local resource, the app keeps a light watch on the folder on disk. When something changes there - a file renamed outside the app, a new one dropped in - the list quietly updates in place, or reloads if the change is too large to patch, without you tapping refresh.
 
       A second watch looks specifically at the device's own media collection, so a photo the camera just saved shows up in the matching resource on its own.
+    image_bookmark:
+      shot_id: browsing.media-indexing-and-caching-list-updates-itself
+      device_profile: phone
+      screen_state: browsing-media-indexing-and-caching-list-updates-itself
+      alt: "Fast Media Sorter & Organizer screen showing The list updates itself when files change"
+      caption: "The list updates itself when files change."
+      title: "Screenshot: The list updates itself when files change"
+      desc: "App UI demonstrating The list updates itself when files change (phone)."
   - number: 4
     id: large-folders
     title: Big folders open in pages, and scrolling stays smooth
@@ -64,6 +80,14 @@ steps:
     title: Broken and animated thumbnails are handled gracefully
     text: |
       A file that is truly empty, zero bytes, is recognized before the app tries to decode it: the folder shows its plain file-type icon right away and remembers not to try again, instead of asking for a thumbnail on every single re-scroll. Animated WebP and APNG files, which used to fall back to a broken-file icon, now show a still picture of their first frame instead, in the file list, in launcher folder previews and in the file details sheet.
+    image_bookmark:
+      shot_id: browsing.media-indexing-and-caching-thumbnail-edge-cases
+      device_profile: phone
+      screen_state: browsing-media-indexing-and-caching-thumbnail-edge-cases
+      alt: "Fast Media Sorter & Organizer screen showing Broken and animated thumbnails are handled gracefully"
+      caption: "Broken and animated thumbnails are handled gracefully."
+      title: "Screenshot: Broken and animated thumbnails are handled gracefully"
+      desc: "App UI demonstrating Broken and animated thumbnails are handled gracefully (phone)."
   - number: 6
     id: resource-stats
     title: Your file counts and folder stats stay accurate
@@ -82,16 +106,40 @@ steps:
     title: Built-in collections stay steady during a copy or move
     text: |
       Collections such as All Images or Recent Media are put together on the fly rather than pointing at one folder, which used to make them reload or blink empty for a moment while a copy or move was running in the background. They now stay loaded and steady through a transfer instead of flickering.
+    image_bookmark:
+      shot_id: browsing.media-indexing-and-caching-synthetic-resources-stable
+      device_profile: phone
+      screen_state: browsing-media-indexing-and-caching-synthetic-resources-stable
+      alt: "Fast Media Sorter & Organizer screen showing Built-in collections stay steady during a copy or move"
+      caption: "Built-in collections stay steady during a copy or move."
+      title: "Screenshot: Built-in collections stay steady during a copy or move"
+      desc: "App UI demonstrating Built-in collections stay steady during a copy or move (phone)."
   - number: 8
     id: focus-ring
     title: Keyboard focus stays visible when you select a row
     text: |
       Moving through the file list with a keyboard, a D-pad or a mouse draws a focus ring around the current row. Selecting that row - ticking its checkbox - used to make the ring disappear, since selection and focus shared the same highlight; now they are drawn separately, so you can always see both which row is selected and which one focus is on. More on keyboard and remote control: [Keyboard, D-pad and TV navigation](page:general.keyboard-dpad-tv-navigation).
+    image_bookmark:
+      shot_id: browsing.media-indexing-and-caching-focus-ring
+      device_profile: phone
+      screen_state: browsing-media-indexing-and-caching-focus-ring
+      alt: "Fast Media Sorter & Organizer screen showing Keyboard focus stays visible when you select a row"
+      caption: "Keyboard focus stays visible when you select a row."
+      title: "Screenshot: Keyboard focus stays visible when you select a row"
+      desc: "App UI demonstrating Keyboard focus stays visible when you select a row (phone)."
   - number: 9
     id: stable-across-updates
     title: Your marks and settings survive an app update
     text: |
       A few small things used to have a chance of resetting when the app updated itself in the background: whether a file was marked hidden or read-only, what kind of file or transfer job a cached record referred to, and whether a copy or move that just finished was reported as done. All three now survive an update untouched - and if a record from before an update ever turns out unreadable, it is quietly dropped instead of making the app stumble.
+    image_bookmark:
+      shot_id: browsing.media-indexing-and-caching-stable-across-updates
+      device_profile: phone
+      screen_state: browsing-media-indexing-and-caching-stable-across-updates
+      alt: "Fast Media Sorter & Organizer screen showing Your marks and settings survive an app update"
+      caption: "Your marks and settings survive an app update."
+      title: "Screenshot: Your marks and settings survive an app update"
+      desc: "App UI demonstrating Your marks and settings survive an app update (phone)."
 outcome: |
   Folders open fast and stay fast: thumbnails load in the background, a folder you already scanned reopens instantly, the list keeps itself honest as files change on the device, and even a very large folder scrolls smoothly. Your favorites, hidden-file flags and resource statistics ride through an app update untouched.
 tips:

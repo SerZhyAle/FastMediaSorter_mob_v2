@@ -9,6 +9,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.MemoryEnduranceTracker
 import com.sza.fastmediasorter.core.playback.RadioTrackInfoWatch
+import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
 import com.sza.fastmediasorter.core.playback.expectsRadioTrackInfo
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -113,7 +114,8 @@ class PlayerPlaybackCallbackImpl(
         when {
             // S4444: a broadcast row plays a resolved address no stored row matches; its retry resolves again.
             playingPath != null && activity.broadcastEnd.onFailureSurfaced(playingPath) -> Unit
-            currentPath != null && isStreamUrl(currentPath) -> viewModel.onStreamPlaybackFailed(currentPath)
+            currentPath != null && isStreamUrl(currentPath) ->
+                viewModel.onStreamPlaybackFailed(currentPath, StreamPlaybackFailureReader.readDetail(error))
             userMessage != null -> {
                 // WHY: timeout-specific feedback should replace the generic skip toast, not stack with it.
                 Toast.makeText(activity, userMessage, Toast.LENGTH_LONG).show()

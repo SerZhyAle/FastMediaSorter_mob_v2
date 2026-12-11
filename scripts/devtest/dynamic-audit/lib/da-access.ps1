@@ -234,7 +234,7 @@ function New-DaUProtocolText {
 
     & $add '# S4166 - U protocol: the owner''s execution sheet'
     & $add ''
-    & $add '**Generated from:** `PLAN/S4166_deep-dynamic-audit/audit/ucards.json` (regenerate with the `BuildUCards` verb; never edit by hand)'
+    & $add '**Generated from:** `dev/dynamic-audit/audit/ucards.json` (regenerate with the `BuildUCards` verb; never edit by hand)'
     & $add ('**Source manifest:** `{0}` sha256 `{1}`' -f $Cards.source.path, $Cards.source.sha256)
     & $add '**Participant:** the owner, alone'
     & $add '**Result class:** non-representative'
@@ -307,7 +307,7 @@ function New-DaUProtocolText {
     & $add ''
     & $add '## 8. Recording'
     & $add ''
-    & $add '- Raw notes and screenshots stay under the ticket scratch root `temp/S4166/runs/<runId>/`; nothing with personal data goes into `PLAN/`.'
+    & $add '- Raw notes and screenshots stay under the ticket scratch root `temp/S4166/runs/<runId>/`; nothing with personal data goes into `dev/dynamic-audit/`.'
     & $add '- Only the counters and statuses are copied into `ucards.json`: `attemptsRecorded`, the correct predictions, the unaided returns and the text fields of the card.'
     & $add ''
     & $add '## 9. What stays open'
@@ -1098,14 +1098,14 @@ function Invoke-DaClipCheckVerb {
     return ($r.Lines -join "`n")
 }
 
-. (Join-Path $PSScriptRoot '..\..\lib\rotation-lock.ps1')
-
 function Read-DaAccessTree {
     <#
     .SYNOPSIS
         Dumps the current UI tree through the injected runner (the same exec-out path as adb.ps1 uidump) and parses it.
     .DESCRIPTION
         S5355: the dump rewrites the device rotation lock, so the lock is read before and written back after.
+        Invoke-WithRotationLockKept comes from scripts/devtest/lib/rotation-lock.ps1, which lib/da-common.ps1
+        loads: this library stays functions only.
     .PARAMETER Adb
         Injectable adb runner.
     .PARAMETER Attempts

@@ -90,6 +90,8 @@ steps:
     title: Входящие звонки и другие приложения
     text: |
       При входящем звонке или если другое приложение начинает воспроизводить звук, Fast Media Sorter & Organizer мгновенно ставит музыку на паузу. После завершения разговора воспроизведение не начнется самопроизвольно - нажмите «Play», когда будете готовы продолжить. Если другое мультимедийное приложение полностью перехватывает аудиофокус, плеер завершает работу.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android telephony and third-party media app audio-focus handoff (OS/third-party UI)"
   - number: 6
     id: watch
     title: Управление на часах Wear OS

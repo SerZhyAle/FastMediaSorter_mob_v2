@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.ui.settings.helpers
 
 import android.content.Context
 import android.net.Uri
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.transfer.TransferDataKind
 import com.sza.fastmediasorter.domain.port.StagedFileTransferPort
 import com.sza.fastmediasorter.domain.repository.ResourceRepository

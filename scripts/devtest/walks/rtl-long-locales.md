@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.10 02:56</sub>
+<sub class="doc-stamp">26.12.11 00:05</sub>
 
 # RTL and long-text locales - the app in Arabic, Urdu, German, Bengali and Hindi
 
@@ -24,7 +24,9 @@ In Browse, type into the search field with `adb.ps1 shell -Cmd "input text <asci
 
 To open a file: the viewer and player checkpoints use `-Tap ivThumbnail -Index N`; close the viewer's
 first-run hint with `walk.ps1 act -Tap firstRunHintOverlay`. The built-in resources "All images" and
-"All videos" are enough; no resource has to be added.
+"All videos" cover images and video; start with `walk.ps1 begin -Scenario rtl-long-locales -WithDocs`
+and add `/sdcard/Download/FastMediaSorter_Walk/src` as a local resource to walk the S4126 document paging
+checkpoints (`walk_sample.pdf`, `walk_sample.epub`, `walk_notes.txt`).
 
 ## Walk
 
@@ -88,6 +90,41 @@ first-run hint with `walk.ps1 act -Tap firstRunHintOverlay`. The built-in resour
 - Do: the same as checkpoint 8 with `--locales bn` and `--locales hi` (home and settings are enough).
 - Expect: no clipped ascenders or descenders, whole labels.
 - Defect if: glyphs cut by a fixed-height row, an ellipsis on an action.
+
+### 10. loc.ar-pdf - PDF page arrows mirrored in Arabic (portrait and landscape)
+
+- Do: switch back to `--locales ar`, `walk.ps1 launch -Stop`, open the local resource pointing to
+  `/sdcard/Download/FastMediaSorter_Walk/src`, open `walk_sample.pdf`, show the PDF controls overlay,
+  capture `walk.ps1 step -Name loc.ar-pdf -Settle 2500`, then lock landscape (`wm user-rotation lock 1`)
+  and capture `walk.ps1 step -Name loc.ar-pdf-land -Settle 2000` (restore `wm user-rotation free`).
+- Expect: `btnPdfPrevPage` and `btnPdfNextPage` (`ic_page_previous` / `ic_page_next`) mirror so "next page"
+  points left (reading direction) while player file-transport buttons stay unflipped, in both orientations.
+- Defect if: PDF page arrows still point right for next, or file-transport buttons mirror.
+
+### 11. loc.ar-epub - EPUB chapter arrows mirrored in Arabic (portrait and landscape)
+
+- Do: from the same Arabic session, open `walk_sample.epub`, show the EPUB controls overlay, capture
+  `walk.ps1 step -Name loc.ar-epub -Settle 2500`, lock landscape and capture
+  `walk.ps1 step -Name loc.ar-epub-land -Settle 2000` (restore `wm user-rotation free`).
+- Expect: `btnEpubPrevChapter` and `btnEpubNextChapter` mirror so next chapter points left, in both
+  portrait and landscape.
+- Defect if: chapter paging arrows remain LTR-oriented under Arabic.
+
+### 12. loc.ar-text - text viewer page arrows mirrored while find stays unflipped
+
+- Do: open `walk_notes.txt`, open the text viewer search bar and page navigation bar, capture
+  `walk.ps1 step -Name loc.ar-text -Settle 2500`, lock landscape and capture
+  `walk.ps1 step -Name loc.ar-text-land -Settle 2000` (restore `wm user-rotation free`).
+- Expect: `btnTextPagePrev` and `btnTextPageNext` mirror to match reading direction, while `btnFindPrev`
+  and `btnFindNext` (`ic_skip_*`) and file transport stay unflipped, in both orientations.
+- Defect if: text page arrows do not mirror, or find/transport arrows mirror.
+
+### 13. loc.ur-docs - Urdu PDF and text paging check
+
+- Do: set `--locales ur`, `walk.ps1 launch -Stop`, open `walk_sample.pdf` (`walk.ps1 step -Name loc.ur-pdf -Settle 2500`)
+  and `walk_notes.txt` (`walk.ps1 step -Name loc.ur-text -Settle 2500`).
+- Expect: same S4126 mirroring as Arabic: document page arrows mirror, find and file transport do not.
+- Defect if: Urdu paging glyphs stay LTR or Nastaliq labels clip.
 
 ## Afterwards
 

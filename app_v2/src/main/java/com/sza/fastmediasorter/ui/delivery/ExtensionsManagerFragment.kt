@@ -94,6 +94,7 @@ class ExtensionsManagerFragment : Fragment() {
         val adapter = ExtensionsAdapter(
             lifecycleOwner = viewLifecycleOwner,
             onDownloadClick = { viewModel.download(it) },
+            onCancelClick = { viewModel.cancelDownload(it) },
             onUninstallClick = { confirmUninstall(it) }
         )
 
@@ -245,6 +246,7 @@ sealed class ExtensionRow {
 class ExtensionsAdapter(
     private val lifecycleOwner: LifecycleOwner,
     private val onDownloadClick: (ExtensionItem) -> Unit,
+    private val onCancelClick: (ExtensionItem) -> Unit,
     private val onUninstallClick: (ExtensionItem) -> Unit
 ) : ListAdapter<ExtensionRow, RecyclerView.ViewHolder>(DiffCallback) {
 
@@ -271,6 +273,7 @@ class ExtensionsAdapter(
             binding.tvSize.text = binding.root.context.getString(R.string.ext_estimated_size, item.sizeLabel)
 
             binding.btnDownload.setOnClickListener { onDownloadClick(item) }
+            binding.btnCancel.setOnClickListener { onCancelClick(item) }
             binding.btnUninstall.setOnClickListener { onUninstallClick(item) }
 
             job = lifecycleOwner.lifecycleScope.launch {
@@ -301,8 +304,10 @@ class ExtensionsAdapter(
                     binding.tvStatusTag.setText(R.string.ext_status_installed)
                     applyStatusColor(ContextCompat.getColor(context, R.color.success_color))
                     binding.btnDownload.visibility = View.GONE
+                    binding.btnCancel.visibility = View.GONE
                     binding.btnUninstall.visibility = View.VISIBLE
                     binding.layoutProgress.visibility = View.GONE
+                    binding.tvError.visibility = View.GONE
                 }
                 // S1200: the old payload still works, so this offers rather than warns - download is
                 // actionable and uninstall stays available, unlike the not-installed row.
@@ -310,22 +315,28 @@ class ExtensionsAdapter(
                     binding.tvStatusTag.setText(R.string.ext_status_update_available)
                     applyStatusColor(ContextCompat.getColor(context, R.color.ext_status_available))
                     binding.btnDownload.visibility = View.VISIBLE
+                    binding.btnCancel.visibility = View.GONE
                     binding.btnUninstall.visibility = View.VISIBLE
                     binding.layoutProgress.visibility = View.GONE
+                    binding.tvError.visibility = View.GONE
                 }
                 ExtensionStatus.NotInstalled -> {
                     binding.tvStatusTag.setText(R.string.ext_status_available)
                     applyStatusColor(ContextCompat.getColor(context, R.color.ext_status_available))
                     binding.btnDownload.visibility = View.VISIBLE
+                    binding.btnCancel.visibility = View.GONE
                     binding.btnUninstall.visibility = View.GONE
                     binding.layoutProgress.visibility = View.GONE
+                    binding.tvError.visibility = View.GONE
                 }
                 is ExtensionStatus.Downloading -> {
                     binding.tvStatusTag.setText(R.string.ext_status_downloading)
                     applyStatusColor(ContextCompat.getColor(context, R.color.ext_status_downloading))
                     binding.btnDownload.visibility = View.GONE
+                    binding.btnCancel.visibility = View.VISIBLE
                     binding.btnUninstall.visibility = View.GONE
                     binding.layoutProgress.visibility = View.VISIBLE
+                    binding.tvError.visibility = View.GONE
                     binding.progressDownload.progress = status.percent
                     binding.tvProgressPercent.text =
                         context.getString(R.string.ext_downloading_progress, status.percent)
@@ -334,8 +345,11 @@ class ExtensionsAdapter(
                     binding.tvStatusTag.setText(R.string.ext_status_failed)
                     applyStatusColor(ContextCompat.getColor(context, R.color.error_color))
                     binding.btnDownload.visibility = View.VISIBLE
+                    binding.btnCancel.visibility = View.GONE
                     binding.btnUninstall.visibility = View.GONE
                     binding.layoutProgress.visibility = View.GONE
+                    binding.tvError.text = status.error
+                    binding.tvError.visibility = if (status.error.isNotBlank()) View.VISIBLE else View.GONE
                 }
             }
         }

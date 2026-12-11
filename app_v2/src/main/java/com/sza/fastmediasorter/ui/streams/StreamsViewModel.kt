@@ -33,9 +33,11 @@ import com.sza.fastmediasorter.domain.usecase.streams.AddStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.BuildWatchBroadcastHandoffUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ClearDownloadedStreamsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.GetStreamSourceByUrlUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamBroadcastUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamCatalogUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamPlaylistUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.ObserveHiddenStreamSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamCollectionsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamCollectionsUseCase.StreamCollection
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamPlayOutcomesUseCase
@@ -149,6 +151,9 @@ class StreamsViewModel @Inject constructor(
     // S4616: an explicit catalog refresh drops the process-long artwork manifest cache, so the atlas
     // offer that follows it judges the mirror as it is now and not as it was at the first read.
     private val artworkManifest: ArtworkManifestSource,
+    // S5508, STREAM-BANK 2.17: reversible local Hide and restore for catalog channels.
+    private val hideStreamSource: HideStreamSourceUseCase,
+    observeHiddenStreamSources: ObserveHiddenStreamSourcesUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StreamsUiState())
@@ -231,6 +236,10 @@ class StreamsViewModel @Inject constructor(
     // Phases 02 and 03 just made cheap. Eager, mirroring favoriteStreamIdentities above.
     val playOutcomes: StateFlow<Map<String, String>> = observeStreamPlayOutcomes()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    // S5508, STREAM-BANK 2.17: locally hidden catalog channels exposed for the restore dialog.
+    val hiddenSources: StateFlow<List<StreamSourceEntity>> = observeHiddenStreamSources()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _filter = MutableStateFlow(StreamsFilter())
 
@@ -857,6 +866,21 @@ class StreamsViewModel @Inject constructor(
     // only be unpinned via the overflow menu, contradicting the documented long-press toggle.
     fun onPin(source: StreamSourceEntity) = viewModelScope.launch {
         if (source.pinned) unpinStreamSource(source.id) else pinStreamSource(source.id)
+    }
+
+    /** S5508, STREAM-BANK 2.17: reversibly hide a catalog channel keeping pins, order, and history. */
+    fun onHide(source: StreamSourceEntity) = viewModelScope.launch {
+        hideStreamSource.hide(source)
+    }
+
+    /** S5508, STREAM-BANK 2.17: restore one locally hidden catalog channel. */
+    fun onUnhide(source: StreamSourceEntity) = viewModelScope.launch {
+        hideStreamSource.unhide(source)
+    }
+
+    /** S5508, STREAM-BANK 2.17: restore every locally hidden catalog channel. */
+    fun onUnhideAll() = viewModelScope.launch {
+        hideStreamSource.unhideAll()
     }
 
     /** S0938: move a pinned channel within the pinned set; the ordered DAO queries re-emit the new order. */

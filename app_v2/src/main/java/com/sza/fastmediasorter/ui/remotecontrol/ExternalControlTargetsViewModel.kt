@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
+import com.sza.fastmediasorter.domain.remotecontrol.controller.DriveCommandSendManager
 import com.sza.fastmediasorter.domain.remotecontrol.controller.ObserveSentCommandsUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteCommandOrder
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteCommandRequestCodec
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteManifestParser
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSendOutcome
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSentCommand
@@ -38,6 +41,7 @@ internal data class TargetVerbRun(
     val waiting: Boolean = false,
     val outcome: RemoteSendOutcome? = null,
     val transport: RemoteTransport = RemoteTransport.SERVER,
+    val driveWaitMinutes: Long = DriveCommandSendManager.WAIT_MINUTES,
 )
 
 internal data class ControllerSession(
@@ -84,10 +88,16 @@ internal class ExternalControlTargetsViewModel @Inject constructor(
     fun send(target: RemoteControlTarget, verb: RemoteTargetVerb, args: JsonObject) {
         val key = TargetVerbKey(target.device.deviceId, verb.name)
         if (session.value.runs[key]?.waiting == true) return
-        setRun(key, TargetVerbRun(waiting = true, transport = target.transport))
+        val extraWait = if (verb.riskClass == RemoteRiskClass.DEVICE_POWER) {
+            RemoteCommandRequestCodec.powerEffectiveWaitSeconds(args)
+        } else {
+            0L
+        }
+        val waitMinutes = DriveCommandSendManager.waitMinutes(extraWait)
+        setRun(key, TargetVerbRun(waiting = true, transport = target.transport, driveWaitMinutes = waitMinutes))
         viewModelScope.launch {
-            val outcome = sendCommand(order(target, verb.name, verb.summary, args, verb.timeoutMs)).await()
-            setRun(key, TargetVerbRun(outcome = outcome, transport = target.transport))
+            val outcome = sendCommand(order(target, verb, args)).await()
+            setRun(key, TargetVerbRun(outcome = outcome, transport = target.transport, driveWaitMinutes = waitMinutes))
             keep(key, outcome)
         }
     }
@@ -96,7 +106,7 @@ internal class ExternalControlTargetsViewModel @Inject constructor(
         val id = target.device.deviceId
         setList(id, TargetVerbList(loading = true))
         viewModelScope.launch {
-            val asking = order(target, VERB_COMMANDS, "", JsonObject(), RemoteManifestParser.DEFAULT_TIMEOUT_MS)
+            val asking = commandsOrder(target)
             setList(id, listFrom(sendCommand(asking).await()))
         }
     }
@@ -122,17 +132,32 @@ internal class ExternalControlTargetsViewModel @Inject constructor(
         }
     }
 
-    private fun order(target: RemoteControlTarget, verb: String, summary: String, args: JsonObject, timeoutMs: Long) =
+    private fun order(target: RemoteControlTarget, verb: RemoteTargetVerb, args: JsonObject) =
         RemoteCommandOrder(
             entryIdentity = target.entryIdentity,
             targetDeviceId = target.device.deviceId,
             targetKem = target.device.e2eKem,
             targetName = target.device.deviceName,
-            verb = verb,
-            summary = summary,
+            verb = verb.name,
+            summary = verb.summary,
             args = args,
-            verbTimeoutMs = timeoutMs,
+            verbTimeoutMs = verb.timeoutMs,
             transport = target.transport,
+            riskClass = verb.riskClass,
+        )
+
+    private fun commandsOrder(target: RemoteControlTarget) =
+        RemoteCommandOrder(
+            entryIdentity = target.entryIdentity,
+            targetDeviceId = target.device.deviceId,
+            targetKem = target.device.e2eKem,
+            targetName = target.device.deviceName,
+            verb = VERB_COMMANDS,
+            summary = "",
+            args = JsonObject(),
+            verbTimeoutMs = RemoteManifestParser.DEFAULT_TIMEOUT_MS,
+            transport = target.transport,
+            riskClass = RemoteRiskClass.SAFE,
         )
 
     private fun setList(deviceId: String, list: TargetVerbList) =

@@ -7,10 +7,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.storage.fillInsertedRow
+import com.sza.fastmediasorter.core.storage.writeSynced
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.data.transfer.fillInsertedRow
-import com.sza.fastmediasorter.data.transfer.writeSynced
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.utils.MediaStoreNotifier

@@ -31,6 +31,14 @@ steps:
       - **Full version** - an APK you install yourself from the [downloads page](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest). It carries everything described in this section: music, photos, network folders, the phone link, every tile and the watch face complications. It is the watch counterpart of the [noLegal edition](term:nolegal-edition), so the parts marked *Sideload version only* on these pages need it.
 
       Both versions install under the same package name as the phone app, so the phone recognizes its watch partner either way. If Android shows a warning about the package, [this page explains why and what to tap](../../docs/INSTALL_TRUST.html).
+    image_bookmark:
+      shot_id: wear.installation-and-pairing-choose-watch-version
+      device_profile: watch
+      screen_state: wear-installation-and-pairing-choose-watch-version
+      alt: "Fast Media Sorter & Organizer screen showing Pick the version of the watch app"
+      caption: "Pick the version of the watch app."
+      title: "Screenshot: Pick the version of the watch app"
+      desc: "App UI demonstrating Pick the version of the watch app (watch)."
   - number: 2
     id: install-from-play
     title: Install from Google Play
@@ -61,6 +69,8 @@ steps:
       5. Turn **Wireless debugging** off again when you are done.
 
       Google explains every screen of this in [Debug a Wear OS app](https://developer.android.com/training/wearables/get-started/debugging). The computer and the watch must be on the same Wi-Fi network.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Desktop adb command-line tool from Google Android SDK Platform-Tools over Wi-Fi (third-party CLI)"
   - number: 4
     id: switch-on-companion
     title: Switch on Wear Companion on the phone
@@ -104,6 +114,14 @@ steps:
       In **Watch operations**, tap **Add or open the watch**. The first tap adds your paired watch to the [resource list](term:resource-list) as a [resource](term:resource) of its own - "Send files to the watch and pick up what it records" - so it appears in the resource list and in the lists where you pick a [destination](term:destination) for copying and moving. Every later tap opens that same resource in the [file browser](term:file-browser); a second copy is never created.
 
       If the watch is not reachable at that moment, the phone says **Watch not connected**.
+    image_bookmark:
+      shot_id: wear.installation-and-pairing-watch-as-resource
+      device_profile: watch
+      screen_state: wear-installation-and-pairing-watch-as-resource
+      alt: "Fast Media Sorter & Organizer screen showing Make the watch one of your resources"
+      caption: "Make the watch one of your resources."
+      title: "Screenshot: Make the watch one of your resources"
+      desc: "App UI demonstrating Make the watch one of your resources (watch)."
   - number: 7
     id: check-both-halves
     title: Check that both halves see each other

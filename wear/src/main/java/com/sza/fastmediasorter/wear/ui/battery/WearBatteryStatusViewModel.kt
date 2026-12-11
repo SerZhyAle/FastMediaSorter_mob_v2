@@ -3,9 +3,9 @@ package com.sza.fastmediasorter.wear.ui.battery
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.data.wear.WatchBatteryReportSender
+import com.sza.fastmediasorter.wear.domain.model.WatchBatteryRuntimeSnapshot
 import com.sza.fastmediasorter.wear.domain.repository.WearPhoneBatteryRepository
 import com.sza.fastmediasorter.wear.domain.usecase.ReadWatchBatteryRuntimeUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.WatchBatteryRuntimeSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

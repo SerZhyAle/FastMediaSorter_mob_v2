@@ -30,15 +30,19 @@ data class RemoteTargetVerb(
     val riskClass: RemoteRiskClass? get() = RemoteRiskClass.fromWire(risk)
 
     /**
-     * REMOTE-CONTROL rule 14: a verb that changes data, sends it off the target or runs terminal text on it is
-     * confirmed on the controller first (0.12 extends rule 14 to `runs-code`). A class this build does not know is
-     * confirmed too; `device-power` is not, because the target guards it with its own cancellable countdown
-     * (rules 21 and 22).
+     * REMOTE-CONTROL 0.13 rule 14: a verb that changes data, sends it off the target, controls its power or screen,
+     * or runs terminal text on it is confirmed on the controller first (`writes-user-data`, `leaves-machine`,
+     * `device-power`, `runs-code`), in addition to whatever the target asks or counts down. A class this build does
+     * not know is confirmed too.
      */
     val needsConfirm: Boolean
         get() = when (riskClass) {
-            RemoteRiskClass.SAFE, RemoteRiskClass.READS_USER_DATA, RemoteRiskClass.DEVICE_POWER -> false
-            RemoteRiskClass.WRITES_USER_DATA, RemoteRiskClass.LEAVES_MACHINE, RemoteRiskClass.RUNS_CODE, null -> true
+            RemoteRiskClass.SAFE, RemoteRiskClass.READS_USER_DATA -> false
+            RemoteRiskClass.WRITES_USER_DATA,
+            RemoteRiskClass.LEAVES_MACHINE,
+            RemoteRiskClass.DEVICE_POWER,
+            RemoteRiskClass.RUNS_CODE,
+            null -> true
         }
 }
 

@@ -13,7 +13,9 @@ import androidx.fragment.app.viewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorInternetBinding
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.CgnatVerdict
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.ui.networkmonitor.NetworkMonitorSection
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ChartValueUnit
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.NetworkMonitorSectionHost
@@ -44,6 +46,8 @@ class InternetSectionFragment : Fragment() {
     private var chartBinder: SignalChartBinder? = null
 
     private var confirmationDialog: AlertDialog? = null
+
+    private var promptingPinResourceId: Long? = null
 
     /** The saved resources the picker last offered, so a tap resolves to an id rather than to a name. */
     private var pickerResources: List<InternetResource> = emptyList()
@@ -80,6 +84,7 @@ class InternetSectionFragment : Fragment() {
         super.onDestroyView()
         confirmationDialog?.dismiss()
         confirmationDialog = null
+        promptingPinResourceId = null
         chartBinder = null
         pickerResources = emptyList()
         pickerLabels = emptyList()
@@ -167,9 +172,10 @@ class InternetSectionFragment : Fragment() {
      */
     private fun renderResources(resources: List<InternetResource>) {
         pickerResources = resources
+        val lockedSuffix = getString(R.string.cd_resource_pin_protected)
         val labels = buildList {
             add(getString(R.string.network_monitor_target_internet))
-            addAll(resources.map { it.name })
+            addAll(resources.map { if (it.isPinProtected) "${it.name} ($lockedSuffix)" else it.name })
         }
         if (labels == pickerLabels) {
             return
@@ -205,6 +211,26 @@ class InternetSectionFragment : Fragment() {
         state.result?.let { binding.internetResult.text = resultText(it) }
         setActionsEnabled(running == null)
         renderConfirmation(state.confirmation)
+        renderPinPrompt(state.pinPromptResource)
+    }
+
+    private fun renderPinPrompt(resource: MediaResource?) {
+        if (resource == null) {
+            promptingPinResourceId = null
+        } else if (promptingPinResourceId != resource.id) {
+            promptingPinResourceId = resource.id
+            ResourcePasswordManager(requireContext(), layoutInflater).checkResourcePin(
+                resource = resource,
+                onDismissedWithoutPin = {
+                    promptingPinResourceId = null
+                    viewModel.onPinDismissed()
+                },
+                onPasswordValidated = {
+                    promptingPinResourceId = null
+                    viewModel.onPinValidated(resource.id)
+                },
+            )
+        }
     }
 
     /** The two shortcuts stay enabled: opening another section does not compete with a running check. */

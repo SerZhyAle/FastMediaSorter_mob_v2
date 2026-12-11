@@ -96,4 +96,14 @@
     <string name="text_unreadable_bytes">Alcuni caratteri non possono essere letti come %1$s e sono mostrati come segni sostitutivi.</string>
     <string name="pdf_search_scanning_page">Pagina %1$d..</string>
     <string name="pdf_search_document_no_text">Nessun testo trovato in questo documento</string>
+    <string name="text_editor_mode_switch_to_list">Passa alla vista elenco</string>
+    <string name="text_editor_mode_switch_to_text">Passa alla modalità testo</string>
+    <string name="text_editor_checklist_add_item">Aggiungi elemento</string>
+    <string name="text_editor_checklist_item_hint">Elemento dell\'elenco..</string>
+    <string name="text_editor_checklist_edit_item">Modifica elemento</string>
+    <string name="text_editor_checklist_done_editing">Termina la modifica</string>
+    <string name="text_editor_checklist_delete_item">Elimina elemento</string>
+    <string name="text_editor_checklist_state_plain">Elemento %1$s, normale. Tocca per segnarlo come pronto.</string>
+    <string name="text_editor_checklist_state_ready">Elemento %1$s, pronto. Tocca per segnarlo come completato.</string>
+    <string name="text_editor_checklist_state_done">Elemento %1$s, completato. Tocca per riportarlo a normale.</string>
 </resources>

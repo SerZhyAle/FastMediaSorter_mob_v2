@@ -59,8 +59,14 @@ class DuplicateDetectionWorker @AssistedInject constructor(
             Timber.w(e, "DuplicateDetectionWorker: setForeground failed (non-fatal)")
         }
 
-        val resources = resourceIds.mapNotNull { id ->
+        val loadedResources = resourceIds.mapNotNull { id ->
             try { resourceRepository.getResourceById(id) } catch (e: Exception) { null }
+        }
+        // SOURCE-PIN 0.1 rule 2: a headless worker cannot ask for a PIN, so protected sources stay excluded.
+        val resources = loadedResources.filterNot { it.isPinProtected }
+        val skippedProtected = loadedResources.size - resources.size
+        if (skippedProtected > 0) {
+            Timber.w("DuplicateDetectionWorker: skipped $skippedProtected PIN-protected resource(s)")
         }
 
         if (resources.isEmpty()) {

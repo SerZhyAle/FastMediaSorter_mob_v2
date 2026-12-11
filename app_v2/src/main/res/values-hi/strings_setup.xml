@@ -12,7 +12,7 @@
     <string name="welcome_description_1">आपका सब कुछ एक जगह रखने वाला मीडिया प्रबंधक।\nलोकल, नेटवर्क और क्लाउड स्टोरेज की फ़ाइलें ब्राउज़ करें, छाँटें और संभालें - सब कुछ सहज टच जेस्चर से।</string>
     <string name="welcome_description_1_details">Fast Media Sorter &amp; Organizer हर तरह के मीडिया को एक जगह ले आता है। अपने डिवाइस से, नेटवर्क शेयर से या क्लाउड स्टोरेज से फ़ोटो, वीडियो, GIF और संगीत खोलें - और लंबे दबाव वाले मेन्यू के बजाय झटपट टैप से उन्हें छाँटें।\n\nयहाँ आप जो भी सेट करेंगे वह बाद में सेटिंग में बदला जा सकता है, इसलिए इस स्क्रीन पर कोई गलत विकल्प नहीं है - आगे बढ़ने के लिए बस अगला दबाएँ।</string>
     <string name="welcome_description_3" formatted="false">प्लेयर त्वरित क्रियाओं के लिए 9 टच ज़ोन (3×3 ग्रिड) का उपयोग करता है. नेविगेट करने, फ़ाइलें कॉपी, मूव, डिलीट करने या कमांड पैनल खोलने के लिए ज़ोन टैप करें. विवरण के लिए ऊपर दी गई स्कीम देखें.</string>
-    <string name="welcome_language_picker_hint">ऐप की भाषा चुनें</string>
+    <string name="welcome_language_picker_hint">इंटरफ़ेस की भाषा चुनें</string>
     <string name="welcome_profile_audio_player_desc">केवल ऑडियो वाले डिवाइस या MP3 प्लेयर के लिए सबसे अच्छा। फ़ोटो और वीडियो छिपाता है; पृष्ठभूमि ऑडियो और अभी चल रही स्क्रीन को बेहतर बनाता है।</string>
     <string name="welcome_profile_audio_player_title">ऑडियो प्लेयर</string>
     <string name="welcome_profile_car_head_unit_desc">Android कार स्टीरियो के लिए सबसे अच्छा। बहुत बड़े बटन इस्तेमाल करता है, स्क्रीन चालू रखता है और फ़ाइल कार्यों से ऊपर मीडिया प्लेबैक को रखता है।</string>
@@ -128,7 +128,7 @@
     <string name="welcome_func_documents">दस्तावेज़</string>
     <string name="welcome_func_ocr">पाठ पहचान (OCR)</string>
     <string name="welcome_func_translation">अनुवाद</string>
-    <string name="welcome_func_file_manager_desc">सभी फ़ाइलें मोड की अनुमति देता है। इसे हर स्रोत के लिए अलग से चालू करना होगा।</string>
+    <string name="welcome_func_file_manager_desc">गैर-मीडिया फ़ाइलें भी दिखाएँ - आर्काइव, इंस्टॉलर और अन्य प्रकार। इसे हर संसाधन के लिए अलग से चालू करें।</string>
     <string name="welcome_func_audio_desc">संगीत और ऑडियो चलाएँ, ट्रैक फ़ोल्डरों में छाँटें।</string>
     <string name="welcome_func_video_desc">वीडियो चलाएँ और अंतर्निहित प्लेयर से क्लिप छाँटें।</string>
     <string name="welcome_func_documents_desc">PDF, टेक्स्ट, ई-बुक और ऑफ़िस फ़ाइलें खोलें।</string>
@@ -272,4 +272,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU सिंगल-थ्रेड</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU मल्टी-थ्रेड</string>
     <string name="welcome_skip">छोड़ें</string>
+    <string name="welcome_default_player_hint_tv">किसी एक बटन को चुनें - एक डायलॉग दिखेगा। Fast Media Sorter &amp; Organizer चुनें और <b>हमेशा</b> दबाएँ।</string>
+    <string name="welcome_language_button_label">भाषा: %1$s</string>
+    <string name="welcome_enable_all_hint">सभी सुविधाएँ और अनुमतियाँ चालू करता है और सेटअप पूरा करता है</string>
 </resources>

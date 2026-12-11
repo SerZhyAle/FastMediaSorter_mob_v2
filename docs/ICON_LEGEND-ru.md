@@ -92,7 +92,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_contact.svg" alt="ic_contact" width="24" height="24"> | Авторизация и аккаунты |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Фоновое воспроизведение аудио |
 | <img src="icons/svg/ic_behavior.svg" alt="ic_behavior" width="24" height="24"> | Поведение и правила программы |
-| <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Вещание |
+| <img src="icons/svg/ic_live_broadcast.svg" alt="ic_live_broadcast" width="24" height="24"> | Вещание |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Фотографирование |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Копирование, перемещение и перезапись |
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Отладочные журналы и тестовые инструменты |
@@ -183,12 +183,13 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Скачивать входящие ссылки |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Открывать скачанное в плеере |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для закачки |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Не показывать уведомление об успехе |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Скачивать без подтверждения |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Загружать изображения полностью |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Спрашивать имя файла |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записей с микрофона |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Включить запись с микрофона |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Зеркало |
-| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс бэкграунд музыки |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Шрифт текста и субтитров |
 | <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Размер шрифта текста и субтитров |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Статистика |
@@ -210,7 +211,6 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Показывать панель команд по умолчанию |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Показывать панель плеера |
 | <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Показывать миниатюры видеофайлов |
-| <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Музыка во время слайд-шоу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактные кнопки плеера |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Сверхинтеллектуальная буферизация трансляций |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для сохранения кадров |

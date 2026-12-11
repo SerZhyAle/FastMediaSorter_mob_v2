@@ -91,6 +91,8 @@ steps:
     title: Calls and other apps
     text: |
       When a call comes in or another app starts playing sound, Fast Media Sorter & Organizer pauses the music at once. It does not start again by itself when the call ends - press play when you are ready. If another music app takes over for good, the player stops.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android telephony and third-party media app audio-focus handoff (OS/third-party UI)"
   - number: 6
     id: watch
     title: On a Wear OS watch

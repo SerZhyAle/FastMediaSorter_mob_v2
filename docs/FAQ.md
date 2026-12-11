@@ -6,7 +6,7 @@ permalink: /docs/FAQ.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.12.05 07:46</sub>
+<sub class="doc-stamp">26.12.10 19:20</sub>
 
 <div lang="en" markdown="1">
 
@@ -69,10 +69,10 @@ Yes - that is what the desktop is for. Long-press an empty square and choose **A
 ## File Operations
 
 ### Where do deleted files go?
-With trash enabled, supported ordinary local paths use `.trash/`. **Permanent deletion**, document-tree URIs (`content://`), SMB/SFTP/FTP/cloud resources and protected `/Android/media/` paths do not use this soft-delete policy. Emptying trash is irreversible. Do not assume every deletion can be restored.
+With trash enabled, ordinary local paths and folders you added through the system folder picker use a hidden `.trash/` folder (for a picker folder, inside that folder). **Permanent deletion**, SMB/SFTP/FTP/cloud resources and protected `/Android/media/` paths do not use this soft-delete policy. If the storage behind a picker folder cannot move files, the app deletes permanently and tells you so. Emptying trash is irreversible. Do not assume every deletion can be restored.
 
 ### Can I undo a delete/move?
-Use the visible **Undo** action immediately, only when the app offers it. Availability depends on the operation, screen and paths. Permanent or remote/document-tree deletion cannot be undone through local trash; network/cloud file transfers are not universally reversible. Undo is not a backup.
+Use the visible **Undo** action immediately, only when the app offers it. Availability depends on the operation, screen and paths. Permanent or remote deletion cannot be undone through local trash; folders added through the system folder picker have their own trash and **Undo**. Network/cloud file transfers are not universally reversible. Undo is not a backup.
 
 ### What's the difference between Copy and Move?
 - **Copy:** Creates a duplicate, original stays in place
@@ -213,6 +213,8 @@ Use **Settings → Management → Controls & Keybindings** to edit supported act
 ### How do I download a media file from a URL?
 Share a supported `http(s)` URL through Android's Share sheet. A direct downloadable file is not the same as a web page, login-protected video or DRM stream. Download support and writable destinations depend on the edition, URL and granted resource access.
 
+By default the app confirms each download first and lets you pick the destination. To skip that question, turn on **Settings → Management → Download without asking**: a link shared from another app then downloads at once into the destination you chose. It is off by default, because any app could then make the phone fetch its link, and a link that arrives together with other text is still confirmed. If **Download incoming links** is off, the link is saved as a text file instead, and the share dialog offers a **Link settings** button.
+
 ---
 
 ## Performance & Storage
@@ -225,6 +227,11 @@ Large folders require listing, metadata and thumbnail work. Narrow the resource,
 
 ### The app crashes or freezes
 Reopen the app and check available storage, permissions and resource connectivity. Cache clearing can help with stale thumbnails, but is not a general crash fix. For reproducible failures, report the app version/edition, Android version, affected resource and steps; redact credentials and private paths from logs. The **Send feedback** program can attach the app's diagnostic logs to your report in one tap: [How to Send Feedback and Attach Logs](HOW_TO.html#how-to-send-feedback-and-attach-logs).
+
+### A folder looks empty, says there is no access, or cannot be reached
+- **"No access to your photos and media":** the read permission was taken away, so a local folder has nothing to show. Your files are still on the device. Tap **Grant access** and they come back.
+- **A folder that cannot be reached:** it may have been renamed or removed, or its memory card is not mounted. The app says so and offers **Retry** instead of opening an empty folder. A local folder that stops answering stays marked as unavailable (its launcher tile is dimmed) until it answers again.
+- **"Storage is full":** when the device has no free space left, the app opens a **Storage is full** screen instead of crashing at every start. Free some space - delete files you no longer need or clear the cache of other apps (**Open storage settings** is there to help) - then tap **Retry**.
 
 ### How much storage does the thumbnail cache use?
 **Default:** 2 GB (configurable in Settings)
@@ -255,9 +262,9 @@ The app does not automatically send usage statistics to the author. Optional sta
 [Privacy policy](PRIVACY_POLICY.html)
 
 ### Do contact shortcuts on the launcher desktop need access to my contacts?
-**No.** Pinning a person to the launcher desktop asks for no contacts permission at all. You pick the person in Android's own contact picker, the app reads that one record once, and keeps it as a snapshot on the cell - it never gets to browse your address book. Calling uses the number you chose in the picker, so the cell dials exactly that number.
+**Not to pin one.** You pick the person in Android's own contact picker, the app reads that one record once, and it never gets to browse your address book. Calling uses the number you chose in the picker, so the cell dials exactly that number.
 
-An optional **Contacts** permission group does exist, requestable on demand, under **Settings → General → Permissions & Access**. Denying it changes nothing about the behaviour above - shortcuts keep working the same no-permission way.
+What the cell shows afterwards depends on the build. The Google Play version of Standard has no contacts permission at all, so the cell keeps the name and photo saved when you pinned it, and the **Message in an app** cell is not offered. In the noLegal sideload build the app explains why it would like the optional **Contacts** permission when you pin a person. Allow it and the cell follows the name and photo in your address book; refuse and the cell is still pinned, keeping the details saved at pin time. A new **Message in an app** cell does need the permission. You can also grant it any time under **Settings → General → Permissions & Access**.
 
 ### Does the app save GPS location in my photos?
 Only if you turn it on. In **Settings → Management → Photography**, enable photo capture, then turn on **Geotag photos** underneath it - the app asks for location permission right away, not at shutter time. A geotagged photo's File Info screen shows the capture date and the GPS spot from the photo's EXIF data as a tappable link that opens your maps app or browser.
@@ -413,6 +420,9 @@ WorkManager can run tasks after you leave the app, but execution is not guarante
 
 ### Why didn't a scheduled operation run at the exact time?
 WorkManager is not an exact alarm. Battery restrictions and network/device conditions can delay a run beyond a few minutes. The app's minimum interval is **15 minutes**; an optimization exemption does not guarantee an exact start time.
+
+### What happens to a schedule when I change the clock or the time zone?
+It follows. After you move to another time zone, a rule keeps its configured time of day in the new zone - both the next run shown on the card and the queued run move. If you set the device clock by hand, a run you missed executes once, and setting the clock back brings the next run back to the configured time. A rule whose time filter is **Since last run** takes every file when the clock was set back behind the last successful run, so nothing created after the change is skipped.
 
 ### Scheduled operation ran but copied 0 files
 Check the log: zero copied files can mean existing files were skipped, no files matched, the resource was unavailable or permissions failed. Verify the source, filters, destination and credentials before changing a rule. Do not assume every zero-file run is successful.

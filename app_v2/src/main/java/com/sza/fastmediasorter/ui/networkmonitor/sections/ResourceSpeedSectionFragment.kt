@@ -13,6 +13,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorResourceSpeedBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,6 +31,8 @@ class ResourceSpeedSectionFragment : Fragment() {
     private var meteredDialog: AlertDialog? = null
 
     private var trafficDialog: AlertDialog? = null
+
+    private var promptingPinResourceId: Long? = null
 
     private var pickerResources: List<MediaResource> = emptyList()
     private var pickerLabels: List<String>? = null
@@ -56,6 +59,7 @@ class ResourceSpeedSectionFragment : Fragment() {
         // rebuild one while the question is still open.
         meteredDialog = null
         trafficDialog = null
+        promptingPinResourceId = null
         pickerResources = emptyList()
         pickerLabels = null
         _binding = null
@@ -97,6 +101,26 @@ class ResourceSpeedSectionFragment : Fragment() {
 
         renderMeteredWarning(state.isMeteredWarning)
         renderTrafficWarning(state.isTrafficWarning)
+        renderPinPrompt(state.pinPromptResource)
+    }
+
+    private fun renderPinPrompt(resource: MediaResource?) {
+        if (resource == null) {
+            promptingPinResourceId = null
+        } else if (promptingPinResourceId != resource.id) {
+            promptingPinResourceId = resource.id
+            ResourcePasswordManager(requireContext(), layoutInflater).checkResourcePin(
+                resource = resource,
+                onDismissedWithoutPin = {
+                    promptingPinResourceId = null
+                    viewModel.onPinDismissed()
+                },
+                onPasswordValidated = {
+                    promptingPinResourceId = null
+                    viewModel.onPinValidated(resource.id)
+                },
+            )
+        }
     }
 
     /**
@@ -154,9 +178,10 @@ class ResourceSpeedSectionFragment : Fragment() {
 
     private fun setupTargetPicker(state: ResourceSpeedUiState) {
         pickerResources = state.resources
+        val lockedSuffix = getString(R.string.cd_resource_pin_protected)
         val options = buildList {
             add(getString(R.string.network_monitor_target_internet))
-            addAll(state.resources.map { it.name })
+            addAll(state.resources.map { if (it.isPinProtected) "${it.name} ($lockedSuffix)" else it.name })
         }
         // A running test emits progress many times a second; a new adapter each time would close the open
         // dropdown under the finger.

@@ -172,16 +172,14 @@ class LinkDownloadWorker @AssistedInject constructor(
         // same setting as the foreground auto-open path. Read here (suspend context) so
         // postResultNotification stays non-suspend, and default to false if the read fails - a
         // notification that does not open the player is the recoverable half of the mistake.
-        val openInPlayer = runCatching { settingsRepository.getSettings().first().linkAutoDownloadOpenInPlayer }
-            .onFailure {
-                it.warnUnlessCancellation("LinkDownloadWorker: open-in-player setting read failed - treating as off")
-            }
-            .getOrDefault(false)
-        postResultNotification(
-            result,
-            originalUrl = url ?: urls?.firstOrNull() ?: "",
+        val (openInPlayer, suppressSuccessNotification) = readNotificationSettings()
+        val originalUrl = url ?: urls?.firstOrNull() ?: ""
+        dispatchResultNotification(
+            result = result,
+            originalUrl = originalUrl,
             isDismissedHost = isDismissedHost,
             openInPlayer = openInPlayer,
+            suppressSuccessNotification = suppressSuccessNotification,
         )
         // S0202: surface the coordinator Result kind in outputData so the share Activity
         // observer can dispatch on it (e.g. unknown-host NoMediaFound auth escalation) when
@@ -304,6 +302,43 @@ class LinkDownloadWorker @AssistedInject constructor(
     }
 
     // ── Result notification ───────────────────────────────────────────────────
+
+    private suspend fun readNotificationSettings(): Pair<Boolean, Boolean> {
+        val currentSettings = runCatching { settingsRepository.getSettings().first() }
+            .onFailure {
+                it.warnUnlessCancellation("LinkDownloadWorker: settings read failed - treating defaults as off")
+            }
+            .getOrNull()
+        return (currentSettings?.linkAutoDownloadOpenInPlayer ?: false) to
+            (currentSettings?.linkDownloadSuppressSuccessNotification ?: false)
+    }
+
+    private fun dispatchResultNotification(
+        result: LinkAutoDownloadCoordinator.Result,
+        originalUrl: String,
+        isDismissedHost: Boolean,
+        openInPlayer: Boolean,
+        suppressSuccessNotification: Boolean,
+    ) {
+        if (suppressSuccessNotification && isCompleteSuccess(result)) {
+            clearStaleResultSlot(originalUrl, result)
+            return
+        }
+        postResultNotification(
+            result,
+            originalUrl = originalUrl,
+            isDismissedHost = isDismissedHost,
+            openInPlayer = openInPlayer,
+        )
+    }
+
+    private fun clearStaleResultSlot(originalUrl: String, result: LinkAutoDownloadCoordinator.Result) {
+        // A retried URL must still clear any stale failure notification in its slot.
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val urlSlot = NotificationIds.slotIn(NotificationIds.LINK_DOWNLOAD_RESULTS, originalUrl.hashCode())
+        nm.cancel(urlSlot)
+        Timber.i("LinkDownloadWorker: suppressed success notification result=%s", result::class.java.simpleName)
+    }
 
     private fun postResultNotification(
         result: LinkAutoDownloadCoordinator.Result,

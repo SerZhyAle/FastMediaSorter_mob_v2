@@ -57,6 +57,14 @@ steps:
       - **Eraser** - drag over a stroke to clear it, at twice the width of the current brush so mistakes are easy to catch.
 
       Everything you add stays a separate stroke or shape until you save, so a bad line does not ruin the ones before it - see **Undo** in step 6.
+    image_bookmark:
+      shot_id: tools.drawing-and-image-markup-draw-write-erase
+      device_profile: phone
+      screen_state: tools-drawing-and-image-markup-draw-write-erase
+      alt: "Fast Media Sorter & Organizer screen showing Draw, write and erase"
+      caption: "Draw, write and erase."
+      title: "Screenshot: Draw, write and erase"
+      desc: "App UI demonstrating Draw, write and erase (phone)."
   - number: 4
     id: crop-in-editor
     title: Crop without leaving the drawing
@@ -93,6 +101,14 @@ steps:
       - **Save & close** - the same, then takes you back to the picture.
       - **Save as..** - in the overflow menu, asks for a file name (the suggested one is the original name plus `_draw-` and the date and time, for example `beach_draw-260924-1530.jpg`) and keeps the original picture untouched. If a file with that name is already there, the new one gets a number, such as `(2)`.
       - **Cancel** <img src="../../docs/icons/doc/ic_cancel.png" alt="Cancel" width="18" height="18" class="doc-inline-icon"> - leaves the editor. If you have unsaved changes, the app first asks whether to save them, discard them or stay.
+    image_bookmark:
+      shot_id: tools.drawing-and-image-markup-save
+      device_profile: phone
+      screen_state: tools-drawing-and-image-markup-save
+      alt: "Fast Media Sorter & Organizer screen showing Save your work"
+      caption: "Save your work."
+      title: "Screenshot: Save your work"
+      desc: "App UI demonstrating Save your work (phone)."
     callout:
       type: tip
       title: Pictures on another computer
@@ -106,6 +122,14 @@ steps:
       - **Undo last**, **Redo** and **Undo all** - step back through your strokes, bring back what you undid, or clear every one of them at once.
       - **Delete file** - removes the picture you started from. Only shown when you opened an existing file, never for a blank canvas.
       - **Send to..** - merges your drawing into the picture and hands the result to the same [Send to..](page:tools.fast-sharing-and-export) menu used everywhere else in the app, so it can go straight to Google Keep, a messenger or any other receiver you have turned on.
+    image_bookmark:
+      shot_id: tools.drawing-and-image-markup-undo-delete-send
+      device_profile: phone
+      screen_state: tools-drawing-and-image-markup-undo-delete-send
+      alt: "Fast Media Sorter & Organizer screen showing Undo, delete or send the result"
+      caption: "Undo, delete or send the result."
+      title: "Screenshot: Undo, delete or send the result"
+      desc: "App UI demonstrating Undo, delete or send the result (phone)."
 outcome: |
   A photo, a screenshot or a blank page carries your brush strokes, shapes, text and crops, saved in place or as a new file, with your favorite color, brush size and text size waiting for you next time - and ready to send on without a detour through another app.
 tips:

@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -425,7 +426,7 @@ layout: null
                 </div>
 
                 <!-- Step 1 -->
-                <div class="doc-step" id="share-on-windows">
+                <div class="doc-step" id="share-on-windows" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">1</span>
                         <h2 class="doc-step-title">Share a folder on Windows first</h2>
@@ -466,7 +467,11 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Scanning needs the phone and computer on the same network segment. Either way the fields are the same:</p>
-                        <ul><li><strong>Server IP</strong> - the computer's address, for example <code>192.168.1.100</code>.</li><li><strong>Username</strong> and <strong>Password</strong> of the shared folder, and <strong>Domain (optional)</strong> only if your network uses one ("Leave empty if not needed").</li><li><strong>Port</strong> - leave it at its default (<code>445</code>) unless you were told otherwise.</li><li><strong>ShareName/subfolder</strong> - the exact name Windows gave the share, for example <code>Common</code> or <code>Photos</code>.</li><li><strong>Resource Name</strong> - what the folder is called in your resource list; leave it empty and the app names it for you.</li></ul>
+                        <ul><li><strong>Server IP</strong> - the computer's address, for example <code>192.168.1.100</code>.</li><li><strong>Username</strong> and <strong>Password</strong> of the shared folder, and <strong>Domain (optional)</strong> only if your network uses one ("Leave empty if not needed").</li><li><strong>Port</strong> - leave the standard SMB port (<code>445</code>) unless you were told otherwise.</li><li><strong>ShareName/subfolder</strong> - the exact name Windows gave the share, for example <code>Common</code> or <code>Photos</code>.</li><li><strong>Resource Name</strong> - what the folder is called in your resource list; leave it empty and the app names it for you.</li></ul>
+                        <figure class="doc-figure" data-shot-id="network.smb-connection-form">
+                            <img src="../assets/images/network/smb-connection-form.png" alt="SMB Windows network share configuration dialog with server host and credentials" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Entering an SMB server address and credentials by hand.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -494,6 +499,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Right after a network folder is added, the app quietly measures how fast it can read and write to it and picks the number of parallel transfer threads and the buffer size that suit that particular computer - nothing to watch, nothing to tap. A fast NAS on a good connection gets more parallel threads; a slow or congested one gets fewer, so copying does not choke it. You can still set the number of threads by hand in <strong>Settings</strong>, but there is normally no need to.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.smb-samba-shares-speed-tuning"
+                             data-device-profile="phone"
+                             data-screen-state="network-smb-samba-shares-speed-tuning"
+                             data-alt="Fast Media Sorter & Organizer screen showing Why you never have to tune transfer speed by hand"
+                             data-caption="Why you never have to tune transfer speed by hand."
+                             data-title="Screenshot: Why you never have to tune transfer speed by hand"
+                             data-desc="App UI demonstrating Why you never have to tune transfer speed by hand (phone)."></div>
                     </div>
                 </div>
 
@@ -526,6 +539,14 @@ layout: null
                     <div class="doc-step-body">
                         <p><span class="doc-link-term" data-term="smb">SMB</span> is what Windows and most NAS boxes speak natively - you share a folder, and any computer or phone on the same network can browse it, no server address to remember beyond the computer's own name or IP. It only works on your local network, though: point it at a server on the internet and it will not connect.</p>
                         <p><span class="doc-link-term" data-term="ftp">FTP</span> and <span class="doc-link-term" data-term="sftp">SFTP</span> reach a server by its address instead of a share name, and they work just as well over the internet as on a home network - useful for a server that lives outside your house, or a NAS with FTP turned on instead of SMB. SFTP encrypts everything it sends; plain FTP does not, so use it only where SFTP is not offered. The full walk-through, including signing in with an SSH key, is in <a href="sftp-ftp-servers.html" class="doc-link">Connecting SFTP and FTP servers</a>.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.smb-samba-shares-smb-vs-others"
+                             data-device-profile="phone"
+                             data-screen-state="network-smb-samba-shares-smb-vs-others"
+                             data-alt="Fast Media Sorter & Organizer screen showing How SMB compares to FTP and SFTP, in plain terms"
+                             data-caption="How SMB compares to FTP and SFTP, in plain terms."
+                             data-title="Screenshot: How SMB compares to FTP and SFTP, in plain terms"
+                             data-desc="App UI demonstrating How SMB compares to FTP and SFTP, in plain terms (phone)."></div>
                     </div>
                 </div>
 

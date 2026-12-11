@@ -47,6 +47,14 @@ steps:
       The watch gets its own list of channels from the catalog. A channel that you added yourself can join it: in Streams, open the channel's menu and choose **Send to watch**. The item is there while the Wear companion is turned on (**Settings**, the **Management** tab, section **Wear Companion**).
 
       The phone tells you how it went: **Stream sent to the watch**, **Stream updated on the watch** if it was there already, or **Watch is not reachable - stream not sent** if the watch is out of range. Your channel stays on the watch even when the watch refreshes its catalog.
+    image_bookmark:
+      shot_id: streams.tv-watch-vr-and-broadcast-send-to-watch
+      device_profile: phone
+      screen_state: streams-tv-watch-vr-and-broadcast-send-to-watch
+      alt: "Fast Media Sorter & Organizer screen showing Send a channel to your watch"
+      caption: "Send a channel to your watch."
+      title: "Screenshot: Send a channel to your watch"
+      desc: "App UI demonstrating Send a channel to your watch (phone)."
   - number: 3
     id: open-on-watch
     title: Start a channel on the watch from the phone
@@ -73,6 +81,14 @@ steps:
       On a headset with 3D VR playback turned on, the menu of a video channel has **Open in VR**, and the player shows a VR badge you can tap as well. The channel opens in the immersive VR player - see [VR cinema playback](page:vr.spatial-cinema-playback). Because it is live, the controls in the headset leave out the seek bar and the previous and next buttons.
 
       A few kinds of channels cannot open in the VR player yet. The app then says: **This channel uses a transport the VR player cannot open yet. It still plays in the normal player.**
+    image_bookmark:
+      shot_id: streams.tv-watch-vr-and-broadcast-open-in-vr
+      device_profile: phone
+      screen_state: streams-tv-watch-vr-and-broadcast-open-in-vr
+      alt: "Fast Media Sorter & Organizer screen showing Open a live video channel in VR"
+      caption: "Open a live video channel in VR."
+      title: "Screenshot: Open a live video channel in VR"
+      desc: "App UI demonstrating Open a live video channel in VR (phone)."
   - number: 5
     id: add-broadcast
     title: Tune in to someone's Live Broadcast
@@ -108,6 +124,14 @@ steps:
       - The settings button on the broadcast screen opens title, port, bit rate, audio format, microphone gain and **Auto-open share screen** in place, without leaving the screen.
       - **Send to watch** on the broadcast screen sends the running broadcast to your paired watch and asks it to start playing at once (Standard and noLegal editions).
       - While you broadcast, the live mark in the resource list counts the time from the moment you started, even after you come back to the resource list from somewhere else.
+    image_bookmark:
+      shot_id: streams.tv-watch-vr-and-broadcast-start-own-broadcast
+      device_profile: phone
+      screen_state: streams-tv-watch-vr-and-broadcast-start-own-broadcast
+      alt: "Fast Media Sorter & Organizer screen showing Start your own broadcast"
+      caption: "Start your own broadcast."
+      title: "Screenshot: Start your own broadcast"
+      desc: "App UI demonstrating Start your own broadcast (phone)."
 outcome: |
   A live channel plays on the TV, on your wrist or all around you in a headset, and a friend's broadcast sits in your Streams list, ready to open whenever they go on air.
 tips:

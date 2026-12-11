@@ -119,9 +119,12 @@ class NetworkFileModelLoaderValidationTest {
         val full = validPng()
         val truncated = full.copyOfRange(0, full.size - 6)
         assertTrue(!fetcher.acceptsPngData(truncated))
+        // Cutting into the IEND frame leaves less than a chunk header, which the validator reports as
+        // a broken chunk chain; a cut inside a payload reports "truncated". Both are the truncation path.
+        val reason = fetcher.lastValidationFailureReason.orEmpty()
         assertTrue(
-            "expected a truncation reason, got: ${fetcher.lastValidationFailureReason}",
-            fetcher.lastValidationFailureReason?.contains("truncated") == true
+            "expected a truncation reason, got: $reason",
+            reason.contains("truncated") || reason.contains("no complete chunk chain")
         )
     }
 
@@ -158,7 +161,7 @@ class NetworkFileModelLoaderValidationTest {
                     done.countDown()
                 }
 
-                override fun onLoadFailed(e: Exception?) {
+                override fun onLoadFailed(e: Exception) {
                     failure = e
                     done.countDown()
                 }

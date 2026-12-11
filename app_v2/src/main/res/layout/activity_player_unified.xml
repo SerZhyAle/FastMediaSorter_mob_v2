@@ -156,7 +156,7 @@
 
         <ViewStub android:id="@+id/altEngineViewStub" android:layout_width="match_parent" android:layout_height="match_parent" android:layout="@layout/view_alt_engine_surface" />
 
-        <include layout="@layout/player_video_error_overlay_content" />
+        <include android:id="@+id/videoErrorOverlayContainer" layout="@layout/player_video_error_overlay_content" />
 
         <!-- Vinyl record playback indicator (rotating during audio playback) -->
         <ImageView android:id="@+id/vinylIndicator" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="top|end" android:layout_margin="16dp" android:elevation="8dp" android:src="@drawable/ic_vinyl_record" android:visibility="gone" android:contentDescription="@string/vinyl_indicator_description" />

@@ -22,9 +22,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
+import com.sza.fastmediasorter.core.storage.fillInsertedRow
+import com.sza.fastmediasorter.core.storage.writeSynced
 import com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper
-import com.sza.fastmediasorter.data.transfer.fillInsertedRow
-import com.sza.fastmediasorter.data.transfer.writeSynced
 import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import com.sza.fastmediasorter.util.applicationScope
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat

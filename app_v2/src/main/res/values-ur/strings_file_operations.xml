@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">لاگ آرکائیو کا اشتراک کرنے کے لیے کوئی ایپ دستیاب نہیں ہے۔</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer کے ڈیبگ لاگز</string>
     <string name="export_settings">تمام ترتیبات کو فائل میں برآمد کریں۔</string>
-    <string name="export_settings_confirm_message">موجودہ ترتیبات کے ساتھ ایکسپورٹ فائل بنائیں؟ نیٹ ورک پاس ورڈز، SSH کیز، سائٹ سائن ان اور ذرائع کے PIN شامل نہیں ہیں - بحالی کے بعد آپ کو انہیں دوبارہ درج کرنا ہوگا۔</string>
+    <string name="export_settings_confirm_message">موجودہ ترتیبات کے ساتھ ایکسپورٹ فائل بنائیں؟ نیٹ ورک پاس ورڈز، SSH کیز، سائٹ سائن اِن اور سورس PIN شامل نہیں ہیں - بحالی کے بعد آپ کو انہیں دوبارہ درج کرنا ہوگا۔ فائل خفیہ شدہ نہیں ہے، اور محفوظ کردہ ترجیحات میں پھر بھی ذاتی معلومات ہو سکتی ہیں۔</string>
     <string name="export_settings_confirm_title">ترتیبات برآمد کریں۔</string>
     <string name="export_success">ترتیبات Downloads/FastMediaSorter_backup.json میں ایکسپورٹ ہو گئیں</string>
     <string name="delete">حذف کریں۔</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">پرانی فائلوں کو حذف کریں۔</string>
     <string name="delete_permanently">مستقل طور پر حذف کریں۔</string>
     <string name="delete_permission_denied">اس فائل کو حذف کرنے کی اجازت نہیں ہے۔</string>
-    <string name="delete_resource_message">کیا آپ واقعی %1$s کو حذف کرنا چاہتے ہیں؟</string>
-    <string name="delete_resource_title">وسائل کو حذف کریں۔</string>
+    <string name="delete_resource_message">%1$s کو فہرست سے ہٹا دیا جائے گا۔ فولڈر کی فائلیں جہاں ہیں وہیں رہیں گی۔</string>
+    <string name="delete_resource_title">فہرست سے ہٹائیں؟</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">کچھ فائلوں کے لیے ردی کی ٹوکری دستیاب نہیں ہے - انہیں مستقل طور پر حذف کر دیا گیا تھا۔</string>
     <string name="deleted_n_file_s">%1$d فائل (فائلیں) کو حذف کر دیا گیا</string>
     <string name="deleted_n_files">%1$d فائلیں حذف ہو گئیں۔</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">پہلے آپ کی موجودہ ترتیبات محفوظ نہیں ہو سکیں، اس لیے کچھ تبدیل نہیں ہوا۔ کچھ جگہ خالی کریں اور دوبارہ کوشش کریں۔</string>
     <string name="restore_error_rollback">تبدیلی ناکام ہو گئی، اور اب کچھ ترتیبات مختلف ہو سکتی ہیں۔ انہیں واپس پانے کے لیے آخری بحالی سے پہلے کی ترتیبات امپورٹ کریں۔</string>
     <string name="restore_preview_secrets_excluded">بحال نہیں ہوئے: نیٹ ورک پاس ورڈز، SSH کیز، سائٹ سائن ان اور ذرائع کے PIN۔ انہیں دوبارہ درج کریں؛ محفوظ ذریعہ اپنا PIN مقرر ہونے تک مقفل رہتا ہے۔</string>
+    <string name="delete_file_confirm">\"%1$s\" حذف کریں؟ اسے کالعدم نہیں کیا جا سکتا۔</string>
+    <string name="delete_file_trash_confirm">\"%1$s\" حذف کریں؟ یہ مٹانے کے بجائے ٹریش میں چلا جائے گا۔</string>
+    <string name="rename_pattern_label">نام کا پیٹرن (اختیاری)</string>
+    <string name="rename_pattern_helper">{name} - پرانا نام، {n} - نمبر، {nnn} - 001۔ ایکسٹینشن برقرار رہتی ہے۔</string>
+    <string name="addresource_connection_auth_failed">سرور نے سائن ان قبول نہیں کیا۔ صارف نام اور پاس ورڈ یا کلید چیک کریں۔</string>
+    <string name="addresource_connection_unreachable">سرور تک رسائی نہیں ہو سکی۔ پتہ اور پورٹ چیک کریں، اور یہ بھی کہ سرور آن ہے۔</string>
+    <string name="addresource_connection_host_not_found">سرور کا نام نہیں ملا۔ چیک کریں کہ پتہ کیسے لکھا گیا ہے۔</string>
 </resources>

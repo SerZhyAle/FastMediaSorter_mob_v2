@@ -28,10 +28,12 @@ import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
 import com.sza.fastmediasorter.core.playback.expectsRadioTrackInfo
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedOutcome
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedRule
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.core.playback.resilience.StreamInlineRetryDecision
 import com.sza.fastmediasorter.core.playback.resilience.StreamInlineRetryPolicy
-import com.sza.fastmediasorter.core.playback.resilience.toReason
+import com.sza.fastmediasorter.core.playback.resilience.toDetail
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
@@ -202,7 +204,7 @@ class StreamInlineAudioManager(
                 StreamInlineRetryDecision.OwnedByService -> markLost()
                 StreamInlineRetryDecision.GiveUp -> {
                     stop()
-                    failed?.let { reportFailure(it, failure.toReason()) }
+                    failed?.let { reportFailure(it, failure.toDetail()) }
                 }
             }
         }
@@ -480,7 +482,7 @@ class StreamInlineAudioManager(
         if (views.dismissButton == null) return
         val (icon, label) = when {
             paused -> R.drawable.ic_play to R.string.streams_resume
-            signal == StreamSignal.LOST -> R.drawable.ic_refresh to R.string.retry
+            signal == StreamSignal.LOST -> R.drawable.ic_replay to R.string.retry
             else -> R.drawable.ic_pause to R.string.streams_pause
         }
         views.playStopButton.setImageResource(icon)
@@ -593,7 +595,10 @@ class StreamInlineAudioManager(
             markLost()
         } else {
             stop()
-            callbacks.onError(source, StreamFailureReason.UNREACHABLE)
+            callbacks.onError(
+                source,
+                StreamFailureDetail(StreamFailureReason.UNREACHABLE, StreamFailureCode.TIMEOUT),
+            )
         }
     }
 
@@ -602,18 +607,18 @@ class StreamInlineAudioManager(
      * opens now rather than at the tolerance timer. A broadcast row goes to the host's end handling (item U),
      * and a url other than the current station's is another item of the service.
      */
-    private fun onServiceStreamFailure(reason: StreamFailureReason?, url: String) {
+    private fun onServiceStreamFailure(detail: StreamFailureDetail?, url: String) {
         val failed = currentSource?.takeIf { usingService && it.url == url } ?: return
-        Timber.i("StreamInlineAudioManager: service ended the stream - %s (%s)", url, reason)
+        Timber.i("StreamInlineAudioManager: service ended the stream - %s (%s)", url, detail?.code)
         stop()
-        reportFailure(failed, reason)
+        reportFailure(failed, detail)
     }
 
-    private fun reportFailure(source: StreamSourceEntity, reason: StreamFailureReason?) {
+    private fun reportFailure(source: StreamSourceEntity, detail: StreamFailureDetail?) {
         if (BroadcastPlaybackSessions.forUrl(source.url) != null) {
-            callbacks.onBroadcastFailed(source, reason)
+            callbacks.onBroadcastFailed(source, detail)
         } else {
-            callbacks.onError(source, reason)
+            callbacks.onError(source, detail)
         }
     }
 
@@ -696,7 +701,10 @@ class StreamInlineAudioManager(
             StreamInlineRetryDecision.OwnedByService -> markStalled()
             StreamInlineRetryDecision.GiveUp -> {
                 stop()
-                callbacks.onError(failed, StreamFailureReason.UNREACHABLE)
+                callbacks.onError(
+                    failed,
+                    StreamFailureDetail(StreamFailureReason.UNREACHABLE, StreamFailureCode.UNREACHABLE),
+                )
             }
         }
     }

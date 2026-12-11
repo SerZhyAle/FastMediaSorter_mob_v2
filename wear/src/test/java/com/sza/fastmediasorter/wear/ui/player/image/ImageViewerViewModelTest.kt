@@ -231,6 +231,26 @@ class ImageViewerViewModelTest {
         viewModel.stopSlideshow()
     }
 
+    @Test
+    fun `imageDecodeFailureFormat names optional or unsupported watch codecs case-insensitively`() {
+        assertEquals("HEIC", imageDecodeFailureFormat("IMG_001.HEIC"))
+        assertEquals("HEIF", imageDecodeFailureFormat("photo.heif"))
+        assertEquals("AVIF", imageDecodeFailureFormat("frame.AvIf"))
+        assertEquals("JXL", imageDecodeFailureFormat("picture.jxl"))
+        assertEquals("SVG", imageDecodeFailureFormat("vector.svg"))
+    }
+
+    @Test
+    fun `imageDecodeFailureFormat returns null for standard images or missing extension`() {
+        assertNull(imageDecodeFailureFormat("photo.jpg"))
+        assertNull(imageDecodeFailureFormat("image.png"))
+        assertNull(imageDecodeFailureFormat("anim.webp"))
+        assertNull(imageDecodeFailureFormat("clip.gif"))
+        assertNull(imageDecodeFailureFormat("no_extension"))
+        assertNull(imageDecodeFailureFormat("trailing."))
+        assertNull(imageDecodeFailureFormat(null))
+    }
+
     private fun networkFile(id: Long, path: String): WearMediaFile {
         val uri = mockk<Uri> { every { this@mockk.toString() } returns path }
         return WearMediaFile(

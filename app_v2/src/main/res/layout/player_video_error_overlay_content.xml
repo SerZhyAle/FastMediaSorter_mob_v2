@@ -30,8 +30,8 @@
 
             <ImageView
                 android:id="@+id/ivVideoErrorIcon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="@dimen/player_video_error_icon_size"
+                android:layout_height="@dimen/player_video_error_icon_size"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_error_outline"
@@ -43,11 +43,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_medium"
                 android:gravity="center"
-                android:maxWidth="360dp"
+                android:maxWidth="@dimen/player_video_error_text_max_width"
                 android:text="@string/player_video_error_title"
-                android:textColor="@color/white"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Player.ErrorTitle"
+                android:textColor="@color/white" />
 
             <TextView
                 android:id="@+id/tvVideoErrorMessage"
@@ -56,9 +55,9 @@
                 android:layout_marginTop="@dimen/margin_small"
                 android:alpha="0.88"
                 android:gravity="center"
-                android:maxWidth="360dp"
+                android:maxWidth="@dimen/player_video_error_text_max_width"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
                 android:textColor="@color/white"
-                android:textSize="14sp"
                 tools:text="This file format isn't supported on this device. Open it in another player or skip to the next file." />
 
             <LinearLayout
@@ -75,7 +74,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="@drawable/focus_button_background"
-                    android:minHeight="48dp"
+                    android:minHeight="@dimen/touch_target_min_height"
                     android:nextFocusRight="@id/btnVideoErrorNext"
                     android:text="@string/open_in_external_player" />
 
@@ -88,7 +87,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="@drawable/focus_button_background"
-                    android:minHeight="48dp"
+                    android:minHeight="@dimen/touch_target_min_height"
                     android:nextFocusLeft="@id/btnVideoErrorOpenExternal"
                     android:text="@string/next_file"
                     android:textColor="@color/white"

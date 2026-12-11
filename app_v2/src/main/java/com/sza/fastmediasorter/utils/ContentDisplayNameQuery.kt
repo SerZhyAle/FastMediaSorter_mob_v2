@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,6 +30,7 @@ suspend fun ContentResolver.canOpenForRead(
             else -> true
         }
     }.onFailure { error ->
+        error.rethrowIfCancellation()
         Timber.w(error, "Incoming URI cannot be opened")
     }.getOrDefault(false)
 }

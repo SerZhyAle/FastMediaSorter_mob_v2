@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.transfer
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.transfer.SiblingFolder
 import kotlinx.coroutines.Dispatchers

@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">Impossible d\'écraser ce format. Enregistrez plutôt une copie PNG.</string>
     <string name="draw_close_editor_first">Fermez d\'abord l\'éditeur de dessin</string>
     <string name="draw_save_file_changed">Le fichier affiché a changé. Fermez l\'éditeur et rouvrez-le sur le fichier voulu.</string>
+    <string name="draw_save_full_size_unavailable">L\'original ne peut pas être enregistré en pleine résolution. Enregistrez plutôt une copie.</string>
 </resources>

@@ -350,6 +350,9 @@ data class AppSettings(
     // S5241: the person's standing consent to fetch a link another app sends, with no confirmation.
     // A recorded departure from SYSTEM-SHARING rule 4, so it stays off until the person turns it on.
     val linkDownloadWithoutAsking: Boolean = false,
+    // Suppress completion notifications and success toasts after a received-link download succeeds;
+    // errors, sign-in prompts, and partial batch failures stay visible.
+    val linkDownloadSuppressSuccessNotification: Boolean = false,
 
     // S0116 §5.1 pillar J: quality preference applied to streaming variant selection
     // and direct-file candidates with declared resolution.

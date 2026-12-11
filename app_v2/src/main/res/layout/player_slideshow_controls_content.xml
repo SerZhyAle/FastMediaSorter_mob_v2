@@ -21,58 +21,63 @@
         android:orientation="horizontal"
         android:visibility="gone">
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSlideshowPrev"
-            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
-            android:layout_width="@dimen/token_touch_target_min"
-            android:layout_height="@dimen/token_touch_target_min"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/previous_item"
             android:nextFocusRight="@id/btnSlideshowPauseResume"
-            android:src="@drawable/ic_skip_previous"
-            app:tint="@color/white" />
+            android:foreground="@drawable/focus_button_background"
+            app:icon="@drawable/ic_skip_previous"
+            app:iconTint="@color/white" />
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSlideshowPauseResume"
-            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
-            android:layout_width="@dimen/token_touch_target_min"
-            android:layout_height="@dimen/token_touch_target_min"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/slideshow_pause"
             android:nextFocusLeft="@id/btnSlideshowPrev"
             android:nextFocusRight="@id/btnSlideshowNext"
-            android:src="@drawable/ic_pause"
-            app:tint="@color/white" />
+            android:foreground="@drawable/focus_button_background"
+            app:icon="@drawable/ic_pause"
+            app:iconTint="@color/white" />
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSlideshowNext"
-            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
-            android:layout_width="@dimen/token_touch_target_min"
-            android:layout_height="@dimen/token_touch_target_min"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/next_item"
             android:nextFocusLeft="@id/btnSlideshowPauseResume"
             android:nextFocusRight="@id/btnSlideshowStop"
-            android:src="@drawable/ic_skip_next"
-            app:tint="@color/white" />
+            android:foreground="@drawable/focus_button_background"
+            app:icon="@drawable/ic_skip_next"
+            app:iconTint="@color/white" />
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSlideshowStop"
-            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
-            android:layout_width="@dimen/token_touch_target_min"
-            android:layout_height="@dimen/token_touch_target_min"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/slideshow_stop"
             android:nextFocusLeft="@id/btnSlideshowNext"
             android:nextFocusRight="@id/btnSlideshowSettings"
-            android:src="@drawable/ic_stop"
-            app:tint="@color/white" />
+            android:foreground="@drawable/focus_button_background"
+            app:icon="@drawable/ic_stop"
+            app:iconTint="@color/white" />
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSlideshowSettings"
-            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
-            android:layout_width="@dimen/token_touch_target_min"
-            android:layout_height="@dimen/token_touch_target_min"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/slideshow_settings"
             android:nextFocusLeft="@id/btnSlideshowStop"
-            android:src="@drawable/ic_settings"
-            app:tint="@color/white" />
+            android:foreground="@drawable/focus_button_background"
+            app:icon="@drawable/ic_settings"
+            app:iconTint="@color/white" />
     </LinearLayout>
 
     <ImageView

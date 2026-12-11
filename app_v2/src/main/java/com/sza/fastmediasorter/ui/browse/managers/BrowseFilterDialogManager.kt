@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.browse.managers
 import android.app.DatePickerDialog
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.CheckBox
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -14,6 +13,7 @@ import com.sza.fastmediasorter.databinding.DialogFilterBinding
 import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.Quantity
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
@@ -102,14 +102,7 @@ internal class BrowseFilterDialogManager(
         }
 
         dialog.showBoundToHost(activity)?.let { shown ->
-            val res = activity.resources
-            val minW = res.getDimensionPixelSize(R.dimen.dialog_min_width)
-            val maxW = res.getDimensionPixelSize(R.dimen.dialog_filter_max_width)
-            val screenW = res.displayMetrics.widthPixels
-            shown.window?.setLayout(
-                screenW.coerceIn(minOf(minW, screenW), maxW),
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+            DialogWindowSizer.applyTo(shown, maxWidthRes = R.dimen.dialog_filter_max_width)
             DialogHelpEntryManager.attach(shown, "dialog_filter")
         }
         com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper.applyInitialFocus(dialog)

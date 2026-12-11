@@ -8,7 +8,14 @@ import com.sza.fastmediasorter.ui.main.ResourceAdapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// destinationBadgeTextColor goes through ColorUtils, which reads android.graphics.Color.alpha; on the
+// plain JVM stub that returns 0 and every background looks translucent.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ResourceReadOnlyInfoDialogTest {
 
     @Test

@@ -44,7 +44,7 @@ steps:
 
       - **Search** - type or speak part of a channel's name.
       - **Filter** - first choose what kind of channel you want: **Video**, **Audio** or **Own** (channels you sent over from the phone). Tap the lit choice again to see everything. Below that, pick a **Topic**, a **Language** or one of the **Collections**. Topics and languages are shown in your own language, with the busiest ones first and the number of channels on each, and the chips wrap onto new lines so every name is readable.
-      - **Sort** - **Most used** (the default: channels you actually play on the watch rise to the top), **Name (A-Z)**, **Name (Z-A)** or **By media type**.
+      - **Sort** - **Most used** (channels you actually play on the watch rise to the top), **Name (A-Z)**, **Name (Z-A)** or **By media type** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
 
       The watch remembers your filter and sort order when you leave the screen, restart the app or even reboot the watch.
     image_bookmark:

@@ -65,9 +65,17 @@ steps:
       - **File types** - **All files (incl. non-media)**, **Images (incl. GIF)**, **Audio**, **Video** or **Documents (PDF, EPUB, text, Office)**. Ticking **All files** unticks the others. At least one must stay ticked.
       - **Time filter** - **All**, **New since last run**, **New in last hour** or **New in last day**. **New since last run** is the one for "copy only what appeared since yesterday".
       - **Starting at** - the time of the first run.
-      - **Every** - how often to repeat, in hours and minutes. The default is every 24 hours. The shortest interval is 15 minutes; a 0-hour, 0-minute interval is corrected to 1 hour.
+      - **Every** - how often to repeat, in hours and minutes (see the [settings reference](../../docs/SETTINGS_REFERENCE.html) for the initial interval). The shortest interval is 15 minutes; a 0-hour, 0-minute interval is corrected to 1 hour.
 
       Below, **Next run at:** shows when the job will start, updated as you change the time.
+    image_bookmark:
+      shot_id: storage.scheduled-operations-which-files
+      device_profile: phone
+      screen_state: storage-scheduled-operations-which-files
+      alt: "Fast Media Sorter & Organizer screen showing Choose which files and when"
+      caption: "Choose which files and when."
+      title: "Screenshot: Choose which files and when"
+      desc: "App UI demonstrating Choose which files and when (phone)."
   - number: 4
     id: options-save
     title: Set the last details and save
@@ -76,6 +84,14 @@ steps:
       - **Suppress notifications** - run quietly, without a notification.
 
       Tap **Save operation**. The first time, the app may ask to **Allow background activity**: "On some devices the system may stop background tasks. For reliable scheduled operations, allow this app to run without battery optimization." Tap **Open settings** and allow it - otherwise some phones stop the job while the screen is off.
+    image_bookmark:
+      shot_id: storage.scheduled-operations-options-save
+      device_profile: phone
+      screen_state: storage-scheduled-operations-options-save
+      alt: "Fast Media Sorter & Organizer screen showing Set the last details and save"
+      caption: "Set the last details and save."
+      title: "Screenshot: Set the last details and save"
+      desc: "App UI demonstrating Set the last details and save (phone)."
     callout:
       type: tip
       title: Move and delete need full access

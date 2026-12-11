@@ -2,7 +2,10 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
+import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.domain.model.PermissionEntry
 import com.sza.fastmediasorter.domain.model.PermissionGroup
@@ -11,7 +14,9 @@ import com.sza.fastmediasorter.domain.repository.PermissionRequestMarkerReposito
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -44,12 +49,15 @@ class CheckPermissionStatusUseCaseTest {
     @Before
     fun stubSpecialPermissionReadings() {
         mockkObject(PermissionHelper)
+        mockkStatic(Settings.System::class)
         every { PermissionHelper.hasAllFilesAccessPermission(any()) } returns false
         every { PermissionHelper.hasManageMediaPermission(any()) } returns false
+        every { Settings.System.canWrite(any()) } returns false
     }
 
     @After
     fun releaseStubs() {
+        unmockkStatic(Settings.System::class)
         unmockkObject(PermissionHelper)
     }
 
@@ -91,6 +99,8 @@ class CheckPermissionStatusUseCaseTest {
             Manifest.permission.MANAGE_EXTERNAL_STORAGE,
             Manifest.permission.MANAGE_MEDIA,
             Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Manifest.permission.WRITE_SETTINGS,
+            Manifest.permission.ACCESS_NOTIFICATION_POLICY,
         )
         specials.forEach { manifestName ->
             val entry = entryOf(manifestName)
@@ -109,6 +119,27 @@ class CheckPermissionStatusUseCaseTest {
         val entry = entryOf(Manifest.permission.RECORD_AUDIO).copy(minSdk = Build.VERSION.SDK_INT + 1)
 
         assertEquals(PermissionStatus.NOT_APPLICABLE, useCase(activityWithRationale(false), entry))
+    }
+
+    @Test
+    fun `write_settings reflects Settings System canWrite`() {
+        val entry = entryOf(Manifest.permission.WRITE_SETTINGS)
+        assertEquals(PermissionStatus.DENIED, useCase(activityWithRationale(false), entry))
+
+        every { Settings.System.canWrite(any()) } returns true
+        assertEquals(PermissionStatus.GRANTED, useCase(activityWithRationale(false), entry))
+    }
+
+    @Test
+    fun `access_notification_policy reflects NotificationManager policy access`() {
+        val entry = entryOf(Manifest.permission.ACCESS_NOTIFICATION_POLICY)
+        val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        shadowOf(nm).setNotificationPolicyAccessGranted(false)
+        assertEquals(PermissionStatus.DENIED, useCase(activityWithRationale(false), entry))
+
+        shadowOf(nm).setNotificationPolicyAccessGranted(true)
+        assertEquals(PermissionStatus.GRANTED, useCase(activityWithRationale(false), entry))
     }
 
     private fun entryOf(manifestName: String) = PermissionEntry(

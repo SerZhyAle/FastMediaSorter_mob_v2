@@ -389,4 +389,14 @@
     <string name="remote_control_log_verb_unknown">comando sconosciuto</string>
     <string name="remote_control_outcome_refused">rifiutato</string>
     <string name="exchange_failure_settings_not_addressed">Questo dispositivo è stato aggiunto dopo il salvataggio delle impostazioni standard, quindi non può aprirle. Salva di nuovo le impostazioni standard da un dispositivo che le ha già.</string>
+    <string name="exchange_failure_unavailable_command">L\'altro dispositivo non è disponibile al momento. Un programma può essere interpellato solo mentre è in esecuzione e online.</string>
+    <string name="exchange_failure_unsupported_command">Questo programma non accetta comandi da altri dispositivi.</string>
+    <string name="exchange_failure_not_permitted_command">Questo programma non accetta questo comando da questo dispositivo. Attiva l\'ascolto e consenti questo dispositivo nelle impostazioni di quel programma.</string>
+    <string name="exchange_failure_declined_command">L\'altro dispositivo non ha accettato questo comando.</string>
+    <string name="exchange_failure_expired_command">Il comando è arrivato troppo tardi e non è stato eseguito. Controlla l\'orologio su entrambi i dispositivi e invialo di nuovo.</string>
+    <string name="exchange_failure_timeout_command">L\'altro dispositivo non ha risposto in tempo. Se è in attesa di una conferma, confermala su quel dispositivo.</string>
+    <string name="remote_command_verb_playback_play_pause">Metti in pausa o riprendi l\'audio in riproduzione</string>
+    <string name="remote_command_verb_playback_next">Passa all\'elemento successivo dell\'elenco in riproduzione</string>
+    <string name="remote_command_verb_playback_previous">Torna all\'elemento precedente dell\'elenco in riproduzione</string>
+    <string name="remote_command_verb_playback_start">Avvia la riproduzione in questa app: %1$s</string>
 </resources>

@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">लॉग संग्रह साझा करने के लिए कोई ऐप उपलब्ध नहीं है</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer डीबग लॉग</string>
     <string name="export_settings">सभी सेटिंग्स को फ़ाइल में निर्यात करें</string>
-    <string name="export_settings_confirm_message">मौजूदा सेटिंग्स से निर्यात फ़ाइल बनाएँ? नेटवर्क पासवर्ड, SSH कुंजियाँ, साइट साइन-इन और स्रोत PIN शामिल नहीं हैं - पुनर्स्थापना के बाद आपको इन्हें फिर से दर्ज करना होगा।</string>
+    <string name="export_settings_confirm_message">मौजूदा सेटिंग्स के साथ एक्सपोर्ट फ़ाइल बनाएँ? नेटवर्क पासवर्ड, SSH कुंजियाँ, साइट साइन-इन और स्रोत PIN शामिल नहीं हैं - रीस्टोर के बाद आपको इन्हें फिर से दर्ज करना होगा। फ़ाइल एन्क्रिप्ट नहीं है, और सहेजी गई प्राथमिकताओं में अब भी निजी जानकारी हो सकती है।</string>
     <string name="export_settings_confirm_title">निर्यात सेटिंग्स</string>
     <string name="export_success">सेटिंग्स Downloads/FastMediaSorter_backup.json में निर्यात की गईं</string>
     <string name="delete">मिटाना</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">पुरानी फ़ाइलें हटाएँ</string>
     <string name="delete_permanently">स्थायी रूप से हटाएं</string>
     <string name="delete_permission_denied">इस फ़ाइल को हटाने की अनुमति नहीं है</string>
-    <string name="delete_resource_message">क्या आप वाकई %1$s को हटाना चाहते हैं?</string>
-    <string name="delete_resource_title">संसाधन हटाएं</string>
+    <string name="delete_resource_message">%1$s को सूची से हटा दिया जाएगा। फ़ोल्डर की फ़ाइलें जहाँ हैं वहीं रहेंगी।</string>
+    <string name="delete_resource_title">सूची से हटाएँ?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">कुछ फाइलों के लिए ट्रैश उपलब्ध नहीं है - उन्हें स्थायी रूप से हटा दिया गया है।</string>
     <string name="deleted_n_file_s">%1$d फ़ाइल(ें) हटा दी गईं</string>
     <string name="deleted_n_files">%1$d फ़ाइलें हटा दी गईं।</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">पहले आपकी मौजूदा सेटिंग्स सहेजी नहीं जा सकीं, इसलिए कुछ भी नहीं बदला गया। थोड़ी जगह खाली करें और फिर से कोशिश करें।</string>
     <string name="restore_error_rollback">बदलाव विफल रहा, और हो सकता है कि कुछ सेटिंग्स अब अलग हों। उन्हें वापस पाने के लिए, पिछली पुनर्स्थापना से पहले की सेटिंग्स आयात करें।</string>
     <string name="restore_preview_secrets_excluded">पुनर्स्थापित नहीं हुए: नेटवर्क पासवर्ड, SSH कुंजियाँ, साइट साइन-इन और स्रोत PIN। उन्हें फिर से दर्ज करें; सुरक्षित स्रोत का PIN सेट होने तक वह लॉक रहता है।</string>
+    <string name="delete_file_confirm">\"%1$s\" हटाएँ? इसे वापस नहीं लाया जा सकता।</string>
+    <string name="delete_file_trash_confirm">\"%1$s\" हटाएँ? यह मिटने के बजाय ट्रैश में चला जाएगा।</string>
+    <string name="rename_pattern_label">नाम का पैटर्न (वैकल्पिक)</string>
+    <string name="rename_pattern_helper">{name} - पुराना नाम, {n} - संख्या, {nnn} - 001। एक्सटेंशन बना रहता है।</string>
+    <string name="addresource_connection_auth_failed">सर्वर ने साइन-इन स्वीकार नहीं किया। उपयोगकर्ता नाम और पासवर्ड या कुंजी जाँचें।</string>
+    <string name="addresource_connection_unreachable">सर्वर तक पहुँचा नहीं जा सका। पता और पोर्ट जाँचें, और देखें कि सर्वर चालू है।</string>
+    <string name="addresource_connection_host_not_found">सर्वर का नाम नहीं मिला। जाँचें कि पता सही लिखा है या नहीं।</string>
 </resources>

@@ -41,6 +41,14 @@ steps:
       Before saving, the app warns: "This file will contain access passwords in plain text. Share it only with people you trust." The file carries each resource with its address, user name, password and [PIN](term:pin), so the other phone can open the places straight away.
 
       When it is done you see how many resources were exported and how many were skipped. An SFTP resource that signs in with an SSH key stored inside the app is always skipped, because such a key cannot move to another device.
+    image_bookmark:
+      shot_id: storage.sharing-and-backing-up-resources-export-resources
+      device_profile: phone
+      screen_state: storage-sharing-and-backing-up-resources-export-resources
+      alt: "Fast Media Sorter & Organizer screen showing Give your resources to another phone"
+      caption: "Give your resources to another phone."
+      title: "Screenshot: Give your resources to another phone"
+      desc: "App UI demonstrating Give your resources to another phone (phone)."
     callout:
       type: warning
       title: Treat the file like a key ring
@@ -52,6 +60,14 @@ steps:
       On the other phone open the same card and tap **Import resources from file**, then pick the file. The app first shows what will happen, for example "3 new resource(s) will be added and 1 existing will be overwritten." Tap **Import** to go ahead.
 
       At the end you see "Created 3, updated 1, skipped 0." A file that was not made by this function is refused with "This file is not a valid resources file." - nothing changes in that case.
+    image_bookmark:
+      shot_id: storage.sharing-and-backing-up-resources-import-resources
+      device_profile: phone
+      screen_state: storage-sharing-and-backing-up-resources-import-resources
+      alt: "Fast Media Sorter & Organizer screen showing Bring resources in from a file"
+      caption: "Bring resources in from a file."
+      title: "Screenshot: Bring resources in from a file"
+      desc: "App UI demonstrating Bring resources in from a file (phone)."
   - number: 4
     id: companion
     title: Import a ready configuration from the Windows companion
@@ -81,6 +97,14 @@ steps:
       - Resources and Favorites are added to the ones you already have; exact duplicates are skipped.
 
       Confirm, and you see how many resources and Favorites were added and how many were already there.
+    image_bookmark:
+      shot_id: storage.sharing-and-backing-up-resources-google-backup
+      device_profile: phone
+      screen_state: storage-sharing-and-backing-up-resources-google-backup
+      alt: "Fast Media Sorter & Organizer screen showing Keep a full backup in Google Drive"
+      caption: "Keep a full backup in Google Drive."
+      title: "Screenshot: Keep a full backup in Google Drive"
+      desc: "App UI demonstrating Keep a full backup in Google Drive (phone)."
   - number: 6
     id: data-transfer
     title: Move just one kind of data
@@ -92,6 +116,14 @@ steps:
       - Where: **Device file** ("Pick a file on this device") or **Google Drive** ("Use the file in the connected Google Drive account").
 
       A file that holds another kind of data, or comes from a newer version of the app, is refused with a clear message, and nothing is changed.
+    image_bookmark:
+      shot_id: storage.sharing-and-backing-up-resources-data-transfer
+      device_profile: phone
+      screen_state: storage-sharing-and-backing-up-resources-data-transfer
+      alt: "Fast Media Sorter & Organizer screen showing Move just one kind of data"
+      caption: "Move just one kind of data."
+      title: "Screenshot: Move just one kind of data"
+      desc: "App UI demonstrating Move just one kind of data (phone)."
   - number: 7
     id: database-reset
     title: If the app ever has to reset its database
@@ -101,6 +133,14 @@ steps:
       Very rarely - for example after a failed update - the app cannot open the small database where it keeps your resources and Favorites. Instead of stopping or quietly starting empty, it saves a copy of the old database, starts with a fresh one and tells you so in a **Database reset** window: what happened, the reason, and the folder where the copy of the previous database was saved.
 
       Your media files are not touched by this. Restore your resources and Favorites from the Google Drive backup or from an exported file, and keep the saved copy - it can help if you ask for support.
+    image_bookmark:
+      shot_id: storage.sharing-and-backing-up-resources-database-reset
+      device_profile: phone
+      screen_state: storage-sharing-and-backing-up-resources-database-reset
+      alt: "Fast Media Sorter & Organizer screen showing If the app ever has to reset its database"
+      caption: "If the app ever has to reset its database."
+      title: "Screenshot: If the app ever has to reset its database"
+      desc: "App UI demonstrating If the app ever has to reset its database (phone)."
 outcome: |
   Your list of places travels to another phone in one file, or comes back from Google Drive after a reset, with passwords and PINs in place. You spend the evening looking at photos instead of typing server addresses.
 tips:

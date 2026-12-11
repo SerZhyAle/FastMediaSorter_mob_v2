@@ -48,7 +48,7 @@ steps:
       - In a [network folder](term:network-folder) or in [cloud storage](term:cloud-storage) - it is uploaded there.
       - In a ready-made collection such as **Camera Photos** or **All Images** - into the phone's camera folder.
 
-      With **Ask for each photo name** on, you name the photo before it is saved. With **Open captured photo for editing** on, the photo opens in the [drawing editor](term:drawing-editor) right away, so you can circle the important part. **Geotag photos** stores where the photo was taken; it needs the location permission and is off by default.
+      With **Ask for each photo name** on, you name the photo before it is saved. With **Open captured photo for editing** on, the photo opens in the [drawing editor](term:drawing-editor) right away, so you can circle the important part. **Geotag photos** stores where the photo was taken and needs the location permission (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
     image_bookmark:
       shot_id: storage.browse-capture-menu
       device_profile: phone
@@ -62,6 +62,14 @@ steps:
     title: Record a video the same way
     text: |
       In the same menu tap **Record video**. The finished video is saved into the folder you are in, following the same rules as photos. With **Open recorded video in player** on, it starts playing right after recording, so you can check it at once.
+    image_bookmark:
+      shot_id: storage.capture-to-destination-video
+      device_profile: phone
+      screen_state: storage-capture-to-destination-video
+      alt: "Fast Media Sorter & Organizer screen showing Record a video the same way"
+      caption: "Record a video the same way."
+      title: "Screenshot: Record a video the same way"
+      desc: "App UI demonstrating Record a video the same way (phone)."
   - number: 4
     id: voice
     title: Record a voice note
@@ -71,6 +79,14 @@ steps:
       With **Ask for filename** on, the **Save Recording** window lets you name the note first. You then see "Recording saved: ..". The note is saved as an `.m4a` file into the place chosen under **Voice recorder**, or into the folder you are in, or into Downloads.
 
       A hold that was too short is not saved - you see "Recording canceled". A phone call or another app taking over the sound also stops the recording.
+    image_bookmark:
+      shot_id: storage.capture-to-destination-voice
+      device_profile: phone
+      screen_state: storage-capture-to-destination-voice
+      alt: "Fast Media Sorter & Organizer screen showing Record a voice note"
+      caption: "Record a voice note."
+      title: "Screenshot: Record a voice note"
+      desc: "App UI demonstrating Record a voice note (phone)."
   - number: 5
     id: widget
     title: One tap from the home screen - the Quick Recorder widget
@@ -93,11 +109,27 @@ steps:
     title: Paste a new photo straight into a message
     text: |
       Turn on **Save photos to clipboard** under **Photography** - "Also copy each captured photo to the clipboard, ready to paste". Every photo you take with the app's camera is then also put on the clipboard, in full quality. Switch to your messenger, long-press the text field and choose **Paste** - the photo is attached. The photo is still saved in its folder as usual.
+    image_bookmark:
+      shot_id: storage.capture-to-destination-clipboard
+      device_profile: phone
+      screen_state: storage-capture-to-destination-clipboard
+      alt: "Fast Media Sorter & Organizer screen showing Paste a new photo straight into a message"
+      caption: "Paste a new photo straight into a message."
+      title: "Screenshot: Paste a new photo straight into a message"
+      desc: "App UI demonstrating Paste a new photo straight into a message (phone)."
   - number: 7
     id: fallback
     title: When the folder cannot be reached
     text: |
       A photo, a video or a voice note is never lost because the network folder or the cloud is out of reach. If the upload fails, the app saves the file on the phone instead - photos and videos in the camera folder, voice notes in the audio folder - and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". While the app is open you see a short message; in the background it is a notification. Copy the file to its intended place later, when the connection is back.
+    image_bookmark:
+      shot_id: storage.capture-to-destination-fallback
+      device_profile: phone
+      screen_state: storage-capture-to-destination-fallback
+      alt: "Fast Media Sorter & Organizer screen showing When the folder cannot be reached"
+      caption: "When the folder cannot be reached."
+      title: "Screenshot: When the folder cannot be reached"
+      desc: "App UI demonstrating When the folder cannot be reached (phone)."
 outcome: |
   The receipt photo sits in "Taxes 2026", the video of the leaking tap is in the "Flat repairs" folder on the home computer, and the idea you had while walking is a voice note in your notes folder - without a single trip through the camera roll.
 tips:

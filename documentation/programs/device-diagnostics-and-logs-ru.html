@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -471,6 +472,14 @@ layout: null
                         <p>В меню верхней панели доступны действия:</p>
                         <ul><li><strong>Копировать</strong> - копирует весь текст отчёта в буфер обмена для вставки в сообщение.</li><li><strong>Сохранить</strong> - записывает текстовый файл с отчётом в папку «Загрузки» с меткой даты и времени в имени.</li><li><strong>Поделиться</strong> - открывает системный диалог отправки Android.</li></ul>
                         <p>В редакции noLegal чувствительные расширенные значения (хэш подписи, локальные сетевые параметры, точки монтирования) по умолчанию скрыты как <code>[REDACTED]</code> на экране и при <strong>Копировать</strong>, <strong>Сохранить</strong> и <strong>Поделиться</strong>. В том же меню появляется пункт <strong>Скопировать полный отчёт</strong>, предварительно запрашивающий подтверждение: «<strong>Скопировать полный отчёт?</strong> В копию войдут чувствительные данные (хэш подписи, локальные адреса, точки монтирования). Продолжить?».</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="programs.device-diagnostics-and-logs-copy-save-share"
+                             data-device-profile="phone"
+                             data-screen-state="programs-device-diagnostics-and-logs-copy-save-share"
+                             data-alt="Экран Fast Media Sorter & Organizer: Копирование, сохранение и отправка отчета"
+                             data-caption="Копирование, сохранение и отправка отчета."
+                             data-title="Скриншот: Копирование, сохранение и отправка отчета"
+                             data-desc="Интерфейс приложения для шага: Копирование, сохранение и отправка отчета (phone)."></div>
                     </div>
                 </div>
 
@@ -483,6 +492,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>В <strong>Настройках</strong> на вкладке <strong>Общие</strong> нижняя строка содержит версию, номер сборки и контактный e-mail автора, например: <strong>2.60.9240.148 | Сборка 260924014</strong>. Те же цифры продублированы в разделе <strong>Приложение</strong> в Сведениях о системе.</p>
                         <p>Номер версии строится на основе даты и времени компиляции: версия 2.60.9240.148 была собрана 24 сентября 2026 года в 01:48. При обращении к разработчику укажите эту строку - она однозначно определяет сборку приложения.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="programs.device-diagnostics-and-logs-version"
+                             data-device-profile="phone"
+                             data-screen-state="programs-device-diagnostics-and-logs-version"
+                             data-alt="Экран Fast Media Sorter & Organizer: Определение точной сборки приложения"
+                             data-caption="Определение точной сборки приложения."
+                             data-title="Скриншот: Определение точной сборки приложения"
+                             data-desc="Интерфейс приложения для шага: Определение точной сборки приложения (phone)."></div>
                     </div>
                 </div>
 
@@ -513,6 +530,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Приложение FastMedia Wear имеет собственный экран <strong>Сведения о системе</strong> в меню программ часов рядом с пунктом «О программе». На нем отображаются модель часов, версия Wear OS, версия приложения, свободная память и статус связи со смартфоном.</p>
                         <p>С этого экрана можно отправить отчет на телефон: на смартфоне появится уведомление <strong>Получен отчет с часов</strong> - <strong>Нажмите для открытия или отправки отчета</strong>. Логи часов сохраняются рядом с логами телефона и могут быть экспортированы в едином архиве - см. <a href="../wear/wrist-mini-apps-and-tools-ru.html" class="doc-link">Программы, таймеры и инструменты на часах</a>.</p>
+                        <figure class="doc-figure" data-shot-id="programs.device-diagnostics-and-logs-watch-report">
+                            <img src="../assets/images/programs/device-diagnostics-and-logs-watch-report.png" alt="Экран Fast Media Sorter & Organizer: Получение диагностического отчета с часов" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Получение диагностического отчета с часов.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

@@ -90,6 +90,8 @@ steps:
     title: Дзвінки та інші застосунки
     text: |
       Коли надходить дзвінок або інший застосунок починає відтворювати звук, Fast Media Sorter & Organizer одразу ставить музику на паузу. Після завершення дзвінка відтворення не відновлюється саме по собі - натисніть відтворення, коли будете готові. Якщо інший музичний застосунок остаточно перехоплює звук, плеєр зупиняється.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android telephony and third-party media app audio-focus handoff (OS/third-party UI)"
   - number: 6
     id: watch
     title: На годиннику Wear OS

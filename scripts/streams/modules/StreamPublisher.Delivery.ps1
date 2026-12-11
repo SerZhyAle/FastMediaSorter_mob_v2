@@ -730,7 +730,7 @@ if ($WithTilePacks) {
 }
 if ($PublishTilePacks) {
     Invoke-PublishTilePacks
-    return
+    return $true
 }
 
 # S1201: the logo atlas is likewise its own mode. It reads only the artwork cache, so unlike the
@@ -738,17 +738,20 @@ if ($PublishTilePacks) {
 if ($WithStreamLogos) {
     Invoke-BuildStreamLogoAtlasRun
     if ($PublishStreamLogoAtlas) { Invoke-PublishStreamLogoAtlas }
-    return
+    return $true
 }
 if ($PublishStreamLogoAtlas) {
     Invoke-PublishStreamLogoAtlas
-    return
+    return $true
 }
 
+# A bare `return` here hands the caller $null, which it reads as "no mode ran" and falls through to
+# discovery: on 2026-12-11 `-CatalogOnly -SkipLiveness -Publish` published, then appended 30 unprobed
+# candidates and published them too.
 if ($CatalogOnly) {
     Invoke-CatalogMaintenance
     if ($Publish) { Invoke-PublishCatalog }
-    return
+    return $true
 }
 
 Write-Host "Collecting stream candidates [axis: $($Axis -join ', ')]" -ForegroundColor Cyan

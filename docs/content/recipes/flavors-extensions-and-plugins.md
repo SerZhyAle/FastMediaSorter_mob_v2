@@ -52,6 +52,14 @@ steps:
       * **Stream sources catalog**, **Channel preview atlas** and **Station logos** - the list of [Streams](term:stream) to choose from, and the pictures shown for them in the grid. See [Browsing the channel catalog](page:streams.channel-catalog-browsing).
 
       The screen shows only the extensions that your edition and your device can use. The OCR rows, for example, appear only on a device with a recent enough Android and enough memory to run text recognition. If a row you read about here is missing, your edition or your device does not have that feature.
+    image_bookmark:
+      shot_id: flavors.extensions-and-plugins-know-the-rows
+      device_profile: phone
+      screen_state: flavors-extensions-and-plugins-know-the-rows
+      alt: "Fast Media Sorter & Organizer screen showing Know what each extension adds"
+      caption: "Know what each extension adds."
+      title: "Screenshot: Know what each extension adds"
+      desc: "App UI demonstrating Know what each extension adds (phone)."
   - number: 3
     id: download
     title: Download an extension
@@ -82,6 +90,14 @@ steps:
       Sometimes a newer copy of an extension is published - a better model, a longer catalog, fresh station logos. Then the status of its row changes to **Update ready**. The old copy keeps working until you tap **Download** to take the new one.
 
       For the Streams rows, the size is measured on the file that is actually published, so the number you see is what you will download. Without an internet connection the row shows an estimate instead.
+    image_bookmark:
+      shot_id: flavors.extensions-and-plugins-keep-and-update
+      device_profile: phone
+      screen_state: flavors-extensions-and-plugins-keep-and-update
+      alt: "Fast Media Sorter & Organizer screen showing Keep your extensions up to date"
+      caption: "Keep your extensions up to date."
+      title: "Screenshot: Keep your extensions up to date"
+      desc: "App UI demonstrating Keep your extensions up to date (phone)."
   - number: 5
     id: delete
     title: Delete extensions to free space
@@ -106,6 +122,14 @@ steps:
       The noLegal edition has one more row under **Media playback**: **Extended Video Playback**. It adds a second video engine that plays video files and disc images the built-in player cannot open. It is a one-time download of about 44 MB.
 
       You can download it from this screen in advance, or simply open a video that does not play: the app then offers the same download on the spot.
+    image_bookmark:
+      shot_id: flavors.extensions-and-plugins-extended-video
+      device_profile: phone
+      screen_state: flavors-extensions-and-plugins-extended-video
+      alt: "Fast Media Sorter & Organizer screen showing Play video files the built-in player cannot open (noLegal edition only)"
+      caption: "Play video files the built-in player cannot open (noLegal edition only)."
+      title: "Screenshot: Play video files the built-in player cannot open (noLegal edition only)"
+      desc: "App UI demonstrating Play video files the built-in player cannot open (noLegal edition only) (phone)."
 outcome: |
   The app stays light, and you add exactly the extras you use - text recognition in your languages, rare audio formats, background videos, stream catalogs - and remove them again whenever you need the space.
 tips:

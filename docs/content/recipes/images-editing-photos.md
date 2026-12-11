@@ -45,6 +45,14 @@ steps:
       In the **Rotation** group tap **↺ 90°** to turn the photo a quarter to the left, **↻ 90°** to turn it a quarter to the right, or **180°** to turn it upside down. In the **Flip** group tap **Flip ↔** to mirror it left to right or **Flip ↕** to mirror it top to bottom.
 
       The preview turns at once. The photo is rewritten only when you tap **Apply**, while "Applying edits.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.
+    image_bookmark:
+      shot_id: images.editing-photos-rotate-flip
+      device_profile: phone
+      screen_state: images-editing-photos-rotate-flip
+      alt: "Fast Media Sorter & Organizer screen showing Turn or mirror a photo for good"
+      caption: "Turn or mirror a photo for good."
+      title: "Screenshot: Turn or mirror a photo for good"
+      desc: "App UI demonstrating Turn or mirror a photo for good (phone)."
   - number: 3
     id: crop
     title: Crop away what you do not want
@@ -70,6 +78,14 @@ steps:
       Open the three-dots menu and tap **Compressed copy**. The app saves a lighter JPEG copy of the photo next to the original (or in Downloads, if that folder is read-only), named like `beach_compress-260924-1530.jpg`. The original is not touched.
 
       A compressed copy is handy when a messenger or an e-mail refuses a large photo. The copy looks the same on a phone screen but takes much less space.
+    image_bookmark:
+      shot_id: images.editing-photos-compressed-copy
+      device_profile: phone
+      screen_state: images-editing-photos-compressed-copy
+      alt: "Fast Media Sorter & Organizer screen showing Save a smaller copy to send"
+      caption: "Save a smaller copy to send."
+      title: "Screenshot: Save a smaller copy to send"
+      desc: "App UI demonstrating Save a smaller copy to send (phone)."
   - number: 5
     id: colors
     title: Fix brightness and colors, or add a filter
@@ -119,6 +135,14 @@ steps:
       On a Chromebook, a tablet or a headset the player can open a picture in its own window beside other apps: open the three-dots menu and tap **Open in new window**. If you do not see this item, turn on **Allow new windows** in **Settings**, the **General** tab, **Interface** (see [multi-window and foldables](page:general.multi-window-and-foldables)).
 
       In the separate window the three-dots menu groups every editing command under one **Editing** section: **Adjust**, **Crop**, **Crop to file**, **Compressed copy**, **Drawing**, **Rotate 90°** and **Rotate -90°**. The same menu also lets you rename the file and switch **Screen autorotate** on or off.
+    image_bookmark:
+      shot_id: images.editing-photos-separate-window
+      device_profile: tablet
+      screen_state: images-editing-photos-separate-window
+      alt: "Fast Media Sorter & Organizer screen showing Edit in a separate window on a large screen"
+      caption: "Edit in a separate window on a large screen."
+      title: "Screenshot: Edit in a separate window on a large screen"
+      desc: "App UI demonstrating Edit in a separate window on a large screen (tablet)."
 outcome: |
   Sideways photos stand upright in every app, unwanted edges are gone, dark pictures are brighter, and you have small copies ready to send. Animated pictures play at the speed you like, and any frame of them can become an ordinary picture.
 tips:

@@ -2,10 +2,10 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.resourceshare.ResourceShareSerializer
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.05 19:19</sub>
+<sub class="doc-stamp">26.12.11 01:28</sub>
 
 # Documentation Image Bookmarks Specification & Authoring Guide
 
@@ -54,6 +54,7 @@ When an image bookmark is not yet captured on disk, `scripts/docs/generate-docs-
 
 ## Validation & Quality Gates
 
+- `scripts/quality/assert-site-representation-pages.ps1` checks `SITE-REPRESENTATION` 0.2 rules 7 and 10 across all published (non-`noindex`) recipes in `en`, `ru` and `uk`: every step must carry `image`, a registered `image_bookmark` (`shot_id` in `docs/docs-screenshots-manifest.jsonl`), or `figure_exempt: vendor-ui` with a non-empty `figure_exempt_reason` (for third-party / OS / storefront interfaces per `DOC-EXTERNAL-QUALITY` section 8 item E, emitted on the step container as `data-figure-exempt="vendor-ui"`), and no function page may repeat setting defaults covered by `SETTINGS_REFERENCE*.html`.
 - `scripts/quality/assert-docs-screenshots.ps1` parses all HTML/Markdown files in `documentation/`.
 - `scripts/quality/assert-docs-screenshots-clean.ps1` checks published PNGs under `documentation/assets/images/` for debug-build marks (bottom-right version overlay, `-DEBUG` suffixes, the `Debug logs and test tools` settings group, Chucker, and the debug launcher icon). Published screenshots must be captured from `standardRelease` (`com.sza.fastmediasorter`).
 - `scripts/docs/capture-docs-screenshots.ps1` warns if a `.debug` build is in the foreground and rejects encoded frames containing debug-build marks before saving.

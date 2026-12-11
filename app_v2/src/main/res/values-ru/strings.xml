@@ -61,7 +61,6 @@
 
     <!-- Copy Dialog -->
     <string name="copying_files">Копируем..</string>
-    <string name="copied_n_files">Скопировали %1$d файлов.</string>
     <string name="copied_n_of_m_files">Скопировали %1$d из %2$d файлов.</string>
     <string name="copy_failed">Не получилось скопировать файлы.</string>
     <string name="no_destinations_available">Ресурсы-назначения не настроены</string>
@@ -2206,7 +2205,7 @@
     <string name="settings_streams_toggle">Включить трансляции</string>
     <string name="settings_take_screenshot_now">Тест скриншота (снимка экрана)</string>
     <string name="streams_unavailable_title">Трансляция недоступна</string>
-    <string name="streams_unavailable_message">«%1$s» не отвечает. Удалить из вашего списка?</string>
+    <string name="streams_unavailable_message">«%1$s» не отвечает.</string>
     <string name="background_audio_group_title">Фоновое воспроизведение аудио</string>
     <string name="streams_filter_category">Категория</string>
     <string name="streams_filter_language">Язык</string>
@@ -4623,8 +4622,8 @@
     <string name="streams_pause">Пауза</string>
     <string name="streams_resume">Продолжить</string>
     <string name="streams_paused">На паузе</string>
-    <string name="streams_unavailable_refused_message">«%1$s» - сервер отказал в подключении. Удалить из вашего списка?</string>
-    <string name="streams_unavailable_certificate_message">«%1$s» использует сертификат, которому это устройство не доверяет. Удалить из вашего списка?</string>
+    <string name="streams_unavailable_refused_message">«%1$s» - сервер отказал в подключении.</string>
+    <string name="streams_unavailable_certificate_message">«%1$s» использует сертификат, которому это устройство не доверяет.</string>
     <string name="companion_import_no_access_path_error">В этом файле нет адреса для прямого подключения. Попросите отправителя поделиться ещё раз с локальным или проброшенным адресом.</string>
     <string name="companion_share_unpinned_error">Подключитесь к этому серверу хотя бы раз перед тем, как делиться доступом - приложению нужен его проверенный ключ.</string>
     <string name="perm_rationale_access_coarse_location">Приблизительное местоположение нужно, чтобы записать координаты в снятые в приложении фото. Когда вы делитесь фото, координаты уходят вместе с ним. Само приложение их никуда не отправляет.</string>
@@ -4877,7 +4876,7 @@
     <string name="settings_streams_clear_database_confirm_message">Все каналы (из каталога, импортированные и добавленные вручную), закрепления, отметки воспроизведения и подборки будут удалены. Каталог можно будет загрузить заново позже.</string>
     <string name="settings_streams_clear_database_done">База трансляций очищена (удалено каналов: %1$d).</string>
     <string name="perm_rationale_notification_listener">Позволяет гаджету «Сейчас играет» на рабочем столе лаунчера показывать и управлять тем, что играет в других приложениях. Приложение читает только медиасессии, но не содержимое уведомлений.</string>
-    <string name="cd_resource_read_only">Ресурс только для чтения - нажмите для подробностей</string>
+    <string name="cd_resource_read_only">Заблокировано: ресурс только для чтения - нажмите для подробностей</string>
     <string name="read_only_info_title">Ресурс только для чтения</string>
     <string name="read_only_info_grant_all_files">Файлы здесь можно просматривать, но перемещение, переименование и удаление заблокированы, пока в настройках Android не выдан доступ ко всем файлам.</string>
     <string name="read_only_info_all_files_scoped">Файлы здесь можно просматривать, но Android запрещает прямую запись в корень хранилища в этой сборке. Добавьте конкретную папку, чтобы перемещать, переименовывать или удалять файлы.</string>
@@ -4906,7 +4905,7 @@
     <string name="crop_copy_dialog_message">Оригинал не меняется. Копия сохранится под этим именем в папке: %1$s</string>
     <string name="tourist_counter_start_message_idle">Задаёт текущий счёт и число, к которому возвращает сброс.</string>
     <string name="tourist_counter_start_message_active">Счётчик начнёт с нового числа. Текущий счёт (%1$s) сохранится в истории.</string>
-    <string name="slideshow_pause">Приостановить слайд-шоу</string>
+    <string name="slideshow_pause">Пауза слайд-шоу</string>
     <string name="slideshow_resume">Продолжить слайд-шоу</string>
     <string name="slideshow_status_running">Идёт слайд-шоу</string>
     <string name="slideshow_status_paused">Слайд-шоу на паузе</string>
@@ -4965,6 +4964,27 @@
     <string name="storage_full_title">Память заполнена</string>
     <string name="storage_full_message">На устройстве не осталось свободного места, поэтому приложение не может открыть свои данные. Освободите место - удалите ненужные файлы или очистите кэш других приложений - и нажмите «Повторить».</string>
     <string name="storage_full_open_settings">Открыть настройки хранилища</string>
-    <string name="storage_full_retry">Повторить</string>
+    <string name="storage_full_retry">Повторить попытку</string>
     <string name="storage_full_still_full">Свободного места всё ещё недостаточно. Освободите ещё немного и попробуйте снова.</string>
+    <string name="link_download_suppress_success_notification_label">Не показывать уведомление об успехе</string>
+    <string name="link_download_suppress_success_notification_summary">Не выводить уведомление при успешном завершении загрузки по полученной ссылке. Ошибки и запросы входа по-прежнему показываются.</string>
+    <string name="streams_unavailable_keep">Оставить</string>
+    <string name="streams_unavailable_copy_report">Скопировать отчёт</string>
+    <string name="streams_unavailable_hide">Скрыть</string>
+    <string name="streams_unavailable_delete">Удалить</string>
+    <string name="streams_unavailable_report_label">Отчёт об ошибке трансляции</string>
+    <string name="streams_delete_confirm_message">Удалить «%1$s» из вашего списка?</string>
+    <string name="streams_hidden_channels_menu">Скрытые каналы (%1$d)</string>
+    <string name="streams_hidden_channels_title">Скрытые каналы</string>
+    <string name="streams_hidden_channels_hint">Нажмите на канал, чтобы снова показать его. Закрепления, порядок, коллекции и история сохраняются.</string>
+    <string name="streams_unhide_all">Показать все</string>
+    <string name="streams_channel_hidden_toast">Канал скрыт.</string>
+    <string name="streams_channel_unhidden_toast">Канал снова показан.</string>
+    <string name="ocr_pack_failed_source_unreachable">Источник загрузки недоступен. Попробуйте ещё раз позже.</string>
+    <string name="feedback_voice_unavailable">Голосовые заметки недоступны в этой редакции</string>
+    <string name="perm_title_write_settings">Изменение системных настроек</string>
+    <string name="perm_desc_write_settings">Яркость экрана по жесту и с удалённого управления</string>
+    <string name="perm_title_access_notification_policy">Доступ к режиму «Не беспокоить»</string>
+    <string name="perm_desc_access_notification_policy">Переключение «Не беспокоить» с удалённого управления</string>
+    <string name="perm_rationale_access_notification_policy">Позволяет удалённому управлению включать и выключать режим «Не беспокоить» на этом устройстве. Ничего другого приложение не меняет; разрешение выдаётся и отзывается на экране настроек Android.</string>
 </resources>

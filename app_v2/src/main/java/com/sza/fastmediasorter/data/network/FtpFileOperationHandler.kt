@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.network
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
 import com.sza.fastmediasorter.data.network.model.SmbResult
@@ -11,7 +12,6 @@ import com.sza.fastmediasorter.data.transfer.AtomicFileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.BaseFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
-import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.data.transfer.strategy.FtpOperationStrategy

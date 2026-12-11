@@ -55,7 +55,7 @@ class LyricsManager(
         SyncedLyricsHighlighter(
             lifecycleOwner = source.lifecycleOwner,
             textView = { safeViews.tvLyricsContent },
-            scrollView = { safeViews.lyricsViewerContainerOrNull?.findViewById(R.id.lyricsScrollView) },
+            scrollView = { safeViews.lyricsScrollViewOrNull },
         )
     }
     private val systemBarAppearance = LyricsSheetSystemBars()

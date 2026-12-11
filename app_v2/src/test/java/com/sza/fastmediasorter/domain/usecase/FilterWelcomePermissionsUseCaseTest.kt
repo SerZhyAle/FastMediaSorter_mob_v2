@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.PermissionEntry
 import com.sza.fastmediasorter.domain.model.PermissionGrantKind
 import com.sza.fastmediasorter.domain.model.PermissionGroup
+import com.sza.fastmediasorter.domain.model.WelcomePermissionContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +60,18 @@ class FilterWelcomePermissionsUseCaseTest {
         entry(id = "activity_recognition", optional = true, group = PermissionGroup.SYSTEM),
         entry(
             id = "notification_listener",
+            optional = true,
+            group = PermissionGroup.SYSTEM,
+            grantKind = PermissionGrantKind.SYSTEM_SCREEN,
+        ),
+        entry(
+            id = "write_settings",
+            optional = true,
+            group = PermissionGroup.SYSTEM,
+            grantKind = PermissionGrantKind.SYSTEM_SCREEN,
+        ),
+        entry(
+            id = "access_notification_policy",
             optional = true,
             group = PermissionGroup.SYSTEM,
             grantKind = PermissionGrantKind.SYSTEM_SCREEN,
@@ -186,6 +199,8 @@ class FilterWelcomePermissionsUseCaseTest {
             "nearby_wifi_devices",
             "bluetooth_connect",
             "battery_optimization",
+            "write_settings",
+            "access_notification_policy",
             "screen_capture_consent",
         ).forEach { excluded ->
             assertFalse("$excluded must be excluded in TV mode", excluded in ids)
@@ -210,6 +225,8 @@ class FilterWelcomePermissionsUseCaseTest {
         assertFalse("record_audio" in ids)
         assertTrue("nearby_wifi_devices" in ids)
         assertTrue("battery_optimization" in ids)
+        assertTrue("write_settings" in ids)
+        assertTrue("access_notification_policy" in ids)
         assertTrue("access_fine_location" in ids)
         assertTrue("request_install_packages" in ids)
         assertFalse("system_alert_window" in ids)

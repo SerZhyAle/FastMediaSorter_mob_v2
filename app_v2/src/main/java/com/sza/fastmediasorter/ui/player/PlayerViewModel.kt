@@ -92,6 +92,8 @@ class PlayerViewModel @Inject constructor(
     // a friendly "stream unavailable" dialog with a remove-from-list action.
     private val getStreamSourceByUrlUseCase: com.sza.fastmediasorter.domain.usecase.streams.GetStreamSourceByUrlUseCase,
     private val removeStreamSourceUseCase: com.sza.fastmediasorter.domain.usecase.streams.RemoveStreamSourceUseCase,
+    // S5508, STREAM-BANK 2.17: reversible Hide for catalog channels without deleting user state.
+    private val hideStreamSourceUseCase: com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase,
     // S1502: the play outcome left the catalog row for its own table, so the "about this channel"
     // window has to ask for it separately instead of reading it off the resolved entity.
     private val getStreamPlayOutcomeUseCase: com.sza.fastmediasorter.domain.usecase.streams.GetStreamPlayOutcomeUseCase,
@@ -200,12 +202,15 @@ class PlayerViewModel @Inject constructor(
         /** Standard flavor: 3D content detected, suggest VR edition. */
         data class ShowVrInstallCta(val stereoMode: StereoMode) : PlayerEvent()
         object StopPlayback : PlayerEvent()
-        // S0581: a list stream failed to play; the Activity shows a retry / remove-from-list dialog.
-        // S1509: [offline] means the device had no network when it failed, so the dialog explains that
-        // instead of offering to remove a channel that was never asked anything.
+
+        // S0581 / S5508: a stream failed to play; surface the STREAM-BANK 2.17 failure dialog.
         data class ShowStreamUnavailable(
-            val source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity,
+            val source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity?,
+            val url: String,
+            val title: String,
+            val ownership: com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership,
             val offline: Boolean,
+            val detail: com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail?,
         ) : PlayerEvent()
         // S0162: fired when the player-level rotation sensor toggle is changed
         data class RotationSensorToggled(val sensorEnabled: Boolean) : PlayerEvent()
@@ -322,20 +327,52 @@ class PlayerViewModel @Inject constructor(
      * "stream unavailable" dialog (retry / remove); otherwise fall back to the generic error so the
      * existing behavior is preserved for arbitrary http(s) media that is not a stored stream.
      */
-    fun onStreamPlaybackFailed(url: String) {
+    fun onStreamPlaybackFailed(
+        url: String,
+        detail: com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail? = null,
+    ) {
         viewModelScope.launch {
             val source = getStreamSourceByUrlUseCase(url)
+            val hasNetwork = networkContextAnalyzer.hasAnyNetwork()
             if (source != null) {
                 // S1509: one connectivity sample feeds both the recorded outcome and the dialog, so the
                 // row bullet and the buttons cannot disagree about what just failed.
-                val hasNetwork = networkContextAnalyzer.hasAnyNetwork()
                 // S0593/S1509: red when the channel is to blame, amber when the device had no link.
                 recordStreamPlayOutcomeUseCase.recordPlayFailure(source.id, hasNetwork)
-                sendEvent(PlayerEvent.ShowStreamUnavailable(source, offline = !hasNetwork))
+                sendEvent(
+                    PlayerEvent.ShowStreamUnavailable(
+                        source = source,
+                        url = source.url,
+                        title = source.title,
+                        ownership = com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership.of(
+                            source.sourceOrigin
+                        ),
+                        offline = !hasNetwork,
+                        detail = detail,
+                    )
+                )
+            } else if (resourceId == SyntheticResourceIds.STREAM) {
+                val fallbackTitle = state.value.currentFile?.name?.takeIf { it.isNotBlank() }
+                    ?: appContext.getString(R.string.streams_unavailable_title)
+                sendEvent(
+                    PlayerEvent.ShowStreamUnavailable(
+                        source = null,
+                        url = url,
+                        title = fallbackTitle,
+                        ownership = com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership.UNKNOWN,
+                        offline = !hasNetwork,
+                        detail = detail,
+                    )
+                )
             } else {
                 sendEvent(PlayerEvent.ShowError(appContext.getString(R.string.error_playback_failed)))
             }
         }
+    }
+
+    /** S5508, STREAM-BANK 2.17: reversibly hide a catalog stream channel without removing its state. */
+    fun hideStreamSource(source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity) {
+        viewModelScope.launch { hideStreamSourceUseCase.hide(source) }
     }
 
     /**

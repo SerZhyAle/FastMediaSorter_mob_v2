@@ -1127,4 +1127,23 @@
     <string name="phone_resource_pin_locked">PIN से लॉक</string>
     <string name="system_info_state_expanded">विस्तारित</string>
     <string name="system_info_state_collapsed">संक्षिप्त</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">बैटरी: घड़ी %1$s, फ़ोन %2$s</string>
+    <string name="wear_battery_status_title">बैटरी</string>
+    <string name="wear_battery_device_watch">घड़ी</string>
+    <string name="wear_battery_device_phone">फ़ोन</string>
+    <string name="wear_battery_state_charging">चार्ज हो रही है</string>
+    <string name="wear_battery_state_discharging">डिस्चार्ज हो रही है</string>
+    <string name="wear_battery_state_full">पूरी चार्ज</string>
+    <string name="wear_battery_remaining_fmt">बची: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">पूरा चार्ज होने तक: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">खपत: %1$s</string>
+    <string name="wear_battery_current_fmt">करंट: %1$d mA</string>
+    <string name="wear_battery_updated_fmt">अपडेट किया गया: %1$s</string>
+    <string name="wear_battery_unavailable">अनुमान उपलब्ध नहीं</string>
+    <string name="wear_battery_phone_missing">पेयर किए गए फ़ोन से अभी कोई रिपोर्ट नहीं आई..</string>
+    <string name="wear_battery_refresh">रीफ़्रेश करें</string>
+    <string name="wear_battery_duration_m">%1$d मिनट</string>
+    <string name="wear_battery_just_now">अभी-अभी</string>
+    <string name="wear_image_decode_format_failed">%1$s को घड़ी पर नहीं दिखाया जा सका। इसे अपने फ़ोन पर खोलें।</string>
+    <string name="wear_image_decode_failed">यह छवि नहीं दिखाई जा सकी। इसे अपने फ़ोन पर खोलें।</string>
 </resources>

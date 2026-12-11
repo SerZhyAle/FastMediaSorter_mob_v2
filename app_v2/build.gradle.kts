@@ -1601,11 +1601,12 @@ android {
                 // with this line removed that single test fails and the other 13 in the pair of classes pass.
                 // Remove the line only together with that compatibility guard.
                 it.jvmArgs("--add-opens=java.base/java.time=ALL-UNNAMED")
-                // Robolectric registers Conscrypt as a JVM-wide TLS provider, and Conscrypt reads
-                // InetAddress.holder() reflectively inside every handshake. Whether a plain-JVM TLS test
-                // (BroadcastTunnelTlsTest) meets that provider depends on which Robolectric class ran earlier
-                // in the same worker, so it passed on the workstation and failed on the Linux CI runner with
-                // InaccessibleObjectException, on a difference the app never sees.
+                // A Robolectric class in @ConscryptMode(ON) registers Conscrypt as a JVM-wide TLS provider
+                // (robolectric.properties defaults the mode OFF), and Conscrypt reads InetAddress.holder()
+                // reflectively inside every handshake. Whether a plain-JVM TLS test (BroadcastTunnelTlsTest)
+                // meets that provider depends on which Robolectric class ran earlier in the same worker, so it
+                // passed on the workstation and failed on the Linux CI runner with InaccessibleObjectException,
+                // on a difference the app never sees.
                 it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
                 if (unitTestLogStarts) it.testLogging { events("started") }
                 unitTestTmpDir?.let { dir ->
@@ -2429,7 +2430,10 @@ if (isNoLegalBuild) {
                     // latest PyPI stable; the newest nightly (2026.11.23.232705) is the same day, so stable
                     // is not older and stays the channel. Needs an on-device link-download to verify
                     // extraction - a pip resolve alone proves nothing.
-                    install("yt-dlp==2026.11.23")
+                    // 2026-12-10 (pre-release refresh, release 51): bumped 2026.11.23 → 2026.12.6, the
+                    // latest PyPI stable; no extractor fix is nightly-only (nightly 2026.12.09.232724), so
+                    // stable stays the channel. Needs an on-device link-download to verify extraction.
+                    install("yt-dlp==2026.12.6")
                 }
             }
         }
@@ -3031,6 +3035,37 @@ configurations.matching {
                         "${id.version}, expected $expected. Re-check the " +
                         "org/bouncycastle/** entries in packagingOptions against the new layout, then " +
                         "raise expectedBouncyCastleVersion in app_v2/build.gradle.kts."
+                )
+            }
+        }
+    }
+}
+
+// S5529: assert the OkHttp version on shipped variant and androidTest classpaths so a transitive
+// edge (such as Chucker 4.3+, which declares okhttp 5.x in compile scope even on library-no-op)
+// cannot silently upgrade OkHttp past the gradle/libs.versions.toml pin and break MockWebServer or
+// unreviewed OkHttp consumers. Checked on both CompileClasspath and RuntimeClasspath so even
+// compile-only passes catch transitive upgrades immediately.
+val expectedOkHttpVersion = libs.versions.okhttp.okhttp.get()
+val guardedOkHttpModules = setOf("okhttp", "okhttp-android", "okhttp-jvm", "mockwebserver")
+
+configurations.matching {
+    (it.name.endsWith("CompileClasspath") || it.name.endsWith("RuntimeClasspath")) &&
+        (!it.name.contains("test", ignoreCase = true) ||
+            it.name.endsWith("AndroidTestCompileClasspath") ||
+            it.name.endsWith("AndroidTestRuntimeClasspath"))
+}.configureEach {
+    val expected = expectedOkHttpVersion
+    val configName = name
+    incoming.afterResolve {
+        resolutionResult.allComponents.forEach { component ->
+            val id = component.id as? ModuleComponentIdentifier ?: return@forEach
+            if (id.group == "com.squareup.okhttp3" && id.module in guardedOkHttpModules && id.version != expected) {
+                throw GradleException(
+                    "OkHttp version drift in $configName: ${id.group}:${id.module} resolved to " +
+                        "${id.version}, expected $expected (gradle/libs.versions.toml). " +
+                        "Check transitive dependencies (for example Chucker 4.3+ pulls OkHttp 5.x) " +
+                        "before accepting a major OkHttp upgrade."
                 )
             }
         }

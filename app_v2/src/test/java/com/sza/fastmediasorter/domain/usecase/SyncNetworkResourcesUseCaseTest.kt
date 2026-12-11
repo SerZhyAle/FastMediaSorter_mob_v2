@@ -158,6 +158,23 @@ class SyncNetworkResourcesUseCaseTest {
         assertEquals(3, row.fileCount)
     }
 
+    @Test
+    fun `syncAll skips PIN-protected network resources`() = runTest {
+        resourceRepository.setResources(
+            listOf(
+                createMediaResource(id = 1L, type = ResourceType.SMB, path = "smb://h/open"),
+                createMediaResource(id = 2L, type = ResourceType.SMB, path = "smb://h/locked", accessPin = "1234"),
+            )
+        )
+        coEvery { scanner.getFileCount("smb://h/open", any(), any(), any(), any(), any()) } returns 11
+
+        val result = useCase.syncAll()
+
+        assertEquals(1, result.getOrThrow())
+        assertEquals(11, resourceRepository.resources.first { it.id == 1L }.fileCount)
+        assertEquals(0, resourceRepository.resources.first { it.id == 2L }.fileCount)
+    }
+
     private fun renameDuringScan() {
         resourceRepository.resources[0] = resourceRepository.resources[0].copy(name = "Renamed")
     }

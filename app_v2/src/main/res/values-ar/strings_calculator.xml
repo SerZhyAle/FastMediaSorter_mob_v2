@@ -51,4 +51,5 @@
     <string name="calculator_prank_title">تشغيل نظام خطير</string>
     <string name="calculator_prank_message">اكتملت عملية نظام خطيرة، مما أدى إلى حذف جميع البيانات الموجودة على هذا الجهاز.</string>
     <string name="calculator_prank_details">مزيد من التفاصيل..</string>
+    <string name="calculator_history_long_press_hint">اضغط مطولًا على مفتاح لتنفيذ إجرائه الثاني</string>
 </resources>

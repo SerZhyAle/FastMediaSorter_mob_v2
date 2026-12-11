@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">提交工单</string>
-    <string name="ticket_inbox_row_subtitle">将带有语音备注、截图和日志的任务发送到你 Google 云端硬盘中的 SZA 工单收件箱</string>
+    <string name="ticket_inbox_row_subtitle">给自己发送一个带有语音备注、截图和日志的任务 - 它会通过你的 Google Drive 送达你的电脑</string>
     <string name="ticket_inbox_text_hint">需要做什么</string>
     <string name="ticket_inbox_project_label">项目</string>
     <string name="ticket_inbox_project_none">无项目 - 在电脑上分拣</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">录音</string>
     <string name="ticket_inbox_attach_caption">文件</string>
     <string name="ticket_inbox_logs_caption">日志</string>
+    <string name="ticket_inbox_destination_exchange_direct">这台电脑（交换账户）</string>
+    <string name="ticket_inbox_state_direct_sent">已在服务器上 - 等待电脑处理</string>
+    <string name="ticket_inbox_state_direct_received">电脑已收到</string>
+    <string name="ticket_inbox_state_direct_waiting">等待发送到电脑：%1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">你的电脑都还没有通过此账户接收工单。请在电脑上的程序中开启接收工单。</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">服务器无法保存此工单：它超出了大小上限，或队列已满。请移除大文件，或稍后再试。</string>
+    <string name="ticket_inbox_direct_reason_capacity">服务器当前繁忙。工单会保留在你的手机上，稍后会重新发送。</string>
+    <string name="ticket_inbox_direct_reason_not_supported">此交换服务器暂不支持直接工单。请更新服务器，或选择其他目的地。</string>
+    <string name="ticket_inbox_direct_reason_guest">访客账户无法发送直接工单。请使用你自己的账户登录，或选择其他目的地。</string>
+    <string name="ticket_inbox_direct_reason_unavailable">无法连接交换服务器 - 请检查网络连接，稍后再试。</string>
+    <string name="ticket_inbox_refusal_expired">工单在电脑打开之前已过期 - 点按“重新发送”以发送新的工单</string>
+    <string name="ticket_inbox_intro">给自己的任务：它会送达你的电脑。若要写给其他人，请使用“发送反馈”。</string>
+    <string name="ticket_inbox_account">Google 账号：%1$s</string>
+    <string name="ticket_inbox_account_none">尚未登录任何 Google 账号。在你允许访问 Google Drive 之前，工单会一直留在此手机上。</string>
 </resources>

@@ -15,15 +15,31 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface StreamSourceDao {
 
-    @Query("SELECT * FROM stream_sources ORDER BY pinned DESC, sortIndex ASC, addedAt DESC")
+    @Query(
+        "SELECT * FROM stream_sources " +
+            "WHERE identityKey NOT IN (SELECT identityKey FROM stream_hidden_channels) " +
+            "ORDER BY pinned DESC, sortIndex ASC, addedAt DESC"
+    )
     fun observeAll(): Flow<List<StreamSourceEntity>>
 
     /**
      * S0756: pinned channels only, in pin order, for the main-window streams panel. A dedicated query
      * (vs filtering [observeAll]) means an unrelated catalog row write does not re-emit to the panel.
      */
-    @Query("SELECT * FROM stream_sources WHERE pinned = 1 ORDER BY sortIndex ASC, addedAt DESC")
+    @Query(
+        "SELECT * FROM stream_sources WHERE pinned = 1 " +
+            "AND identityKey NOT IN (SELECT identityKey FROM stream_hidden_channels) " +
+            "ORDER BY sortIndex ASC, addedAt DESC"
+    )
     fun observePinned(): Flow<List<StreamSourceEntity>>
+
+    /** S5508, STREAM-BANK 2.17: currently hidden catalog channels so the user can restore them. */
+    @Query(
+        "SELECT * FROM stream_sources " +
+            "WHERE identityKey IN (SELECT identityKey FROM stream_hidden_channels) " +
+            "ORDER BY title COLLATE NOCASE ASC"
+    )
+    fun observeHidden(): Flow<List<StreamSourceEntity>>
 
     /** S0938: one-shot snapshot of the pinned set in display order, for computing a reorder move. */
     @Query("SELECT * FROM stream_sources WHERE pinned = 1 ORDER BY sortIndex ASC, addedAt DESC")
@@ -159,7 +175,9 @@ interface StreamSourceDao {
             "pinned = COALESCE((SELECT us.pinned FROM stream_user_state us " +
             "WHERE us.identityKey = stream_sources.identityKey), 0), " +
             "sortIndex = COALESCE((SELECT us.sortIndex FROM stream_user_state us " +
-            "WHERE us.identityKey = stream_sources.identityKey), sortIndex) " +
+            "WHERE us.identityKey = stream_sources.identityKey), sortIndex), " +
+            "lastPlayedAt = COALESCE((SELECT us.lastPlayedAt FROM stream_user_state us " +
+            "WHERE us.identityKey = stream_sources.identityKey), lastPlayedAt) " +
             "WHERE identityKey IN (SELECT identityKey FROM stream_user_state) OR pinned = 1"
     )
     suspend fun restorePinProjection()

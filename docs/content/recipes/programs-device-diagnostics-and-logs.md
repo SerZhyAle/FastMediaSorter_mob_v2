@@ -64,6 +64,14 @@ steps:
       - **Share** opens the Android share menu with the report.
 
       In the noLegal edition, sensitive extended fields - the app signature hash, local network details, mount paths - are masked as `[REDACTED]` on screen and in **Copy**, **Save** and **Share**. The same menu adds **Copy full report**, which asks first: **Copy full report?** **The copy will include sensitive values (signature hash, local addresses, mount paths). Continue?**
+    image_bookmark:
+      shot_id: programs.device-diagnostics-and-logs-copy-save-share
+      device_profile: phone
+      screen_state: programs-device-diagnostics-and-logs-copy-save-share
+      alt: "Fast Media Sorter & Organizer screen showing Copy, save or share the whole report"
+      caption: "Copy, save or share the whole report."
+      title: "Screenshot: Copy, save or share the whole report"
+      desc: "App UI demonstrating Copy, save or share the whole report (phone)."
   - number: 4
     id: version
     title: Find out exactly which build you have
@@ -71,6 +79,14 @@ steps:
       In **Settings**, the **General** tab, a line shows the version, the build number and the author's email address, for example **2.60.9240.148 | Build 260924014**. The same numbers are in the **App** section of System information.
 
       The version number is the date and time the app was built: 2.60.9240.148 was built on 24 September 2026 at 01:48. When you write to the author, give this number - it tells exactly which build you are running, whether it came from a store or from an APK file.
+    image_bookmark:
+      shot_id: programs.device-diagnostics-and-logs-version
+      device_profile: phone
+      screen_state: programs-device-diagnostics-and-logs-version
+      alt: "Fast Media Sorter & Organizer screen showing Find out exactly which build you have"
+      caption: "Find out exactly which build you have."
+      title: "Screenshot: Find out exactly which build you have"
+      desc: "App UI demonstrating Find out exactly which build you have (phone)."
   - number: 5
     id: debug-log
     title: Save or send the debug log
@@ -98,6 +114,14 @@ steps:
       FastMedia Wear has its own **System information** screen in the list of watch programs, next to About. It shows the watch model, the Wear OS version, the app version, free memory and storage, and whether a phone is connected.
 
       From that screen you can send the report to the phone. The phone then shows a notification, **Watch report received** - **Tap to open or send the report** - and keeps the report next to its own logs, so you can send both together. More about the watch programs: [Wrist programs, timers and tools](page:wear.wrist-mini-apps-and-tools).
+    image_bookmark:
+      shot_id: programs.device-diagnostics-and-logs-watch-report
+      device_profile: watch
+      screen_state: programs-device-diagnostics-and-logs-watch-report
+      alt: "Fast Media Sorter & Organizer screen showing Get a report from your watch"
+      caption: "Get a report from your watch."
+      title: "Screenshot: Get a report from your watch"
+      desc: "App UI demonstrating Get a report from your watch (watch)."
 outcome: |
   You can tell the author in one message what phone you have, which build you run and what the app was doing when it went wrong - without giving away a single password.
 tips:

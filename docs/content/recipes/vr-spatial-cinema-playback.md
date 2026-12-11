@@ -60,6 +60,14 @@ steps:
     title: Video, playing for real
     text: |
       Local videos, stereo 3D and 360° alike, play through the same immersive pipeline with the seek position picked up exactly where the flat player's snapshot left off, so switching between flat and immersive mid-film never costs you your place.
+    image_bookmark:
+      shot_id: vr.spatial-cinema-playback-video-playback
+      device_profile: phone
+      screen_state: vr-spatial-cinema-playback-video-playback
+      alt: "Fast Media Sorter & Organizer screen showing Video, playing for real"
+      caption: "Video, playing for real."
+      title: "Screenshot: Video, playing for real"
+      desc: "App UI demonstrating Video, playing for real (phone)."
   - number: 4
     id: stereo-and-depth
     title: Stereo 3D - detected, or set by hand
@@ -69,11 +77,27 @@ steps:
       Got it wrong, or just prefer a different layout for one particular file? Override it by hand in that file's own settings, and Fast Media Sorter & Organizer remembers your choice and uses it again next time, ahead of anything auto-detection would have picked.
 
       Once the picture is stereo, a slider on the floating panel - see [the controls in the headset](page:vr.passthrough-and-controllers) - adjusts how much depth the 3D effect has in real time, no need to leave the film to retune it.
+    image_bookmark:
+      shot_id: vr.spatial-cinema-playback-stereo-and-depth
+      device_profile: phone
+      screen_state: vr-spatial-cinema-playback-stereo-and-depth
+      alt: "Fast Media Sorter & Organizer screen showing Stereo 3D - detected, or set by hand"
+      caption: "Stereo 3D - detected, or set by hand."
+      title: "Screenshot: Stereo 3D - detected, or set by hand"
+      desc: "App UI demonstrating Stereo 3D - detected, or set by hand (phone)."
   - number: 5
     id: playlist-and-navigation
     title: A playlist that keeps going
     text: |
       VR Cinema does not play one file in isolation - it carries the whole ordered list of images and videos you came from, so **PREV** and **NEXT** on the panel walk the same folder or resource you were already browsing, in the same order, without a return trip to the flat screen. When you reach either end, Fast Media Sorter & Organizer tells you plainly - **First file** or **Last file** - instead of looping silently or doing nothing.
+    image_bookmark:
+      shot_id: vr.spatial-cinema-playback-playlist-and-navigation
+      device_profile: phone
+      screen_state: vr-spatial-cinema-playback-playlist-and-navigation
+      alt: "Fast Media Sorter & Organizer screen showing A playlist that keeps going"
+      caption: "A playlist that keeps going."
+      title: "Screenshot: A playlist that keeps going"
+      desc: "App UI demonstrating A playlist that keeps going (phone)."
   - number: 6
     id: subtitles
     title: Subtitles, right in front of you
@@ -81,6 +105,14 @@ steps:
       **Editions:** noLegal.
 
       A video's subtitle track follows you into the headset: cues render right in the immersive scene, timed against the same playback clock as the picture and the sound, so you are not choosing between reading captions and staying immersed.
+    image_bookmark:
+      shot_id: vr.spatial-cinema-playback-subtitles
+      device_profile: phone
+      screen_state: vr-spatial-cinema-playback-subtitles
+      alt: "Fast Media Sorter & Organizer screen showing Subtitles, right in front of you"
+      caption: "Subtitles, right in front of you."
+      title: "Screenshot: Subtitles, right in front of you"
+      desc: "App UI demonstrating Subtitles, right in front of you (phone)."
   - number: 7
     id: when-things-go-wrong
     title: When something goes wrong
@@ -88,6 +120,14 @@ steps:
       A file VR Cinema cannot open at all says so honestly - **This file type is not ready for VR yet** - and a stereo or panoramic file that briefly fails to decode gets the same courtesy rather than a silent freeze. If immersive mode itself cannot start, Fast Media Sorter & Organizer stops playback outright instead of leaving audio running behind a black screen - **Immersive mode failed to start. Playback was stopped to avoid background audio.**
 
       A playback error mid-session tears down cleanly: the video surface switches off, the panel stops mirroring a player that is no longer running, and the next file you try does not trip over anything left behind by the last one. And if immersive mode is unavailable for a file that would otherwise qualify, you land in flat mode instead of nowhere - **Immersive mode unavailable - playing in flat mode. You can change the 3D format in player settings.**
+    image_bookmark:
+      shot_id: vr.spatial-cinema-playback-when-things-go-wrong
+      device_profile: phone
+      screen_state: vr-spatial-cinema-playback-when-things-go-wrong
+      alt: "Fast Media Sorter & Organizer screen showing When something goes wrong"
+      caption: "When something goes wrong."
+      title: "Screenshot: When something goes wrong"
+      desc: "App UI demonstrating When something goes wrong (phone)."
 outcome: |
   From a tap on the VR badge to a full 360° film with the depth tuned to your taste, VR Cinema plays what you already have - stereo, panoramic or perfectly ordinary - on the screen shape that suits it, keeps walking your playlist with PREV and NEXT, carries your subtitles with you, and tells you plainly on the rare occasion something does not work.
 tips:

@@ -72,12 +72,12 @@
         android:id="@+id/tvEditHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="14dp"
+        android:paddingStart="@dimen/app_launch_panel_edit_hint_padding_horizontal"
         android:paddingTop="@dimen/token_spacing_12"
-        android:paddingEnd="14dp"
+        android:paddingEnd="@dimen/app_launch_panel_edit_hint_padding_horizontal"
         android:text="@string/app_launch_panel_edit_hint"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="14sp" />
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView"

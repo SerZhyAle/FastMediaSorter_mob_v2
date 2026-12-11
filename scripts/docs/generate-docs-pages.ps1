@@ -546,9 +546,10 @@ $seoHead
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="${p}../assets/sza-kit.css">
     <link rel="stylesheet" href="${p}../styles.css">
     <link rel="stylesheet" href="${p}assets/docs.css">
 </head>
@@ -708,10 +709,16 @@ $($availabilityHtml.Badges)
 "@) | Out-Null
             }
 
+            $exemptAttr = ''
+            if ($st['figure_exempt']) {
+                $exemptVal = [System.Web.HttpUtility]::HtmlAttributeEncode([string]$st['figure_exempt'])
+                $exemptAttr = " data-figure-exempt=`"$exemptVal`""
+            }
+
             $sb.AppendLine(@"
 
                 <!-- Step $snum -->
-                <div class="doc-step" id="$sid">
+                <div class="doc-step" id="$sid"$exemptAttr>
                     <div class="doc-step-header">
                         <span class="doc-step-badge">$snum</span>
                         <h2 class="doc-step-title">$stitle</h2>

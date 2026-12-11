@@ -5,7 +5,7 @@ description: "Fast Media Sorter & Organizer for Android: a home-screen launcher,
 permalink: /docs/README.html
 ---
 
-<sub class="doc-stamp">26.12.08 22:20</sub>
+<sub class="doc-stamp">26.12.10 19:21</sub>
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
@@ -149,9 +149,10 @@ Full-size images:
 - 🧩 **Default Player Integration:** Optional playback toggles let Fast Media Sorter & Organizer act as a system media handler for open/share intents (ACTION_VIEW / ACTION_SEND), and route hardware media-button wake events to the audio playback service.
 - 🎛️ **Hardware Button Support:** Steering wheel controls, headset buttons, and physical media keys (Play/Pause, Next, Previous) are fully supported via the background audio service - no screen interaction required.
 - 📻 **Internet Streams (Streams screen):** Play internet radio (http/https, Icecast/Shoutcast with ICY now-playing), HLS/DASH streams, and RTSP sources directly from a dedicated Streams screen. Add URLs manually, import a `.m3u` playlist, or download a curated Fast Media Sorter & Organizer catalog. Pin favourites to the top; filter by category and language. Inline audio: radio plays from the list via a sticky bottom mini-control while the list stays scrollable. Video and RTSP open in the fullscreen player. Available in Standard, Legacy, VR and noLegal; absent in Lite and Photos. A separate stream player of the same family, [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer), plays streams and live broadcasts on its own.
-- 🎵 **Lyrics Support:** View song lyrics for the currently playing track. Automatically searches by metadata (Artist/Title) using `api.lyrics.ovh`, with fallback to filename parsing.
+- 🎵 **Lyrics Support:** View song lyrics for the currently playing track. A `.lrc` file with the same name next to the song gives timed lyrics that highlight the current line; without one, the app searches by metadata (Artist/Title) using `api.lyrics.ovh`, with fallback to filename parsing. While music plays in the background, Browse shows a now-playing bar with the track and pause and stop buttons.
 - 🎶 **Slideshow Background Music:** Play background music during image slideshows. Select any audio resource as your music source, with random track playback, volume control, and track name display. Tap the track name to skip to a different random track. Works seamlessly with network and cloud files.
 - ✏️ **Image Editing:** Rotate, flip, apply filters (grayscale, sepia, negative), adjust brightness/contrast/saturation - for both local and network files.
+- 🏷️ **Rename Files:** Rename one file, or a whole selection at once by a name pattern - `{name}` keeps the old name, `{n}` or `{nnn}` adds a counter - with extensions kept and a preview in the file list.
 - 🗂️ **Binary Files Support:** View and manage binary files (ZIP, RAR, APK, ISO, EXE, DLL, etc.) with generated thumbnails showing file extensions. Context menu with Share/Open With/Copy/Move/Rename/Delete. Available only in "All Files mode".
 - ⌨️ **Keyboard, Mouse & Gamepad:** Full keyboard, mouse, and gamepad input across all screens - Browse, Player, Settings, dialogs. Fully remappable via Settings → Management → Controls & Keybindings; press F1 on any screen for a per-surface help overlay. D-pad list navigation; right-click context menu and hover effects for mouse.
 - 🔍 **Sorting and Filtering:** Order files by name, date, size, and duration. Apply filters for quick search. Support for hidden files (starting with `.`) with dedicated toggle.
@@ -163,7 +164,7 @@ Full-size images:
 - 📥 **Download & Open:** Download network files (SMB/SFTP/FTP) to local storage and open them in external apps with progress tracking.
 - 🌐 **Auto-Translation:** Instantly translate text from images, PDFs, and text files fully on-device: **Tesseract** reads the text in Latin and Cyrillic scripts, and Google ML Kit translates it. Shows the translation either as separate text or as **blocks painted over the original text** right on the image.
 - 📱 **Widget Support:** Over a dozen home-screen widgets covering a wide range - resource shortcuts, media players, camera capture, calculators, scheduled tasks, favorites, mini-games, and more. Browse the full selection in your launcher's widget picker.
-- 🏠 **Home-Screen Mode:** Let the app be your device's home screen (Standard and noLegal builds): its own desktop with resource shortcuts that open straight into browse, slideshow or play, resizable gadgets like a clock and weather, contact cells that need no contacts permission, an app grid, and a taskbar. Turn it off at any time and Android restores your previous home screen.
+- 🏠 **Home-Screen Mode:** Let the app be your device's home screen (Standard and noLegal builds): its own desktop with resource shortcuts that open straight into browse, slideshow or play, resizable gadgets like a clock and weather, contact cells that work even without the contacts permission, an app grid, and a taskbar. Turn it off at any time and Android restores your previous home screen.
 - ⏰ **Scheduled File Operations:** Automate file operations (Copy/Move/Delete) using time-based rules with flexible filters and background execution.
 - 👆 **Advanced Gestures:** Smart zoom controls (2x/3x/4x) for images and intuitive touch zones for file navigation.
 - 📸 **Save Frame:** Capture the current video frame as a PNG or JPG snapshot and save it to any configured resource - local or network. Output format and destination resource are set in Video Settings.

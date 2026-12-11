@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -426,7 +427,7 @@ layout: null
                         <h2 class="doc-step-title">Choose when the screen turns off</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Open the launcher settings - <strong>Launcher settings</strong> in the long-press menu, or <strong>Settings</strong>, <strong>General</strong>, <strong>System launcher settings</strong> - and in the <strong>Desktop</strong> group find <strong>Screen timeout</strong>. Pick <strong>Off (never)</strong>, one of the presets from <strong>5 seconds</strong> to <strong>300 seconds (5 min)</strong>, or type your own number of seconds. Where the device supports it, the countdown locks the device the same way pressing the power button would, and a device with an Always On Display keeps showing it; where a lock is out of reach, the desktop instead falls back to its own black screen, and the setting's own subtitle says so. On by default, at 30 seconds.</p>
+                        <p>Open the launcher settings - <strong>Launcher settings</strong> in the long-press menu, or <strong>Settings</strong>, <strong>General</strong>, <strong>System launcher settings</strong> - and in the <strong>Desktop</strong> group find <strong>Screen timeout</strong>. Pick <strong>Off (never)</strong>, one of the presets, or type your own number of seconds (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a> for presets and initial values). Where the device supports it, the countdown locks the device the same way pressing the power button would, and a device with an Always On Display keeps showing it; where a lock is out of reach, the desktop instead falls back to its own black screen, and the setting's own subtitle says so.</p>
                         <figure class="doc-figure" data-shot-id="launcher.screen-timeout-dialog">
                             <img src="../assets/images/launcher/screen-timeout-dialog.png" alt="The Screen timeout dialog in the Desktop group of System launcher settings, with Off and preset second choices" class="doc-screenshot" loading="lazy" />
                             <figcaption>Screen timeout, in the Desktop group.</figcaption>
@@ -442,6 +443,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A few seconds before the countdown ends, the desktop dims instead of cutting straight to black, so a glance at the screen is enough to notice it is about to go, and a tap keeps it awake.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.screen-dimming-and-timeout-dim-warning"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-screen-dimming-and-timeout-dim-warning"
+                             data-alt="Fast Media Sorter & Organizer screen showing A brief dim before it goes dark"
+                             data-caption="A brief dim before it goes dark."
+                             data-title="Screenshot: A brief dim before it goes dark"
+                             data-desc="App UI demonstrating A brief dim before it goes dark (phone)."></div>
                     </div>
                 </div>
 
@@ -470,7 +479,7 @@ layout: null
                         <p><strong>Screen timeout when on charge</strong>, in the same <strong>Desktop</strong> group, takes over for as long as a wired or wireless charger is connected, replacing the ordinary screen timeout while power stays attached. It ships <strong>Off (never)</strong>, so a charging device keeps its desktop lit unless you set a time for this row too.</p>
                         <figure class="doc-figure" data-shot-id="launcher.screen-timeout-charging-dialog">
                             <img src="../assets/images/launcher/screen-timeout-charging-dialog.png" alt="The Screen timeout when on charge dialog in the Desktop group, defaulting to Off" class="doc-screenshot" loading="lazy" />
-                            <figcaption>Screen timeout when on charge - off by default.</figcaption>
+                            <figcaption>Screen timeout when on charge.</figcaption>
                         </figure>
                     </div>
                 </div>
@@ -482,7 +491,15 @@ layout: null
                         <h2 class="doc-step-title">Where each device profile starts</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>A car head unit or a photo-frame <span class="doc-link-term" data-term="device-profile">device profile</span> starts with <strong>Screen timeout</strong> already set to <strong>Off (never)</strong>, since those devices are meant to stay lit and visible. Every other profile starts at the default 30 seconds. Change either default any time from the same <strong>Screen timeout</strong> row.</p>
+                        <p>A car head unit or a photo-frame <span class="doc-link-term" data-term="device-profile">device profile</span> sets <strong>Screen timeout</strong> to <strong>Off (never)</strong>, since those devices are meant to stay lit and visible, while other profiles use their preset timeout (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>). Change it any time from the same <strong>Screen timeout</strong> row.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.screen-dimming-and-timeout-profile-defaults"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-screen-dimming-and-timeout-profile-defaults"
+                             data-alt="Fast Media Sorter & Organizer screen showing Where each device profile starts"
+                             data-caption="Where each device profile starts."
+                             data-title="Screenshot: Where each device profile starts"
+                             data-desc="App UI demonstrating Where each device profile starts (phone)."></div>
                     </div>
                 </div>
 
@@ -494,6 +511,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A double tap on empty desktop space locks the screen straight away without waiting out the countdown - the same decision point the idle timeout uses, so it locks the device where possible and blacks the screen out where it cannot. Audio you started earlier keeps playing either way. See <a href="desktop-gestures-and-shortcuts.html" class="doc-link">Double-tap to lock the screen</a> for how to turn the gesture off.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.screen-dimming-and-timeout-lock-now"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-screen-dimming-and-timeout-lock-now"
+                             data-alt="Fast Media Sorter & Organizer screen showing Lock it before the countdown ends"
+                             data-caption="Lock it before the countdown ends."
+                             data-title="Screenshot: Lock it before the countdown ends"
+                             data-desc="App UI demonstrating Lock it before the countdown ends (phone)."></div>
                     </div>
                 </div>
 
@@ -505,7 +530,7 @@ layout: null
                 <h2 id="tips">Tips and Troubleshooting</h2>
                 <div class="doc-callout doc-callout-tip">
                     <ul>
-                        <li><strong>Nothing on the dim screen?</strong> Turn on <strong>Show clock and status while dimmed</strong> in <strong>Screens and wallpaper</strong> (<strong>Appearance</strong> group) - it is off until you switch it on.</li>
+                        <li><strong>Nothing on the dim screen?</strong> Turn on <strong>Show clock and status while dimmed</strong> in <strong>Screens and wallpaper</strong> (<strong>Appearance</strong> group) - see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>.</li>
                         <li><strong>Device without a real lock?</strong> The subtitle under <strong>Screen timeout</strong> says so, and the desktop uses its own black overlay instead - a double tap, a touch and hold, or any key brings it back.</li>
                         <li><strong>Want a gesture that locks it instantly?</strong> See <a href="desktop-gestures-and-shortcuts.html" class="doc-link">Customizing navigation gestures and shortcuts</a>.</li>
                     </ul>

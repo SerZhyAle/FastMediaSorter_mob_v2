@@ -12,7 +12,7 @@
     <string name="welcome_description_1">منظّم الوسائط الشامل الخاص بك.\nتصفّح الملفات ورتّبها وأدرها على التخزين المحلي والشبكي والسحابي، كل ذلك بإيماءات لمس بديهية.</string>
     <string name="welcome_description_1_details">يجمع Fast Media Sorter &amp; Organizer كل أنواع الوسائط في مكان واحد. افتح الصور ومقاطع الفيديو وصور GIF والموسيقى من جهازك أو من مجلد مشترك على الشبكة أو من التخزين السحابي، ورتّبها بنقرات سريعة بدل قوائم الضغط المطوّل.\n\nكل ما تضبطه هنا يمكن تغييره لاحقًا في الإعدادات، فلا يوجد اختيار خاطئ في هذه الشاشة - انقر التالي للمتابعة.</string>
     <string name="welcome_description_3" formatted="false">يستخدم المشغّل 9 مناطق لمس (شبكة 3×3) للإجراءات السريعة. اضغط على المناطق للتنقل أو النسخ أو النقل أو حذف الملفات أو للوصول إلى لوحة الأوامر. راجع المخطط أعلاه لمزيد من التفاصيل.</string>
-    <string name="welcome_language_picker_hint">اختر لغة التطبيق</string>
+    <string name="welcome_language_picker_hint">اختر لغة الواجهة</string>
     <string name="welcome_profile_audio_player_desc">الأنسب للأجهزة الصوتية فقط أو مشغّلات MP3. يخفي الصور والفيديو، ويحسّن التشغيل في الخلفية وشاشة \"قيد التشغيل\".</string>
     <string name="welcome_profile_audio_player_title">مشغّل صوت</string>
     <string name="welcome_profile_car_head_unit_desc">الأنسب لأجهزة السيارات بنظام Android. يستخدم أزرارًا كبيرة جدًا، ويُبقي الشاشة مضاءة، ويقدّم تشغيل الوسائط على عمليات الملفات.</string>
@@ -128,7 +128,7 @@
     <string name="welcome_func_documents">المستندات</string>
     <string name="welcome_func_ocr">التعرّف على النص (OCR)</string>
     <string name="welcome_func_translation">الترجمة</string>
-    <string name="welcome_func_file_manager_desc">يسمح بوضع كل الملفات. يبقى تفعيله لكل مصدر على حدة.</string>
+    <string name="welcome_func_file_manager_desc">إظهار الملفات غير الوسائط أيضًا - الأرشيفات وملفات التثبيت وأنواع أخرى. فعّل ذلك لكل مورد على حدة.</string>
     <string name="welcome_func_audio_desc">شغّل الموسيقى والصوت، ورتّب المقاطع في مجلدات.</string>
     <string name="welcome_func_video_desc">شغّل الفيديو ورتّب المقاطع بالمشغّل المدمج.</string>
     <string name="welcome_func_documents_desc">افتح ملفات PDF والنصوص والكتب الإلكترونية وملفات المكتب.</string>
@@ -272,4 +272,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU أحادي الخيط</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU متعدد الخيوط</string>
     <string name="welcome_skip">تخطّي</string>
+    <string name="welcome_default_player_hint_tv">اختر أحد الأزرار - ستظهر نافذة حوار. اختر Fast Media Sorter &amp; Organizer واضغط <b>دائمًا</b>.</string>
+    <string name="welcome_language_button_label">اللغة: %1$s</string>
+    <string name="welcome_enable_all_hint">يفعّل جميع الميزات والأذونات ويُنهي الإعداد</string>
 </resources>

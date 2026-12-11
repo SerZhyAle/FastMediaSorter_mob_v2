@@ -7,7 +7,11 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,10 +87,32 @@ class BrowseUndoManagerFolderTest {
         }
     }
 
-    private fun buildManager(enqueueResult: Boolean): BrowseUndoManager {
+    private fun TestScope.buildManager(enqueueResult: Boolean): BrowseUndoManager {
         callbacks = RecordingCallbacks(enqueueResult)
-        return BrowseUndoManager(context = context, callbacks = callbacks, statsSink = NoopStatsSink())
+        return BrowseUndoManager(
+            context = context,
+            callbacks = callbacks,
+            statsSink = NoopStatsSink(),
+            fileOperationUseCase = realTrashRestoreUseCase(StandardTestDispatcher(testScheduler)),
+        )
     }
+
+    // The trash restore moved from the manager into FileOperationUseCase; the delete-undo tests below assert
+    // on real files, so they keep the real local restore path. Only its unused collaborators are stubbed.
+    private fun realTrashRestoreUseCase(ioDispatcher: CoroutineDispatcher) = FileOperationUseCase(
+        context = context,
+        smbFileOperationHandler = mockk(relaxed = true),
+        sftpFileOperationHandler = mockk(relaxed = true),
+        ftpFileOperationHandler = mockk(relaxed = true),
+        cloudFileOperationHandler = mockk(relaxed = true),
+        localOperationStrategy = mockk(relaxed = true),
+        statsSink = NoopStatsSink(),
+        hostReachabilityChecker = mockk(relaxed = true),
+        transferProgressReporter = mockk(relaxed = true),
+        wearFileTransferRepository = mockk(relaxed = true),
+        safTrashManager = mockk(relaxed = true),
+        ioDispatcher = ioDispatcher,
+    )
 
     private class NoopStatsSink : StatsSink {
         override fun record(event: StatsEvent) = Unit

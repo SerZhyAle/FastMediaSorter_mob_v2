@@ -95,4 +95,10 @@
     <string name="playback_control_low_speed_mute_title">Riproduzione lenta</string>
     <string name="playback_control_low_speed_mute_message">L\'audio sotto 0.5x è difficile da capire. Silenziarlo?</string>
     <string name="playback_control_low_speed_mute_cancel">Mantieni l\'audio</string>
+    <string name="player_video_error_title">Impossibile riprodurre questo file</string>
+    <string name="player_video_error_decoder">Il decoder video di questo dispositivo non è riuscito a riprodurre questo file. Aprilo in un altro lettore o passa al file successivo.</string>
+    <string name="player_video_error_unsupported">Questo formato di file non è supportato su questo dispositivo. Aprilo in un altro lettore o passa al file successivo.</string>
+    <string name="player_video_error_corrupt">Questo file sembra danneggiato o ha un formato non riconosciuto. Aprilo in un altro lettore o passa al file successivo.</string>
+    <string name="player_video_error_network_unsupported">Questo formato di file non è supportato qui. Copialo in una cartella locale per aprirlo in un altro lettore, oppure passa al file successivo.</string>
+    <string name="player_video_error_generic">Non è stato possibile riprodurre questo file su questo dispositivo. Aprilo in un altro lettore o passa al file successivo.</string>
 </resources>

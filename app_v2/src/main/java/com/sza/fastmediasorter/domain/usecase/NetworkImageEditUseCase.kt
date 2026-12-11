@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
@@ -13,7 +14,7 @@ import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.util.image.SafImageDocumentTransport
 import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -31,6 +32,9 @@ import javax.inject.Inject
  * - Adjustments: Brightness, Contrast, Saturation (via AdjustImageUseCase)
  * - A whole edit plan in one pass (via ApplyImageEditPlanUseCase)
  */
+// LongParameterList: DI aggregator - one collaborator per transport and per transform, plus the injected
+// dispatcher (S3844); a params object would hide the wiring without reducing real coupling.
+@Suppress("LongParameterList")
 class NetworkImageEditUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val rotateImageUseCase: RotateImageUseCase,
@@ -42,12 +46,14 @@ class NetworkImageEditUseCase @Inject constructor(
     private val ftpFileOperationHandler: FtpFileOperationHandler,
     // S0482: usage-statistics sink. Fire-and-forget; no-ops when collection is disabled.
     private val statsSink: StatsSink,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     private val documents = SafImageDocumentTransport(context)
 
-    // Built here, not injected: the constructor is at the detekt parameter ceiling, and this pass records no stats.
-    private val applyImageEditPlanUseCase = ApplyImageEditPlanUseCase(context, statsSink, Dispatchers.IO)
+    // Built here, not injected: the constructor is already past the detekt parameter ceiling, and this
+    // pass records no stats.
+    private val applyImageEditPlanUseCase = ApplyImageEditPlanUseCase(context, statsSink, ioDispatcher)
 
     sealed class EditOperation {
         data class Rotate(val angle: Float) : EditOperation()
@@ -82,7 +88,7 @@ class NetworkImageEditUseCase @Inject constructor(
         operation: EditOperation,
         progressCallback: ((EditProgress) -> Unit)? = null,
         copyName: String? = null,
-    ): Result<Unit> = withContext(Dispatchers.IO) {
+    ): Result<Unit> = withContext(ioDispatcher) {
         var tempFile: File? = null
         var copyFile: File? = null
 

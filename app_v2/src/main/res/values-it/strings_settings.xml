@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">Non è stato possibile leggere il registro. Riprova.</string>
     <string name="settings_manage_permissions">Gestisci le autorizzazioni</string>
     <string name="settings_manage_permissions_desc">Consulta e concedi le autorizzazioni dell\'app</string>
-    <string name="settings_mic_recording_ask_filename_desc">Mostra la finestra di rinomina prima di salvare la registrazione</string>
+    <string name="settings_mic_recording_ask_filename_desc">Mostra una finestra di rinomina per le registrazioni fatte nel browser dei file. La registrazione rapida e il widget le nominano automaticamente</string>
     <string name="settings_mic_recording_ask_filename_title">Chiedi il nome del file</string>
     <string name="settings_mic_recording_enable_desc">Mostra un pulsante microfono nel browser dei file per registrare audio su una risorsa scelta o nella cartella Download</string>
     <string name="settings_mic_recording_enable_title">Attiva la registrazione da microfono</string>
@@ -150,9 +150,9 @@
     <string name="setting_enable_moving_desc">Consenti di spostare i file nelle cartelle di destinazione</string>
     <string name="setting_enable_pip">Attiva il picture-in-picture</string>
     <string name="setting_enable_pip_desc">Mostra il pulsante PiP nel lettore e passa a PiP premendo Home (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Attiva la traduzione del testo tramite OCR</string>
+    <string name="setting_enable_translation_desc">Traduci il testo in documenti e immagini</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Comprimi Copia/Sposta/Rinomina/Elimina in un menu ⋮ per riga</string>
-    <string name="setting_follow_system_rotation_summary">Quando è attivo, tutte le finestre dell\'app tranne il lettore seguono la rotazione automatica di sistema. Quando è disattivo, seguono il sensore del dispositivo a prescindere dall\'impostazione del sistema.</string>
+    <string name="setting_follow_system_rotation_summary">Quando è attivo, le finestre dell\'app seguono la rotazione automatica di sistema; quando è disattivo, seguono il sensore del dispositivo. Il lettore e la schermata di trasmissione usano l\'impostazione di rotazione del lettore, e la fotocamera resta sempre in verticale.</string>
     <string name="setting_follow_system_rotation_title">Ruota lo schermo con la rotazione automatica di sistema (tranne il lettore)</string>
     <string name="setting_follow_system_rotation_player_title">Ruota lo schermo del lettore con la rotazione automatica di sistema</string>
     <string name="setting_follow_system_rotation_player_summary">Permette al lettore di seguire la rotazione automatica di sistema indipendentemente dall\'impostazione generale dell\'app.</string>
@@ -304,4 +304,6 @@
     <string name="settings_profile_confirm_title">Passare al profilo \"%1$s\"?</string>
     <string name="settings_profile_confirm_apply">Cambia</string>
     <string name="setting_video_recording_destination_default_camera">Predefinito: se la risorsa attuale non è disponibile, la cartella della fotocamera del dispositivo</string>
+    <string name="setting_translation_desc_without_ocr">Traduce il testo in documenti e libri. Il traduttore con fotocamera non è disponibile su questo dispositivo.</string>
+    <string name="settings_category_statistics_logs">Statistiche e log di debug</string>
 </resources>

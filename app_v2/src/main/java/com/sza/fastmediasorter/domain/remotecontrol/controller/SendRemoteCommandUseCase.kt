@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.domain.exchange.RemoteCommandOutbound
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandSendManager
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -30,6 +31,7 @@ data class RemoteCommandOrder(
     val args: JsonObject,
     val verbTimeoutMs: Long,
     val transport: RemoteTransport = RemoteTransport.SERVER,
+    val riskClass: RemoteRiskClass? = null,
 )
 
 /**
@@ -73,7 +75,14 @@ class SendRemoteCommandUseCase @Inject constructor(
             when (order.transport) {
                 RemoteTransport.SERVER -> overServer(requestId, order, payload)
                 RemoteTransport.VIA_GD -> driveSender.exchange(
-                    DriveCommandOutbound(order.targetDeviceId, order.targetName, order.targetKem, requestId, payload),
+                    DriveCommandOutbound(
+                        targetDeviceId = order.targetDeviceId,
+                        targetDeviceName = order.targetName,
+                        targetKem = order.targetKem,
+                        requestId = requestId,
+                        payload = payload,
+                        extraWaitSeconds = driveExtraWaitSeconds(order),
+                    ),
                 )
             }
         } catch (e: IOException) {
@@ -82,6 +91,13 @@ class SendRemoteCommandUseCase @Inject constructor(
         }
     }
 
+    private fun driveExtraWaitSeconds(order: RemoteCommandOrder): Long =
+        if (order.riskClass == RemoteRiskClass.DEVICE_POWER) {
+            RemoteCommandRequestCodec.powerEffectiveWaitSeconds(order.args)
+        } else {
+            0L
+        }
+
     private suspend fun overServer(
         requestId: String,
         order: RemoteCommandOrder,
@@ -89,7 +105,7 @@ class SendRemoteCommandUseCase @Inject constructor(
     ): RemoteSendOutcome {
         val entry = accounts.entries.first().firstOrNull { it.identity == order.entryIdentity }
             ?: return RemoteSendOutcome.NotSent
-        val wait = RemoteCommandRequestCodec.waitMillis(order.verbTimeoutMs)
+        val wait = RemoteCommandRequestCodec.waitMillis(order.verbTimeoutMs, order.riskClass, order.args)
         return sender.exchange(
             RemoteCommandOutbound(entry, order.targetDeviceId, order.targetKem, requestId, payload, wait),
         )

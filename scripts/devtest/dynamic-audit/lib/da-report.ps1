@@ -377,7 +377,7 @@ function Export-DaAggregate {
         file as written, so the coverage validator can check it. The manifest entry states who exported, what
         files, where to and when; nothing is published outside the repository.
     .PARAMETER AuditRoot
-        PLAN/S4166_deep-dynamic-audit/audit (or a test copy).
+        dev/dynamic-audit/audit (or a test copy).
     .PARAMETER RepoRoot
         Repository root the evidence uris are relative to.
     .PARAMETER Update
@@ -404,7 +404,7 @@ function Export-DaAggregate {
     $man = Read-DaJson -Path $manPath
     $entries = [System.Collections.Generic.List[object]]::new()
     if ($man -and $man.entries) { foreach ($e in @($man.entries)) { $entries.Add($e) } }
-    $entries.Add([ordered]@{ who = $Who; what = $written.ToArray(); where = 'PLAN/S4166_deep-dynamic-audit/audit (repository only, no external publication)'; when = (Get-Date).ToUniversalTime().ToString('o'); redaction = 'ConvertTo-DaRedacted before serialisation' })
+    $entries.Add([ordered]@{ who = $Who; what = $written.ToArray(); where = 'dev/dynamic-audit/audit (repository only, no external publication)'; when = (Get-Date).ToUniversalTime().ToString('o'); redaction = 'ConvertTo-DaRedacted before serialisation' })
     Write-DaJson -Path $manPath -InputObject ([ordered]@{ schemaVersion = 1; entries = $entries.ToArray() })
     return [pscustomobject]@{ Written = $written.ToArray(); EvidenceCount = $evidence.Count }
 }
@@ -532,7 +532,8 @@ function Invoke-DaReport {
     #>
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$RunsRoot, [switch]$SkipValidator)
     $codes = Get-DaExitCode
-    $auditRel = 'PLAN/S4166_deep-dynamic-audit/audit'
+    $daPaths = Get-DaPaths
+    $auditRel = $daPaths.AuditRel
     $auditRoot = Join-Path $RepoRoot $auditRel
     $matrixPath = Join-Path $auditRoot 'matrix.json'
     $budgetsPath = Join-Path $auditRoot 'budgets.json'
@@ -555,7 +556,7 @@ function Invoke-DaReport {
         }
     }
     $counts = Get-DaCoverageCounts -Matrix $matrix
-    $reportPath = Join-Path $RepoRoot 'PLAN/S4166_deep-dynamic-audit/reports/first-pass-report.md'
+    $reportPath = Join-Path (Join-Path $RepoRoot $daPaths.ReportsRel) 'first-pass-report.md'
     [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $reportPath))
     $md = Format-DaReport -Update $upd -Counts $counts -ValidatorLines $lines.ToArray()
     [System.IO.File]::WriteAllText($reportPath, $md + "`n", [System.Text.UTF8Encoding]::new($false))

@@ -401,8 +401,12 @@ function Resolve-CallModel {
             # site, so there is no identifier anywhere to look up. Falling through to the declaration search
             # reported a fully annotated model as unresolvable, which is the same false red the receiver
             # case produced (S2325). Restricted to a declared model of this module: the constructor form is
-            # the only shape where a bare token is the type itself rather than a value.
-            if ($argument.Trim() -match "^(?:\w+\s*=\s*)?$token\s*\(" -and (Test-ModelName -ModuleName $ModuleName -Name $token -PreferFile $File)) {
+            # the only shape where a bare token is the type itself rather than a value. The head must be
+            # capitalised, tested case-sensitively: the declaration index is a PowerShell hashtable, whose
+            # keys ignore case, so `toJson(change(entries))` - a lambda parameter invoked in place - resolved
+            # to an unrelated enum `Change` and reported it as persisted, while the model the lambda really
+            # returns was never judged (release 51 sweep, SafTrashJournal).
+            if ($token -cmatch '^[A-Z]' -and $argument.Trim() -match "^(?:\w+\s*=\s*)?$token\s*\(" -and (Test-ModelName -ModuleName $ModuleName -Name $token -PreferFile $File)) {
                 $names.Add($token)
                 continue
             }

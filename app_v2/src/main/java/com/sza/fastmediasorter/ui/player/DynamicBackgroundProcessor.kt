@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -63,7 +64,9 @@ class DynamicBackgroundProcessor(
     ) {
         val isNewImage = mediaKey == null || mediaKey != lastMediaKey
         lastMediaKey = mediaKey
-        build(drawable, screenWidth, screenHeight, allowHalo = true, isNewImage = isNewImage)
+        // An animated WebP or APNG decodes to an Animatable and reaches here, unlike a GIF:
+        // LETTERBOX-BARS 0.3 gives it bars from the first frame, but LETTERBOX-HALO never applies to it.
+        build(drawable, screenWidth, screenHeight, allowHalo = drawable !is Animatable, isNewImage = isNewImage)
     }
 
     /**

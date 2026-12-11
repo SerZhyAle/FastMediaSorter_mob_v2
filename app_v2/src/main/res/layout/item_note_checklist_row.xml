@@ -21,7 +21,7 @@
         android:gravity="center"
         android:fontFamily="monospace"
         android:textStyle="bold"
-        android:textSize="@dimen/player_audio_info_text_size"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
         android:textColor="?android:attr/textColorPrimary"
         android:importantForAccessibility="no" />
 
@@ -32,7 +32,7 @@
         android:layout_weight="1"
         android:paddingHorizontal="@dimen/token_spacing_8"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="@dimen/player_audio_info_text_size" />
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title" />
 
     <EditText
         android:id="@+id/etChecklistItemText"
@@ -48,7 +48,7 @@
         android:imeOptions="actionDone|flagNoExtractUi"
         android:maxLines="3"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="@dimen/player_audio_info_text_size" />
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnChecklistEdit"

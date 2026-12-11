@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.databinding.PageWelcomePermissionsBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.PermissionEntry
 import com.sza.fastmediasorter.domain.model.PermissionStatus
+import com.sza.fastmediasorter.domain.model.WelcomePermissionContext
 import com.sza.fastmediasorter.domain.repository.PermissionRegistryRepository
 import com.sza.fastmediasorter.domain.repository.PermissionRequestMarkerRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -28,7 +29,6 @@ import com.sza.fastmediasorter.domain.usecase.CheckPermissionStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.FilterWelcomePermissionsUseCase
 import com.sza.fastmediasorter.domain.usecase.PermissionAction
 import com.sza.fastmediasorter.domain.usecase.ResolvePermissionActionUseCase
-import com.sza.fastmediasorter.domain.usecase.WelcomePermissionContext
 import com.sza.fastmediasorter.ui.common.permissions.PermissionDenialHandler
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.settings.fragments.PermissionRowAdapter

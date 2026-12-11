@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -45,7 +44,7 @@ object TextFontScalePrefs {
     suspend fun get(
         ctx: Context,
         path: String,
-        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        ioDispatcher: CoroutineDispatcher,
     ): Float? = when {
         path.isBlank() -> null
         loaded -> cache[path]
@@ -59,7 +58,7 @@ object TextFontScalePrefs {
         ctx: Context,
         path: String,
         sizeSp: Float,
-        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        ioDispatcher: CoroutineDispatcher,
     ) {
         if (path.isBlank()) return
         cache[path] = sizeSp
@@ -77,7 +76,7 @@ object TextFontScalePrefs {
         ctx: Context,
         fromPath: String,
         toPath: String,
-        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        ioDispatcher: CoroutineDispatcher,
     ) {
         if (fromPath.isBlank() || toPath.isBlank() || fromPath == toPath) return
         withContext(ioDispatcher) {

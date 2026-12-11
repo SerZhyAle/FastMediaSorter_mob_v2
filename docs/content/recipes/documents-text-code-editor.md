@@ -102,6 +102,14 @@ steps:
       While you edit, the app quietly keeps a draft of your text every 15 seconds when something has changed. If the app is closed before you save - the battery runs out, a call comes in, Android closes the app in the background - open the same file and tap **Edit** again: you see "Draft restored. Tap Save to keep changes." Tap **Save** to keep what you had written.
 
       The draft is only a safety net. Leaving with **Cancel** or the back button does not ask for confirmation, so save before you leave.
+    image_bookmark:
+      shot_id: documents.text-code-editor-drafts
+      device_profile: phone
+      screen_state: documents-text-code-editor-drafts
+      alt: "Fast Media Sorter & Organizer screen showing Do not lose your text"
+      caption: "Do not lose your text."
+      title: "Screenshot: Do not lose your text"
+      desc: "App UI demonstrating Do not lose your text (phone)."
   - number: 6
     id: new-note
     title: Create a new text note
@@ -111,6 +119,14 @@ steps:
       Write your text and tap **Save**. The suggested file name is `text_` with the date and time, for example `text_260924_153000.txt`; change it if you like. If you leave out the ending, `.txt` is added for you. The file appears in the folder only when you save it for the first time.
 
       Notes can be created in any folder you may write to - on the phone, in a network folder or in cloud storage. In the [All Documents](term:all-documents) list a new note goes into the phone's **Documents** folder. If the folder cannot take a new file, you see "Couldn't create the note here. Please try a different folder."
+    image_bookmark:
+      shot_id: documents.text-code-editor-new-note
+      device_profile: phone
+      screen_state: documents-text-code-editor-new-note
+      alt: "Fast Media Sorter & Organizer screen showing Create a new text note"
+      caption: "Create a new text note."
+      title: "Screenshot: Create a new text note"
+      desc: "App UI demonstrating Create a new text note (phone)."
   - number: 7
     id: send-calculate-listen-translate
     title: Send the text to Keep, calculate, listen or translate
@@ -119,6 +135,14 @@ steps:
       - **Calculator** - in the editor, select a sum written in the text, for example `12*7+5`, and tap **Calculator** in the selection menu. The [calculator](term:calculator) opens with it; the result is put back into the text where the cursor was.
       - **Read Aloud** - in the reader, tap **Read Aloud** in the three-dots menu, and your phone's speech voice reads the part of the text on the screen. Tap it again to stop. You can also select a piece of text and choose **Read Aloud** from the selection menu.
       - **Translate** - in the reader, tap the **Translate** button to see the text in your language in a side panel, made on the phone without the internet. Swipe left or right on the panel to change its letter size. Selected text can be translated from the selection menu too. More in [translating text on screen](page:tools.inline-translation).
+    image_bookmark:
+      shot_id: documents.text-code-editor-send-calculate-listen-translate
+      device_profile: phone
+      screen_state: documents-text-code-editor-send-calculate-listen-translate
+      alt: "Fast Media Sorter & Organizer screen showing Send the text to Keep, calculate, listen or translate"
+      caption: "Send the text to Keep, calculate, listen or translate."
+      title: "Screenshot: Send the text to Keep, calculate, listen or translate"
+      desc: "App UI demonstrating Send the text to Keep, calculate, listen or translate (phone)."
 outcome: |
   Any text file opens with one tap and reads comfortably - in large letters, dark colors, with formatting or with line numbers. You can fix it on the spot, find and replace words, start new notes in any folder, and send the text on to Keep, the calculator, a voice or a translator.
 tips:

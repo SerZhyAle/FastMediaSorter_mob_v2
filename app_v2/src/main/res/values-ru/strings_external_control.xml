@@ -77,7 +77,7 @@
     <string name="external_control_answer_value">%1$s: %2$s</string>
     <string name="external_control_target_label">%1$s, %2$s, %3$s, %4$s</string>
     <string name="external_control_answer_truncated">Ответ слишком длинный и пришёл не целиком.</string>
-    <string name="external_control_class_device_power">Команды, которые выключают или перезагружают устройство</string>
+    <string name="external_control_class_device_power">Команды, которые управляют питанием и экраном этого устройства</string>
     <string name="external_control_transport_via_gd">через GD</string>
     <string name="external_control_waiting_gd">Ждём ответа через GD, до %1$d мин..</string>
     <string name="external_control_class_runs_code">Команды, которые выполняют ваш текст терминала на этом устройстве</string>

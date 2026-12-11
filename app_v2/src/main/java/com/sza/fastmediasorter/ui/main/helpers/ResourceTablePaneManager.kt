@@ -128,6 +128,11 @@ class ResourceTablePaneManager(
     /** The resource keyboard shortcuts (delete, copy, rename, menu) act on while the table shows. */
     fun currentResource(): MediaResource? = selected?.takeIf { isShowing }
 
+    /** The table as a D-pad band: its pane and the header that takes focus first; null while it is not shown. */
+    fun focusBand(): Pair<View, View>? = pane
+        ?.takeIf { view -> view.root.isVisible && view.btnResourceTableSortName.isFocusable }
+        ?.let { view -> view.root to view.btnResourceTableSortName }
+
     /**
      * A key-binding command while the table shows: the context menu opens the selected row's menu, and
      * row-to-row moves are left to default focus search. Null means the command is not the table's.

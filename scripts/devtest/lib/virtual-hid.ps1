@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    A virtual gamepad or keyboard on a device, registered through the shell `uinput` command (S5391).
+    A virtual gamepad, keyboard or mouse on a device, registered through the shell `uinput` command (S5391, S5520).
 
 .DESCRIPTION
     `uinput -` registers an input device from a JSON descriptor and keeps it for as long as its stdin stays
@@ -56,6 +56,20 @@ function Get-VirtualHidKeyMap {
         $map['DPAD_DOWN'] = @(3, 17, 1)
         $map['DPAD_LEFT'] = @(3, 16, -1)
         $map['DPAD_RIGHT'] = @(3, 16, 1)
+        return $map
+    }
+    if ($Kind -eq 'mouse') {
+        $buttons = @{ LEFT = 272; RIGHT = 273; MIDDLE = 274; BACK = 275; X1 = 275; FORWARD = 276; X2 = 276 }
+        foreach ($name in $buttons.Keys) { $map[$name] = @(1, $buttons[$name], 1) }
+        # Relative wheel and pointer axes: EV_REL (type 2), no release-to-0 event needed.
+        $map['WHEEL_UP'] = @(2, 8, 1)
+        $map['WHEEL_DOWN'] = @(2, 8, -1)
+        $map['HWHEEL_RIGHT'] = @(2, 6, 1)
+        $map['HWHEEL_LEFT'] = @(2, 6, -1)
+        $map['MOVE_RIGHT'] = @(2, 0, 24)
+        $map['MOVE_LEFT'] = @(2, 0, -24)
+        $map['MOVE_DOWN'] = @(2, 1, 24)
+        $map['MOVE_UP'] = @(2, 1, -24)
         return $map
     }
     foreach ($row in @(@('1234567890', 2), @('QWERTYUIOP', 16), @('ASDFGHJKL', 30), @('ZXCVBNM', 44))) {
@@ -132,11 +146,16 @@ function Send-VirtualHidKey {
         Fail 7 "'$name' is not attached on $Id - run hid-attach -Kind $Kind first"
     }
     $type, $code, $value = $record
-    $hold = if ($LongPress) { 800 } else { 60 }
-    $press = "{`"id`":1,`"command`":`"inject`",`"events`":[$type,$code,$value,0,0,0]}" +
-        "{`"id`":1,`"command`":`"delay`",`"duration`":$hold}" +
-        "{`"id`":1,`"command`":`"inject`",`"events`":[$type,$code,0,0,0,0]}" +
-        "{`"id`":1,`"command`":`"delay`",`"duration`":60}"
+    if ($type -eq 2) {
+        $press = "{`"id`":1,`"command`":`"inject`",`"events`":[$type,$code,$value,0,0,0]}" +
+            "{`"id`":1,`"command`":`"delay`",`"duration`":60}"
+    } else {
+        $hold = if ($LongPress) { 800 } else { 60 }
+        $press = "{`"id`":1,`"command`":`"inject`",`"events`":[$type,$code,$value,0,0,0]}" +
+            "{`"id`":1,`"command`":`"delay`",`"duration`":$hold}" +
+            "{`"id`":1,`"command`":`"inject`",`"events`":[$type,$code,0,0,0,0]}" +
+            "{`"id`":1,`"command`":`"delay`",`"duration`":60}"
+    }
     $feed = Get-VirtualHidFeedPath $Kind
     foreach ($n in 1..$Repeat) { Invoke-Adb $Id @('shell', "echo '$press' >> $feed") | Out-Null }
 }
@@ -219,7 +238,7 @@ function Invoke-VirtualHidVerb {
         [string]$Verb, [string]$Id, [string]$Kind, [string]$Key,
         [int]$Repeat = 1, [switch]$LongPress, [switch]$Confirmed
     )
-    if ($Verb -in 'hid-attach', 'hid-press' -and -not $Kind) { Fail 1 "$Verb needs -Kind gamepad|keyboard" }
+    if ($Verb -in 'hid-attach', 'hid-press' -and -not $Kind) { Fail 1 "$Verb needs -Kind gamepad|keyboard|mouse" }
     switch ($Verb) {
         'hid-attach' {
             if ($Id -notlike 'emulator-*' -and -not $Confirmed) {
@@ -232,7 +251,7 @@ function Invoke-VirtualHidVerb {
                 line = "HID ATTACHED '$name' on $Id (keyboard config: $config)" }
         }
         'hid-detach' {
-            $kinds = if ($Kind) { @($Kind) } else { @('gamepad', 'keyboard') }
+            $kinds = if ($Kind) { @($Kind) } else { @('gamepad', 'keyboard', 'mouse') }
             $names = @($kinds | ForEach-Object { Disconnect-VirtualHid -Id $Id -Kind $_ })
             # The configuration follows a keyboard removal a moment after the device leaves the input list.
             if ($kinds -contains 'keyboard') { Start-Sleep -Seconds 2 }
@@ -241,7 +260,7 @@ function Invoke-VirtualHidVerb {
                 line = "HID DETACHED $($names -join ', ') on $Id (keyboard config: $config)" }
         }
         'hid-press' {
-            if (-not $Key) { Fail 1 "hid-press needs -Key <name> (gamepad: A, B, L1, START, DPAD_UP ..; keyboard: A, 1, ENTER ..)" }
+            if (-not $Key) { Fail 1 "hid-press needs -Key <name> (gamepad: A, B, L1, START, DPAD_UP ..; keyboard: A, 1, ENTER ..; mouse: LEFT, RIGHT, WHEEL_DOWN ..)" }
             if ($Repeat -lt 1) { Fail 1 "hid-press needs -Repeat >= 1" }
             Send-VirtualHidKey -Id $Id -Kind $Kind -Key $Key -Repeat $Repeat -LongPress:$LongPress
             return @{ data = @{ id = $Id; kind = $Kind; key = $Key; repeat = $Repeat; longPress = [bool]$LongPress }

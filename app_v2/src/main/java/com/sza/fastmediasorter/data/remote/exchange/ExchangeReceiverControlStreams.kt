@@ -283,7 +283,7 @@ class ExchangeReceiverControlStreams internal constructor(
     private enum class Outcome { WELCOMED, RETRY, TERMINAL, LENT }
 
     private companion object {
-        val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
+        private val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
         const val INITIAL_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 120_000L
         const val MILLIS_PER_SECOND = 1_000L

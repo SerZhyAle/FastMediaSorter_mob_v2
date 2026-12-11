@@ -3,8 +3,9 @@
 PRODUCT-IDENTITY rule 6: a store graphic is composed from the master, the product's name and, where the surface
 takes one, a real screenshot, on the master's declared background - no other illustration. The covers, the hero
 and the mini-landscape therefore stand on a flat fill of the dark `family.background` token (0.8 section 9 item 2,
-read from assets/identity/family/tokens.json, as compose-feature-graphic.py does), with the name in the family
-typeface (rule 27). Every identity image this script writes is stamped with the master it was drawn from
+read from assets/identity/family/tokens.json, as compose-feature-graphic.py does), with the dark tone set from
+assets/identity/master/mark-dark.svg on the dark plate and transparent logo (0.11 rule 28, S5522) and the name in
+the family typeface (rule 27). Every identity image this script writes is stamped with the master it was drawn from
 (scripts/identity/composed_stamps.py), and scripts/identity/build-identity.ps1 records it in the identity manifest.
 Sizes and content rules: developers.meta.com/horizon/resources/asset-guidelines/.
 
@@ -15,17 +16,25 @@ Usage:
 
 Exit codes:
     0   every image written.
-    1   an input (the foreground, the Play icon, the tokens, the font or a capture) is missing.
+    1   an input (the dark master, the Play icon, the tokens, the font or a capture) is missing.
+    2   PyMuPDF is missing from the Python environment.
 """
+import io
 import json
 import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+try:
+    import pymupdf
+except ImportError:
+    pymupdf = None
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "identity"))
 from composed_stamps import stamp  # noqa: E402
+from identity_family import view  # noqa: E402
 
 OUT = ROOT / "meta" / "listing" / "images"
 # Raw tablet captures shared with the Play composer (compose-play-screenshots.py --tablet).
@@ -34,7 +43,11 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 IDENTITY_ONLY = "--identity-only" in sys.argv[1:]
 TITLE = ARGS[0] if ARGS else "Fast Media Sorter"
 FONT = str(ROOT / "assets/identity/font/Manrope-ExtraBold.ttf")
-FORE = ROOT / "app_v2/src/main/res/mipmap-xxxhdpi/ic_launcher_adaptive_fore.png"
+# PRODUCT-IDENTITY 0.11 rule 28: dark-plate and dark-surface transparent graphics draw the dark tone set.
+MASTER_DARK = ROOT / "assets/identity/master/mark-dark.svg"
+MARK_ORIGIN = 96
+MARK_SPAN = 240
+SUPERSAMPLE = 4
 ICON = ROOT / "play/listing/en-US/images/icon.png"
 TOKENS = ROOT / "assets/identity/family/tokens.json"
 
@@ -45,9 +58,18 @@ def background():
 
 
 def arrows(size):
-    fore = Image.open(FORE).convert("RGBA")
-    fore = fore.crop(fore.getbbox())
-    return fore.resize((size, size), Image.LANCZOS)
+    if pymupdf is None:
+        raise RuntimeError("PyMuPDF missing (py -3 -m pip install pymupdf)")
+    svg = view(MASTER_DARK.read_text(encoding="utf-8"), MARK_ORIGIN, MARK_ORIGIN, MARK_SPAN, MARK_SPAN, size, size)
+    doc = pymupdf.open(stream=svg.encode("utf-8"), filetype="svg")
+    page = doc[0]
+    zoom = size * SUPERSAMPLE / page.rect.width
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=True)
+    img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGBA")
+    doc.close()
+    if img.size != (size, size):
+        img = img.resize((size, size), Image.LANCZOS)
+    return img
 
 
 def shadowed_text(img, xy, text, font):
@@ -79,7 +101,8 @@ def cover(name, w, h, layout):
         gap = int(h * 0.04)
         total = mark + gap + (b - t)
         y0 = (h - total) // 2
-        img.paste(arrows(mark), ((w - mark) // 2, y0), arrows(mark))
+        mark_img = arrows(mark)
+        img.paste(mark_img, ((w - mark) // 2, y0), mark_img)
         shadowed_text(img, ((w - (r - l)) // 2 - l, y0 + mark + gap - t), TITLE, font)
     else:
         mark = int(h * 0.34)
@@ -88,7 +111,8 @@ def cover(name, w, h, layout):
         gap = int(h * 0.06)
         total = mark + gap + (r - l)
         x0 = (w - total) // 2
-        img.paste(arrows(mark), (x0, (h - mark) // 2), arrows(mark))
+        mark_img = arrows(mark)
+        img.paste(mark_img, (x0, (h - mark) // 2), mark_img)
         shadowed_text(img, (x0 + mark + gap - l, (h - (b - t)) // 2 - t), TITLE, font)
     OUT.mkdir(parents=True, exist_ok=True)
     img.save(OUT / name, "PNG")
@@ -105,7 +129,8 @@ def logo():
     w = mark + gap + (r - l) + 40
     OUT.mkdir(parents=True, exist_ok=True)
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    img.paste(arrows(mark), (20, (h - mark) // 2), arrows(mark))
+    mark_img = arrows(mark)
+    img.paste(mark_img, (20, (h - mark) // 2), mark_img)
     ImageDraw.Draw(img).text((20 + mark + gap - l, (h - (b - t)) // 2 - t), TITLE, font=font, fill=(255, 255, 255, 255))
     img.save(OUT / "logo_transparent.png", "PNG")
     print("logo_transparent.png", img.size, img.mode)
@@ -164,6 +189,9 @@ def main():
         stamp(written)
         if not IDENTITY_ONLY:
             screenshots()
+    except RuntimeError as e:
+        print(f"compose-meta-store-assets: COULD NOT VERIFY ({e})")
+        return 2
     except (FileNotFoundError, OSError, KeyError) as e:
         print(f"compose-meta-store-assets: input missing ({e})")
         return 1

@@ -77,11 +77,12 @@ class RendezvousOwnDriveDevicesTest {
         )
 
         // Item HI's members are additive: an old-shape record is still listed; a capability means what a
-        // controller decides it means, never what the listing decides.
+        // controller decides it means, never what the listing decides. The port keeps the snapshot's
+        // order - recency ordering is GetOwnDriveDevicesUseCase's, pinned by the test above.
         val devices = RendezvousOwnDriveDevices(records, identity).list().getOrThrow()
 
         assertEquals(
-            listOf(OwnDriveDevice("dev-pc", "PC", SEEN_NEW), OwnDriveDevice("dev-tv", "TV", SEEN_OLD)),
+            listOf(OwnDriveDevice("dev-tv", "TV", SEEN_OLD), OwnDriveDevice("dev-pc", "PC", SEEN_NEW)),
             devices
         )
     }

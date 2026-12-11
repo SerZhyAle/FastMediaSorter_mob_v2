@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -425,9 +426,9 @@ layout: null
 
                 <div class="doc-callout doc-callout-warning">
                     <div class="doc-callout-title">
-                        <svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>These changes are saved to the file straight away
+                        <svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>Apply saves the changes into the file
                     </div>
-                    <p>Every button in the Image Edit window changes the original picture at once - there is no separate Save step and no confirmation. If you want to keep the original, copy the file first (see <a href="../storage/file-copy-move-delete.html" class="doc-link">Copy, move and delete files</a>) or use <strong>Crop to file</strong> and <strong>Compressed copy</strong>, which always make a new file.</p>
+                    <p>Every button and slider in the Image Edit window first changes only the preview. When you tap <strong>Apply</strong>, all the changes are written into the original picture at once, with no further confirmation; <strong>Reset</strong> throws them away. If you want to keep the original, copy the file first (see <a href="../storage/file-copy-move-delete.html" class="doc-link">Copy, move and delete files</a>) or use <strong>Crop to file</strong> and <strong>Compressed copy</strong>, which always make a new file.</p>
                 </div>
 
                 <!-- Step 1 -->
@@ -438,7 +439,7 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Open the photo in the image viewer. Then either tap the pencil button <strong>Adjust</strong> on the <span class="doc-link-term" data-term="command-panel">command panel</span>, or open the <span class="doc-link-term" data-term="three-dots-menu">three-dots menu</span> and tap <strong>Adjust</strong>.</p>
-                        <p>For an ordinary photo this opens the <strong>Image Edit</strong> window with four groups: <strong>Rotation</strong>, <strong>Flip</strong>, <strong>Filters</strong> and <strong>Adjustments</strong>. For an animated GIF, WebP or APNG picture it opens the <strong>GIF Editor</strong> instead (see step 6).</p>
+                        <p>For an ordinary photo this opens the <strong>Image Edit</strong> window with four groups: <strong>Rotation</strong>, <strong>Flip</strong>, <strong>Filters</strong> and <strong>Adjustments</strong>, and a preview of the photo above them (beside them when the phone is turned sideways). For an animated GIF, WebP or APNG picture it opens the <strong>GIF Editor</strong> instead (see step 6).</p>
                         <figure class="doc-figure" data-shot-id="images.edit-dialog">
                             <img src="../assets/images/images/edit-dialog.png" alt="The Image Edit window over a photo, showing rotation, flip, filter buttons and the brightness, contrast and saturation sliders" class="doc-screenshot" loading="lazy" />
                             <figcaption>The Image Edit window.</figcaption>
@@ -454,7 +455,15 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>In the <strong>Rotation</strong> group tap <strong>↺ 90°</strong> to turn the photo a quarter to the left, <strong>↻ 90°</strong> to turn it a quarter to the right, or <strong>180°</strong> to turn it upside down. In the <strong>Flip</strong> group tap <strong>Flip ↔</strong> to mirror it left to right or <strong>Flip ↕</strong> to mirror it top to bottom.</p>
-                        <p>The photo is rewritten on the spot while "Rotating image.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.</p>
+                        <p>The preview turns at once. The photo is rewritten only when you tap <strong>Apply</strong>, while "Applying edits.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="images.editing-photos-rotate-flip"
+                             data-device-profile="phone"
+                             data-screen-state="images-editing-photos-rotate-flip"
+                             data-alt="Fast Media Sorter & Organizer screen showing Turn or mirror a photo for good"
+                             data-caption="Turn or mirror a photo for good."
+                             data-title="Screenshot: Turn or mirror a photo for good"
+                             data-desc="App UI demonstrating Turn or mirror a photo for good (phone)."></div>
                     </div>
                 </div>
 
@@ -484,6 +493,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Open the three-dots menu and tap <strong>Compressed copy</strong>. The app saves a lighter JPEG copy of the photo next to the original (or in Downloads, if that folder is read-only), named like <code>beach_compress-260924-1530.jpg</code>. The original is not touched.</p>
                         <p>A compressed copy is handy when a messenger or an e-mail refuses a large photo. The copy looks the same on a phone screen but takes much less space.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="images.editing-photos-compressed-copy"
+                             data-device-profile="phone"
+                             data-screen-state="images-editing-photos-compressed-copy"
+                             data-alt="Fast Media Sorter & Organizer screen showing Save a smaller copy to send"
+                             data-caption="Save a smaller copy to send."
+                             data-title="Screenshot: Save a smaller copy to send"
+                             data-desc="App UI demonstrating Save a smaller copy to send (phone)."></div>
                     </div>
                 </div>
 
@@ -496,10 +513,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>In the <strong>Adjustments</strong> group move the sliders:</p>
                         <ul><li><strong>Brightness</strong> - from -100 (much darker) to +100 (much lighter); 0 leaves it as it is.</li><li><strong>Contrast</strong> - from 0x (flat and gray) to 2x (strong); 1x leaves it as it is.</li><li><strong>Saturation</strong> - from 0x (black and white) to 2x (vivid colors); 1x leaves it as it is.</li></ul>
-                        <p>Tap <strong>Apply Adjustments</strong> to save the result into the photo.</p>
-                        <p>The <strong>Filters</strong> group changes the whole picture with one tap: <strong>Grayscale</strong> makes it black and white, <strong>Sepia</strong> gives it the warm brown look of an old print, and <strong>Negative</strong> swaps every color for its opposite.</p>
+                        <p>The preview changes while you move a slider. Tap <strong>Apply</strong> to save every change into the photo, or <strong>Reset</strong> to start over.</p>
+                        <p>The <strong>Filters</strong> group changes the whole picture with one tap, and tapping the same filter again takes it back: <strong>Grayscale</strong> makes it black and white, <strong>Sepia</strong> gives it the warm brown look of an old print, and <strong>Negative</strong> swaps every color for its opposite.</p>
                         <figure class="doc-figure" data-shot-id="images.edit-adjustments">
-                            <img src="../assets/images/images/edit-adjustments.png" alt="The Adjustments group of the Image Edit window with the brightness slider moved up and the Apply Adjustments button" class="doc-screenshot" loading="lazy" />
+                            <img src="../assets/images/images/edit-adjustments.png" alt="The Adjustments group of the Image Edit window with the brightness slider moved up and the Reset and Apply buttons" class="doc-screenshot" loading="lazy" />
                             <figcaption>Brightness, Contrast and Saturation sliders.</figcaption>
                         </figure>
                         <div class="doc-callout doc-callout-tip">
@@ -536,6 +553,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>On a Chromebook, a tablet or a headset the player can open a picture in its own window beside other apps: open the three-dots menu and tap <strong>Open in new window</strong>. If you do not see this item, turn on <strong>Allow new windows</strong> in <strong>Settings</strong>, the <strong>General</strong> tab, <strong>Interface</strong> (see <a href="../general/multi-window-and-foldables.html" class="doc-link">multi-window and foldables</a>).</p>
                         <p>In the separate window the three-dots menu groups every editing command under one <strong>Editing</strong> section: <strong>Adjust</strong>, <strong>Crop</strong>, <strong>Crop to file</strong>, <strong>Compressed copy</strong>, <strong>Drawing</strong>, <strong>Rotate 90°</strong> and <strong>Rotate -90°</strong>. The same menu also lets you rename the file and switch <strong>Screen autorotate</strong> on or off.</p>
+                        <figure class="doc-figure" data-shot-id="images.editing-photos-separate-window">
+                            <img src="../assets/images/images/editing-photos-separate-window.png" alt="Fast Media Sorter & Organizer screen showing Edit in a separate window on a large screen" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Edit in a separate window on a large screen.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

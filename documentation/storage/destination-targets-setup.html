@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -429,6 +430,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>On first launch the app already makes the phone's <strong>Downloads</strong> folder destination number one, so Quick Sort works out of the box: there is always at least one place to send a file.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.destination-targets-setup-first-destination"
+                             data-device-profile="phone"
+                             data-screen-state="storage-destination-targets-setup-first-destination"
+                             data-alt="Fast Media Sorter & Organizer screen showing Meet your first destination - Downloads"
+                             data-caption="Meet your first destination - Downloads."
+                             data-title="Screenshot: Meet your first destination - Downloads"
+                             data-desc="App UI demonstrating Meet your first destination - Downloads (phone)."></div>
                     </div>
                 </div>
 
@@ -442,6 +451,14 @@ layout: null
                         <p>There are three ways, use whichever is closest:</p>
                         <ul><li>When adding a folder, tick <strong>Add to Quick Sort</strong> (for a network folder or an SFTP server: <strong>Mark for Quick Sort</strong>).</li><li>In the resource list or in the <span class="doc-link-term" data-term="file-browser">file browser</span>, open the resource's <span class="doc-link-term" data-term="three-dots-menu">three-dots menu</span> and tap <strong>Add to Quick Sort</strong>.</li><li>Open <strong>Settings</strong>, the <strong>Management</strong> tab, the group <strong>Quick Sort destinations</strong>, and tap <strong>+ Add</strong>. The list offers every resource you can write to that is not a destination yet.</li></ul>
                         <p>Each new destination gets the next free number and its own color from a set of ten.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.destination-targets-setup-make-destination"
+                             data-device-profile="phone"
+                             data-screen-state="storage-destination-targets-setup-make-destination"
+                             data-alt="Fast Media Sorter & Organizer screen showing Turn a folder into a destination"
+                             data-caption="Turn a folder into a destination."
+                             data-title="Screenshot: Turn a folder into a destination"
+                             data-desc="App UI demonstrating Turn a folder into a destination (phone)."></div>
                     </div>
                 </div>
 
@@ -454,7 +471,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>In <strong>Settings</strong>, <strong>Management</strong>, <strong>Quick Sort destinations</strong> you see all destinations in their order. For each one:</p>
                         <ul><li>Tap the color square to pick another color - handy when "Delete later" should be red and "Keep" green.</li><li>Use the up and down arrows to change its place, and so its number.</li><li>Tap the delete button to take it off the list ("Remove Destination"). The folder and its files stay; it only stops being a destination.</li></ul>
-                        <p><strong>Max destinations (1-30)</strong> decides how many destinations you can have; the default is 10.</p>
+                        <p><strong>Max destinations (1-30)</strong> decides how many destinations you can have (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a> for the initial limit).</p>
                         <figure class="doc-figure" data-shot-id="storage.settings-quick-sort-destinations">
                             <img src="../assets/images/storage/settings-quick-sort-destinations.png" alt="The Quick Sort destinations group in the Management settings with five colored destinations, arrows to reorder them, the + Add button and Max destinations set to 10" class="doc-screenshot" loading="lazy" />
                             <figcaption>Your destinations, their colors and their order.</figcaption>
@@ -471,7 +488,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>Open a folder full of unsorted photos and tap the first one. In the player, the <span class="doc-link-term" data-term="command-panel">command panel</span> shows two rows of colored buttons, one for each destination:</p>
                         <ul><li><strong>Copy to..</strong> - puts a copy into that destination and leaves the original where it is.</li><li><strong>Move to..</strong> - moves the file there; it leaves the current folder.</li></ul>
-                        <p>Tap a destination button and the file goes there straight away - no extra question. With <strong>Go to next file after copying</strong> (on by default) the next photo appears at once, so you can keep a steady pace: look, tap, look, tap. After a move the next file appears by itself, because the moved one has left the folder. The folder you are sorting from never shows a button of its own.</p>
+                        <p>Tap a destination button and the file goes there straight away - no extra question. With <strong>Go to next file after copying</strong> enabled (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>) the next photo appears at once, so you can keep a steady pace: look, tap, look, tap. After a move the next file appears by itself, because the moved one has left the folder. The folder you are sorting from never shows a button of its own.</p>
                         <p>The transfer runs in the background, so even a large video to the home computer does not hold you up.</p>
                         <figure class="doc-figure" data-shot-id="storage.player-quick-sort-panels">
                             <img src="../assets/images/storage/player-quick-sort-panels.png" alt="A photo in the player with the Copy to.. and Move to.. rows of colored destination buttons at the bottom" class="doc-screenshot" loading="lazy" />
@@ -488,11 +505,15 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <ul><li>Tap the <strong>Copy to..</strong> or <strong>Move to..</strong> title to fold that row away when you only copy or only move. When both are folded, they sit side by side in one line.</li><li>The buttons share the width of the screen by themselves: a few destinations get wide buttons, many destinations get more rows of smaller ones, and the text shrinks so that every name stays readable - on a phone, a tablet or a TV.</li><li>Each button keeps its destination's color, with dark or light text chosen so the name is always easy to read.</li></ul>
+                        <figure class="doc-figure" data-shot-id="storage.destination-bookmarks">
+                            <img src="../assets/images/storage/destination-bookmarks.png" alt="Target folder destination drawer with quick copy and move buttons" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Destination buttons arranged to fit the screen.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
                 <!-- Step 6 -->
-                <div class="doc-step" id="other-folder">
+                <div class="doc-step" id="other-folder" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">6</span>
                         <h2 class="doc-step-title">Send a file to a folder that is not a destination</h2>
@@ -510,6 +531,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>With a keyboard or a TV remote, each visible button gets a small number badge; without a keyboard the buttons show only their names. Keys <strong>1</strong> to <strong>9</strong> and <strong>0</strong> (for the tenth) fire the buttons in order - first all <strong>Copy to..</strong> buttons, then the <strong>Move to..</strong> buttons. Fold the Copy row away, and the numbers go to the Move buttons. The key badges show the keys you actually assigned, if you changed them in the keyboard settings (see <a href="../general/keyboard-dpad-tv-navigation.html" class="doc-link">Keyboard, D-pad and Android TV control</a>).</p>
+                        <figure class="doc-figure" data-shot-id="storage.destination-targets-setup-keyboard">
+                            <img src="../assets/images/storage/destination-targets-setup-keyboard.png" alt="Fast Media Sorter & Organizer screen showing Sort with number keys on a keyboard or TV remote" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Sort with number keys on a keyboard or TV remote.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -520,7 +545,15 @@ layout: null
                         <h2 class="doc-step-title">Same names, and changing your mind</h2>
                     </div>
                     <div class="doc-step-body">
-                        <ul><li>When the destination already has a file with the same name, the file is left out by default, and nothing at the destination is replaced. Turn on <strong>Overwrite existing file when copying</strong> or <strong>Overwrite existing file when moving</strong> in <strong>Settings</strong>, <strong>Management</strong>, <strong>Copy, move and overwrite behavior</strong> if the new file should replace the old one.</li><li>Tapped the wrong button? A short message with <strong>Undo</strong> appears at the bottom right after the copy or move. Tap it to take the last step back.</li></ul>
+                        <ul><li>When the destination already has a file with the same name and overwrite is off, the file is left out and nothing at the destination is replaced. Turn on <strong>Overwrite existing file when copying</strong> or <strong>Overwrite existing file when moving</strong> in <strong>Settings</strong>, <strong>Management</strong>, <strong>Copy, move and overwrite behavior</strong> (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>) if the new file should replace the old one.</li><li>Tapped the wrong button? A short message with <strong>Undo</strong> appears at the bottom right after the copy or move. Tap it to take the last step back.</li></ul>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.destination-targets-setup-overwrite-undo"
+                             data-device-profile="phone"
+                             data-screen-state="storage-destination-targets-setup-overwrite-undo"
+                             data-alt="Fast Media Sorter & Organizer screen showing Same names, and changing your mind"
+                             data-caption="Same names, and changing your mind."
+                             data-title="Screenshot: Same names, and changing your mind"
+                             data-desc="App UI demonstrating Same names, and changing your mind (phone)."></div>
                     </div>
                 </div>
 

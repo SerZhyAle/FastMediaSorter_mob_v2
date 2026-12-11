@@ -12,19 +12,21 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.usecase.MergeDrawOverlayUseCase
 import com.sza.fastmediasorter.ui.player.helpers.DrawCropCompositor
 import com.sza.fastmediasorter.ui.player.helpers.DrawImageFormat
 import com.sza.fastmediasorter.ui.player.helpers.DrawKeepExportHelper
 import com.sza.fastmediasorter.ui.player.helpers.DrawSaveCompositor
+import com.sza.fastmediasorter.ui.player.helpers.DrawSaveReplaceability
 import com.sza.fastmediasorter.ui.player.helpers.ImageDrawOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
 import com.sza.fastmediasorter.ui.player.helpers.ScreenRotationManager
 import com.sza.fastmediasorter.util.ContentUriOverwriter
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
+import com.sza.fastmediasorter.util.image.ImageSaveBlock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,6 +82,7 @@ class StandaloneDrawSaveHelper(
 
     init {
         manager.baseBitmapProvider = getDisplayedBitmap
+        manager.saveBlockResolver = ::resolveSaveBlock
         manager.bindToolbar(toolbarRoot)
         manager.editModeCallback = { mode ->
             onDrawModeChanged(mode == com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.DRAW)
@@ -117,6 +120,16 @@ class StandaloneDrawSaveHelper(
         manager.enterDrawMode()
     }
 
+    private fun resolveSaveBlock(file: MediaFile): ImageSaveBlock? {
+        // Without an overwrite target URI, standalone Save creates a new file in Pictures and never overwrites.
+        val overwriteUri = getOverwriteTargetUri() ?: return null
+        return DrawSaveReplaceability.blockFor(
+            path = overwriteUri.toString(),
+            displayName = file.name,
+            openContentHeader = { uri -> DrawSaveReplaceability.probeContentHeader(activity.contentResolver, uri) },
+        )
+    }
+
     /** True if draw mode was active and consumed the back press. */
     fun handleBackPress(): Boolean = manager.handleBackPress()
 
@@ -150,6 +163,18 @@ class StandaloneDrawSaveHelper(
         val format = sourceFormat?.takeIf { overwriteUri != null } ?: target.format
         val displayRect = getImageDisplayRect()
         lifecycleScope.launch {
+            if (overwriteUri != null) {
+                val current = getCurrentFile()
+                val block = current?.let { withContext(Dispatchers.IO) { resolveSaveBlock(it) } }
+                if (block != null) {
+                    manager.applySaveBlock(block)
+                    Toast.makeText(activity, block.reason, Toast.LENGTH_LONG).show()
+                    if (block != ImageSaveBlock.MISSING) {
+                        manager.promptSaveAs { name -> save(overlay, name, close) }
+                    }
+                    return@launch
+                }
+            }
             // Wrap the whole pipeline: a crop-geometry edge case, a merge failure, or a scoped-storage
             // write denial must surface a toast, never crash the activity. Default target is MediaStore
             // Pictures (scoped-storage-correct, no storage permission needed for our own insert;

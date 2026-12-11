@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -428,7 +429,15 @@ layout: null
                         <h2 class="doc-step-title">Turn Network Monitor on</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Network Monitor is off until you switch it on - it is an opt-in program, not something running quietly from the first install. Its own description in Settings reads "Adds a diagnostic program showing the connection, the signal and the network details." Once it is on, it appears in the same places every other program does - the programs menu, the programs panel, the launcher desktop. The full switch-on steps, and where a program shows up afterwards, are in <a href="../programs/built-in-mini-apps.html" class="doc-link">Built-in programs</a>.</p>
+                        <p>Network Monitor is an optional diagnostic program that you switch on in Settings (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>). Its own description in Settings reads "Adds a diagnostic program showing the connection, the signal and the network details." Once it is on, it appears in the same places every other program does - the programs menu, the programs panel, the launcher desktop. The full switch-on steps, and where a program shows up afterwards, are in <a href="../programs/built-in-mini-apps.html" class="doc-link">Built-in programs</a>.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.network-monitor-switch-on"
+                             data-device-profile="phone"
+                             data-screen-state="network-network-monitor-switch-on"
+                             data-alt="Fast Media Sorter & Organizer screen showing Turn Network Monitor on"
+                             data-caption="Turn Network Monitor on."
+                             data-title="Screenshot: Turn Network Monitor on"
+                             data-desc="App UI demonstrating Turn Network Monitor on (phone)."></div>
                     </div>
                 </div>
 
@@ -457,6 +466,14 @@ layout: null
                     <div class="doc-step-body">
                         <p><strong>Wi-Fi</strong> lines up <strong>Network</strong>, <strong>Frequency</strong>, <strong>Link speed</strong> and <strong>Wi-Fi standard</strong>, with a <strong>Signal</strong> chart underneath tracking the strength in dBm over time - now, minimum, maximum and whether it is rising, falling or steady. <strong>Mobile</strong> does the same per SIM, and where Android leaves the app no choice it says so plainly: "Android does not let an app switch mobile data or a SIM. Only the system settings can." - with an <strong>Open system network settings</strong> button right there instead of a dead end.</p>
                         <p>A single bad reading can skew a chart for the rest of the session. Tap the chart itself and it restarts, collecting fresh from that moment: "Chart restarted. Collecting from now."</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.network-monitor-wifi-mobile"
+                             data-device-profile="phone"
+                             data-screen-state="network-network-monitor-wifi-mobile"
+                             data-alt="Fast Media Sorter & Organizer screen showing Wi-Fi and mobile signal, charted live"
+                             data-caption="Wi-Fi and mobile signal, charted live."
+                             data-title="Screenshot: Wi-Fi and mobile signal, charted live"
+                             data-desc="App UI demonstrating Wi-Fi and mobile signal, charted live (phone)."></div>
                     </div>
                 </div>
 
@@ -469,6 +486,14 @@ layout: null
                     <div class="doc-step-body">
                         <p><strong>Bluetooth</strong> separates what is actually connected from what is merely paired: a <strong>Connected now</strong> list on top, naming every profile Android will report - headset, speaker, hearing aid, even a paired watch - and a <strong>Paired, not connected</strong> list below it. Nothing connected shows a plain "Nothing is connected right now" instead of an empty gap.</p>
                         <p>Pick a connected device with <strong>Chart a connected device</strong> and its own <strong>Device signal</strong> chart starts, restartable the same way as the Wi-Fi and mobile ones above.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.network-monitor-bluetooth"
+                             data-device-profile="phone"
+                             data-screen-state="network-network-monitor-bluetooth"
+                             data-alt="Fast Media Sorter & Organizer screen showing What is connected over Bluetooth right now"
+                             data-caption="What is connected over Bluetooth right now."
+                             data-title="Screenshot: What is connected over Bluetooth right now"
+                             data-desc="App UI demonstrating What is connected over Bluetooth right now (phone)."></div>
                     </div>
                 </div>
 
@@ -481,6 +506,14 @@ layout: null
                     <div class="doc-step-body">
                         <p><strong>Satellites</strong> lists what is in view and what actually counts toward your position, each one naming its constellation, signal strength and whether it is "counted in position" or "not counted." Below that sits <strong>Position</strong> - latitude, longitude, accuracy, fix time - with its own signal-strength chart while a fix is found.</p>
                         <p><strong>Record the track on this device</strong> turns the section into a simple trail recorder, and it says exactly where the points go: "The track stays on this device and is written only while this screen is open. Nothing is sent anywhere." It never leaves the phone on its own - only <strong>Share the track file</strong>, tapped by you, hands it to whichever app you choose.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.network-monitor-satellites"
+                             data-device-profile="phone"
+                             data-screen-state="network-network-monitor-satellites"
+                             data-alt="Fast Media Sorter & Organizer screen showing Satellites, position, and a track that stays put"
+                             data-caption="Satellites, position, and a track that stays put."
+                             data-title="Screenshot: Satellites, position, and a track that stays put"
+                             data-desc="App UI demonstrating Satellites, position, and a track that stays put (phone)."></div>
                     </div>
                 </div>
 
@@ -507,6 +540,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p><strong>Resource Speed</strong> turns the same idea toward one of your own <span class="doc-link-term" data-term="resource">resources</span> rather than the internet in general: pick one under <strong>Target Resource</strong>, run the test, and <strong>Speed Results</strong> reports its read and write throughput - useful for telling a slow shared folder from a slow phone. A resource that only allows reading says so plainly, <strong>(Read-only resource)</strong>, instead of pretending a write test ran.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.network-monitor-resource-speed"
+                             data-device-profile="phone"
+                             data-screen-state="network-network-monitor-resource-speed"
+                             data-alt="Fast Media Sorter & Organizer screen showing How fast one resource really is"
+                             data-caption="How fast one resource really is."
+                             data-title="Screenshot: How fast one resource really is"
+                             data-desc="App UI demonstrating How fast one resource really is (phone)."></div>
                     </div>
                 </div>
 
@@ -519,6 +560,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>You do not have to open the app to see one number. The <strong>Network monitor</strong> <span class="doc-link-term" data-term="widget">widget</span> sits on the Android home screen, resizable, and shows a single reading of your choice; <strong>Choose what to show</strong> offers <strong>Local address</strong>, <strong>Wi-Fi, Bluetooth, SIM</strong>, <strong>Signal level</strong>, <strong>Live speed</strong>, <strong>External address</strong>, <strong>Last speed test</strong>, <strong>Saved resource</strong>, <strong>Satellites</strong> or <strong>Hotspot state</strong>. Tap it and it opens Network Monitor straight on that reading's own section - see <a href="../launcher/home-screen-widgets.html" class="doc-link">Fast Media Sorter & Organizer widgets for your home screen</a>.</p>
                         <p>The <span class="doc-link-term" data-term="launcher">launcher</span> <span class="doc-link-term" data-term="desktop">desktop</span> offers the same set as a <span class="doc-link-term" data-term="gadget">gadget</span>: place it, pick a reading the same way when you do, and tapping it opens the matching section too - see <a href="../launcher/built-in-gadgets.html" class="doc-link">Desktop gadgets</a>.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.network-monitor-widget-and-gadget"
+                             data-device-profile="phone"
+                             data-screen-state="network-network-monitor-widget-and-gadget"
+                             data-alt="Fast Media Sorter & Organizer screen showing The same readings on your home screen and desktop"
+                             data-caption="The same readings on your home screen and desktop."
+                             data-title="Screenshot: The same readings on your home screen and desktop"
+                             data-desc="App UI demonstrating The same readings on your home screen and desktop (phone)."></div>
                     </div>
                 </div>
 
@@ -530,6 +579,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>With a paired <span class="doc-link-term" data-term="watch">watch</span> in the Standard or noLegal edition, Network Monitor comes along: swipe to <strong>Programs</strong> on the <span class="doc-link-term" data-term="watch-app">watch app</span> and tap <strong>Network Monitor</strong> for a summary sized for the round screen - the active link, your addresses, and the same sections arranged to fit with far less scrolling than a full-width list would take. The full walk-through and a screenshot of the watch screen are in <a href="../wear/wrist-mini-apps-and-tools.html" class="doc-link">Wrist programs, timers and tools</a>.</p>
+                        <figure class="doc-figure" data-shot-id="network.network-monitor-on-your-wrist">
+                            <img src="../assets/images/network/network-monitor-on-your-wrist.png" alt="Fast Media Sorter & Organizer screen showing The same check, on your wrist" class="doc-screenshot" loading="lazy" />
+                            <figcaption>The same check, on your wrist.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

@@ -44,7 +44,7 @@ class BrowseScrollButtonManagerNotifyDeferTest {
         verify(exactly = 0) { recyclerView.post(any<Runnable>()) }
         assertEquals(1, posted.size)
 
-        posted.forEach { it.run() }
+        runNextFrame(posted, alreadyRun = 0)
 
         assertEquals(2, posted.size)
         verify(exactly = 0) { adapter.notifyItemRangeChanged(any(), any(), any()) }
@@ -92,10 +92,22 @@ class BrowseScrollButtonManagerNotifyDeferTest {
 
         manager.notifyItemRangeChangedSafely(START, COUNT, PAYLOAD, "test")
         // MAX_DEFER_ATTEMPTS = 5: each queued runnable is one animation frame, the sixth run drops.
-        repeat(POST_RUNS) { posted.toList().forEach { it.run() } }
+        var alreadyRun = 0
+        repeat(POST_RUNS) { alreadyRun = runNextFrame(posted, alreadyRun) }
 
         assertEquals(MAX_DEFER_ATTEMPTS, posted.size)
         verify(exactly = 0) { adapter.notifyItemRangeChanged(any(), any(), any()) }
+    }
+
+    /**
+     * Runs what was posted since the previous frame, each runnable once, as Choreographer does: a
+     * re-post lands in the next frame. Iterating [posted] directly would fail on the re-post it
+     * appends, and re-running old runnables would re-post frames the real loop never repeats.
+     */
+    private fun runNextFrame(posted: List<Runnable>, alreadyRun: Int): Int {
+        val frame = posted.subList(alreadyRun, posted.size).toList()
+        frame.forEach { it.run() }
+        return alreadyRun + frame.size
     }
 
     private companion object {

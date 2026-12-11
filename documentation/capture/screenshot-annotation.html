@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -445,6 +446,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Perform the swipe on the band you assigned - a short drag from a corner band that Fast Media Sorter & Organizer reads as <strong>Up</strong>, <strong>Right</strong> or <strong>Down</strong>, wherever exactly it started. The first time, a one-time notice explains what is about to happen - <strong>"Screen capture needs your permission"</strong>: "The app can capture the current device screen, including other apps, only after you confirm the Android system prompt.." Tap <strong>Continue</strong>, then confirm Android's own screen-capture prompt. This is the same Play-safe capture flow behind every screenshot action on this page; on Standard, that Android prompt appears before every single shot, since there is no way around it in a Play-published app.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="capture.screenshot-annotation-swipe-to-capture"
+                             data-device-profile="phone"
+                             data-screen-state="capture-screenshot-annotation-swipe-to-capture"
+                             data-alt="Fast Media Sorter & Organizer screen showing Swipe to capture"
+                             data-caption="Swipe to capture."
+                             data-title="Screenshot: Swipe to capture"
+                             data-desc="App UI demonstrating Swipe to capture (phone)."></div>
                     </div>
                 </div>
 
@@ -487,7 +496,7 @@ layout: null
                         <h2 class="doc-step-title">Choose where screenshots are saved</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>By default a screenshot lands in the phone's screenshots folder, or Downloads if that is not available. Open <strong>Configure gestures</strong>, expand <strong>General gesture settings</strong>, and use <strong>Save screenshots to..</strong> to pick a <span class="doc-link-term" data-term="resource">resource</span> instead - a network folder or a cloud folder works too. If that place cannot be reached at the moment a shot is taken, it falls back through Pictures/Screenshots, then DCIM/Screenshots, then Downloads, so a screenshot is never lost, only redirected.</p>
+                        <p>Without a custom target set, a screenshot lands in the phone's screenshots folder, or Downloads if that is not available. Open <strong>Configure gestures</strong>, expand <strong>General gesture settings</strong>, and use <strong>Save screenshots to..</strong> to pick a <span class="doc-link-term" data-term="resource">resource</span> instead - a network folder or a cloud folder works too (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>). If that place cannot be reached at the moment a shot is taken, it falls back through Pictures/Screenshots, then DCIM/Screenshots, then Downloads, so a screenshot is never lost, only redirected.</p>
                         <p>Turn on <strong>Save screenshots to clipboard</strong> in the same group and every screenshot is also copied to the clipboard the instant it is saved, ready to paste into a chat - on top of whatever the gesture action already does with it.</p>
                         <figure class="doc-figure" data-shot-id="capture.screenshot-destination-picker">
                             <img src="../assets/images/capture/screenshot-destination-picker.png" alt="The General gesture settings group with Save screenshots to.. and Save screenshots to clipboard" class="doc-screenshot" loading="lazy" />

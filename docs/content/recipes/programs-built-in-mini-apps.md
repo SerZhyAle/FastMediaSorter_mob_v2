@@ -11,7 +11,7 @@ availability_note: All editions; the notification-shade flashlight and the water
 recipe_number: "01"
 canonical_url: documentation/programs/built-in-mini-apps.html
 why: |
-  Fast Media Sorter & Organizer carries a few small [programs](term:program) of its own: a calculator, a stopwatch, a mirror, three kinds of flashlight, an SOS signal and more. None of them needs a separate app, and none of them is in your way - every one is off until you switch it on.
+  Fast Media Sorter & Organizer carries a few small [programs](term:program) of its own: a calculator, a stopwatch, a mirror, three kinds of flashlight, an SOS signal and more. None of them needs a separate app, and you switch on only the ones you want in Settings (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
 
   A dark stairwell, a quick look at your face before a video call, hands wet in the rain, a lost path in the mountains at dusk - that is what the lights, the mirror and the SOS signal on this page are for.
 ingredients:
@@ -28,7 +28,7 @@ steps:
       - **Front flashlight** - the screen itself becomes a lamp.
       - **Water flashlight** - the camera flash and the screen light together, and touch is locked.
       - **Flashlight in the notification shade** - a permanent entry in the shade that lights the camera flash.
-      - **Mirror** - the front camera inside a bright field that lights your face. This one is on by default wherever the phone has a front camera.
+      - **Mirror** - the front camera inside a bright field that lights your face, available wherever the phone has a front camera.
       - **SOS emergency signal** - a loud Morse siren and a strobing light.
       - **Calculator**, **Stopwatch** and **Mini-game** - see [The calculator and the stopwatch](page:programs.calculator-and-stopwatch) and [The mini-game](page:programs.mini-game).
       - **System information** - the report about your device, see [System information and the debug log](page:programs.device-diagnostics-and-logs).

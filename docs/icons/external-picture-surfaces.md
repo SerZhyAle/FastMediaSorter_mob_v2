@@ -38,7 +38,7 @@ surface opened - is the remaining evidence.
 ## Watch
 
 - **File list and grid thumbnail** - `ui/common/ThumbnailCell.kt`. Loading and unavailable: the caller's content-type glyph. Holds.
-- **Image viewer** - `ui/player/image/ImageViewerScreen.kt`. Stands for `content.image`. Failure: `ic_image`, keeping the file name as its description. Fixed by S3444 - was a warning triangle in the error colour.
+- **Image viewer** - `ui/player/image/ImageViewerScreen.kt`. Stands for `content.image`. Failure: `ic_image`, keeping the file name as its description, with a localized `MEDIA-VIEWER` rule 6 decode-failure notice underneath (S5517). Fixed by S3444 - was a warning triangle in the error colour.
 
 ## Not a loaded picture
 

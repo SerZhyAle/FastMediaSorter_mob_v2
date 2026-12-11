@@ -35,9 +35,8 @@
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:text="@string/data_transfer_dialog_title"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="@dimen/collapsible_section_title_text_size"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.InlineTitle"
+                android:textColor="?android:attr/textColorPrimary" />
 
             <include layout="@layout/view_dialog_help_button" />
         </LinearLayout>

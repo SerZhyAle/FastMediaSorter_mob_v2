@@ -93,8 +93,9 @@ object NoteChecklistCodec {
     }
 
     /**
-     * Parses [text] into a [NoteChecklistDocument]. When [text] is plain text, each non-empty line
-     * becomes a [NoteChecklistItemState.PLAIN] item; a completely blank note yields one empty item
+     * Parses [text] into a [NoteChecklistDocument]. A non-item first line followed by a blank line is the
+     * title, whether or not the rest is a checklist yet. When [text] is plain text, each other non-empty
+     * line becomes a [NoteChecklistItemState.PLAIN] item; a completely blank note yields one empty item
      * so the list editor opens with a row ready to fill.
      */
     fun fromText(
@@ -102,7 +103,7 @@ object NoteChecklistCodec {
         idGenerator: (Int) -> Long = { index -> (index + 1).toLong() },
     ): NoteChecklistDocument {
         val lines = normaliseLineEnds(text).split(LF)
-        val hasTitle = hasTitleHeader(lines)
+        val hasTitle = hasTitleShape(lines)
         val title = if (hasTitle) lines[0] else null
         val bodyLines = if (hasTitle) lines.drop(2) else lines
         val nonEmpty = bodyLines.filter(String::isNotEmpty)
@@ -154,15 +155,17 @@ object NoteChecklistCodec {
         }
     }
 
-    private fun hasTitleHeader(lines: List<String>): Boolean {
-        val validHeader = lines.size >= TITLE_HEADER_MIN_LINES &&
+    private fun hasTitleHeader(lines: List<String>): Boolean =
+        hasTitleShape(lines) && lines.drop(2).filter(String::isNotEmpty).all(::isChecklistLine)
+
+    // Parsing keeps a plain note's first line as the title even before its body is a checklist, so a
+    // text-to-list toggle does not turn the title into an item; only checklist detection needs the tail rule.
+    private fun hasTitleShape(lines: List<String>): Boolean =
+        lines.size >= TITLE_HEADER_MIN_LINES &&
             lines[0].isNotBlank() &&
             !isChecklistLine(lines[0]) &&
-            lines[1].isEmpty()
-        if (!validHeader) return false
-        val tail = lines.drop(2).filter(String::isNotEmpty)
-        return tail.isNotEmpty() && tail.all(::isChecklistLine)
-    }
+            lines[1].isEmpty() &&
+            lines.drop(2).any(String::isNotEmpty)
 
     private fun normaliseLineEnds(text: String): String =
         text.replace("\r\n", LF).replace('\r', '\n')

@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -467,6 +468,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>A live TV channel keeps only the last few minutes of its broadcast available. If a slow moment leaves the player too far behind, that part has already disappeared from the server. Instead of calling the channel dead, Fast Media Sorter & Organizer jumps back to the current moment of the broadcast and carries on. You may notice a small jump in the picture; there is no dialog and the channel keeps its green mark.</p>
                         <p>Short network drops and busy servers are treated the same way: the player tries again a few times, waiting a little longer each time, before it gives up. The picture follows the broadcast closely, so a live channel stays live.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="streams.hls-dash-buffering-live-edge"
+                             data-device-profile="phone"
+                             data-screen-state="streams-hls-dash-buffering-live-edge"
+                             data-alt="Fast Media Sorter & Organizer screen showing Live TV that falls behind catches up by itself"
+                             data-caption="Live TV that falls behind catches up by itself."
+                             data-title="Screenshot: Live TV that falls behind catches up by itself"
+                             data-desc="App UI demonstrating Live TV that falls behind catches up by itself (phone)."></div>
                     </div>
                 </div>
 
@@ -480,6 +489,14 @@ layout: null
                         <p>Many TV channels send the same picture in several qualities. If the picture stops to load again and again within two minutes, the player switches to a lower quality so it plays smoothly. A single pause now and then does not count, so a long evening in front of one channel does not slowly slide down to the lowest quality.</p>
                         <p>Every few minutes the player also tries the next quality up. It keeps it only if the picture really gets there and plays well for a while; if your line cannot carry it, the player tries again less and less often, up to about once an hour.</p>
                         <p>The app remembers for each channel the quality it settled on, for about a week. Next time you open that channel, it starts right there instead of stumbling through the same pauses again - even after you update the catalog. Channels with only one quality, and RTSP cameras, are left as they are.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="streams.hls-dash-buffering-adaptive-quality"
+                             data-device-profile="phone"
+                             data-screen-state="streams-hls-dash-buffering-adaptive-quality"
+                             data-alt="Fast Media Sorter & Organizer screen showing Picture quality follows your connection"
+                             data-caption="Picture quality follows your connection."
+                             data-title="Screenshot: Picture quality follows your connection"
+                             data-desc="App UI demonstrating Picture quality follows your connection (phone)."></div>
                     </div>
                 </div>
 
@@ -492,6 +509,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>If the phone has neither Wi-Fi nor mobile data, tapping a channel does not start an endless spinner. You see the message <strong>No network. Connect to Wi-Fi or mobile data to play streams.</strong> right away.</p>
                         <p>If the connection drops while a channel plays and does not come back, the dialog <strong>No connection</strong> appears: the channel stopped because your device is offline. The channel keeps its amber mark, because it was not the channel's fault, and the dialog does not offer to remove it.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="streams.hls-dash-buffering-offline"
+                             data-device-profile="phone"
+                             data-screen-state="streams-hls-dash-buffering-offline"
+                             data-alt="Fast Media Sorter & Organizer screen showing When your phone itself is offline"
+                             data-caption="When your phone itself is offline."
+                             data-title="Screenshot: When your phone itself is offline"
+                             data-desc="App UI demonstrating When your phone itself is offline (phone)."></div>
                     </div>
                 </div>
 

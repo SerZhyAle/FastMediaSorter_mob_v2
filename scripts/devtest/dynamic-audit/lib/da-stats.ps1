@@ -387,7 +387,7 @@ function Get-DaGrowthBudgets {
         memoryKiBPerHour  = 1024.0
         objectsPerHour    = 1.0
         plateauBand       = 2.0
-        source            = 'PLAN/S4166_deep-dynamic-audit/audit/budgets.json B09, B10 (version h1, hypothesis)'
+        source            = 'dev/dynamic-audit/audit/budgets.json B09, B10 (version h1, hypothesis)'
     }
 }
 

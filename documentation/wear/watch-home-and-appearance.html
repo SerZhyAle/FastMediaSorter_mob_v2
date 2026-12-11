@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -588,7 +589,7 @@ layout: null
                         <h2 class="doc-step-title">The layout from before the store review, if you'd rather have it</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>*Sideload version only.* Settings, under <strong>Screen</strong>, carries one more switch: <strong>Original layout</strong>. Turned on, it switches the watch app - every screen at once - back to the layout it had before its shapes were reviewed for the Play Store: content uses the full width of the display, and the round glass is allowed to cut the outer edge of things like the calculator's keys and the game board. That is the intended trade of this layout, not a fault in it. This build starts with <strong>Original layout</strong> on, and flipping it needs no restart.</p>
+                        <p>*Sideload version only.* Settings, under <strong>Screen</strong>, carries one more switch: <strong>Original layout</strong> (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>). Turned on, it switches the watch app - every screen at once - back to the layout it had before its shapes were reviewed for the Play Store: content uses the full width of the display, and the round glass is allowed to cut the outer edge of things like the calculator's keys and the game board. That is the intended trade of this layout, not a fault in it, and flipping it needs no restart.</p>
                         <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.original-layout-toggle"
                              data-device-profile="watch"
@@ -625,6 +626,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Two builds of the watch app exist. The Google Play version keeps to what the store allows: <strong>Calculator</strong>, <strong>Stopwatch</strong>, the mini-game, <strong>Settings</strong> and the <strong>Programs</strong> tile, starting on a plain black background, and it asks Android for no sensitive permission at all - no media, no microphone, no sensors. Everything this recipe covers beyond that - Resources, Phone, Local, Streams, Favorites, the Permissions entry - belongs to the full, sideload version. See the <span class="doc-link-term" data-term="nolegal-edition">noLegal edition</span> for how to get it.</p>
                         <p>One more small courtesy, on the phone side: wherever the app names your watch - its row in settings, a watch resource it creates, the sources list, a channel a watch <span class="doc-link-term" data-term="live-broadcast">broadcast</span> adds - it uses the human name you gave the watch when you paired it, like "Galaxy Watch 6", never a bare model code.</p>
+                        <figure class="doc-figure" data-shot-id="wear.watch-home-and-appearance-store-vs-full">
+                            <img src="../assets/images/wear/watch-home-and-appearance-store-vs-full.png" alt="Fast Media Sorter & Organizer screen showing The Google Play version and the full version" class="doc-screenshot" loading="lazy" />
+                            <figcaption>The Google Play version and the full version.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

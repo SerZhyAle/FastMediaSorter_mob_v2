@@ -199,7 +199,7 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp">
+                    android:layout_marginTop="@dimen/token_spacing_4">
 
                     <androidx.constraintlayout.helper.widget.Flow
                         android:layout_width="0dp"
@@ -207,7 +207,7 @@
                         app:constraint_referenced_ids="btnCompanionSite,btnMediaExchangePortal"
                         app:flow_horizontalGap="@dimen/margin_medium"
                         app:flow_horizontalStyle="packed"
-                        app:flow_verticalGap="4dp"
+                        app:flow_verticalGap="@dimen/token_spacing_4"
                         app:flow_wrapMode="chain"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"

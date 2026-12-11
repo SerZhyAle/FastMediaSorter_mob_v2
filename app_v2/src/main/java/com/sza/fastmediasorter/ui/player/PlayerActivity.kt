@@ -286,7 +286,7 @@ class PlayerActivity :
     internal var playerVrLaunchManager: com.sza.fastmediasorter.ui.player.helpers.PlayerVrLaunchManager? = null
     private val videoErrorOverlayController by lazy {
         com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorOverlayController(
-            root = binding.root,
+            overlayBinding = { binding.videoErrorOverlayContainer },
             onOpenExternal = { filePath -> shareManager.openInExternalPlayer(filePath) },
             onNextFile = { navigationManager.navigateNextFromControl(manual = true) },
         )
@@ -771,7 +771,7 @@ class PlayerActivity :
         commandPanelController.rebind(activityBinding)
         translationButtonManager.rebindRoot(binding.root)
         lyricsManager.rebindRoot(binding.root)
-        if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebindRoot(binding.root)
+        if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebind()
         nowPlayingManager?.rebind(activityBinding)
         audioEmptyStateController?.rebindViews(
             binding.audioCoverArtView,

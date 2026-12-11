@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.ui.player
 
 import com.sza.fastmediasorter.core.xr.StartVrPlaybackUseCase
 import com.sza.fastmediasorter.data.repository.AudioMetadataCacheRepository
-import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
@@ -10,6 +9,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.DownloadCloudFileToCacheUseCase
 import com.sza.fastmediasorter.domain.usecase.DownloadNetworkFileUseCase
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.domain.usecase.ObserveTvProfileUseCase
 import com.sza.fastmediasorter.domain.usecase.SearchAudioCoverUseCase
 import com.sza.fastmediasorter.domain.usecase.SearchLyricsUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
@@ -29,7 +29,6 @@ class PlayerHostRepositories @Inject constructor(
     val resource: ResourceRepository,
     val playbackPosition: PlaybackPositionRepository,
     val audioMetadataCache: AudioMetadataCacheRepository,
-    val deviceProfile: DeviceProfileRepository,
 )
 
 /**
@@ -59,11 +58,11 @@ class PlayerHostFactory @Inject constructor(
     val downloadCloudFileToCache: Lazy<DownloadCloudFileToCacheUseCase>,
     val searchLyrics: SearchLyricsUseCase,
     val fileOperation: FileOperationUseCase,
+    val observeTvProfile: ObserveTvProfileUseCase,
 ) {
     val credentialsRepository: Lazy<NetworkCredentialsRepository> get() = repositories.credentials
     val settingsRepository: SettingsRepository get() = repositories.settings
     val resourceRepository: ResourceRepository get() = repositories.resource
     val playbackPositionRepository: PlaybackPositionRepository get() = repositories.playbackPosition
     val audioMetadataCacheRepository: AudioMetadataCacheRepository get() = repositories.audioMetadataCache
-    val deviceProfileRepository: DeviceProfileRepository get() = repositories.deviceProfile
 }

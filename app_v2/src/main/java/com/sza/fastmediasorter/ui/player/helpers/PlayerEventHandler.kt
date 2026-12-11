@@ -7,6 +7,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.error.ErrorSeverity
+import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.mutation.Mutation
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
@@ -81,8 +82,7 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
                 Toast.makeText(activity, R.string.playback_order_stopped, Toast.LENGTH_SHORT).show()
             }
             // S0162: rotation sensor toggled from player button
-            is PlayerViewModel.PlayerEvent.ShowStreamUnavailable ->
-                showStreamUnavailable(event.source, event.offline)
+            is PlayerViewModel.PlayerEvent.ShowStreamUnavailable -> showStreamUnavailable(event)
             is PlayerViewModel.PlayerEvent.ShowMediaUnavailable ->
                 showMediaUnavailable(event.fileName, event.gone)
             is PlayerViewModel.PlayerEvent.RotationSensorToggled -> {
@@ -176,17 +176,10 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
     }
 
     /**
-     * S0581: a video/RTSP stream from the list did not respond. Offer to retry the same URL or
-     * remove the dead stream from the local list (then leave the player, since there is nothing to
-     * show). Cancel simply closes the player.
-     *
-     * S1509: [offline] suppresses the remove action - the dialog now lives in [StreamUnavailableDialog]
-     * so this host and the streams screen ask the same question rather than two copies of it.
+     * S0581 / S5508: a stream did not respond; surface the STREAM-BANK 2.17 failure dialog with Retry,
+     * redacted Copy report, Keep, and ownership-gated Hide or confirmed Delete.
      */
-    private fun showStreamUnavailable(
-        source: com.sza.fastmediasorter.data.local.db.StreamSourceEntity,
-        offline: Boolean
-    ) {
+    private fun showStreamUnavailable(event: PlayerViewModel.PlayerEvent.ShowStreamUnavailable) {
         val isInPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             activity.isInPictureInPictureMode
         if (isInPip) {
@@ -197,14 +190,28 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
         activeDialog?.dismiss()
         activeDialog = StreamUnavailableDialog.show(
             activity = activity,
-            channelTitle = source.title,
-            offline = offline,
-            onRetry = { activity.playVideo(source.url) },
-            onRemove = {
-                activity.viewModel.removeStreamSource(source)
-                activity.finish()
-            },
-            onDismiss = { activity.finish() },
+            request = StreamUnavailableDialog.Request(
+                channelTitle = event.title,
+                url = event.url,
+                surface = StreamPlaybackSurface.FULL_SCREEN,
+                ownership = event.ownership,
+                offline = event.offline,
+                detail = event.detail,
+                onRetry = { activity.playVideo(event.url) },
+                onHide = event.source?.let { source ->
+                    {
+                        activity.viewModel.hideStreamSource(source)
+                        activity.finish()
+                    }
+                },
+                onDeleteConfirmed = event.source?.let { source ->
+                    {
+                        activity.viewModel.removeStreamSource(source)
+                        activity.finish()
+                    }
+                },
+                onKeep = { activity.finish() },
+            ),
         )
     }
 

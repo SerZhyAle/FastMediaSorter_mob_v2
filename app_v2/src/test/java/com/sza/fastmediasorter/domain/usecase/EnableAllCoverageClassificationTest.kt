@@ -427,6 +427,9 @@ class EnableAllCoverageClassificationTest {
                 "dynamicBackgroundExtension",
                 "enablePlayerWarmup",
                 "enableSafeMode",
+                // S4573: the remembered feedback destination (direct channel vs folder vs none), not a
+                // capability - the button must not pick where the user's feedback goes.
+                "feedbackDirectChannel",
                 "fileOpsInOverflowMenu",
                 "fileOpsOverflowMenuHintShown",
                 "flashlightShortcutNotificationEnabled",
@@ -440,6 +443,7 @@ class EnableAllCoverageClassificationTest {
                 "linkAutoDownloadOpenInPlayer",
                 "linkDownloadAudioOnly",
                 "linkDownloadLoginWallHeuristicEnabled",
+                "linkDownloadSuppressSuccessNotification",
                 "linkDownloadWithoutAsking",
                 "loadFullSizeImages",
                 "markdownRendered",

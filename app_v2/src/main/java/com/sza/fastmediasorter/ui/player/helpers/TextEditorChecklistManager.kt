@@ -158,10 +158,10 @@ internal class TextEditorChecklistManager(
             }
         }
         if (nextState == null) return
+        Timber.d("S5285: checklist cycleItemState id=$id nextState=$nextState")
         currentDocument = currentDocument.copy(items = updatedItems)
         syncCanonicalBuffer(NoteChecklistCodec.serialize(currentDocument))
         submitListAndCounter()
-        Timber.d("S5285: checklist cycleItemState id=$id nextState=$nextState")
     }
 
     private fun startEdit(id: Long) {
@@ -232,8 +232,7 @@ internal class TextEditorChecklistManager(
         safeViews.textChecklistContainer.isVisible = true
         updateModeToggleUi()
         submitListAndCounter()
-        val count = currentDocument.items.size
-        Timber.d("S5285: checklist renderListSurface items=$count counter=${safeViews.tvEditorCursorPos.text}")
+        Timber.d("S5285: renderList items=${currentDocument.items.size} counter=${safeViews.tvEditorCursorPos.text}")
     }
 
     private fun ensureRecyclerAttached() {

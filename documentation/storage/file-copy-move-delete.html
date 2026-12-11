@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -504,8 +505,8 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Select what should go and tap <strong>Delete</strong>. What happens next depends on where the files are and on your settings:</p>
-                        <ul><li><strong>On the phone or memory card with the trash on</strong> - the files move into a hidden <code>.trash</code> folder next to them, where Undo can bring them back. Turn this on or off with <strong>Use trash folder (.trash)</strong> in <strong>Settings</strong>, <strong>Management</strong>, <strong>File deletion and trash</strong>.</li><li><strong>Without the trash</strong> - the files are deleted for good. On Android 11 and newer, Android itself may show its own window asking you to allow the deletion of media files; tap <strong>Allow</strong>.</li><li><strong>On a network folder or in the cloud</strong> - these places have no trash, so the app shows a list of what will go and a <strong>Delete permanently</strong> button, once per resource. Tick <strong>Don't show again for this resource</strong> if you do not need the reminder.</li></ul>
-                        <p>With <strong>Enable Safe Mode</strong> and <strong>Confirm before delete</strong> on, the app first asks "Delete Files?" - or, for a whole folder, "Delete folder .. and all its contents?". If the trash cannot be used for some files, the app says so: "Trash is unavailable for some files - they were deleted permanently."</p>
+                        <ul><li><strong>On the phone or memory card with the trash on</strong> - the files move into a hidden <code>.trash</code> folder next to them, where Undo can bring them back. This includes folders added through the system folder picker. Turn this on or off with <strong>Use trash folder (.trash)</strong> in <strong>Settings</strong>, <strong>Management</strong>, <strong>File deletion and trash</strong>.</li><li><strong>Without the trash</strong> - the files are deleted for good. On Android 11 and newer, Android itself may show its own window asking you to allow the deletion of media files; tap <strong>Allow</strong>.</li><li><strong>On a network folder or in the cloud</strong> - these places have no trash, so the app shows a list of what will go and a <strong>Delete permanently</strong> button, once per resource. Tick <strong>Don't show again for this resource</strong> if you do not need the reminder.</li></ul>
+                        <p>With <strong>Enable Safe Mode</strong> and <strong>Confirm before delete</strong> on, the app first asks "Delete Files?" - or, for a whole folder, "Delete folder .. and all its contents?". When a single file is selected, the question names it. If the trash cannot be used for some files - for example, the storage behind a picker-added folder cannot move files - they are deleted permanently and the app says so: "Trash is unavailable for some files - they were deleted permanently."</p>
                         <figure class="doc-figure" data-shot-id="storage.network-delete-confirm">
                             <img src="../assets/images/storage/network-delete-confirm.png" alt="The Delete 3 files from network window listing the file names, the Don't show again for this resource box and the Delete permanently button" class="doc-screenshot" loading="lazy" />
                             <figcaption>Deleting on a network folder is permanent.</figcaption>

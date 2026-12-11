@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.data.transfer
+package com.sza.fastmediasorter.core.storage
 
 import android.content.ContentResolver
 import android.net.Uri

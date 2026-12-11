@@ -49,6 +49,7 @@ import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
 import com.sza.fastmediasorter.core.playback.WearCompanionPackages
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedOutcome
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedRule
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.core.playback.resilience.StreamServiceRetryDecision
 import com.sza.fastmediasorter.core.playback.resilience.StreamServiceRetryPolicy
@@ -852,6 +853,7 @@ class AudioPlaybackService : MediaSessionService() {
             ).show()
         }
         val reason = failure.toReason()
+        val code = StreamFailureCode.fromFailure(failure)
         if (reason == StreamFailureReason.UNTRUSTED_CERTIFICATE) {
             // Classified and shown to the user as its own dialog: an expected outcome, not a defect, so no stack.
             Timber.w(
@@ -861,7 +863,7 @@ class AudioPlaybackService : MediaSessionService() {
         } else {
             Timber.e(error, "AudioPlaybackService: fatal playback error - stopping service")
         }
-        forwardStreamFailure(reason, failedUrl)
+        forwardStreamFailure(reason, failedUrl, code)
         endFailedPlayback(notify = broadcastFailover.isLeftToService(failedUrl))
     }
 
@@ -872,9 +874,13 @@ class AudioPlaybackService : MediaSessionService() {
      * service's words, instead of waiting for its tolerance timer. Sent before the queue is cleared so the
      * controller can still match the url to its station.
      */
-    private fun forwardStreamFailure(reason: StreamFailureReason, failedUrl: String?) {
+    private fun forwardStreamFailure(
+        reason: StreamFailureReason,
+        failedUrl: String?,
+        code: StreamFailureCode? = null,
+    ) {
         val url = failedUrl ?: return
-        mediaSession?.broadcastCustomCommand(StreamFailureSignal.command, StreamFailureSignal.args(reason, url))
+        mediaSession?.broadcastCustomCommand(StreamFailureSignal.command, StreamFailureSignal.args(reason, url, code))
     }
 
     /**
@@ -920,14 +926,12 @@ class AudioPlaybackService : MediaSessionService() {
         val playedUrl = currentStreamUrl()
             ?.takeIf { it == streamPlayCountedUrl && broadcastFailover.isLeftToService(it) }
             ?: return false
-        Timber.d("S4874: service judges a left broadcast stop signal=%s", signal)
         cancelPendingStreamRetry()
         return broadcastEnd.judge(serviceScope, playedUrl, signal) { applyBroadcastEnd(playedUrl, it) }
     }
 
     private fun applyBroadcastEnd(playedUrl: String, decision: BroadcastEndDecision) {
         Timber.i("AudioPlaybackService: broadcast stop decided - %s", decision)
-        Timber.d("S4874: service broadcast stop decision=%s", decision)
         val p = player
         // Paused, stopped or switched while the question ran: the answer is about something no longer playing.
         if (p == null || !p.playWhenReady || currentStreamUrl() != playedUrl) return
@@ -1048,7 +1052,11 @@ class AudioPlaybackService : MediaSessionService() {
             }
             streamRetryPolicy.onRetryDue(SystemClock.elapsedRealtime()) is StreamServiceRetryDecision.GiveUp -> {
                 Timber.w("AudioPlaybackService: stream unreachable - stopping service instead of retrying")
-                forwardStreamFailure(StreamFailureReason.UNREACHABLE, currentStreamUrl())
+                forwardStreamFailure(
+                    StreamFailureReason.UNREACHABLE,
+                    currentStreamUrl(),
+                    StreamFailureCode.UNREACHABLE,
+                )
                 endFailedPlayback(notify = broadcastFailover.isLeftToService(currentStreamUrl()))
             }
             broadcastFailover.isLeftToService(currentStreamUrl()) -> {

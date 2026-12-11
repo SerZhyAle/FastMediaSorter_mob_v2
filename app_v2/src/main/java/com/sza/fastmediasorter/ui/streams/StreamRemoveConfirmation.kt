@@ -8,31 +8,36 @@ import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.util.showBoundToHost
 
 /**
- * S1424: the one remove-channel confirmation, raised from wherever a channel can be removed.
+ * S1424 / S5508: the confirmed delete dialog for a user-owned stream channel, raised from
+ * wherever a channel can be deleted (Streams screen, launcher desktop, failure dialog).
  *
- * Extracted from StreamsActivity, where it was private, because the launcher desktop removes a
- * channel too and the owner ruled a destructive action asks the same question rather than a copy of
- * it (strategic 6.2).
- *
- * The caller supplies [onConfirm] rather than the channel, because the two hosts reach the removal
- * through different objects: the streams screen through its ViewModel, the desktop through the use
- * case and the frame store.
+ * Uses the destructive theme overlay so the confirm button renders in the destructive red slot and
+ * default focus lands on the safe negative button (S4051).
  */
 object StreamRemoveConfirmation {
 
-    fun show(activity: AppCompatActivity, title: String, onConfirm: () -> Unit) {
+    fun show(
+        activity: AppCompatActivity,
+        title: String,
+        onCancel: () -> Unit = {},
+        onConfirm: () -> Unit,
+    ): AlertDialog? {
         // The dialog outlives the tap that asked for it, so a host already tearing down must not
         // attach a window.
-        if (activity.isFinishing || activity.isDestroyed) return
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.streams_remove)
-            .setMessage(title)
-            .setPositiveButton(R.string.streams_remove) { _, _ -> onConfirm() }
-            .setNegativeButton(R.string.cancel, null)
+        if (activity.isFinishing || activity.isDestroyed) return null
+        val dialog = MaterialAlertDialogBuilder(
+            activity,
+            R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive,
+        )
+            .setTitle(R.string.streams_unavailable_delete)
+            .setMessage(activity.getString(R.string.streams_delete_confirm_message, title))
+            .setPositiveButton(R.string.streams_unavailable_delete) { _, _ -> onConfirm() }
+            .setNegativeButton(R.string.cancel) { _, _ -> onCancel() }
+            .setOnCancelListener { onCancel() }
             .create()
         DialogKeyboardDelegate.applyTo(dialog) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
         }
-        dialog.showBoundToHost(activity)
+        return dialog.showBoundToHost(activity)
     }
 }

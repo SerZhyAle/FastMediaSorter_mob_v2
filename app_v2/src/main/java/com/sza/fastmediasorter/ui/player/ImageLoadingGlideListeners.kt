@@ -101,8 +101,8 @@ internal class ImageLoadingGlideListeners(
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
             setPhotoViewImageLoaded(true)
             if (!callback.isDestroyed()) {
-                // LETTERBOX-BARS applies only to still images and displayImage keeps prior bars
-                // across transitions, so GIFs must clear stale bars from a preceding static photo.
+                // displayImage keeps prior bars across transitions, so the previous image's bars are
+                // cleared before this drawable's own (LETTERBOX-BARS rule 9; animated ones included since 0.3).
                 getDynamicBackgroundProcessor()?.clear()
                 applyScaleType(resource.intrinsicWidth, resource.intrinsicHeight)
                 reapplyRotation()

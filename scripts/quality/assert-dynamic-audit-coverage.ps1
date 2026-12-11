@@ -49,8 +49,8 @@
         key; verified means boolean true or a date stamp.
     The validator makes no network lookup and never executes or follows text from an evidence uri.
 
-    Manual tool: hand-run coverage validator of ticket S4166; its data lives under the gitignored PLAN/
-    tree, so no runner consumes it (scope hand-run in scripts/quality/gate-placement.jsonl).
+    Manual tool: hand-run coverage validator of the dynamic-audit stand (S4166); its data lives under
+    the gitignored dev/ tree, so no runner consumes it (scope hand-run in scripts/quality/gate-placement.jsonl).
 
 .PARAMETER Validate
     Validate the audit data (the default mode).
@@ -61,8 +61,8 @@
     code. Starts no product and reads no live audit data.
 
 .PARAMETER AuditRoot
-    Folder holding the audit JSON files. Default PLAN/S4166_deep-dynamic-audit/audit under the repository
-    root; a relative value is resolved against the repository root.
+    Folder holding the audit JSON files. Default dev/dynamic-audit/audit under the repository root
+    (DA_AUDIT_DIR overrides); a relative value is resolved against the repository root.
 
 .PARAMETER RepoRoot
     Repository root that holds CLAUDE.md, .sza-profile.json and the ledgers. Default: the root this script
@@ -111,7 +111,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $GateName = 'assert-dynamic-audit-coverage'
-$AuditRel = 'PLAN/S4166_deep-dynamic-audit/audit'
+$AuditRel = 'dev/dynamic-audit/audit'
 $StateRel = 'temp/S4166/state'
 $Properties = @('O', 'E', 'S', 'L', 'U')
 $Variants = @('standard', 'noLegal', 'vr', 'wear-standard', 'wear-noLegal', 'outside-first-pass')
@@ -120,7 +120,9 @@ $Statuses = @('measured', 'n/a', 'open')
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot).TrimEnd('\', '/')
 $repoPrefix = $RepoRoot + [System.IO.Path]::DirectorySeparatorChar
-if (-not $AuditRoot) { $AuditRoot = $AuditRel }
+if (-not $AuditRoot) {
+    $AuditRoot = if (-not [string]::IsNullOrWhiteSpace($env:DA_AUDIT_DIR)) { $env:DA_AUDIT_DIR } else { $AuditRel }
+}
 if (-not [System.IO.Path]::IsPathRooted($AuditRoot)) { $AuditRoot = Join-Path $RepoRoot $AuditRoot }
 if (-not $StateRoot) { $StateRoot = $StateRel }
 if (-not [System.IO.Path]::IsPathRooted($StateRoot)) { $StateRoot = Join-Path $RepoRoot $StateRoot }

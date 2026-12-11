@@ -11,8 +11,8 @@ import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
-import com.sza.fastmediasorter.data.transfer.writeSynced
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
+import com.sza.fastmediasorter.core.storage.writeSynced
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber

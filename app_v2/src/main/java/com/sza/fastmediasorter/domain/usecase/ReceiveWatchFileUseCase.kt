@@ -5,9 +5,9 @@ import android.os.Environment
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.local.staging.StagedKind
 import com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider
-import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.data.transfer.local.LocalSink

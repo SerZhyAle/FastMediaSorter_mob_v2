@@ -23,7 +23,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
+import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
+import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
 import com.sza.fastmediasorter.core.streams.FaviconAtlasSlicer
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
@@ -587,9 +589,9 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 onBroadcastStopped = { source, signal ->
                     broadcastEnd.onStopped(this, source.url, signal, broadcastEndHost)
                 },
-                onBroadcastFailed = { source, reason ->
+                onBroadcastFailed = { source, detail ->
                     if (!broadcastEnd.onFailureSurfaced(this, source.url, broadcastEndHost)) {
-                        showStreamUnavailable(source, reason)
+                        showStreamUnavailable(source, detail)
                     }
                 },
                 onSuccess = { viewModel.recordStreamPlaySuccess(it.id) },
@@ -725,6 +727,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     startHealthProbe()
                     true
                 }
+                R.id.action_stream_hidden -> {
+                    showHiddenChannelsDialog()
+                    true
+                }
                 R.id.action_stream_clear_downloaded -> {
                     confirmClearDownloaded()
                     true
@@ -799,6 +805,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 // applies; the state collector sets the toggle icon on that first emission.
                 val mode = appliedDisplayMode
                 if (mode != null) updateDisplayToggleIcon(mode) else tintToolbarMenuIcons()
+                updateHiddenChannelsMenuItem(viewModel.hiddenSources.value)
             },
         )
         val launchLandscape =
@@ -1027,6 +1034,13 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             gridAdapter.playOutcomes = outcomes
             pinnedGridAdapter.playOutcomes = outcomes
         }
+        collectOnLifecycle(viewModel.hiddenSources) { hidden ->
+            updateHiddenChannelsMenuItem(hidden)
+        }
+        observeStreamEvents()
+    }
+
+    private fun observeStreamEvents() {
         collectOnLifecycle(viewModel.events) { event ->
             when (event) {
                 is StreamsViewModel.StreamsEvent.Message ->
@@ -1502,13 +1516,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     }
 
     /**
-     * S0581: a stream that did not respond. Offer to retry the same source or remove it from the
-     * local list (every listed stream is a persisted DB row, so removal is always meaningful).
-     *
-     * S1509: removal is offered only when the device had a network - otherwise the user's own dead
-     * link, not the channel, is what failed, and the dialog says so instead of proposing a deletion.
+     * S0581 / S1509 / S5508: surface the STREAM-BANK 2.17 failure dialog with Retry, redacted Copy
+     * report, Keep, and ownership-gated Hide (catalog) or confirmed Delete (user-owned).
      */
-    private fun showStreamUnavailable(played: StreamSourceEntity, reason: StreamFailureReason? = null) {
+    private fun showStreamUnavailable(played: StreamSourceEntity, detail: StreamFailureDetail? = null) {
         // S4160: removal and retry act on the stored row; a retry of a broadcast resolves from the top again.
         val source = played.copy(url = broadcastEndpoints.storedUrl(played.id, played.url))
         // S1509: one connectivity sample drives both the recorded outcome and the dialog, so the row
@@ -1519,18 +1530,52 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         viewModel.recordStreamPlayFailure(source.id, hasNetwork)
         StreamUnavailableDialog.show(
             activity = this,
-            channelTitle = source.title,
-            offline = !hasNetwork,
-            reason = reason,
-            onRetry = {
-                if (broadcastEndpoints.needsResolution(source.broadcastEndpoints)) {
-                    playBroadcast(source)
-                } else {
-                    inlineAudio.play(source, useBackgroundService = isBackgroundAudioEnabled())
-                }
+            request = StreamUnavailableDialog.Request(
+                channelTitle = source.title,
+                url = source.url,
+                surface = StreamPlaybackSurface.INLINE_AUDIO,
+                ownership = StreamChannelOwnership.of(source.sourceOrigin),
+                offline = !hasNetwork,
+                detail = detail,
+                onRetry = {
+                    if (broadcastEndpoints.needsResolution(source.broadcastEndpoints)) {
+                        playBroadcast(source)
+                    } else {
+                        inlineAudio.play(source, useBackgroundService = isBackgroundAudioEnabled())
+                    }
+                },
+                onHide = {
+                    viewModel.onHide(source)
+                    Toast.makeText(this, R.string.streams_channel_hidden_toast, Toast.LENGTH_SHORT).show()
+                },
+                onDeleteConfirmed = { viewModel.onRemove(source) },
+                onKeep = {},
+            ),
+        )
+    }
+
+    private fun updateHiddenChannelsMenuItem(hidden: List<StreamSourceEntity>) {
+        val item = binding.toolbar.menu.findItem(R.id.action_stream_hidden) ?: return
+        item.isVisible = hidden.isNotEmpty()
+        if (hidden.isNotEmpty()) {
+            item.title = getString(R.string.streams_hidden_channels_menu, hidden.size)
+        }
+    }
+
+    private fun showHiddenChannelsDialog() {
+        val hidden = viewModel.hiddenSources.value
+        StreamHiddenChannelsDialog.show(
+            activity = this,
+            channels = hidden,
+            titleOf = { it.title },
+            onUnhide = { channel ->
+                viewModel.onUnhide(channel)
+                Toast.makeText(this, R.string.streams_channel_unhidden_toast, Toast.LENGTH_SHORT).show()
             },
-            onRemove = { viewModel.onRemove(source) },
-            onDismiss = {},
+            onUnhideAll = {
+                viewModel.onUnhideAll()
+                Toast.makeText(this, R.string.streams_channel_unhidden_toast, Toast.LENGTH_SHORT).show()
+            },
         )
     }
 

@@ -43,7 +43,9 @@ class MainLayoutChromeManager(
     // current step at the moment it recomputes the span, the same way it reads the grid mode.
     private val resourceGridCellSize: () -> ResourceGridCellSize = { ResourceGridCellSize.DEFAULT },
     private val onControlBarFreeWidth: (Int) -> Unit = {},
-    private val onOverflowChanged: () -> Unit = {}
+    private val onOverflowChanged: () -> Unit = {},
+    // The table pane is inflated from a stub its own manager binds, so this activity binding has no field for it.
+    private val resourceTableFocusBand: () -> Pair<View, View>? = { null }
 ) {
 
     private var gridSpacingDecoration: RecyclerView.ItemDecoration? = null
@@ -98,7 +100,7 @@ class MainLayoutChromeManager(
         val isWide = config.isWideLayout()
         Timber.d("updateToolbarButtonLabels: isWide=$isWide")
         shortLandscape = config.isShortLandscape()
-        applyCommandBarMetrics()
+        applyCommandBarMetrics(isWide)
         applyToolbarSizing()
         applyLabels(isWide)
         applyControlBarOverflow()
@@ -108,13 +110,18 @@ class MainLayoutChromeManager(
      * Values come from qualified dimens, so the resource bucket - not this code - decides which
      * variant they belong to. The style itself is never swapped: a View reads it once at inflation.
      */
-    private fun applyCommandBarMetrics() {
+    private fun applyCommandBarMetrics(isWide: Boolean) {
         styleCommandButton(
             button = binding.btnExit,
             minWidthRes = R.dimen.main_cmd_first_min_width,
             paddingStartRes = R.dimen.main_cmd_first_padding_start,
             paddingEndRes = R.dimen.main_cmd_first_padding_end,
-            iconPaddingRes = R.dimen.main_cmd_first_icon_padding
+            iconPaddingRes = R.dimen.main_cmd_first_icon_padding,
+            iconGravity = if (isWide) {
+                MaterialButton.ICON_GRAVITY_TEXT_START
+            } else {
+                MaterialButton.ICON_GRAVITY_START
+            }
         )
         styleCommandButton(
             button = binding.btnMainDropdownMenu,
@@ -151,16 +158,17 @@ class MainLayoutChromeManager(
     }
 
     /**
-     * iconGravity is set to textStart for every command, including Exit, whose portrait copy declares
-     * plain start: with the label empty - which is the only state portrait ever shows - the two
-     * resolve to the same placement, so one write covers both variants.
+     * Portrait Exit uses ICON_GRAVITY_START so the icon sits flush at x=0 inside its 60dp leading
+     * cell (matching the programs and streams panels); ICON_GRAVITY_TEXT_START centers an empty-label
+     * button inside minWidth, shifting Exit right. Wide mode uses ICON_GRAVITY_TEXT_START with labels.
      */
     private fun styleCommandButton(
         button: MaterialButton,
         minWidthRes: Int,
         paddingStartRes: Int,
         paddingEndRes: Int,
-        iconPaddingRes: Int
+        iconPaddingRes: Int,
+        iconGravity: Int = MaterialButton.ICON_GRAVITY_TEXT_START
     ) {
         val res = activity.resources
         button.minWidth = res.getDimensionPixelSize(minWidthRes)
@@ -171,7 +179,7 @@ class MainLayoutChromeManager(
             button.paddingBottom
         )
         button.iconPadding = res.getDimensionPixelSize(iconPaddingRes)
-        button.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+        button.iconGravity = iconGravity
         button.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.main_cmd_text_size))
         AppCompatResources.getColorStateList(activity, R.color.command_button_text)
             ?.let(button::setTextColor)
@@ -560,7 +568,7 @@ class MainLayoutChromeManager(
      */
     fun moveVerticalBandFocus(currentFocus: View?, direction: Int): Boolean {
         val target = currentFocus?.let { focused ->
-            val bands = visibleVerticalBands(binding)
+            val bands = visibleVerticalBands(binding, resourceTableFocusBand())
             val currentIndex = bands.indexOfFirst { (container, _) -> isDescendantOrSelf(focused, container) }
             val nextIndex = when (direction) {
                 View.FOCUS_DOWN -> currentIndex + 1
@@ -693,7 +701,10 @@ internal fun mediaTypeLabelRes(type: MediaType): Int? = when (type) {
     else -> null
 }
 
-private fun visibleVerticalBands(binding: ActivityMainBinding): List<Pair<View, () -> View?>> = buildList {
+private fun visibleVerticalBands(
+    binding: ActivityMainBinding,
+    tableBand: Pair<View, View>?,
+): List<Pair<View, () -> View?>> = buildList {
     addIfPresent(binding.layoutControlButtons) { firstVisibleControlBarView(binding) }
     addIfPresent(binding.mainCollapsedPanelsRow) { firstVisibleCollapsedChip(binding) }
     addIfPresent(binding.mainProgramsPanel.root) { firstVisibleProgramsPanelView(binding) }
@@ -701,7 +712,7 @@ private fun visibleVerticalBands(binding: ActivityMainBinding): List<Pair<View, 
     addIfPresent(binding.tabResourceTypes) { activeResourceTabView(binding) }
     addIfPresent(binding.recordingIndicatorContainer.root) { firstVisibleRecordingView(binding) }
     addIfPresent(binding.mainFirstRunHints.cardFirstStepHint) { firstVisibleAddFolderView(binding) }
-    appendContentBand(binding, this)
+    appendContentBand(binding, tableBand, this)
     if (binding.mainStreamMiniControl.isVisible && binding.btnMainMiniPlayStop.isVisible) {
         add(binding.mainStreamMiniControl to { binding.btnMainMiniPlayStop })
     }
@@ -781,12 +792,12 @@ private fun firstVisibleAddFolderView(binding: ActivityMainBinding): View? {
 
 private fun appendContentBand(
     binding: ActivityMainBinding,
+    tableBand: Pair<View, View>?,
     bands: MutableList<Pair<View, () -> View?>>
 ) {
-    val tableContainer = binding.root.findViewById<View>(R.id.layoutResourceTable)
-    val tableHeader = binding.root.findViewById<View>(R.id.btnResourceTableSortName)
     when {
-        tableContainer?.isVisible == true && tableHeader?.isFocusable == true -> {
+        tableBand != null -> {
+            val (tableContainer, tableHeader) = tableBand
             bands += tableContainer to { tableHeader }
         }
         firstVisibleResourceView(binding) != null -> {

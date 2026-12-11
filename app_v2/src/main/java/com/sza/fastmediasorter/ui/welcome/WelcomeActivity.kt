@@ -35,7 +35,7 @@ import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.ActivityWelcomeBinding
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.domain.launcher.LauncherPrimaryWindow
-import com.sza.fastmediasorter.domain.usecase.WelcomePermissionContext
+import com.sza.fastmediasorter.domain.model.WelcomePermissionContext
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager

@@ -393,6 +393,32 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             grantKind = PermissionGrantKind.SYSTEM_SCREEN,
             rationaleRes = R.string.perm_rationale_notification_listener,
         ),
+        // Declared in src/main for remote-control brightness (S5240) and brightness edge gestures;
+        // decided by the user on Android's modify-system-settings screen.
+        PermissionEntry(
+            id = "write_settings",
+            manifestName = Manifest.permission.WRITE_SETTINGS,
+            titleRes = R.string.perm_title_write_settings,
+            descriptionRes = R.string.perm_desc_write_settings,
+            group = PermissionGroup.SYSTEM,
+            optional = true,
+            minSdk = 23,
+            grantKind = PermissionGrantKind.SYSTEM_SCREEN,
+            rationaleRes = R.string.perm_rationale_write_settings,
+        ),
+        // Declared in src/main for remote-control Do Not Disturb (S5240); decided by the user on
+        // Android's notification-policy access screen.
+        PermissionEntry(
+            id = "access_notification_policy",
+            manifestName = Manifest.permission.ACCESS_NOTIFICATION_POLICY,
+            titleRes = R.string.perm_title_access_notification_policy,
+            descriptionRes = R.string.perm_desc_access_notification_policy,
+            group = PermissionGroup.SYSTEM,
+            optional = true,
+            minSdk = 23,
+            grantKind = PermissionGrantKind.SYSTEM_SCREEN,
+            rationaleRes = R.string.perm_rationale_access_notification_policy,
+        ),
         // S1433: Network Monitor rows. Declared by src/networkMonitor, which only standard and
         // noLegal mount, so the build gate is what keeps the row out of the flavors whose merged
         // manifest never declares the permission - the parity test fails those variants otherwise.

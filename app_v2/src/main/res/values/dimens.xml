@@ -226,8 +226,9 @@
     <dimen name="control_bar_padding">4dp</dimen>
     <dimen name="control_button_size">48dp</dimen>
     <dimen name="control_button_size_compact">32dp</dimen>
-    <!-- Portrait-only width for the label-less "programs" overflow button (S0698): 1.5x the 48dp button height. Landscape shows a text label and keeps wrap_content. -->
-    <dimen name="main_programs_button_width_portrait">72dp</dimen>
+    <!-- Portrait-only width for the label-less overflow button: matches the 48dp portrait panel module
+         so trailing command-bar icons stay aligned with the programs and streams rows below. -->
+    <dimen name="main_programs_button_width_portrait">@dimen/main_panel_item_min_width</dimen>
     <dimen name="toolbar_row_height_compact">24dp</dimen>
     <!-- Settings Activity portrait title row, non-compact: the UI-SIZING ordinary touch floor (docs/ui/PHONE_SIZE_PROFILE.md) -->
     <dimen name="settings_title_row_height">@dimen/touch_target_min_height</dimen>
@@ -573,11 +574,12 @@
     <!-- S4283: a System information group tile is about 190dp wide on a 384dp phone, so every dp the
          chevron, icon, padding and copy button take comes out of the title column. -->
     <dimen name="system_info_group_padding_vertical">4dp</dimen>
-    <dimen name="system_info_group_padding_horizontal">6dp</dimen>
+    <dimen name="system_info_group_padding_horizontal">4dp</dimen>
     <dimen name="system_info_group_leading_spacing">4dp</dimen>
     <dimen name="system_info_group_title_text_size">14sp</dimen>
-    <!-- S4916: only the floor of the caption column; SystemInfoWindowManager widens it to the longest measured
-         title word, because the non-linear text scale does not move an sp width in step with the caption. -->
+    <!-- S4916: only the floor of the caption column; SystemInfoWindowManager widens it to two thirds of the
+         longest measured title word so long-word locales keep two columns with hyphenation while large
+         text scales still step down to one. -->
     <dimen name="system_info_group_caption_min_width">56sp</dimen>
     <dimen name="system_info_field_padding_horizontal">8dp</dimen>
     <dimen name="settings_divider_height">1dp</dimen>
@@ -1142,6 +1144,21 @@
 
     <!-- Edit-panel tile height; taller on tablets so the three rows use the screen. -->
     <dimen name="app_launch_panel_edit_tile_min_height">88dp</dimen>
+    <!-- Edit-panel hint inset: the grid's side padding plus a tile's own margin (8 + 6, landscape 24 + 6),
+         so the hint text starts at the tile cards' edge. -->
+    <dimen name="app_launch_panel_edit_hint_padding_horizontal">14dp</dimen>
+    <dimen name="app_launch_panel_edit_hint_padding_horizontal_land">30dp</dimen>
+    <!-- First-run player hint: auto-size bounds that keep the whole hint on screen at the largest font
+         scale instead of clipping its top and bottom. -->
+    <dimen name="player_first_run_hint_text_size_min">12sp</dimen>
+    <dimen name="player_first_run_hint_text_size_max">20sp</dimen>
+    <dimen name="player_first_run_hint_text_size_step">1sp</dimen>
+    <!-- Video error card: title size and the readable line length of its title and message. -->
+    <dimen name="player_video_error_title_text_size">17sp</dimen>
+    <dimen name="player_video_error_text_max_width">360dp</dimen>
+    <dimen name="player_video_error_icon_size">@dimen/icon_tier_40</dimen>
+    <!-- Storage-full screen: the explanation keeps a readable line length on a tablet. -->
+    <dimen name="storage_full_message_max_width">480dp</dimen>
     <!-- Image edit dialog preview: portrait sits above the controls, landscape beside them. -->
     <dimen name="image_edit_preview_height">200dp</dimen>
     <dimen name="image_edit_preview_height_land">220dp</dimen>

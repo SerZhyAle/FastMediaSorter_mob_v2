@@ -1001,6 +1001,15 @@
                             app:str_title="@string/link_autodownload_open_in_player_label"
                             app:str_subtitle="@string/link_autodownload_open_in_player_summary" />
 
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                            android:id="@+id/rowLinkAutodownloadSuppressSuccessNotification"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/margin_small"
+                            app:str_icon="@drawable/ic_cloud_download"
+                            app:str_title="@string/link_download_suppress_success_notification_label"
+                            app:str_subtitle="@string/link_download_suppress_success_notification_summary" />
+
                     </LinearLayout>
 
                     <!-- S0435: Screen-gestures extracted into its own collapsible group below (after this OS-interaction card). -->

@@ -92,12 +92,15 @@ import com.sza.fastmediasorter.wear.ui.player.common.rememberPlayerFileActionEnt
 import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionSteps
 import com.sza.fastmediasorter.wear.ui.player.common.secondaryRowColumns
 import timber.log.Timber
+import java.util.Locale
 import kotlin.math.pow
 
 /** The scrim behind the panel, dark enough to read white text over any picture. */
 private const val OVERLAY_SCRIM_ALPHA = 0.6f
 
 private val ERROR_GLYPH_SIZE = 48.dp
+private val FALLBACK_NOTICE_TOP_PADDING = 8.dp
+private val UNSUPPORTED_OR_OPTIONAL_IMAGE_EXTENSIONS = setOf("heic", "heif", "avif", "jxl", "svg")
 
 private const val SWIPE_THRESHOLD = 100f
 
@@ -733,17 +736,55 @@ private fun imageMenuActions(
 }
 
 /**
- * A photo that cannot be decoded is shown as the image glyph, not a warning: nothing is wrong from
- * the wearer's side (ICON-EXTERNAL rule 4). It keeps the name the photo would have been read by.
+ * Returns an uppercase format label when [fileName] carries an image extension whose watch
+ * decoder is platform-dependent or absent (MEDIA-VIEWER rules 6, 8.1, 8.2), or null for ordinary
+ * formats so the fallback uses generic decode-failure wording.
+ */
+internal fun imageDecodeFailureFormat(fileName: String?): String? {
+    val rawName = fileName?.trim().orEmpty()
+    val dotIndex = rawName.lastIndexOf('.')
+    if (dotIndex < 0 || dotIndex == rawName.lastIndex) return null
+    val extension = rawName.substring(dotIndex + 1).lowercase(Locale.ROOT)
+    return if (extension in UNSUPPORTED_OR_OPTIONAL_IMAGE_EXTENSIONS) {
+        extension.uppercase(Locale.ROOT)
+    } else {
+        null
+    }
+}
+
+/**
+ * A photo that cannot be decoded keeps the image glyph rather than a warning icon (ICON-EXTERNAL
+ * rule 4) and its file name as the glyph's description, paired with a readable failure notice so
+ * unavailable codecs and corrupt files are never hidden silently (MEDIA-VIEWER rule 6).
  */
 @Composable
 private fun ImageFallback(description: String?, modifier: Modifier = Modifier) {
-    Icon(
-        painter = painterResource(R.drawable.ic_image),
-        contentDescription = description,
-        tint = MaterialTheme.colors.onSurfaceVariant,
-        modifier = modifier.size(ERROR_GLYPH_SIZE)
-    )
+    val failedFormat = imageDecodeFailureFormat(description)
+    val notice = if (failedFormat != null) {
+        stringResource(R.string.wear_image_decode_format_failed, failedFormat)
+    } else {
+        stringResource(R.string.wear_image_decode_failed)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(wearScreenInsets()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_image),
+            contentDescription = description,
+            tint = MaterialTheme.colors.onSurfaceVariant,
+            modifier = Modifier.size(ERROR_GLYPH_SIZE)
+        )
+        Text(
+            text = notice,
+            style = MaterialTheme.typography.caption1,
+            color = MaterialTheme.colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = FALLBACK_NOTICE_TOP_PADDING)
+        )
+    }
 }
 
 @Composable

@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S1939: run the RELEASE-SCOPE quality gates in ONE process over the whole tree.
@@ -247,6 +247,7 @@ $gates = [ordered]@{
     # earlier master a finding (rule 10).
     'assert-product-identity.ps1'           = @('-Release')
     'assert-help-identity.ps1'              = @()
+    'assert-help-captures-fresh.ps1'        = @('-AllowNoCaptures')   # S5519 - CONTEXT-HELP rung 2 inputsHash + 0.8 carry-forward
     'assert-exchange-mark-pages.ps1'        = @()   # S4896 - EXCHANGE-MARK rung 4 over the help pages of rules 10-11
     # S3371. The numeric performance budgets in scripts/quality/perf-budgets.json, the first of them
     # the Wear cold start S3368 won. Rule 33 puts it here on all four criteria: a cold start

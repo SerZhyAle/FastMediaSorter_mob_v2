@@ -1128,4 +1128,23 @@
     <string name="phone_resource_pin_locked">PIN سے مقفل</string>
     <string name="system_info_state_expanded">پھیلا ہوا</string>
     <string name="system_info_state_collapsed">سمٹا ہوا</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">بیٹری: گھڑی %1$s، فون %2$s</string>
+    <string name="wear_battery_status_title">بیٹری</string>
+    <string name="wear_battery_device_watch">گھڑی</string>
+    <string name="wear_battery_device_phone">فون</string>
+    <string name="wear_battery_state_charging">چارج ہو رہی ہے</string>
+    <string name="wear_battery_state_discharging">ڈسچارج ہو رہی ہے</string>
+    <string name="wear_battery_state_full">مکمل</string>
+    <string name="wear_battery_remaining_fmt">باقی: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">مکمل ہونے تک: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">کھپت: %1$s</string>
+    <string name="wear_battery_current_fmt">کرنٹ: %1$d mA</string>
+    <string name="wear_battery_updated_fmt">اپ ڈیٹ ہوا: %1$s</string>
+    <string name="wear_battery_unavailable">اندازہ دستیاب نہیں</string>
+    <string name="wear_battery_phone_missing">پیئر کیے گئے فون سے ابھی کوئی رپورٹ نہیں آئی..</string>
+    <string name="wear_battery_refresh">ریفریش کریں</string>
+    <string name="wear_battery_duration_m">%1$d منٹ</string>
+    <string name="wear_battery_just_now">ابھی ابھی</string>
+    <string name="wear_image_decode_format_failed">%1$s گھڑی پر نہیں دکھایا جا سکا۔ اسے اپنے فون پر کھولیں۔</string>
+    <string name="wear_image_decode_failed">یہ تصویر نہیں دکھائی جا سکی۔ اسے اپنے فون پر کھولیں۔</string>
 </resources>

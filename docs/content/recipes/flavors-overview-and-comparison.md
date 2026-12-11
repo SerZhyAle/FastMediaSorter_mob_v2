@@ -30,6 +30,14 @@ steps:
       * **[Legacy edition](term:legacy-edition)** - for older Android devices, starting from Android 6, with most Standard features but without the [launcher](term:launcher) and the watch companion.
       * **[VR edition](term:vr-edition)** - for VR headsets such as [Meta Quest](term:meta-quest), with the full media set and [immersive mode](term:immersive-mode) for 3D and 360-degree files.
       * **[noLegal edition](term:nolegal-edition)** - a sideload-only edition, installed from an APK file outside the app stores. It has everything the Standard edition has, plus a few extras that stores do not allow.
+    image_bookmark:
+      shot_id: flavors.overview-and-comparison-meet-the-editions
+      device_profile: phone
+      screen_state: flavors-overview-and-comparison-meet-the-editions
+      alt: "Fast Media Sorter & Organizer screen showing Meet the Six Editions"
+      caption: "Meet the Six Editions."
+      title: "Screenshot: Meet the Six Editions"
+      desc: "App UI demonstrating Meet the Six Editions (phone)."
     callout:
       type: tip
       title: Not sure? Start with Standard
@@ -54,6 +62,14 @@ steps:
       * **Opening files from other apps** (Fast Media Sorter & Organizer as the default player) - in every edition except Lite.
 
       A feature that an edition does not have is not hidden behind a lock or a payment. It simply is not there: no menu item, no button and no setting for it.
+    image_bookmark:
+      shot_id: flavors.overview-and-comparison-what-differs
+      device_profile: phone
+      screen_state: flavors-overview-and-comparison-what-differs
+      alt: "Fast Media Sorter & Organizer screen showing See what each edition can and cannot do"
+      caption: "See what each edition can and cannot do."
+      title: "Screenshot: See what each edition can and cannot do"
+      desc: "App UI demonstrating See what each edition can and cannot do (phone)."
   - number: 3
     id: which-edition
     title: Find out which edition you have
@@ -86,6 +102,8 @@ steps:
       * **noLegal** - its own download page on the Fast Media Sorter & Organizer website. It is never published in a store.
 
       When you install an APK file yourself, Android asks whether you trust the source. That is normal for every app that does not come from a store: allow it once for the browser or file manager you are installing from. The [Android help page on unknown apps](https://support.google.com/android/answer/7391672) explains this screen. If Android shows a warning about the package, [this page explains why and what to tap](../../docs/INSTALL_TRUST.html).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Google Play Store listing and GitHub Releases web download pages (third-party storefront UI)"
     callout:
       type: warning
       title: Some editions replace each other

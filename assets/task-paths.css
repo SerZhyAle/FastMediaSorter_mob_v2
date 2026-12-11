@@ -58,7 +58,7 @@
 .task-card-profile {
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--gold);
+    color: var(--gold-strong);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     margin: 0 0 0.75rem 0;
@@ -75,16 +75,23 @@
 .task-card-link {
     display: inline-flex;
     align-items: center;
+    min-height: 28px;
     gap: 0.5rem;
     font-weight: 600;
     font-size: 0.95rem;
-    color: var(--acc);
+    color: var(--acc-strong);
     text-decoration: none;
     transition: color 0.2s ease;
 }
 
 .task-card-link:hover,
 .task-card-link:focus {
-    color: var(--acc-strong);
+    color: var(--acc);
     text-decoration: underline;
+}
+
+@media (pointer: coarse) {
+    .task-card-link {
+        min-height: 44px;
+    }
 }

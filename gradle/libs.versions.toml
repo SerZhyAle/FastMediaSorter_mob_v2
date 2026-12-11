@@ -81,8 +81,11 @@ androidx-work-multiprocess = "2.11.2"
 androidx-work-runtime-ktx = "2.11.2"
 appauth = "0.11.1"
 bouncycastle = "1.87"
-chucker-library = "4.4.0"
-chucker-library-no-op = "4.4.0"
+# S5529: 4.3.0+ pulls com.squareup.okhttp3:okhttp:5.x in compile scope (including library-no-op),
+# bypassing S5246's OkHttp 4.12.1 pin and breaking okhttp-mockwebserver 4.12.1. 4.2.0 is the last
+# Chucker release built on OkHttp 4.x.
+chucker-library = "4.2.0"
+chucker-library-no-op = "4.2.0"
 coil-coil-compose = "2.7.0"
 commons-net = "3.13.0"
 # S5245: Compose UI 1.12.1 (last BOM on minSdk 23); 2026.12.00 pulls 1.13.1 requiring minSdk 24.
@@ -116,6 +119,7 @@ kotlinx-coroutines-android = "1.11.0"
 kotlinx-coroutines-core = "1.11.0"
 kotlinx-coroutines-play-services = "1.11.0"
 kotlinx-coroutines-test = "1.11.0"
+kotlinx-serialization-json = "1.8.1"
 leakcanary-android = "2.14"
 leakcanary-android-instrumentation = "2.14"
 libvlc-libvlc-all = "3.7.8"
@@ -266,6 +270,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines-core" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinx-coroutines-play-services" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines-test" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization-json" }
 leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary-android" }
 leakcanary-android-instrumentation = { group = "com.squareup.leakcanary", name = "leakcanary-android-instrumentation", version.ref = "leakcanary-android-instrumentation" }
 libvlc-libvlc-all = { group = "org.videolan.android", name = "libvlc-all", version.ref = "libvlc-libvlc-all" }

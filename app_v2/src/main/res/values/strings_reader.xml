@@ -98,7 +98,7 @@
     <string name="text_unreadable_bytes">Some characters can\'t be read as %1$s and are shown as replacement marks.</string>
     <string name="pdf_search_scanning_page">Page %1$d..</string>
     <string name="pdf_search_document_no_text">No text found in this document</string>
-    <string name="text_editor_mode_switch_to_list">Switch to list mode</string>
+    <string name="text_editor_mode_switch_to_list">Switch to list view</string>
     <string name="text_editor_mode_switch_to_text">Switch to text mode</string>
     <string name="text_editor_checklist_add_item">Add item</string>
     <string name="text_editor_checklist_item_hint">List item..</string>

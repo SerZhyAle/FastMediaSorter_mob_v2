@@ -168,6 +168,7 @@ function Get-TempRootInventory {
         'EMPTY-STDIN.txt'                     # utils/start-detached.ps1 - one reusable sentinel, created once.
         'catalog-touch.marker'                # dev/CATALOG/scripts/query.ps1 writes it, the Rule 29 hook guard-catalog-before-kt-search.ps1 reads it, reset-catalog-touch-marker.ps1 removes it at SessionStart. Absent from S3030's census because it exists only between a catalog query and the next session start - an intermittent name is the one a one-shot census cannot see.
         'build-failure-digest.json'           # builders/build-failure-digest.ps1, behind .\a.ps1 bf. Overwritten in place.
+        'contract-catchup-fms-a.md'           # canon tools/contract-lag.ps1 -EmitSpec, at the -OutFile path /release Step 0 item 8 names. Rewritten each release.
         'detekt-gate-cache.json'              # quality/assert-detekt.ps1 - the clean-run cache keyed by a fingerprint of the analysed set.
         'standard-surface-snapshot.json'      # release/standard-surface-snapshot.ps1 (-OutFile default), read by release/standard-release-gate.ps1.
         'release-plan-imported.json'          # canon harness spec_catalog/_plan-ledger.ps1 - fingerprint of the legacy release files already imported into the ledger; the path is fixed to the profile temp dir.

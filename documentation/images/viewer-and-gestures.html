@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -447,6 +448,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Swipe from right to left to see the next picture in the folder, and from left to right to go back to the previous one. The order is the same as in the file browser, so if you sorted the folder by date, you walk through your photos by date.</p>
                         <p>You can also tap the screen instead of swiping. The screen is divided into invisible <span class="doc-link-term" data-term="touch-zones">touch zones</span>: a tap on the right side of the middle row opens the next file, a tap on the left side opens the previous one.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="images.viewer-and-gestures-next-previous"
+                             data-device-profile="phone"
+                             data-screen-state="images-viewer-and-gestures-next-previous"
+                             data-alt="Fast Media Sorter & Organizer screen showing Move to the next or previous photo"
+                             data-caption="Move to the next or previous photo."
+                             data-title="Screenshot: Move to the next or previous photo"
+                             data-desc="App UI demonstrating Move to the next or previous photo (phone)."></div>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 Keyboard and remote control
@@ -464,7 +473,7 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Put two fingers on the picture and spread them apart to zoom in; pinch them together to zoom out. While zoomed in, drag with one finger to look around the picture.</p>
-                        <p>By default the viewer loads a lighter copy of each picture, about 1920 pixels wide, so large photos open quickly. To see every pixel of a 50-megapixel photo when you zoom in - and to zoom while the <span class="doc-link-term" data-term="command-panel">command panel</span> is open - go to <strong>Settings</strong>, the <strong>Media</strong> tab, the <strong>Images, GIFs and slideshow</strong> section, and turn on <strong>Load images at full resolution</strong>.</p>
+                        <p>Normally the viewer loads a lighter copy of each picture, about 1920 pixels wide, so large photos open quickly. To see every pixel of a 50-megapixel photo when you zoom in - and to zoom while the <span class="doc-link-term" data-term="command-panel">command panel</span> is open - go to <strong>Settings</strong>, the <strong>Media</strong> tab, the <strong>Images, GIFs and slideshow</strong> section, and turn on <strong>Load images at full resolution</strong> (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>).</p>
                         <figure class="doc-figure" data-shot-id="images.viewer-pinch-zoom">
                             <img src="../assets/images/images/viewer-pinch-zoom.png" alt="A photo zoomed in with two fingers in the image viewer, showing a close-up of the details" class="doc-screenshot" loading="lazy" />
                             <figcaption>Pinch to zoom in on a photo.</figcaption>
@@ -521,7 +530,7 @@ layout: null
                         <h2 class="doc-step-title">Choose between the whole picture and a full screen</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>A photo rarely has exactly the shape of your screen. By default the viewer shows the whole picture and leaves thin empty bars at the edges, so nothing is cut off.</p>
+                        <p>A photo rarely has exactly the shape of your screen. In fit mode the viewer shows the whole picture and leaves thin empty bars at the edges, so nothing is cut off.</p>
                         <p>If you prefer the picture to cover the entire screen, go to <strong>Settings</strong>, the <strong>Media</strong> tab, the <strong>Images, GIFs and slideshow</strong> section, and turn on <strong>Crop images to fill screen</strong>. The edges of the picture that do not fit are then hidden. The same choice applies to the <a href="slideshow-and-transitions.html" class="doc-link">slideshow</a>.</p>
                         <figure class="doc-figure" data-shot-id="images.settings-crop-to-fill">
                             <img src="../assets/images/images/settings-crop-to-fill.png" alt="The Images, GIFs and slideshow settings section with the Crop images to fill screen switch turned off" class="doc-screenshot" loading="lazy" />

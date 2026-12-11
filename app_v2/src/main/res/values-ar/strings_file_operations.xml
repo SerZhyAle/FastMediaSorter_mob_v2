@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">لا يوجد تطبيق متاح لمشاركة أرشيف السجلات</string>
     <string name="export_logs_subject">سجلات تصحيح أخطاء Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">تصدير جميع الإعدادات إلى ملف</string>
-    <string name="export_settings_confirm_message">هل تريد إنشاء ملف تصدير بالإعدادات الحالية؟ كلمات مرور الشبكة ومفاتيح SSH وتسجيلات الدخول إلى المواقع ورموز PIN للمصادر غير مضمّنة - ستدخلها من جديد بعد الاستعادة.</string>
+    <string name="export_settings_confirm_message">هل تريد إنشاء ملف تصدير بالإعدادات الحالية؟ لا يتضمن الملف كلمات مرور الشبكة ومفاتيح SSH وعمليات تسجيل الدخول إلى المواقع ورموز PIN للمصادر - ستحتاج إلى إدخالها مجددًا بعد الاستعادة. الملف غير مشفّر، وقد تظل التفضيلات المحفوظة تحمل معلومات شخصية.</string>
     <string name="export_settings_confirm_title">إعدادات التصدير</string>
     <string name="export_success">تم تصدير الإعدادات إلى Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">حذف</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">حذف الملفات القديمة</string>
     <string name="delete_permanently">حذف نهائياً</string>
     <string name="delete_permission_denied">لا يوجد إذن لحذف هذا الملف</string>
-    <string name="delete_resource_message">هل أنت متأكد من رغبتك في حذف %1$s؟</string>
-    <string name="delete_resource_title">حذف المورد</string>
+    <string name="delete_resource_message">ستُزال %1$s من القائمة. تبقى الملفات في المجلد في مكانها.</string>
+    <string name="delete_resource_title">إزالة من القائمة؟</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">سلة المهملات غير متاحة لبعض الملفات - لقد تم حذفها نهائياً.</string>
     <string name="deleted_n_file_s">تم حذف الملف (الملفات) %1$d</string>
     <string name="deleted_n_files">تم حذف الملفات رقم %1$d.</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">تعذّر حفظ إعداداتك الحالية أولًا، لذا لم يتغير شيء. أفرغ بعض المساحة وحاول مجددًا.</string>
     <string name="restore_error_rollback">فشل التغيير، وقد تكون بعض الإعدادات مختلفة الآن. لاستعادتها، استورد الإعدادات السابقة لآخر استعادة.</string>
     <string name="restore_preview_secrets_excluded">لم تُستعَد: كلمات مرور الشبكة ومفاتيح SSH وتسجيلات الدخول إلى المواقع ورموز PIN للمصادر. أدخلها من جديد؛ يبقى المصدر المحمي مقفلًا حتى يُعيَّن رمز PIN الخاص به.</string>
+    <string name="delete_file_confirm">حذف \"%1$s\"؟ لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="delete_file_trash_confirm">حذف \"%1$s\"؟ سيُنقل إلى سلة المحذوفات بدلًا من محوه نهائيًا.</string>
+    <string name="rename_pattern_label">نمط الاسم (اختياري)</string>
+    <string name="rename_pattern_helper">{name} - الاسم القديم، {n} - الرقم، {nnn} - 001. يبقى الامتداد كما هو.</string>
+    <string name="addresource_connection_auth_failed">لم يقبل الخادم تسجيل الدخول. تحقق من اسم المستخدم وكلمة المرور أو المفتاح.</string>
+    <string name="addresource_connection_unreachable">تعذّر الوصول إلى الخادم. تحقق من العنوان والمنفذ ومن أن الخادم يعمل.</string>
+    <string name="addresource_connection_host_not_found">لم يُعثر على اسم الخادم. تحقق من كتابة العنوان.</string>
 </resources>

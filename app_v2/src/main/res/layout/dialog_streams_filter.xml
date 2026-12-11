@@ -149,7 +149,7 @@
                     android:layout_weight="1"
                     android:text="@string/streams_filter_category"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/toggler_desc_text_size" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -167,7 +167,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/resource_card_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
 
         <LinearLayout
@@ -195,7 +195,7 @@
                     android:layout_weight="1"
                     android:text="@string/streams_filter_language"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/toggler_desc_text_size" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -213,7 +213,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/resource_card_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
     </LinearLayout>
 
@@ -244,7 +244,7 @@
                 android:layout_weight="1"
                 android:text="@string/streams_filter_topic"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="@dimen/toggler_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
             <ImageView
                 android:layout_width="wrap_content"
@@ -262,7 +262,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/colorPrimary"
-            android:textSize="@dimen/resource_card_desc_text_size" />
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
     </LinearLayout>
 
     <!-- Country + domain as two tappable columns, mirroring the Category + Language pair above. -->
@@ -298,7 +298,7 @@
                     android:layout_weight="1"
                     android:text="@string/streams_filter_country"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/toggler_desc_text_size" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -316,7 +316,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/resource_card_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
 
         <LinearLayout
@@ -344,7 +344,7 @@
                     android:layout_weight="1"
                     android:text="@string/streams_filter_domain"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/toggler_desc_text_size" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -362,7 +362,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/resource_card_desc_text_size" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
         </LinearLayout>
     </LinearLayout>
 
@@ -375,6 +375,6 @@
         android:minHeight="@dimen/list_item_height"
         android:text="@string/streams_filter_pinned_only"
         android:textColor="?attr/colorOnSurface"
-        android:textSize="@dimen/resource_card_desc_text_size" />
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body" />
 
 </LinearLayout>

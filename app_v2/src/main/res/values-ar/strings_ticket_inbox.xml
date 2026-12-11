@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">تقديم تذكرة</string>
-    <string name="ticket_inbox_row_subtitle">أرسل مهمة مع ملاحظة صوتية ولقطات شاشة وسجلات إلى صندوق تذاكر SZA في Google Drive الخاص بك</string>
+    <string name="ticket_inbox_row_subtitle">أرسل لنفسك مهمة مع ملاحظة صوتية ولقطات شاشة وسجلات - تصل إلى جهاز الكمبيوتر عبر Google Drive الخاص بك</string>
     <string name="ticket_inbox_text_hint">ما المطلوب إنجازه</string>
     <string name="ticket_inbox_project_label">المشروع</string>
     <string name="ticket_inbox_project_none">بلا مشروع - يُفرز على الكمبيوتر</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">تسجيل</string>
     <string name="ticket_inbox_attach_caption">ملف</string>
     <string name="ticket_inbox_logs_caption">سجل</string>
+    <string name="ticket_inbox_destination_exchange_direct">هذا الكمبيوتر (حساب التبادل)</string>
+    <string name="ticket_inbox_state_direct_sent">على الخادم - بانتظار الكمبيوتر</string>
+    <string name="ticket_inbox_state_direct_received">تم الاستلام على الكمبيوتر</string>
+    <string name="ticket_inbox_state_direct_waiting">بانتظار الإرسال إلى الكمبيوتر: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">لا يستقبل أي من أجهزة الكمبيوتر لديك تذاكر عبر هذا الحساب بعد. فعّل استقبال التذاكر في البرنامج على الكمبيوتر.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">لا يستطيع الخادم استيعاب هذه التذكرة: فهي أكبر من حدّه أو أن قائمة الانتظار ممتلئة. أزل الملفات الكبيرة أو حاول لاحقًا.</string>
+    <string name="ticket_inbox_direct_reason_capacity">الخادم مشغول الآن. تبقى التذكرة على هاتفك وسيُعاد إرسالها.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">لا يدعم خادم التبادل هذا التذاكر المباشرة بعد. حدّث الخادم أو اختر وجهة أخرى.</string>
+    <string name="ticket_inbox_direct_reason_guest">لا يمكن لحساب الضيف إرسال تذاكر مباشرة. سجّل الدخول بحسابك أو اختر وجهة أخرى.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">تعذّر الوصول إلى خادم التبادل - تحقق من اتصالك وحاول لاحقًا.</string>
+    <string name="ticket_inbox_refusal_expired">انتهت صلاحية التذكرة قبل أن يفتحها الكمبيوتر - اضغط \"إعادة الإرسال\" لإرسال تذكرة جديدة</string>
+    <string name="ticket_inbox_intro">مهمة لنفسك: تُسلَّم إلى الكمبيوتر. للكتابة إلى شخص آخر، استخدم \"إرسال رأيك\".</string>
+    <string name="ticket_inbox_account">حساب Google: %1$s</string>
+    <string name="ticket_inbox_account_none">لم يتم تسجيل الدخول إلى أي حساب Google بعد. تنتظر التذكرة على هذا الهاتف إلى أن تسمح بالوصول إلى Google Drive.</string>
 </resources>

@@ -33,7 +33,7 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.PhoneBatteryReport
-import com.sza.fastmediasorter.wear.domain.usecase.WatchBatteryRuntimeSnapshot
+import com.sza.fastmediasorter.wear.domain.model.WatchBatteryRuntimeSnapshot
 import com.sza.fastmediasorter.wear.ui.common.WearActionButton
 import com.sza.fastmediasorter.wear.ui.common.WearCellShape
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn

@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -433,11 +434,19 @@ layout: null
                     <div class="doc-step-body">
                         <p>Immersive mode is a headset feature, so it lives in the two editions that run on one: the <span class="doc-link-term" data-term="nolegal-edition">noLegal edition</span>, the general-purpose sideload build that happens to work on a headset too, and the <span class="doc-link-term" data-term="vr-edition">VR edition</span>, built specifically for one. Every other edition - Standard, Lite, Photos, Legacy - never shows a VR button anywhere, because the capability is not compiled in. See the full grid in the <span class="doc-link-term" data-term="edition">edition</span> comparison if you are choosing between them.</p>
                         <p>On the headset itself, Fast Media Sorter & Organizer checks what it is running on before it shows anything immersive: a real <span class="doc-link-term" data-term="meta-quest">Meta Quest</span>, a non-Quest Android XR headset, or a device with no XR support at all. Nothing here is a manual setting - plug in a supported headset and the VR controls simply appear; leave the app on an ordinary phone and they simply do not.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.headset-setup-and-openxr-which-editions-which-headsets"
+                             data-device-profile="phone"
+                             data-screen-state="vr-headset-setup-and-openxr-which-editions-which-headsets"
+                             data-alt="Fast Media Sorter & Organizer screen showing Which edition, which headset"
+                             data-caption="Which edition, which headset."
+                             data-title="Screenshot: Which edition, which headset"
+                             data-desc="App UI demonstrating Which edition, which headset (phone)."></div>
                     </div>
                 </div>
 
                 <!-- Step 2 -->
-                <div class="doc-step" id="installing">
+                <div class="doc-step" id="installing" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">2</span>
                         <h2 class="doc-step-title">Installing on the headset</h2>
@@ -476,6 +485,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Under that switch sits <a href="https://www.khronos.org/openxr/" target="_blank" rel="noopener" class="doc-link-external">OpenXR</a>, the open standard most VR and mixed-reality headsets speak - it is what lets Fast Media Sorter & Organizer talk to a Meta Quest and to other Android XR headsets through the same code instead of one app build per brand. When you step into an immersive session, Fast Media Sorter & Organizer hands off to a dedicated screen of its own with a steady frame loop built for a headset display, so the picture stays smooth while everything else - your file list, your settings - waits for you on the other side, unchanged, for when you step back out.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.headset-setup-and-openxr-what-runs-it"
+                             data-device-profile="phone"
+                             data-screen-state="vr-headset-setup-and-openxr-what-runs-it"
+                             data-alt="Fast Media Sorter & Organizer screen showing What is actually running the show"
+                             data-caption="What is actually running the show."
+                             data-title="Screenshot: What is actually running the show"
+                             data-desc="App UI demonstrating What is actually running the show (phone)."></div>
                     </div>
                 </div>
 
@@ -490,6 +507,14 @@ layout: null
                         <p>Fast Media Sorter & Organizer calls its immersive playback session <span class="doc-link-term" data-term="vr-cinema">VR Cinema</span>, and it is never more than one tap away from a video, wherever you found it:</p>
                         <ul><li>From a video tile in the <span class="doc-link-term" data-term="file-browser">file browser</span>, the tile's overflow menu offers <strong>Open in VR Cinema</strong>.</li><li>From a video <span class="doc-link-term" data-term="resource">resource</span> in the resource list, the same entry sits in that resource's own menu.</li><li>From inside the flat <span class="doc-link-term" data-term="video-player">video player</span>, it is a badge and an overflow entry - covered in <a href="spatial-cinema-playback.html" class="doc-link">spatial 3D/360 cinema and video playback</a>.</li></ul>
                         <p>If the headset is busy or not reachable at the moment, Fast Media Sorter & Organizer says so plainly - <strong>VR Cinema is unavailable right now</strong> - rather than leaving you staring at nothing.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.headset-setup-and-openxr-vr-cinema-entry-points"
+                             data-device-profile="phone"
+                             data-screen-state="vr-headset-setup-and-openxr-vr-cinema-entry-points"
+                             data-alt="Fast Media Sorter & Organizer screen showing Launch VR Cinema from wherever you are"
+                             data-caption="Launch VR Cinema from wherever you are."
+                             data-title="Screenshot: Launch VR Cinema from wherever you are"
+                             data-desc="App UI demonstrating Launch VR Cinema from wherever you are (phone)."></div>
                     </div>
                 </div>
 
@@ -540,6 +565,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>The first time you go immersive after installing, Fast Media Sorter & Organizer shows a legend of every controller binding: touch controllers (Quest 2, 3 and Pro), hand tracking with controllers set aside, a Bluetooth keyboard and a Bluetooth mouse, each in its own section. Any press closes it - you are not stuck reading it - and a <strong>HELP</strong> button on the HUD strip brings it straight back whenever you want a refresher, or long-press the Y button (or F1 on a keyboard) to reopen it yourself.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.headset-setup-and-openxr-controls-legend"
+                             data-device-profile="phone"
+                             data-screen-state="vr-headset-setup-and-openxr-controls-legend"
+                             data-alt="Fast Media Sorter & Organizer screen showing Learn the controls, right inside the headset"
+                             data-caption="Learn the controls, right inside the headset."
+                             data-title="Screenshot: Learn the controls, right inside the headset"
+                             data-desc="App UI demonstrating Learn the controls, right inside the headset (phone)."></div>
                     </div>
                 </div>
 
@@ -551,6 +584,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>However you got in, one input reliably takes you back out: the B button on a touch controller, a key press on a Bluetooth keyboard, or the matching hand-tracking gesture - Fast Media Sorter & Organizer treats them all as the same "please exit" signal. There is a short grace period right after the first frame appears, so a stray button press while the picture is still loading will not throw you straight back out again.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.headset-setup-and-openxr-leaving-immersive"
+                             data-device-profile="phone"
+                             data-screen-state="vr-headset-setup-and-openxr-leaving-immersive"
+                             data-alt="Fast Media Sorter & Organizer screen showing Leaving immersive mode"
+                             data-caption="Leaving immersive mode."
+                             data-title="Screenshot: Leaving immersive mode"
+                             data-desc="App UI demonstrating Leaving immersive mode (phone)."></div>
                     </div>
                 </div>
 
@@ -564,6 +605,14 @@ layout: null
                         <p><strong>Editions:</strong> noLegal.</p>
                         <p>The same <strong>3D-VR playback and controls</strong> section in Settings has a <strong>Test Immersive</strong> button: it opens a sample 360° image in immersive mode on the spot, so you can confirm the headset and the app are talking to each other without hunting down a real 360° file first. If the session cannot start, Fast Media Sorter & Organizer says so directly - <strong>Cannot start VR. Check that your headset is connected.</strong> - and if it drops mid-session, <strong>VR session ended unexpectedly.</strong></p>
                         <p>The self-test's decoder is built to survive a low-memory device rather than crash it, and if your own device has no sample media handy, Fast Media Sorter & Organizer ships one anyway: a royalty-free 360° image bundled with the app, used as the fallback whenever the diagnostic needs something to show.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="vr.headset-setup-and-openxr-self-test-and-fallback"
+                             data-device-profile="phone"
+                             data-screen-state="vr-headset-setup-and-openxr-self-test-and-fallback"
+                             data-alt="Fast Media Sorter & Organizer screen showing Something not showing up? Test it and see"
+                             data-caption="Something not showing up? Test it and see."
+                             data-title="Screenshot: Something not showing up? Test it and see"
+                             data-desc="App UI demonstrating Something not showing up? Test it and see (phone)."></div>
                     </div>
                 </div>
 

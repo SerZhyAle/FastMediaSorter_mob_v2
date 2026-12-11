@@ -12,7 +12,7 @@
     <string name="welcome_description_1">Votre gestionnaire multimédia tout-en-un.\nParcourez, triez et gérez vos fichiers sur le stockage local, réseau et cloud, le tout avec des gestes tactiles intuitifs.</string>
     <string name="welcome_description_1_details">Fast Media Sorter &amp; Organizer réunit tous les types de médias au même endroit. Ouvrez des photos, des vidéos, des GIF et de la musique depuis votre appareil, un partage réseau ou un stockage cloud - et triez-les en quelques appuis plutôt qu\'avec des menus à appui long.\n\nTout ce que vous réglez ici peut être modifié plus tard dans les Paramètres, il n\'y a donc aucun mauvais choix sur cet écran - appuyez simplement sur Suivant pour continuer.</string>
     <string name="welcome_description_3" formatted="false">Le lecteur utilise 9 zones tactiles (grille 3×3) pour des actions rapides. Appuyez sur les zones pour naviguer, copier, déplacer, supprimer des fichiers ou accéder au panneau de commandes. Voir le schéma ci-dessus pour plus de détails.</string>
-    <string name="welcome_language_picker_hint">Choisir la langue de l\'application</string>
+    <string name="welcome_language_picker_hint">Choisir la langue de l\'interface</string>
     <string name="welcome_profile_audio_player_desc">Idéal pour les appareils audio seuls ou les lecteurs MP3. Masque photos et vidéos ; optimise la lecture en arrière-plan et l\'écran de lecture en cours.</string>
     <string name="welcome_profile_audio_player_title">Lecteur audio</string>
     <string name="welcome_profile_car_head_unit_desc">Idéal pour les autoradios Android. Utilise de très grands boutons, garde l\'écran allumé et privilégie la lecture aux opérations sur les fichiers.</string>
@@ -128,7 +128,7 @@
     <string name="welcome_func_documents">Documents</string>
     <string name="welcome_func_ocr">Reconnaissance de texte (OCR)</string>
     <string name="welcome_func_translation">Traduction</string>
-    <string name="welcome_func_file_manager_desc">Autorise le mode Tous les fichiers. Vous l\'activez toujours source par source.</string>
+    <string name="welcome_func_file_manager_desc">Affiche aussi les fichiers non multimédias - archives, programmes d\'installation et autres types. Activez-le ressource par ressource.</string>
     <string name="welcome_func_audio_desc">Lisez musique et audio, triez les morceaux dans des dossiers.</string>
     <string name="welcome_func_video_desc">Lisez des vidéos et triez les clips avec le lecteur intégré.</string>
     <string name="welcome_func_documents_desc">Ouvrez PDF, texte, livres numériques et fichiers bureautiques.</string>
@@ -271,4 +271,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU monothread</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU multithread</string>
     <string name="welcome_skip">Ignorer</string>
+    <string name="welcome_default_player_hint_tv">Sélectionnez l\'un des boutons - une boîte de dialogue apparaîtra. Choisissez Fast Media Sorter &amp; Organizer et appuyez sur <b>Toujours</b>.</string>
+    <string name="welcome_language_button_label">Langue : %1$s</string>
+    <string name="welcome_enable_all_hint">Active toutes les fonctions et autorisations et termine la configuration</string>
 </resources>

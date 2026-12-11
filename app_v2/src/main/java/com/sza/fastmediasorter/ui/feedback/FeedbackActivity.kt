@@ -109,7 +109,14 @@ class FeedbackActivity : AppCompatActivity() {
             TooltipCompat.setTooltipText(inputs.feedbackPhotoButton, reason)
         }
         inputs.feedbackPhotoButton.setOnClickListener { startPhoto() }
-        inputs.feedbackVoiceButton.isVisible = voice.isAvailable()
+        val voiceAvailable = voice.isAvailable()
+        inputs.feedbackVoiceButton.isEnabled = voiceAvailable
+        inputs.feedbackVoiceUnavailableText.isVisible = !voiceAvailable
+        if (!voiceAvailable) {
+            val reason = getString(R.string.feedback_voice_unavailable)
+            inputs.feedbackVoiceButton.contentDescription = reason
+            TooltipCompat.setTooltipText(inputs.feedbackVoiceButton, reason)
+        }
         inputs.feedbackVoiceButton.setOnClickListener { toggleVoice() }
         inputs.feedbackLogsButton.setOnClickListener { viewModel.attachLogs() }
         sendTo = FeedbackSendToManager(this, sendToMenuManager)
@@ -194,7 +201,7 @@ class FeedbackActivity : AppCompatActivity() {
     }
 
     private fun toggleVoice() {
-        if (voiceJob?.isActive == true) return
+        if (!voice.isAvailable() || voiceJob?.isActive == true) return
         if (!voice.isRecording) {
             askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
             return

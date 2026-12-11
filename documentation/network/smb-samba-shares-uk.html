@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -440,7 +441,7 @@ layout: null
                 </div>
 
                 <!-- Step 1 -->
-                <div class="doc-step" id="share-on-windows">
+                <div class="doc-step" id="share-on-windows" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">1</span>
                         <h2 class="doc-step-title">Спершу відкрийте спільний доступ до папки у Windows</h2>
@@ -482,6 +483,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Сканування потребує, щоб телефон і комп'ютер були в одному сегменті мережі. У будь-якому разі поля однакові:</p>
                         <ul><li><strong>IP сервера</strong> - адреса комп'ютера, наприклад <code>192.168.1.100</code>.</li><li><strong>Ім'я користувача</strong> і <strong>Пароль</strong> спільної папки, і <strong>Домен (необов'язково)</strong> лише якщо у вашій мережі він є («Лишіть порожнім, якщо не потрібно»).</li><li><strong>Порт</strong> - лишіть за замовчуванням (<code>445</code>), якщо вам не сказали інше.</li><li><strong>Ім'я ресурсу /папки</strong> - точна назва, яку Windows дала спільній папці, наприклад <code>Common</code> чи <code>Photos</code>.</li><li><strong>Назва ресурсу</strong> - як папка називатиметься на вашому списку ресурсів; лишіть порожнім, і застосунок сам її назве.</li></ul>
+                        <figure class="doc-figure" data-shot-id="network.smb-connection-form">
+                            <img src="../assets/images/network/smb-connection-form.png" alt="Діалог налаштування мережевої папки SMB з адресою сервера та обліковими даними" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Введення адреси SMB-сервера та облікових даних вручну.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -509,6 +514,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Одразу після додавання мережевої папки застосунок тихо вимірює, наскільки швидко він може читати й писати в неї, і підбирає кількість паралельних потоків передавання й розмір буфера, що пасують саме цьому комп'ютеру - нічого спостерігати, нічого натискати. Швидкий NAS на доброму з'єднанні отримує більше паралельних потоків; повільний чи перевантажений - менше, щоб копіювання його не задушило. Кількість потоків усе ще можна встановити вручну в <strong>Налаштуваннях</strong>, але зазвичай потреби в цьому немає.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.smb-samba-shares-speed-tuning"
+                             data-device-profile="phone"
+                             data-screen-state="network-smb-samba-shares-speed-tuning"
+                             data-alt="Екран Fast Media Sorter & Organizer: Чому вам ніколи не треба підбирати швидкість передавання вручну"
+                             data-caption="Чому вам ніколи не треба підбирати швидкість передавання вручну."
+                             data-title="Знімок екрана: Чому вам ніколи не треба підбирати швидкість передавання вручну"
+                             data-desc="Інтерфейс застосунку для кроку: Чому вам ніколи не треба підбирати швидкість передавання вручну (phone)."></div>
                     </div>
                 </div>
 
@@ -541,6 +554,14 @@ layout: null
                     <div class="doc-step-body">
                         <p><span class="doc-link-term" data-term="smb">SMB</span> - це те, чим від природи говорять Windows і більшість NAS-пристроїв: ви відкриваєте папку, і будь-який комп'ютер чи телефон у тій самій мережі може її переглядати, не потребуючи пам'ятати адресу сервера, окрім імені чи IP комп'ютера. Проте він працює лише у вашій локальній мережі: спрямуйте його на сервер в інтернеті - і він не підключиться.</p>
                         <p><span class="doc-link-term" data-term="ftp">FTP</span> і <span class="doc-link-term" data-term="sftp">SFTP</span> досягають сервера за адресою замість назви спільної папки, і працюють так само добре через інтернет, як і в домашній мережі - корисно для сервера, що живе поза домом, або NAS з увімкненим FTP замість SMB. SFTP шифрує все, що надсилає; звичайний FTP - ні, тож використовуйте його лише там, де SFTP не пропонується. Повний огляд, включно зі входом за SSH-ключем, - у <a href="sftp-ftp-servers-uk.html" class="doc-link">Підключенні серверів SFTP та FTP</a>.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="network.smb-samba-shares-smb-vs-others"
+                             data-device-profile="phone"
+                             data-screen-state="network-smb-samba-shares-smb-vs-others"
+                             data-alt="Екран Fast Media Sorter & Organizer: Як SMB порівнюється з FTP і SFTP, простими словами"
+                             data-caption="Як SMB порівнюється з FTP і SFTP, простими словами."
+                             data-title="Знімок екрана: Як SMB порівнюється з FTP і SFTP, простими словами"
+                             data-desc="Інтерфейс застосунку для кроку: Як SMB порівнюється з FTP і SFTP, простими словами (phone)."></div>
                     </div>
                 </div>
 

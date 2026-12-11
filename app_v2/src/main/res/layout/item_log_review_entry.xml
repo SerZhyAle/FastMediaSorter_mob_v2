@@ -7,12 +7,11 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
-    <com.google.android.material.checkbox.MaterialCheckBox
+    <!-- Title left empty: the text beside it is a separate target that opens the preview. -->
+    <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
         android:id="@+id/cbLogEntryInclude"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:minWidth="48dp"
-        android:minHeight="48dp" />
+        android:layout_height="wrap_content" />
 
     <LinearLayout
         android:id="@+id/layoutLogEntryOpen"

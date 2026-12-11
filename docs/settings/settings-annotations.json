@@ -1494,6 +1494,11 @@
     "ru": "Открывает скачанный файл в плеере сразу после завершения автоматической загрузки.",
     "uk": "Відкриває завантажений файл у плеєрі одразу після завершення автоматичного завантаження."
   },
+  "rowLinkAutodownloadSuppressSuccessNotification": {
+    "en": "Hides the completion notification and success toast when a download from a received link finishes without errors. Errors, partial batch failures, and sign-in prompts are still shown.",
+    "ru": "Скрывает уведомление о завершении и тост об успехе, когда загрузка по полученной ссылке проходит без ошибок. Ошибки, частичные сбои пакетов и запросы входа по-прежнему показываются.",
+    "uk": "Приховує сповіщення про завершення та тост про успіх, коли завантаження за отриманим посиланням проходить без помилок. Помилки, часткові збої пакетів і запити входу й надалі показуються."
+  },
   "rowLinkAutodownloadWithoutAsking": {
     "en": "Downloads a link shared from another app at once into the chosen destination, with no confirmation window. Enabling it also turns on Download incoming links. A link that arrives with other text is still confirmed. Off by default, because any app can then make the phone fetch its link.",
     "ru": "Ссылка из другого приложения сразу скачивается в выбранное место, без окна подтверждения. Включение этого параметра также включает «Скачивать входящие ссылки». Если вместе со ссылкой пришёл другой текст, подтверждение остаётся. По умолчанию выключено: иначе любое приложение может заставить телефон скачать свою ссылку.",
@@ -2248,6 +2253,26 @@
     "en": "Shows every saved request, newest first.",
     "ru": "Показывает все сохранённые запросы, сначала самые новые.",
     "uk": "Показує всі збережені запити, спочатку найновіші."
+  },
+  "btnExternalControlAllowAll": {
+    "en": "Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed.",
+    "ru": "Разрешает присылать команды этому телефону всем устройствам учётной записи из списка, у которых ещё нет разрешения. Видна, только пока такое устройство есть в списке.",
+    "uk": "Дозволяє надсилати команди цьому телефону всім пристроям облікового запису зі списку, які ще не мають дозволу. Видно, лише поки такий пристрій є у списку."
+  },
+  "headerExternalControlTargets": {
+    "en": "Lists the other devices of your account that this phone can send commands to.",
+    "ru": "Показывает другие устройства вашей учётной записи, которым этот телефон может отправлять команды.",
+    "uk": "Показує інші пристрої вашого облікового запису, яким цей телефон може надсилати команди."
+  },
+  "headerExternalControlTargetCommands": {
+    "en": "Lists the commands you can send to the device chosen above.",
+    "ru": "Показывает команды, которые можно отправить выбранному выше устройству.",
+    "uk": "Показує команди, які можна надіслати вибраному вище пристрою."
+  },
+  "headerExternalControlSent": {
+    "en": "Shows the commands this phone sent and how each one ended.",
+    "ru": "Показывает команды, отправленные с этого телефона, и чем закончилась каждая.",
+    "uk": "Показує команди, надіслані з цього телефону, і чим закінчилася кожна."
   },
   "btnSftpExchangePortal": {
     "en": "Opens the portal page about reaching your shared folders from outside the home network, step by step.",

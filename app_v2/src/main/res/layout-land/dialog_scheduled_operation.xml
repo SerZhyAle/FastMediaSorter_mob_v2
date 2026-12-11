@@ -103,7 +103,7 @@
                         android:layout_height="wrap_content"
                         android:alpha="0.7"
                         android:text="@string/scheduled_op_type_label"
-                        android:textAppearance="?attr/textAppearanceCaption" />
+                        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"

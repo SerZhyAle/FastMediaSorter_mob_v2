@@ -816,11 +816,17 @@ private fun isUnreachableException(throwable: Throwable): Boolean = when (throwa
     else -> false
 }
 
+/**
+ * The `scheme://host[:port]` a remote path addresses. The batch loops read their paths from java.io.File,
+ * which folds `sftp://host/..` into `sftp:/host/..` on a device, so the slashes after the scheme are optional;
+ * requiring `://` left every device path without a key and the bail-out never fired.
+ */
 internal fun remoteHostKey(path: String): String? {
-    val separator = path.indexOf(SCHEME_SEPARATOR)
-    val scheme = if (separator > 0) path.substring(0, separator).lowercase() else null
+    val colon = path.indexOf(':')
+    val scheme = if (colon > 0) path.substring(0, colon).lowercase() else null
     val authority = if (scheme != null && scheme in REMOTE_HOST_SCHEMES) {
-        path.substring(separator + SCHEME_SEPARATOR.length)
+        path.substring(colon + 1)
+            .trimStart('/')
             .substringBefore('/')
             .substringAfterLast('@')
             .lowercase()
@@ -849,5 +855,4 @@ internal fun noteIfHostUnreachable(
 }
 
 private const val MAX_UNREACHABLE_CAUSE_DEPTH = 8
-private const val SCHEME_SEPARATOR = "://"
 private val REMOTE_HOST_SCHEMES = setOf("sftp", "smb", "ftp")

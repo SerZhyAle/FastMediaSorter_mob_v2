@@ -40,6 +40,14 @@ steps:
       Swipe from right to left to see the next picture in the folder, and from left to right to go back to the previous one. The order is the same as in the file browser, so if you sorted the folder by date, you walk through your photos by date.
 
       You can also tap the screen instead of swiping. The screen is divided into invisible [touch zones](term:touch-zones): a tap on the right side of the middle row opens the next file, a tap on the left side opens the previous one.
+    image_bookmark:
+      shot_id: images.viewer-and-gestures-next-previous
+      device_profile: phone
+      screen_state: images-viewer-and-gestures-next-previous
+      alt: "Fast Media Sorter & Organizer screen showing Move to the next or previous photo"
+      caption: "Move to the next or previous photo."
+      title: "Screenshot: Move to the next or previous photo"
+      desc: "App UI demonstrating Move to the next or previous photo (phone)."
     callout:
       type: tip
       title: Keyboard and remote control
@@ -50,7 +58,7 @@ steps:
     text: |
       Put two fingers on the picture and spread them apart to zoom in; pinch them together to zoom out. While zoomed in, drag with one finger to look around the picture.
 
-      By default the viewer loads a lighter copy of each picture, about 1920 pixels wide, so large photos open quickly. To see every pixel of a 50-megapixel photo when you zoom in - and to zoom while the [command panel](term:command-panel) is open - go to **Settings**, the **Media** tab, the **Images, GIFs and slideshow** section, and turn on **Load images at full resolution**.
+      Normally the viewer loads a lighter copy of each picture, about 1920 pixels wide, so large photos open quickly. To see every pixel of a 50-megapixel photo when you zoom in - and to zoom while the [command panel](term:command-panel) is open - go to **Settings**, the **Media** tab, the **Images, GIFs and slideshow** section, and turn on **Load images at full resolution** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
     image_bookmark:
       shot_id: images.viewer-pinch-zoom
       device_profile: phone
@@ -97,7 +105,7 @@ steps:
     id: fit-or-fill
     title: Choose between the whole picture and a full screen
     text: |
-      A photo rarely has exactly the shape of your screen. By default the viewer shows the whole picture and leaves thin empty bars at the edges, so nothing is cut off.
+      A photo rarely has exactly the shape of your screen. In fit mode the viewer shows the whole picture and leaves thin empty bars at the edges, so nothing is cut off.
 
       If you prefer the picture to cover the entire screen, go to **Settings**, the **Media** tab, the **Images, GIFs and slideshow** section, and turn on **Crop images to fill screen**. The edges of the picture that do not fit are then hidden. The same choice applies to the [slideshow](page:images.slideshow-and-transitions).
     image_bookmark:

@@ -6,12 +6,12 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="8dp">
+    android:paddingTop="@dimen/token_spacing_8">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="@dimen/token_spacing_16"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -22,7 +22,7 @@
             android:layout_weight="1"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:paddingBottom="8dp"
+            android:paddingBottom="@dimen/token_spacing_8"
             android:text="@string/share_to_menu_title"
             android:textAppearance="?attr/textAppearanceTitleMedium" />
 
@@ -35,8 +35,8 @@
         android:layout_height="wrap_content"
         android:ellipsize="middle"
         android:gravity="center"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp"
+        android:paddingHorizontal="@dimen/token_spacing_16"
+        android:paddingBottom="@dimen/token_spacing_8"
         android:singleLine="true"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:visibility="gone" />
@@ -46,7 +46,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingBottom="8dp" />
+        android:paddingBottom="@dimen/token_spacing_8" />
 
     <!-- S0681: pinned «Select resource..» action, shown only when the host supplies the
          copy-to-resource callback. Sits below the full receiver list so it renders last,
@@ -61,14 +61,14 @@
         android:clickable="true"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp"
+        android:paddingHorizontal="@dimen/token_spacing_16"
+        android:paddingVertical="@dimen/token_spacing_8"
         android:visibility="gone">
 
         <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="@dimen/token_spacing_16"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter"

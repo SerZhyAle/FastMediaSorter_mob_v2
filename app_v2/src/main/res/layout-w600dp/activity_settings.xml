@@ -85,7 +85,8 @@
 
         </com.google.android.material.tabs.TabLayout>
 
-        <!-- S4394: collapse-all for the current page; triangle up = drop-down glyph rotated, gone until a group is expanded -->
+        <!-- S4394: collapse-all for the current page, gone until a group is expanded. ICON-SET nav.collapse
+             (chevron up), not the drop-down triangle, which means "choose from list". -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCollapseAllGroups"
             style="@style/Widget.FastMediaSorter.Button.Icon"
@@ -93,12 +94,11 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/settings_collapse_all"
             android:foreground="@drawable/toolbar_action_item_focus_selector"
-            android:rotation="180"
             android:visibility="gone"
-            app:icon="@drawable/ic_arrow_drop_down"
+            app:icon="@drawable/ic_expand_less"
             app:iconTint="?attr/colorOnPrimary" />
 
-        <!-- S5255: expand-all for the current page; triangle down at the content it reveals, gone until a group is collapsed -->
+        <!-- S5255: expand-all for the current page, gone until a group is collapsed; ICON-SET nav.expand (chevron down) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnExpandAllGroups"
             style="@style/Widget.FastMediaSorter.Button.Icon"
@@ -107,7 +107,7 @@
             android:contentDescription="@string/settings_expand_all"
             android:foreground="@drawable/toolbar_action_item_focus_selector"
             android:visibility="gone"
-            app:icon="@drawable/ic_arrow_drop_down"
+            app:icon="@drawable/ic_expand_more"
             app:iconTint="?attr/colorOnPrimary" />
 
         <com.google.android.material.button.MaterialButton

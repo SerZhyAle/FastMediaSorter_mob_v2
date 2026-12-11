@@ -7,12 +7,14 @@ import com.sza.fastmediasorter.domain.delivery.ExtensionItem
 import com.sza.fastmediasorter.domain.delivery.ExtensionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -37,6 +39,18 @@ class ExtensionsManagerViewModel @Inject constructor(
             previous?.cancelAndJoin()
             inventory.download(item).collect {
                 // Progress is reactively piped via statusFlow of each item
+            }
+        }
+    }
+
+    fun cancelDownload(item: ExtensionItem) {
+        val previous = downloadJobs[item.id]
+        previous?.cancel()
+        // NonCancellable keeps transport abort and join intact so a quick retry never races cleanup.
+        downloadJobs[item.id] = viewModelScope.launch {
+            withContext(NonCancellable) {
+                inventory.cancelDownload(item)
+                previous?.join()
             }
         }
     }

@@ -33,6 +33,7 @@ _Generated from the app. Do not edit by hand._
 | Export resources to file | Saves all configured resources (folders, network connections) to an export file. |
 | Export All Settings to File | Saves all app settings to a file so you can restore or transfer them later. |
 | Allow | Allows the current request. |
+| Allow all devices | Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
 | Open exchange settings | Opens exchange settings or opens sign-in again, depending on what the connection needs. |
@@ -82,6 +83,9 @@ _Generated from the app. Do not edit by hand._
 | Commands this program accepts | Lists the commands this app accepts and their kinds. |
 | Who can control this device | Lists account devices and the kinds of commands each can send. |
 | Recent requests | Shows the latest 20 requests on this phone. |
+| Sent commands | Shows the commands this phone sent and how each one ended. |
+| Commands | Lists the commands you can send to the device chosen above. |
+| Devices you can control | Lists the other devices of your account that this phone can send commands to. |
 | This device | Shows whether this phone is ready to listen. |
 | Waiting for your answer | Shows the request that needs your answer. |
 | File browser interface | Settings that control the layout and behavior of the file browser. |
@@ -149,6 +153,8 @@ _Available in: Standard, Lite, Photos, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Set as default image viewer | Registers this app as the default handler for image files on the device. |
+| Image maximum file size (KB) | Sets the maximum image file size in KB included when scanning and listing resources. |
+| Image minimum file size (KB) | Sets the minimum image file size in KB required when scanning and listing resources. |
 | Crop images to fill screen | Crops images to fill the entire screen when viewing in fullscreen, removing letterboxing. |
 | Dynamic Background Extension | Extends the image edges into a blurred background to fill the screen without cropping. |
 | Halo around the bars | Softly fades the extended bars into the background around a photo. Needs the dynamic background. |
@@ -165,6 +171,8 @@ _Available in: Standard, Lite, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Set as default video player | Registers this app as the default handler for video files on the device. |
+| Video maximum file size (KB) | Sets the maximum video file size in KB included when scanning and listing resources. |
+| Video minimum file size (KB) | Sets the minimum video file size in KB required when scanning and listing resources. |
 | Open video files in fullscreen mode | Launches video playback straight into fullscreen mode when a video is opened from Browse. |
 | Show FPS over player | Displays the current frames-per-second counter over the video while it is playing. |
 | Show video thumbnails | Generates and displays thumbnail previews for video files in the file browser. |
@@ -180,6 +188,8 @@ _Available in: Standard, Legacy, VR, FOSS_
 |---|---|
 | Select Photos Source | Chooses the folder or resource used as the photo source during audio playback. |
 | Set as default audio player | Registers this app as the default handler for audio files on the device. |
+| Audio maximum file size (MB) | Sets the maximum audio file size in MB included when scanning and listing resources. |
+| Audio minimum file size (MB) | Sets the minimum audio file size in MB required when scanning and listing resources. |
 | Visualizer when no cover art | Chooses what is shown in place of missing album cover art during audio playback. |
 | Show random photos during audio playback | Displays random photos from the selected source while audio is playing. |
 | Save downloaded media data locally | Caches downloaded track metadata and cover art on the device to avoid re-fetching. |
@@ -206,6 +216,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Setting | What it does |
 |---|---|
 | Clear play marks | Clears the green and red play marks on all channels. The channels themselves stay. |
+| Clear streams database | Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps. |
 | Streams | Opens the Streams screen for internet audio, video and RTSP sources, where you can add or import streams and play them. |
 | Play casts at once | When another of your devices casts a broadcast to this phone through your exchange server, accepts it without the Accept question; the notification then only opens the player. Off by default. |
 | Updating the channel list | Chooses when the app refreshes the channel list - only when you ask, by offering an update when you open Streams, or automatically on Wi-Fi. |
@@ -237,8 +248,6 @@ _Available in: Standard, Legacy, VR, FOSS_
 
 | Setting | What it does |
 |---|---|
-| Background music resource | Selects the folder or resource used as the music source during slideshow playback. |
-| Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Reset Player settings | Restores all Player settings in this section to their factory defaults. |
 | Show Hint Next Time | Schedules the touch zones hint to appear the next time the player opens. |
 | Slideshow (s) | Sets the default number of seconds each slide is shown during a slideshow. |
@@ -257,6 +266,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Enable Picture-in-Picture | Enables Picture-in-Picture mode so the video continues in a floating window when you leave the player. |
 | Rotate player screen with OS auto-rotate | Rotates the player screen with the device auto-rotate setting, independently of the program-wide toggle. |
 | Hide OS UI in fullscreen | Hides the status bar and navigation bar when the player is in fullscreen mode. |
+| Background music resource | Selects the folder or resource used as the music source during slideshow playback. |
 | Show 3D content from one eye | Renders 3D side-by-side content using only one eye's perspective for regular (non-VR) viewing. |
 | Play video/audio in slideshow to end | Waits for video or audio to finish playing before advancing to the next slide in a slideshow. |
 | Player panel auto-hide duration (s) | Sets the embedded player's control-panel auto-hide delay during playback. For video, the top buttons hide with the bottom controls; tap the picture to restore them. Type a value or choose one from the list. |
@@ -264,6 +274,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Show command panel by default | Keeps the player command panel visible by default instead of hiding it after a timeout. |
 | Show now-playing panel | Shows a persistent now-playing panel at the bottom of the file browser. |
 | Show touch zones hint on first run | Shows an overlay hint explaining the touch zones the first time the player opens. |
+| Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Compact player buttons | Uses smaller, more compact player control buttons to save screen space. |
 | Default sort mode | Sets the default order in which files are sorted when a folder opens. |
 
@@ -337,6 +348,8 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Download incoming links | Downloads the file behind an http(s) link shared into the app. Each download is confirmed first, with a choice of destination, unless Download without asking is on. Turning this off also turns off Download without asking. |
 | Open downloaded file in player | Opens the downloaded file in the player immediately after the auto-download finishes. |
 | Download destination resource | Chooses the destination resource where files from incoming links are downloaded automatically. |
+| Hide success notification | Hides the completion notification and success toast when a download from a received link finishes without errors. Errors, partial batch failures, and sign-in prompts are still shown. |
+| Download without asking | Downloads a link shared from another app at once into the chosen destination, with no confirmation window. Enabling it also turns on Download incoming links. A link that arrives with other text is still confirmed. Off by default, because any app can then make the phone fetch its link. |
 | Ask for filename | Prompts you to enter a filename before saving a recording made in the file browser. Quick recording and the widget name files automatically. |
 | Microphone recordings destination | Selects the destination resource where microphone recordings are saved. |
 | Enable microphone recording | Enables the built-in microphone recording feature. |

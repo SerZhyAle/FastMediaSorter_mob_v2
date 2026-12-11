@@ -7,6 +7,7 @@ import android.media.MediaRecorder
 import android.os.Build
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.util.getPackageInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -123,7 +124,10 @@ class TicketVoiceRecordManager internal constructor(
             current to currentFile
         }
         val finished = runCatching { active.stop() }
-            .onFailure { Timber.w(it, "Ticket voice note stopped before any audio") }
+            .onFailure { error ->
+                error.rethrowIfCancellation()
+                Timber.w(error, "Ticket voice note stopped before any audio")
+            }
             .isSuccess
         active.release()
         val usable = file?.takeIf { finished && it.length() > 0L }

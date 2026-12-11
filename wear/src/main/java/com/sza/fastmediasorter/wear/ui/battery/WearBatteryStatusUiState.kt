@@ -1,8 +1,8 @@
 package com.sza.fastmediasorter.wear.ui.battery
 
 import com.sza.fastmediasorter.wear.domain.model.PhoneBatteryReport
+import com.sza.fastmediasorter.wear.domain.model.WatchBatteryRuntimeSnapshot
 import com.sza.fastmediasorter.wear.domain.repository.WearPhoneBatteryRepository
-import com.sza.fastmediasorter.wear.domain.usecase.WatchBatteryRuntimeSnapshot
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs

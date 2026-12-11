@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.transfer
 
+import com.sza.fastmediasorter.core.storage.writeSynced
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier

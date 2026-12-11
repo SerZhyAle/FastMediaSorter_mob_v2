@@ -1,10 +1,10 @@
-<#
+﻿<#
 .SYNOPSIS
-    Contract tests for help-captures.ps1 (S5176, CONTEXT-HELP rule 8 item 7).
+    Contract tests for help-captures.ps1 (S5176/S5519, CONTEXT-HELP rule 8 item 7, rung 2 inputsHash and 0.8 carry-forward).
 
 .DESCRIPTION
-    Every case builds a throwaway image folder under the system temp directory, so no case reads or writes the
-    live help images or their record.
+    Every case builds a throwaway fixture folder under the system temp directory, so no case reads or writes
+    the live help images or their record.
 
 .NOTES
     Exit codes (CLAUDE.md Rule 7):
@@ -33,12 +33,38 @@ function Test-Throws([scriptblock]$Action) {
     try { $null = & $Action; return $false } catch { return $true }
 }
 
-function New-ImageRoot([string[]]$Images) {
-    $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s5176-' + [guid]::NewGuid().ToString('N'))
+function New-TempDir {
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s5519-hc-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     $null = New-Item -ItemType Directory -Path $root -Force
+    return $root
+}
+
+function New-ImageRoot([string[]]$Images) {
+    $root = New-TempDir
     foreach ($image in $Images) { [System.IO.File]::WriteAllText((Join-Path $root $image), "bytes of $image") }
     return $root
+}
+
+function New-HelpInputFixture {
+    $repo = New-TempDir
+    $srcDir = Join-Path $repo 'docs/content/help'
+    $valEn = Join-Path $repo 'app_v2/src/main/res/values'
+    $valRu = Join-Path $repo 'app_v2/src/main/res/values-ru'
+    $layout = Join-Path $repo 'app_v2/src/main/res/layout'
+    $glyphs = Join-Path $repo 'app_v2/src/main/assets/help/img/glyphs'
+    $imgRoot = Join-Path $repo 'app_v2/src/main/assets/help/img'
+    $null = New-Item -ItemType Directory -Path $srcDir, $valEn, $valRu, $layout, $glyphs, $imgRoot -Force
+
+    [System.IO.File]::WriteAllText((Join-Path $srcDir 'main.json'), '{ "help": "main", "elements": [ { "id": "filter", "viewId": "btnFilter", "labelKey": "filter", "glyph": "ic_filter" } ] }')
+    [System.IO.File]::WriteAllText((Join-Path $valEn 'strings.xml'), '<resources><string name="filter">Filter</string><string name="unused">Unused</string></resources>')
+    [System.IO.File]::WriteAllText((Join-Path $valRu 'strings.xml'), '<resources><string name="filter">Фильтр</string></resources>')
+    [System.IO.File]::WriteAllText((Join-Path $layout 'activity_main.xml'), '<LinearLayout><Button android:id="@+id/btnFilter" /></LinearLayout>')
+    [System.IO.File]::WriteAllText((Join-Path $layout 'activity_other.xml'), '<LinearLayout><Button android:id="@+id/btnOther" /></LinearLayout>')
+    [System.IO.File]::WriteAllText((Join-Path $glyphs 'ic_filter.svg'), '<svg><path d="M0 0"/></svg>')
+    [System.IO.File]::WriteAllText((Join-Path $imgRoot 'main-en-light.webp'), 'light-bytes')
+    [System.IO.File]::WriteAllText((Join-Path $imgRoot 'main-en-dark.webp'), 'dark-bytes')
+    return [pscustomobject]@{ Repo = $repo; ImgRoot = $imgRoot; ValEn = $valEn; Layout = $layout; Glyphs = $glyphs }
 }
 
 try {
@@ -78,6 +104,61 @@ try {
 
     [System.IO.File]::WriteAllText((Join-Path $root 'captures.json'), '{ "schemaVersion": 2, "captures": {} }')
     Assert-Case 'an unknown schema throws' (Test-Throws { Read-HelpCaptureRecords -ImageRoot $root })
+
+    # S5519: inputsHash and CONTEXT-HELP 0.8 carry-forward tests
+    $fx = New-HelpInputFixture
+    $hEn1 = Get-HelpCaptureInputsHash -RepoRoot $fx.Repo -HelpId 'main' -Locale 'en'
+    $hRu1 = Get-HelpCaptureInputsHash -RepoRoot $fx.Repo -HelpId 'main' -Locale 'ru'
+    Assert-Case 'inputsHash is a 64-hex SHA-256 and varies by locale string' (($hEn1 -match '^[0-9a-f]{64}$') -and ($hEn1 -cne $hRu1))
+
+    # Editing an unreferenced string or unrelated layout must not perturb the narrowed hash.
+    [System.IO.File]::WriteAllText((Join-Path $fx.ValEn 'strings.xml'), '<resources><string name="filter">Filter</string><string name="unused">Changed</string></resources>')
+    [System.IO.File]::WriteAllText((Join-Path $fx.Layout 'activity_other.xml'), '<LinearLayout><Button android:id="@+id/btnOther" android:text="x"/></LinearLayout>')
+    $hEn2 = Get-HelpCaptureInputsHash -RepoRoot $fx.Repo -HelpId 'main' -Locale 'en'
+    Assert-Case 'narrowed inputsHash ignores unrelated strings and layouts' ($hEn1 -ceq $hEn2)
+
+    Set-HelpCaptureRecord -ImageRoot $fx.ImgRoot -ImageName 'main-en-light.webp' -Version '2.62.1203.0512' -Date '2026-12-03' -InputsHash $hEn1
+    Set-HelpCaptureRecord -ImageRoot $fx.ImgRoot -ImageName 'main-en-dark.webp' -Version '2.62.1203.0512' -Date '2026-12-03' -InputsHash $hEn1
+    $fresh = Test-HelpCaptureFreshness -RepoRoot $fx.Repo -ImageRoot $fx.ImgRoot -TargetVersion '2.62.1203.0512' -SentinelVersion '2.60.9012.140' -RequireInputsHash
+    Assert-Case 'fresh captures pass Test-HelpCaptureFreshness' ($fresh.Passed -and $fresh.Checked -eq 2 -and $fresh.CarriedForward -eq 0)
+
+    # Editing a referenced layout invalidates the hash.
+    [System.IO.File]::WriteAllText((Join-Path $fx.Layout 'activity_main.xml'), '<LinearLayout><Button android:id="@+id/btnFilter" android:padding="4dp"/></LinearLayout>')
+    $hEnChanged = Get-HelpCaptureInputsHash -RepoRoot $fx.Repo -HelpId 'main' -Locale 'en'
+    Assert-Case 'editing a referenced layout changes inputsHash' ($hEnChanged -cne $hEn1)
+    $stale = Test-HelpCaptureFreshness -RepoRoot $fx.Repo -ImageRoot $fx.ImgRoot -TargetVersion '2.62.1203.0512' -RequireInputsHash
+    Assert-Case 'stale layout fails freshness check' (-not $stale.Passed -and (@($stale.Findings | Where-Object { $_ -like 'STALE-INPUTS*' }).Count -eq 2))
+
+    # Hash-bound carry-forward attestation passes for exact attested targetVersion + inputsHash.
+    $cfPath = Join-Path $fx.ImgRoot 'captures.json'
+    $doc = [System.IO.File]::ReadAllText($cfPath) | ConvertFrom-Json -AsHashtable
+    $doc['carryForward'] = @(
+        [ordered]@{
+            priorVersion    = '2.62.1203.0512'
+            priorInputsHash = $hEn1
+            targetVersion   = '2.62.1210.0900'
+            inputsHash      = $hEnChanged
+            changedPaths    = @('app_v2/src/main/res/layout/activity_main.xml')
+            reason          = 'non-visual attribute refactor'
+            date            = '2026-12-10'
+            helpId          = 'main'
+            locale          = 'en'
+        }
+    )
+    [System.IO.File]::WriteAllText($cfPath, (($doc | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    $carried = Test-HelpCaptureFreshness -RepoRoot $fx.Repo -ImageRoot $fx.ImgRoot -TargetVersion '2.62.1210.0900' -SentinelVersion '2.60.9012.140' -RequireInputsHash
+    Assert-Case 'hash-bound carry-forward passes for exact attested version and hash' ($carried.Passed -and $carried.CarriedForward -eq 2)
+
+    # Any further edit invalidates carry-forward automatically.
+    [System.IO.File]::WriteAllText((Join-Path $fx.Glyphs 'ic_filter.svg'), '<svg><path d="M1 1"/></svg>')
+    $afterFurtherEdit = Test-HelpCaptureFreshness -RepoRoot $fx.Repo -ImageRoot $fx.ImgRoot -TargetVersion '2.62.1210.0900' -RequireInputsHash
+    Assert-Case 'further edit invalidates carry-forward automatically' (-not $afterFurtherEdit.Passed)
+
+    # Hard limit: altered image bytes cannot be waived by carry-forward.
+    [System.IO.File]::WriteAllText((Join-Path $fx.Glyphs 'ic_filter.svg'), '<svg><path d="M0 0"/></svg>')
+    [System.IO.File]::WriteAllText((Join-Path $fx.ImgRoot 'main-en-light.webp'), 'tampered-bytes')
+    $tampered = Test-HelpCaptureFreshness -RepoRoot $fx.Repo -ImageRoot $fx.ImgRoot -TargetVersion '2.62.1210.0900' -RequireInputsHash
+    Assert-Case 'altered image bytes fail even with carry-forward' (-not $tampered.Passed -and (@($tampered.Findings | Where-Object { $_ -like 'IMAGE-HASH-MISMATCH*' }).Count -eq 1))
 }
 finally {
     foreach ($fixture in $fixtures) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }

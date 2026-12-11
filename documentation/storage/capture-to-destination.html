@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -449,7 +450,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>Open the folder in the <span class="doc-link-term" data-term="file-browser">file browser</span>, open the <span class="doc-link-term" data-term="three-dots-menu">three-dots menu</span> and tap <strong>Take photo</strong>. Take the photo. It is saved in this folder:</p>
                         <ul><li>In a folder on the phone - directly into it.</li><li>In a <span class="doc-link-term" data-term="network-folder">network folder</span> or in <span class="doc-link-term" data-term="cloud-storage">cloud storage</span> - it is uploaded there.</li><li>In a ready-made collection such as <strong>Camera Photos</strong> or <strong>All Images</strong> - into the phone's camera folder.</li></ul>
-                        <p>With <strong>Ask for each photo name</strong> on, you name the photo before it is saved. With <strong>Open captured photo for editing</strong> on, the photo opens in the <span class="doc-link-term" data-term="drawing-editor">drawing editor</span> right away, so you can circle the important part. <strong>Geotag photos</strong> stores where the photo was taken; it needs the location permission and is off by default.</p>
+                        <p>With <strong>Ask for each photo name</strong> on, you name the photo before it is saved. With <strong>Open captured photo for editing</strong> on, the photo opens in the <span class="doc-link-term" data-term="drawing-editor">drawing editor</span> right away, so you can circle the important part. <strong>Geotag photos</strong> stores where the photo was taken and needs the location permission (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>).</p>
                         <figure class="doc-figure" data-shot-id="storage.browse-capture-menu">
                             <img src="../assets/images/storage/browse-capture-menu.png" alt="The three-dots menu of the file browser with Take photo and Record video" class="doc-screenshot" loading="lazy" />
                             <figcaption>Take photo in the folder's menu.</figcaption>
@@ -465,6 +466,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>In the same menu tap <strong>Record video</strong>. The finished video is saved into the folder you are in, following the same rules as photos. With <strong>Open recorded video in player</strong> on, it starts playing right after recording, so you can check it at once.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-video"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-video"
+                             data-alt="Fast Media Sorter & Organizer screen showing Record a video the same way"
+                             data-caption="Record a video the same way."
+                             data-title="Screenshot: Record a video the same way"
+                             data-desc="App UI demonstrating Record a video the same way (phone)."></div>
                     </div>
                 </div>
 
@@ -478,6 +487,14 @@ layout: null
                         <p>In the file browser press and hold the microphone button (<strong>Record audio</strong>, "Hold to record") and speak. Let go to stop. If the button does not fit on a narrow screen, it moves into the three-dots menu as <strong>Record audio</strong> - there one tap starts recording.</p>
                         <p>With <strong>Ask for filename</strong> on, the <strong>Save Recording</strong> window lets you name the note first. You then see "Recording saved: ..". The note is saved as an <code>.m4a</code> file into the place chosen under <strong>Voice recorder</strong>, or into the folder you are in, or into Downloads.</p>
                         <p>A hold that was too short is not saved - you see "Recording canceled". A phone call or another app taking over the sound also stops the recording.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-voice"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-voice"
+                             data-alt="Fast Media Sorter & Organizer screen showing Record a voice note"
+                             data-caption="Record a voice note."
+                             data-title="Screenshot: Record a voice note"
+                             data-desc="App UI demonstrating Record a voice note (phone)."></div>
                     </div>
                 </div>
 
@@ -510,6 +527,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Turn on <strong>Save photos to clipboard</strong> under <strong>Photography</strong> - "Also copy each captured photo to the clipboard, ready to paste". Every photo you take with the app's camera is then also put on the clipboard, in full quality. Switch to your messenger, long-press the text field and choose <strong>Paste</strong> - the photo is attached. The photo is still saved in its folder as usual.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-clipboard"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-clipboard"
+                             data-alt="Fast Media Sorter & Organizer screen showing Paste a new photo straight into a message"
+                             data-caption="Paste a new photo straight into a message."
+                             data-title="Screenshot: Paste a new photo straight into a message"
+                             data-desc="App UI demonstrating Paste a new photo straight into a message (phone)."></div>
                     </div>
                 </div>
 
@@ -521,6 +546,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>A photo, a video or a voice note is never lost because the network folder or the cloud is out of reach. If the upload fails, the app saves the file on the phone instead - photos and videos in the camera folder, voice notes in the audio folder - and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". While the app is open you see a short message; in the background it is a notification. Copy the file to its intended place later, when the connection is back.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-fallback"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-fallback"
+                             data-alt="Fast Media Sorter & Organizer screen showing When the folder cannot be reached"
+                             data-caption="When the folder cannot be reached."
+                             data-title="Screenshot: When the folder cannot be reached"
+                             data-desc="App UI demonstrating When the folder cannot be reached (phone)."></div>
                     </div>
                 </div>
 

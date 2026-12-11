@@ -1214,4 +1214,6 @@
     <string name="wear_battery_duration_m">%1$d min</string>
     <string name="wear_battery_duration_lt1m">&lt; 1 min</string>
     <string name="wear_battery_just_now">just now</string>
+    <string name="wear_image_decode_format_failed">%1$s could not be shown on the watch. Open it on your phone.</string>
+    <string name="wear_image_decode_failed">This image could not be shown. Open it on your phone.</string>
 </resources>

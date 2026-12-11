@@ -4,6 +4,7 @@ import android.os.Looper
 import com.sza.fastmediasorter.FastMediaSorterApp
 import kotlinx.coroutines.job
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowStatFs
 import timber.log.Timber
 
 /**
@@ -23,8 +24,20 @@ class RobolectricFastMediaSorterApp : FastMediaSorterApp() {
 
     override fun onCreate() {
         Shadows.shadowOf(this).grantPermissions(packageName + DYNAMIC_RECEIVER_PERMISSION_SUFFIX)
+        registerFreeStorage()
         super.onCreate()
         stopStartUpWork()
+    }
+
+    /**
+     * S5465: `FastMediaSorterApp.onCreate` stops after its storage-full probe when the data partition
+     * is below the gate's floor, and Robolectric's StatFs reports zero blocks for any path nobody
+     * registered. Every test app therefore looked full, skipped the rest of start-up and left
+     * `FastMediaSorterApp.appContext` unset. Reporting free space keeps the real start-up graph under
+     * test while the gate itself still runs.
+     */
+    private fun registerFreeStorage() {
+        ShadowStatFs.registerStats(filesDir, EMULATED_TOTAL_BLOCKS, EMULATED_FREE_BLOCKS, EMULATED_FREE_BLOCKS)
     }
 
     /**
@@ -79,5 +92,9 @@ class RobolectricFastMediaSorterApp : FastMediaSorterApp() {
         const val DYNAMIC_RECEIVER_PERMISSION_SUFFIX = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         const val SCOPE_JOIN_TIMEOUT_NANOS = 2_000_000_000L
         const val SCOPE_POLL_INTERVAL_MS = 5L
+
+        // ShadowStatFs blocks are 4 KiB: a 4 GiB partition with 2 GiB free.
+        const val EMULATED_TOTAL_BLOCKS = 1_048_576
+        const val EMULATED_FREE_BLOCKS = 524_288
     }
 }

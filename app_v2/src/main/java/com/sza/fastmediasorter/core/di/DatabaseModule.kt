@@ -52,6 +52,7 @@ import com.sza.fastmediasorter.data.local.db.MIGRATION_61_62
 import com.sza.fastmediasorter.data.local.db.MIGRATION_62_63
 import com.sza.fastmediasorter.data.local.db.MIGRATION_63_64
 import com.sza.fastmediasorter.data.local.db.MIGRATION_64_65
+import com.sza.fastmediasorter.data.local.db.MIGRATION_65_66
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsDao
 import com.sza.fastmediasorter.data.local.db.NetworkMeasurementDao
 import com.sza.fastmediasorter.data.local.db.PendingRevocationDao
@@ -61,6 +62,7 @@ import com.sza.fastmediasorter.data.local.db.ScheduledOperationDao
 import com.sza.fastmediasorter.data.local.db.SensorSeriesDao
 import com.sza.fastmediasorter.data.local.db.StereoFormatOverrideDao
 import com.sza.fastmediasorter.data.local.db.StreamCollectionDao
+import com.sza.fastmediasorter.data.local.db.StreamHiddenChannelDao
 import com.sza.fastmediasorter.data.local.db.StreamQualityMemoryDao
 import com.sza.fastmediasorter.data.local.db.StreamSourceDao
 import com.sza.fastmediasorter.data.local.db.StreamUserStateDao
@@ -184,7 +186,8 @@ object DatabaseModule {
                 MIGRATION_61_62,
                 MIGRATION_62_63,
                 MIGRATION_63_64,
-                MIGRATION_64_65
+                MIGRATION_64_65,
+                MIGRATION_65_66
             )
             // No fallbackToDestructiveMigration: a missing/failed migration now throws and is routed
             // through provideAppDatabase's recovery (backup + reset + user notice), not a silent
@@ -232,6 +235,12 @@ object DatabaseModule {
     @Singleton
     fun provideStreamCollectionDao(database: AppDatabase): StreamCollectionDao {
         return database.streamCollectionDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideStreamHiddenChannelDao(database: AppDatabase): StreamHiddenChannelDao {
+        return database.streamHiddenChannelDao()
     }
 
     @Provides

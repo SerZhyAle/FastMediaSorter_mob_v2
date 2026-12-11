@@ -395,4 +395,14 @@
     <string name="remote_control_log_verb_unknown">commande inconnue</string>
     <string name="remote_control_outcome_refused">refusé</string>
     <string name="exchange_failure_settings_not_addressed">Cet appareil a été ajouté après l\'enregistrement des paramètres standard, il ne peut donc pas les ouvrir. Enregistrez à nouveau les paramètres standard depuis un appareil qui les possède déjà.</string>
+    <string name="exchange_failure_unavailable_command">L\'autre appareil n\'est pas disponible pour le moment. Un programme ne peut être sollicité que tant qu\'il est lancé et en ligne.</string>
+    <string name="exchange_failure_unsupported_command">Ce programme n\'accepte pas les commandes d\'autres appareils.</string>
+    <string name="exchange_failure_not_permitted_command">Ce programme n\'accepte pas cette commande de la part de cet appareil. Activez l\'écoute et autorisez cet appareil dans les paramètres de ce programme.</string>
+    <string name="exchange_failure_declined_command">L\'autre appareil n\'a pas accepté cette commande.</string>
+    <string name="exchange_failure_expired_command">La commande est arrivée trop tard et n\'a pas été exécutée. Vérifiez l\'heure sur les deux appareils et renvoyez-la.</string>
+    <string name="exchange_failure_timeout_command">L\'autre appareil n\'a pas répondu à temps. S\'il attend une confirmation, confirmez-la sur l\'autre appareil.</string>
+    <string name="remote_command_verb_playback_play_pause">Mettre en pause ou reprendre le son en cours de lecture</string>
+    <string name="remote_command_verb_playback_next">Passer à l\'élément suivant de la liste de lecture</string>
+    <string name="remote_command_verb_playback_previous">Revenir à l\'élément précédent de la liste de lecture</string>
+    <string name="remote_command_verb_playback_start">Lancer la lecture dans cette application : %1$s</string>
 </resources>

@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.ocr.OcrPackDownloadResult
 import com.sza.fastmediasorter.domain.ocr.OcrPackFailure
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,6 +50,9 @@ class TesseractModelManager @Inject constructor(@param:ApplicationContext privat
 
     // One install per language and tier: a second request waits and then finds the published file.
     private val installLocks = ConcurrentHashMap<String, Mutex>()
+
+    // Active HTTP connections keyed by "$language/$tier" so user cancellation unblocks a waiting read immediately.
+    private val activeConnections = ConcurrentHashMap<String, HttpURLConnection>()
 
     /** Parent directory handed to `TessBaseAPI.init` for [tier]. */
     fun getDataDir(tier: OcrModelTier = OcrModelTier.BEST): File =
@@ -118,6 +122,21 @@ class TesseractModelManager @Inject constructor(@param:ApplicationContext privat
     }
 
     /**
+     * Abort an in-flight download of [language]/[tier] by disconnecting its active HTTP connection on IO
+     * so a blocked socket read wakes immediately. Removes any leftover staging file when idle.
+     */
+    suspend fun cancelDownload(language: String, tier: OcrModelTier) = withContext(Dispatchers.IO) {
+        val key = "$language/$tier"
+        val active = activeConnections.remove(key)
+        if (active != null) {
+            Timber.i("TesseractModelManager: Cancelling active download $key")
+            runCatching { active.disconnect() }
+        } else if (installLocks[key]?.isLocked != true) {
+            File(getTessdataDir(tier), "$language.traineddata.tmp").delete()
+        }
+    }
+
+    /**
      * Download the [tier] model of [language] from its pinned catalogue URL into a staging file, verify size and
      * SHA-256, then publish it by rename. Partial bytes are never visible to the engine.
      *
@@ -151,6 +170,7 @@ class TesseractModelManager @Inject constructor(@param:ApplicationContext privat
         val finalFile = modelFile(language, tier)
         tmpFile.delete()
 
+        val key = "$language/$tier"
         var connection: HttpURLConnection? = null
         var published = false
         try {
@@ -159,10 +179,11 @@ class TesseractModelManager @Inject constructor(@param:ApplicationContext privat
             connection.connectTimeout = CONNECT_READ_TIMEOUT_MS
             connection.readTimeout = CONNECT_READ_TIMEOUT_MS
             connection.instanceFollowRedirects = true
+            activeConnections[key] = connection
             connection.connect()
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 Timber.w("TesseractModelManager: HTTP %d for %s/%s", connection.responseCode, language, tier)
-                return@withContext OcrPackDownloadResult.Failed(OcrPackFailure.INTERRUPTED)
+                return@withContext OcrPackDownloadResult.Failed(OcrPackFailure.SOURCE_UNREACHABLE)
             }
             copyWithProgress(connection, tmpFile, artifact.sizeBytes, onProgress)
 
@@ -180,6 +201,8 @@ class TesseractModelManager @Inject constructor(@param:ApplicationContext privat
             Timber.i("TesseractModelManager: Installed $language/$tier model")
             OcrPackDownloadResult.Installed
         } catch (e: IOException) {
+            // Re-throw CancellationException when disconnect() aborted a blocked read during user cancel.
+            currentCoroutineContext().ensureActive()
             Timber.w(e, "TesseractModelManager: Download of %s/%s failed", language, tier)
             OcrPackDownloadResult.Failed(OcrPackFailure.classify(e))
         } catch (e: SecurityException) {
@@ -187,6 +210,7 @@ class TesseractModelManager @Inject constructor(@param:ApplicationContext privat
             OcrPackDownloadResult.Failed(OcrPackFailure.NO_SPACE)
         } finally {
             // Runs on cancellation too, so an aborted transfer never leaves bytes beside the published model.
+            if (connection != null) activeConnections.remove(key, connection)
             if (!published) tmpFile.delete()
             connection?.disconnect()
         }

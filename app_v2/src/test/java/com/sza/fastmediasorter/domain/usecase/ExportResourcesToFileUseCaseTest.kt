@@ -3,8 +3,8 @@ package com.sza.fastmediasorter.domain.usecase
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.data.resourceshare.ResourceShareSerializer
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
@@ -61,6 +61,6 @@ class ExportResourcesToFileUseCaseTest {
     }
 
     private companion object {
-        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.data.transfer.SyncedOutputStreamsKt"
+        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.core.storage.SyncedOutputStreamsKt"
     }
 }

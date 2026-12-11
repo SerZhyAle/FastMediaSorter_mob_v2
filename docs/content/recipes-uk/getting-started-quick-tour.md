@@ -25,6 +25,8 @@ steps:
       Редакція Standard є в Google Play, як і будь-який інший застосунок - знайдіть Fast Media Sorter & Organizer через пошук або відкрийте його сторінку в магазині безпосередньо й торкніться **Встановити**.
 
       Інші редакції - noLegal, VR, Lite, Photos і Legacy - мають можливості, які магазин не пропускає у своєму лістингу, тому там їх не продають. Такі редакції встановлюють, завантаживши файл APK напряму - зі сторінки GitHub Releases проєкту або з репозиторію IzzyOnDroid, - і відкривши його. Коли Android бачить пакунок, встановлений не з магазину, вперше, він показує одноразове попередження; це попередження про те, скільки разів Android бачив підпис файлу, а не про щось знайдене всередині нього. [Чому Android попереджає про цей APK і що саме натискати](../../docs/INSTALL_TRUST-uk.html) детально розбирає обидва екрани.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Google Play Store and GitHub Releases download pages (third-party storefront UI)"
   - number: 2
     id: first-open
     title: Перше, що ви бачите - заставка з годинником
@@ -66,6 +68,14 @@ steps:
       - **Будь-яке джерело** - локальні, мережеві та хмарні папки починаються з [налаштування джерел сховища](page:storage.storage-sources-setup) і [мережевих ресурсів Windows](page:network.smb-samba-shares).
       - **Трансляції**, у редакціях, що їх підтримують, - починаються з [каталогу каналів](page:streams.channel-catalog-browsing).
       - **Більше** - робочий стіл [лаунчера](page:launcher.desktop-grid-and-icons), [застосунок для годинника](page:wear.installation-and-pairing), [VR-шолом](page:vr.headset-setup-and-openxr) і повна [карта налаштувань](page:settings.settings-overview-and-search) - усе розгалужується звідси, поряд із [порівнянням шести редакцій](page:flavors.overview-and-comparison).
+    image_bookmark:
+      shot_id: getting-started.quick-tour-map-of-the-app
+      device_profile: phone
+      screen_state: getting-started-quick-tour-map-of-the-app
+      alt: "Екран Fast Media Sorter & Organizer: Швидкий огляд за ролями"
+      caption: "Швидкий огляд за ролями."
+      title: "Знімок екрана: Швидкий огляд за ролями"
+      desc: "Інтерфейс застосунку для кроку: Швидкий огляд за ролями (phone)."
     callout:
       type: tip
       title: Годинник довіряє тому, кому довіряє телефон

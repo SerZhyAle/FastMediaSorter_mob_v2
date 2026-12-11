@@ -231,6 +231,25 @@
       }
     },
     {
+      "url": "https://knc.sza.od.ua/",
+      "name": "KnC: Kryvavitsa and the Monster",
+      "caption": {
+        "en": "Turn-based survival puzzle",
+        "ru": "Пошаговая головоломка на выживание",
+        "uk": "Покрокова головоломка на виживання",
+        "zh-hans": "回合制生存解谜游戏",
+        "hi": "टर्न-बेस्ड सर्वाइवल पज़ल",
+        "es": "Puzle de supervivencia por turnos",
+        "fr": "Puzzle de survie au tour par tour",
+        "ar": "لغز بقاء بنظام الأدوار",
+        "bn": "টার্ন-ভিত্তিক সারভাইভাল ধাঁধা",
+        "pt": "quebra-cabeça de sobrevivência por turnos",
+        "ur": "باری پر مبنی بقا کی پہیلی",
+        "de": "Rundenbasiertes Überlebensrätsel",
+        "it": "Puzzle di sopravvivenza a turni"
+      }
+    },
+    {
       "url": "https://sza.od.ua",
       "name": "SZA",
       "caption": {

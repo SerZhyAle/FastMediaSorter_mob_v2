@@ -1185,7 +1185,7 @@ function Write-DaAuditData {
         Builds whatever it is not handed (inventory, capabilities, scenes, budgets, matrix), so
         `Write-DaAuditData -RepoRoot <root> -AuditRoot <dir>` is a complete build on its own.
     .PARAMETER AuditRoot
-        Target folder; defaults to PLAN/S4166_deep-dynamic-audit/audit under the repository root.
+        Target folder; defaults to dev/dynamic-audit/audit under the repository root (DA_AUDIT_DIR overrides).
     #>
     [CmdletBinding()]
     param(
@@ -1199,7 +1199,9 @@ function Write-DaAuditData {
         [AllowNull()] $MatrixResult
     )
     $root = (Resolve-Path -LiteralPath $RepoRoot).Path
-    if (-not $AuditRoot) { $AuditRoot = Join-Path $root 'PLAN/S4166_deep-dynamic-audit/audit' }
+    if (-not $AuditRoot) {
+        $AuditRoot = if (-not [string]::IsNullOrWhiteSpace($env:DA_AUDIT_DIR)) { $env:DA_AUDIT_DIR } else { Join-Path $root 'dev/dynamic-audit/audit' }
+    }
     if ($null -eq $Inventory) { $Inventory = Get-DaInventory -RepoRoot $root -GeneratedAt $GeneratedAt }
     if ($null -eq $Capabilities) { $Capabilities = Build-DaCapabilities -Inventory $Inventory }
     if ($null -eq $Scenes) { $Scenes = New-DaScenes -Inventory $Inventory }

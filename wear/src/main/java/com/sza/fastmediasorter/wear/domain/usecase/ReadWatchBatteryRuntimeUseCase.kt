@@ -6,28 +6,12 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.os.SystemClock
+import com.sza.fastmediasorter.wear.domain.model.WatchBatteryRuntimeSnapshot
 import com.sza.fastmediasorter.wear.domain.power.WearBatteryRuntimeEstimator
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
-
-/**
- * S5265: point-in-time watch battery snapshot including remaining time and hourly drain rate.
- */
-data class WatchBatteryRuntimeSnapshot(
-    val percent: Int?,
-    val isCharging: Boolean,
-    val isOnExternalPower: Boolean,
-    val remainingMillis: Long?,
-    val chargeTimeMillis: Long?,
-    val drainPercentPerHour: Double?,
-    val currentMicroamps: Int?,
-    val chargeCounterMah: Int?,
-    val temperatureDeciC: Int?,
-    val voltageMv: Int?,
-    val timestampMs: Long
-)
 
 /**
  * S5265: reads watch battery hardware properties on demand and delegates runtime estimation to

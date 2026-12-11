@@ -51,4 +51,5 @@
     <string name="calculator_prank_title">危险的系统运行</string>
     <string name="calculator_prank_message">一项危险的系统操作已完成，导致此设备上的所有数据被删除。</string>
     <string name="calculator_prank_details">更多详情..</string>
+    <string name="calculator_history_long_press_hint">按住按键可执行其第二功能</string>
 </resources>

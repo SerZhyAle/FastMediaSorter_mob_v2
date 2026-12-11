@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.util
 
 import android.content.ContentResolver
 import android.net.Uri
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import timber.log.Timber
 import java.io.File
 import java.io.IOException

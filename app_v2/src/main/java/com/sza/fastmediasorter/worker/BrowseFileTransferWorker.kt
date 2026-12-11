@@ -15,6 +15,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.notification.NotificationIcons
 import com.sza.fastmediasorter.core.notification.NotificationIds
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
@@ -48,7 +49,7 @@ import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.util.directoryLandingPath
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -68,6 +69,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
     private val coordinator: BrowseFileTransferCoordinator,
     private val transferProgressReporter: TransferProgressReporter,
     private val refreshResourceFileCountsUseCase: RefreshResourceFileCountsUseCase,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CoroutineWorker(context, workerParams) {
 
     /** S1325: folder-walk outcome of the request being run, read when its result notification is built. */
@@ -137,7 +139,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             Timber.w("BrowseFileTransferWorker: staged purge refused - no staging dir in request")
             return
         }
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val stagingDir = File(stagingPath)
             val stagingPrefix = runCatching { stagingDir.canonicalPath }.getOrElse { stagingDir.absolutePath }
             // Containment guard: a request that names live user files as sources must never be purged,
@@ -251,7 +253,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         persistAndPublish(event)
         refreshResourceCounts(request, event)
         postResultNotification(request, event)
-        TransferFailureToast.showIfNotificationsBlocked(context, request, event)
+        TransferFailureToast.showIfNotificationsBlocked(context, request, event, ioDispatcher)
         return when (event) {
             is BrowseFileTransferTerminalEvent.Success,
             is BrowseFileTransferTerminalEvent.PartialSuccess,

@@ -99,13 +99,14 @@
     shell                arbitrary passthrough: -Cmd "<adb shell command>". A command that changes
                          `wm density`, `wm size` or a `settings` value records the original in the
                          device state journal first (S3201)
-    hid-attach           register a virtual input device: -Kind gamepad|keyboard (uinput; the gamepad
-                         arrives as SOURCE_GAMEPAD, the keyboard as an external alphabetic one). A
-                         physical device needs -Yes (exit 11) (S5391)
-    hid-press            press a key on it: -Kind <k> -Key <name|code:N> [-LongPress] [-Repeat N].
+    hid-attach           register a virtual input device: -Kind gamepad|keyboard|mouse (uinput; the gamepad
+                         arrives as SOURCE_GAMEPAD, the keyboard as an external alphabetic one, the mouse as
+                         a pointer with buttons and wheel). A physical device needs -Yes (exit 11) (S5391, S5520)
+    hid-press            press a key or button on it: -Kind <k> -Key <name|code:N> [-LongPress] [-Repeat N].
                          gamepad: A, B, X, Y, L1, R1, L2, R2, SELECT, START, MODE, THUMBL, THUMBR,
-                         DPAD_UP/DOWN/LEFT/RIGHT. keyboard: letters, digits, ENTER, SPACE, F1..F10
-    hid-detach           remove it again (-Kind <k>, or both when omitted)
+                         DPAD_UP/DOWN/LEFT/RIGHT. keyboard: letters, digits, ENTER, SPACE, F1..F10.
+                         mouse: LEFT, RIGHT, MIDDLE, BACK/X1, FORWARD/X2, WHEEL_UP/DOWN, HWHEEL_LEFT/RIGHT, MOVE_*
+    hid-detach           remove it again (-Kind <k>, or all attached kinds when omitted)
     hid-builtin-off      EMULATOR ONLY, userdebug image: remove the built-in keyboards and restart the
                          framework, so attaching and detaching the virtual keyboard flips
                          Configuration.keyboard between qwerty and nokeys. Run it BEFORE hid-attach
@@ -384,8 +385,8 @@ param(
     [int]$ScreenDp,
     # state-check: report drift without putting anything back.
     [switch]$NoRestore,
-    # hid-attach / hid-press / hid-detach: which virtual input device (S5391).
-    [ValidateSet('gamepad', 'keyboard')]
+    # hid-attach / hid-press / hid-detach: which virtual input device (S5391, S5520).
+    [ValidateSet('gamepad', 'keyboard', 'mouse')]
     [string]$Kind
 )
 
@@ -989,9 +990,9 @@ switch ($Verb.ToLowerInvariant()) {
         Write-Host "  animations-off  zero the animation scales (journalled; a physical device needs -Yes)" -ForegroundColor White
         Write-Host "  state-begin  open a device run: restore leftovers, snapshot device + declared app settings [-KeepRotation]" -ForegroundColor White
         Write-Host "  state-check  close a device run: restore drift, one RESTORED line each (-NoRestore = report)" -ForegroundColor White
-        Write-Host "  hid-attach virtual input device: -Kind gamepad|keyboard (physical device needs -Yes)" -ForegroundColor White
-        Write-Host "  hid-press  press a key on it: -Kind <k> -Key <name|code:N> [-LongPress] [-Repeat N]" -ForegroundColor White
-        Write-Host "  hid-detach remove it (-Kind <k>, or both)" -ForegroundColor White
+        Write-Host "  hid-attach virtual input device: -Kind gamepad|keyboard|mouse (physical device needs -Yes)" -ForegroundColor White
+        Write-Host "  hid-press  press a key or button on it: -Kind <k> -Key <name|code:N> [-LongPress] [-Repeat N]" -ForegroundColor White
+        Write-Host "  hid-detach remove it (-Kind <k>, or all)" -ForegroundColor White
         Write-Host "  hid-builtin-off / hid-builtin-on  emulator: hide (framework restart) / restore (reboot) built-in keyboards" -ForegroundColor White
         Write-Host "  tap        input tap -X <x> -Y <y> [-LongPress]" -ForegroundColor White
         Write-Host "  swipe      input swipe -X <x> -Y <y> -X2 <x> -Y2 <y> [-Duration ms]" -ForegroundColor White

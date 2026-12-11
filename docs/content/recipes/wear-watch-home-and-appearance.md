@@ -179,7 +179,7 @@ steps:
     id: original-layout
     title: "The layout from before the store review, if you'd rather have it"
     text: |
-      *Sideload version only.* Settings, under **Screen**, carries one more switch: **Original layout**. Turned on, it switches the watch app - every screen at once - back to the layout it had before its shapes were reviewed for the Play Store: content uses the full width of the display, and the round glass is allowed to cut the outer edge of things like the calculator's keys and the game board. That is the intended trade of this layout, not a fault in it. This build starts with **Original layout** on, and flipping it needs no restart.
+      *Sideload version only.* Settings, under **Screen**, carries one more switch: **Original layout** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). Turned on, it switches the watch app - every screen at once - back to the layout it had before its shapes were reviewed for the Play Store: content uses the full width of the display, and the round glass is allowed to cut the outer edge of things like the calculator's keys and the game board. That is the intended trade of this layout, not a fault in it, and flipping it needs no restart.
     image_bookmark:
       shot_id: wear.original-layout-toggle
       device_profile: watch
@@ -210,6 +210,14 @@ steps:
       Two builds of the watch app exist. The Google Play version keeps to what the store allows: **Calculator**, **Stopwatch**, the mini-game, **Settings** and the **Programs** tile, starting on a plain black background, and it asks Android for no sensitive permission at all - no media, no microphone, no sensors. Everything this recipe covers beyond that - Resources, Phone, Local, Streams, Favorites, the Permissions entry - belongs to the full, sideload version. See the [noLegal edition](term:nolegal-edition) for how to get it.
 
       One more small courtesy, on the phone side: wherever the app names your watch - its row in settings, a watch resource it creates, the sources list, a channel a watch [broadcast](term:live-broadcast) adds - it uses the human name you gave the watch when you paired it, like "Galaxy Watch 6", never a bare model code.
+    image_bookmark:
+      shot_id: wear.watch-home-and-appearance-store-vs-full
+      device_profile: watch
+      screen_state: wear-watch-home-and-appearance-store-vs-full
+      alt: "Fast Media Sorter & Organizer screen showing The Google Play version and the full version"
+      caption: "The Google Play version and the full version."
+      title: "Screenshot: The Google Play version and the full version"
+      desc: "App UI demonstrating The Google Play version and the full version (watch)."
 outcome: |
   The watch home screen holds every section, your recent shortcuts and whatever is playing, all one glance and one tap away - and Settings, the colors, the background and the first-run walk all look and read the way you set them up.
 tips:

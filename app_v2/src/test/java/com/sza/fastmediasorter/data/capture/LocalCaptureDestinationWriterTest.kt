@@ -4,13 +4,13 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.data.transfer.local.LocalSink
 import com.sza.fastmediasorter.data.transfer.local.MediaStoreLocalDestinationWriter
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.utils.SafHelper
 import io.mockk.every
 import io.mockk.mockk
@@ -404,7 +404,7 @@ class LocalCaptureDestinationWriterTest {
         const val BASE_NAME = "text_261203_120000_calculator.txt"
         const val SECOND_NAME = "text_261203_120000_calculator (2).txt"
         const val LATCH_TIMEOUT_SECONDS = 5L
-        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.data.transfer.SyncedOutputStreamsKt"
+        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.core.storage.SyncedOutputStreamsKt"
         const val EXPECTED_MAX_NAME_ATTEMPTS = 16
     }
 }

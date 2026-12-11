@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.10 12:57</sub>
+<sub class="doc-stamp">26.12.11 00:24</sub>
 
 # Agent walks
 
@@ -39,6 +39,12 @@ Standalone, emulator only:
   screen, then mouse and keyboard; chain after `add-resources`.
 - `network-failures` - SFTP, FTP and SMB with a bad password, a cut or slow link, a stopped or read-only
   server; its servers are `scripts/devtest/net-fault-servers.py`.
+- `icon-sibling-sets` - S4570 sibling-set glyph uniformity across player overflow menus (3 modes), all
+  settings pages and the launcher wallpaper dialog, portrait and landscape.
+- `context-help-entry` - CONTEXT-HELP rung 3 F1 and `?` button walk across screens, `inherit` dialogs,
+  the `ask: "off"` water flashlight, and rendered help footers / exchange mark.
+- `input-parity-rung3` - INPUT-PARITY 0.9 section 6 rung 3 walk across phone (touch, keyboard, mouse,
+  gamepad, D-pad) and watch (touch, rotary crown) screens plus touch-locked permanent variants.
 
 ## What a scenario file holds
 
@@ -73,7 +79,9 @@ missing and there is no clip: subtract one from every count in the scenarios), a
 - `fs` compares every file on the device to the fixture by md5, so "copied" means "the same bytes".
 
 `begin -Hostile` adds `<root>/hostile` with `broken`, `video`, `images`, `docs` and `names` (generator:
-`scripts/devtest/walk_hostile_fixtures.py`). `begin -BulkCount N` adds `<root>/bulk` with N images.
+`scripts/devtest/walk_hostile_fixtures.py`). `begin -WithDocs` stages minimal valid 2-page
+`walk_sample.pdf` and 2-chapter `walk_sample.epub` into `<root>/src` for document-paging walks.
+`begin -BulkCount N` adds `<root>/bulk` with N images.
 
 ## Common moves
 

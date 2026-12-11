@@ -2,11 +2,11 @@ package com.sza.fastmediasorter.data.transfer.strategies
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.storage.SyncedFileOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.data.cloud.NetworkCredentialsResolver
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
-import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.TransferStrategy
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber

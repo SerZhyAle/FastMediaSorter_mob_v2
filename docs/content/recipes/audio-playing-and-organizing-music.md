@@ -37,9 +37,9 @@ steps:
     id: covers
     title: Get missing album covers from the internet
     text: |
-      Most music files carry their own cover picture, and the player shows it right away. For files without one, the app can look the cover up online. Go to **Settings**, the **Media** tab, section **Audio playback, covers and visuals**, and turn on **Search audio covers online**. It is off until you turn it on.
+      Most music files carry their own cover picture, and the player shows it right away. For files without one, the app can look the cover up online. Go to **Settings**, the **Media** tab, section **Audio playback, covers and visuals**, and turn on **Search audio covers online** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html) for initial switch states).
 
-      The app then asks three free music catalogs in turn - iTunes, Deezer and the Cover Art Archive - and shows the first good cover it finds. Two more switches appear below: **Search only on Wi-Fi** (on by default, so no mobile data is used) and **Save downloaded media data locally** (on by default, so each cover is fetched only once).
+      The app then asks three free music catalogs in turn - iTunes, Deezer and the Cover Art Archive - and shows the first good cover it finds. Two more switches appear below: **Search only on Wi-Fi** (to avoid mobile data) and **Save downloaded media data locally** (so each cover is fetched only once).
     image_bookmark:
       shot_id: audio.settings-covers-online
       device_profile: phone
@@ -102,6 +102,14 @@ steps:
       A download folder full of unsorted songs is easiest to clean up by ear. While a track plays, tap **Copy to..** or **Move to..** at the bottom of the player and pick a [destination](term:destination) folder - for example "Keep", "Car" or "Delete later". The player continues with the next track, so you can sort a whole folder in one listening session.
 
       How destinations are set up is explained in [Copy, move and delete files](page:storage.file-copy-move-delete).
+    image_bookmark:
+      shot_id: audio.playing-and-organizing-music-sort-while-listening
+      device_profile: phone
+      screen_state: audio-playing-and-organizing-music-sort-while-listening
+      alt: "Fast Media Sorter & Organizer screen showing Sort tracks while you listen"
+      caption: "Sort tracks while you listen."
+      title: "Screenshot: Sort tracks while you listen"
+      desc: "App UI demonstrating Sort tracks while you listen (phone)."
 outcome: |
   Your music plays from wherever it is stored, with covers found automatically, lyrics one tap away, a calm animation or your own photos when there is no cover, and a Chromecast when you want the big speakers. A messy folder gets sorted while you listen.
 tips:

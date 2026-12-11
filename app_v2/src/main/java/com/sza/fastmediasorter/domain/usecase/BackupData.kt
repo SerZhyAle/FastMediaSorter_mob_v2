@@ -210,6 +210,7 @@ data class BackupSettings(
     val linkAutoDownloadResourceId: Long? = null,
     val linkAutoDownloadOpenInPlayer: Boolean? = null,
     val linkDownloadWithoutAsking: Boolean? = null,
+    val linkDownloadSuppressSuccessNotification: Boolean? = null,
     // S0116 §5.1 pillar J: streaming/quality preference (nullable for forward-compat).
     val linkDownloadMaxResolution: String? = null,
     val linkDownloadAudioOnly: Boolean? = null,

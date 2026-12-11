@@ -190,7 +190,7 @@ $sb = [System.Text.StringBuilder]::new()
 
 $pagePermalink = if ($Lang -eq 'ru') { "/documentation/general/glossary-ru.html" } elseif ($Lang -eq 'uk') { "/documentation/general/glossary-uk.html" } else { "/documentation/general/glossary.html" }
 $pageHtmlLang = if ($Lang -eq 'ru') { "ru" } elseif ($Lang -eq 'uk') { "uk" } else { "en" }
-$pageTitle = if ($Lang -eq 'ru') { "Словарь терминов - Документация Fast Media Sorter & Organizer" } elseif ($Lang -eq 'uk') { "Словник термінів - Документація Fast Media Sorter & Organizer" } else { "Glossary of Terms - Fast Media Sorter & Organizer Documentation" }
+$pageTitle = if ($Lang -eq 'ru') { "Словарь терминов - Fast Media Sorter & Organizer" } elseif ($Lang -eq 'uk') { "Словник термінів - Fast Media Sorter & Organizer" } else { "Glossary of Terms - Fast Media Sorter & Organizer" }
 $pageDesc = if ($Lang -eq 'ru') { "Официальный словарь терминов, концепций интерфейса, элементов навигации и функций для Fast Media Sorter & Organizer во всех $siteEditionCount редакциях Android." } elseif ($Lang -eq 'uk') { "Офіційний словник термінів, концепцій інтерфейсу, елементів навігації та функцій для Fast Media Sorter & Organizer у всіх $siteEditionCount редакціях Android." } else { "Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter & Organizer across all $siteEditionCount Android editions." }
 $pageLocale = if ($Lang -eq 'ru') { "ru_RU" } elseif ($Lang -eq 'uk') { "uk_UA" } else { "en_US" }
 
@@ -302,9 +302,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="${p}../assets/sza-kit.css">
     <link rel="stylesheet" href="${p}../styles.css">
     <link rel="stylesheet" href="${p}assets/docs.css">
 

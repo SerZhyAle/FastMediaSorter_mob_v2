@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.ui.addresource
+package com.sza.fastmediasorter.domain.network
 
 import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R

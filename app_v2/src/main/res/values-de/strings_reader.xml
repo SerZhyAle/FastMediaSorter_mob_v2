@@ -78,6 +78,7 @@
     <string name="text_note_save_error_network">Der Ordner konnte nicht erreicht werden. Ihre Notiz ist auf dem Gerät verblieben - versuchen Sie es erneut, sobald Sie wieder online sind.</string>
     <string name="text_note_save_renamed_suffix">Gespeichert als %1$s (Name war bereits vergeben)</string>
     <string name="text_note_save_success_local">Gespeichert.</string>
+    <string name="text_note_save_success_remote">In %1$s gespeichert.</string>
     <string name="text_page_indicator">Seite %1$d / %2$d</string>
     <string name="text_page_indicator_estimated">Seite %1$d / ~%2$d</string>
     <string name="text_size_limit">Beschränkung der Textdateigröße (interner Viewer)</string>
@@ -95,5 +96,14 @@
     <string name="text_unreadable_bytes">Einige Zeichen lassen sich nicht als %1$s lesen und werden als Ersatzzeichen angezeigt.</string>
     <string name="pdf_search_scanning_page">Seite %1$d..</string>
     <string name="pdf_search_document_no_text">In diesem Dokument wurde kein Text gefunden</string>
-    <string name="text_note_save_success_remote">In %1$s gespeichert.</string>
+    <string name="text_editor_mode_switch_to_list">Zur Listenansicht wechseln</string>
+    <string name="text_editor_mode_switch_to_text">Zum Textmodus wechseln</string>
+    <string name="text_editor_checklist_add_item">Element hinzufügen</string>
+    <string name="text_editor_checklist_item_hint">Listenelement..</string>
+    <string name="text_editor_checklist_edit_item">Element bearbeiten</string>
+    <string name="text_editor_checklist_done_editing">Bearbeitung beenden</string>
+    <string name="text_editor_checklist_delete_item">Element löschen</string>
+    <string name="text_editor_checklist_state_plain">Element %1$s, normal. Tippen, um es als bereit zu markieren.</string>
+    <string name="text_editor_checklist_state_ready">Element %1$s, bereit. Tippen, um es als erledigt zu markieren.</string>
+    <string name="text_editor_checklist_state_done">Element %1$s, erledigt. Tippen, um es auf normal zurückzusetzen.</string>
 </resources>

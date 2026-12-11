@@ -182,8 +182,8 @@
             android:layout_marginTop="@dimen/margin_medium"
             android:gravity="center"
             android:text="@string/front_flashlight_exit_hint"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Flashlight.ExitHint"
             android:textColor="@color/black"
-            android:textSize="@dimen/text_size_large"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/controlsRow" />

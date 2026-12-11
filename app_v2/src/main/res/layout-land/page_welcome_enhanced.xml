@@ -125,7 +125,7 @@
                         android:contentDescription="@string/welcome_language_picker_hint"
                         app:icon="@drawable/ic_language"
                         app:iconGravity="textStart"
-                        app:iconPadding="8dp"
+                        app:iconPadding="@dimen/token_spacing_8"
                         app:iconTint="?attr/colorPrimary"
                         tools:text="Language: English" />
 
@@ -185,7 +185,7 @@
                     android:id="@+id/tvThemeAppliesHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/token_spacing_4"
                     android:gravity="center"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"

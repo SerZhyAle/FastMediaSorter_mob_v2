@@ -80,6 +80,14 @@ steps:
     title: Keep your favorites on a tile
     text: |
       *Sideload version only.* The **Favorites Tile** lists the files and channels you marked with the heart on the watch - your [Favorites](term:favorites). Tap one to open it. Nothing marked yet? The tile says **No favorites marked**; tap the heart while a file plays to add it.
+    image_bookmark:
+      shot_id: wear.tiles-and-complications-favorites-tile
+      device_profile: watch
+      screen_state: wear-tiles-and-complications-favorites-tile
+      alt: "Fast Media Sorter & Organizer screen showing Keep your favorites on a tile"
+      caption: "Keep your favorites on a tile."
+      title: "Screenshot: Keep your favorites on a tile"
+      desc: "App UI demonstrating Keep your favorites on a tile (watch)."
   - number: 5
     id: complications
     title: Put a complication on the watch face

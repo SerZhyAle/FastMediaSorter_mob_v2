@@ -4,21 +4,32 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.LayerDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.widget.TooltipCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.util.image.ImageSaveBlock
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 
 /** Manages image-player Draw Mode, including canvas overlay, toolbar binding, orientation lock, back handling, and save callbacks. */
 class ImageDrawOverlayManager(
@@ -129,11 +140,23 @@ class ImageDrawOverlayManager(
     private var drawCanvasView: DrawCanvasView? = null
     private var drawCropOverlayController: DrawCropOverlayController? = null
     private var toolbarRoot: View? = null
+    private var toolbarLayoutListener: View.OnLayoutChangeListener? = null
+    private var saveBlockBanner: TextView? = null
+    private var currentSaveBlock: ImageSaveBlock? = null
+    private var saveBlockJob: Job? = null
     private val cleanToolbarColor = 0xCC000000.toInt()
     private val dirtyToolbarColor = 0xCC6B2C00.toInt()
 
     // Reference to current file for filename templating (set before enterDrawMode)
-    var currentFile: com.sza.fastmediasorter.domain.model.MediaFile? = null
+    var currentFile: MediaFile? = null
+
+    /**
+     * Resolves up front why overwriting [MediaFile] in place is blocked, or null when allowed
+     * (contract IMAGE-EDITOR 0.1 rule 4). Hosts may override for staged drawings or standalone saves.
+     */
+    var saveBlockResolver: (suspend (MediaFile) -> ImageSaveBlock?) = { file ->
+        DrawSaveReplaceability.blockFor(file.path, file.name)
+    }
 
     // ── State machine ──────────────────────────────────────────────────────
 
@@ -151,10 +174,13 @@ class ImageDrawOverlayManager(
 
         val canvas = DrawCanvasView(activity)
         drawCanvasView = canvas
-        imageContainer.addView(canvas, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        ))
+        imageContainer.addView(
+            canvas,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
 
         imageContainer.requestDisallowInterceptTouchEvent(true)
 
@@ -171,6 +197,35 @@ class ImageDrawOverlayManager(
             ?.applySwatchTint(DrawEditorPrefs.getCustomColor(activity))
         canvas.markClean()
         updateToolbarDirtyState()
+        applySaveBlock(null)
+        refreshSaveBlock()
+    }
+
+    /** Re-evaluates up-front overwrite replaceability for [currentFile] on IO while draw mode is active. */
+    fun refreshSaveBlock() {
+        saveBlockJob?.cancel()
+        saveBlockJob = null
+        if (!isDrawModeActive) return
+        val file = currentFile
+        if (file == null) {
+            applySaveBlock(null)
+        } else {
+            val checkSession = sessionId
+            val owner = activity as? LifecycleOwner ?: return
+            saveBlockJob = owner.lifecycleScope.launch {
+                val block = withContext(Dispatchers.IO) { saveBlockResolver(file) }
+                if (isDrawModeActive && sessionId == checkSession && currentFile?.path == file.path) {
+                    applySaveBlock(block)
+                }
+            }
+        }
+    }
+
+    /** Applies [block] to Save controls and the reason banner; null re-enables Save and hides the banner. */
+    fun applySaveBlock(block: ImageSaveBlock?) {
+        currentSaveBlock = block
+        applySaveBlockToToolbar()
+        applySaveBlockBanner()
     }
 
     fun exitDrawMode(save: Boolean) {
@@ -220,6 +275,11 @@ class ImageDrawOverlayManager(
     }
 
     private fun cleanupCanvas() {
+        saveBlockJob?.cancel()
+        saveBlockJob = null
+        currentSaveBlock = null
+        saveBlockBanner?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        saveBlockBanner = null
         drawCropOverlayController?.hide()
         drawCropOverlayController = null
         drawCanvasView?.let { imageContainer.removeView(it) }
@@ -231,6 +291,7 @@ class ImageDrawOverlayManager(
         } else {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
+        applySaveBlockToToolbar()
         toolbarRoot?.visibility = View.GONE
         editModeCallback?.invoke(com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.NONE)
     }
@@ -271,10 +332,19 @@ class ImageDrawOverlayManager(
             cancelSession()
             return
         }
+        val saveBlocked = currentSaveBlock != null
         DrawUnsavedCloseDialog.show(
             activity = activity,
             deletesFile = actionCallback?.discardDeletesFile() == true,
-            onSave = { actionCallback?.onSaveAndCloseRequested(canvas.getBitmap()) },
+            saveBlocked = saveBlocked,
+            onSave = {
+                val overlay = canvas.getBitmap()
+                if (saveBlocked) {
+                    handleSaveRequest(overlay)
+                } else {
+                    actionCallback?.onSaveAndCloseRequested(overlay)
+                }
+            },
             onDiscard = ::cancelSession,
         )
     }
@@ -308,6 +378,10 @@ class ImageDrawOverlayManager(
         if (canvas != null) {
             imageContainer.removeView(canvas)
         }
+        val banner = saveBlockBanner
+        if (banner != null) {
+            (banner.parent as? ViewGroup)?.removeView(banner)
+        }
         imageContainer = newImageContainer
         if (canvas != null) {
             imageContainer.addView(
@@ -322,10 +396,22 @@ class ImageDrawOverlayManager(
         }
         bindToolbar(newToolbarRoot)
         toolbarRoot?.visibility = if (isDrawModeActive) View.VISIBLE else View.GONE
+        if (isDrawModeActive) {
+            applySaveBlockToToolbar()
+            applySaveBlockBanner()
+        }
     }
 
     fun bindToolbar(root: View) {
+        toolbarLayoutListener?.let { oldListener ->
+            toolbarRoot?.removeOnLayoutChangeListener(oldListener)
+        }
         toolbarRoot = root
+        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            syncBannerRailMargin()
+        }
+        toolbarLayoutListener = layoutListener
+        root.addOnLayoutChangeListener(layoutListener)
 
         // S0368: keep the draw toolbar inside the system-bar / display-cutout safe area.
         // Adds maxOf(systemBars, cutout) on top of the existing 8dp base padding; bottom
@@ -406,13 +492,15 @@ class ImageDrawOverlayManager(
             }
         }
 
-        root.findViewById<android.widget.ImageButton>(com.sza.fastmediasorter.R.id.btn_draw_save)
+        root.findViewById<ImageButton>(R.id.btn_draw_save)
             ?.setOnClickListener {
+                if (currentSaveBlock != null) return@setOnClickListener
                 val overlay = drawCanvasView?.getBitmap() ?: return@setOnClickListener
                 actionCallback?.onSaveRequested(overlay)
             }
-        root.findViewById<android.widget.ImageButton>(com.sza.fastmediasorter.R.id.btn_draw_save_close)
+        root.findViewById<ImageButton>(R.id.btn_draw_save_close)
             ?.setOnClickListener {
+                if (currentSaveBlock != null) return@setOnClickListener
                 val overlay = drawCanvasView?.getBitmap() ?: return@setOnClickListener
                 actionCallback?.onSaveAndCloseRequested(overlay)
             }
@@ -447,13 +535,16 @@ class ImageDrawOverlayManager(
                             true
                         }
                         com.sza.fastmediasorter.R.id.draw_overflow_undo_last -> {
-                            drawCanvasView?.undoLast(); true
+                            drawCanvasView?.undoLast()
+                            true
                         }
                         com.sza.fastmediasorter.R.id.draw_overflow_redo -> {
-                            drawCanvasView?.redo(); true
+                            drawCanvasView?.redo()
+                            true
                         }
                         com.sza.fastmediasorter.R.id.draw_overflow_undo_all -> {
-                            drawCanvasView?.undoAll(); true
+                            drawCanvasView?.undoAll()
+                            true
                         }
                         com.sza.fastmediasorter.R.id.draw_overflow_settings -> {
                             DrawSettingsDialog(activity).show()
@@ -477,6 +568,7 @@ class ImageDrawOverlayManager(
 
         updateToolbarSelection(root)
         updateToolbarDirtyState()
+        applySaveBlockToToolbar()
     }
 
     /**
@@ -525,7 +617,8 @@ class ImageDrawOverlayManager(
                     return@launch
                 }
             val entryPoint = dagger.hilt.android.EntryPointAccessors.fromApplication(
-                activity.applicationContext, SendToEntryPoint::class.java
+                activity.applicationContext,
+                SendToEntryPoint::class.java
             )
             val settings = entryPoint.settingsRepository().getSettings().first()
             val content = com.sza.fastmediasorter.core.share.ShareableContent(
@@ -606,6 +699,90 @@ class ImageDrawOverlayManager(
         toolbarRoot?.setBackgroundColor(
             if (drawCanvasView?.hasUnsavedChanges() == true) dirtyToolbarColor else cleanToolbarColor
         )
+    }
+
+    private fun applySaveBlockToToolbar() {
+        val root = toolbarRoot ?: return
+        val block = currentSaveBlock
+        val enabled = block == null
+        val reasonText = block?.let { activity.getString(it.reason) }
+        val buttons = listOf(
+            R.id.btn_draw_save to R.string.text_editor_action_save,
+            R.id.btn_draw_save_close to R.string.text_editor_action_save_close,
+        )
+        buttons.forEach { (buttonId, labelRes) ->
+            val button = root.findViewById<ImageButton>(buttonId) ?: return@forEach
+            button.isEnabled = enabled
+            button.alpha = if (enabled) ENABLED_BUTTON_ALPHA else DISABLED_BUTTON_ALPHA
+            val baseLabel = activity.getString(labelRes)
+            button.contentDescription = if (reasonText != null) "$baseLabel: $reasonText" else baseLabel
+            TooltipCompat.setTooltipText(button, reasonText ?: baseLabel)
+        }
+    }
+
+    private fun applySaveBlockBanner() {
+        val block = currentSaveBlock
+        if (block == null || !isDrawModeActive) {
+            saveBlockBanner?.visibility = View.GONE
+            return
+        }
+        val banner = saveBlockBanner ?: createSaveBlockBanner().also { saveBlockBanner = it }
+        if (banner.parent !== imageContainer) {
+            (banner.parent as? ViewGroup)?.removeView(banner)
+            imageContainer.addView(banner, buildBannerLayoutParams())
+        }
+        banner.setText(block.reason)
+        banner.visibility = View.VISIBLE
+        syncBannerRailMargin()
+    }
+
+    private fun createSaveBlockBanner(): TextView {
+        val density = activity.resources.displayMetrics.density
+        val hPad = (BANNER_HORIZONTAL_PADDING_DP * density).toInt()
+        val vPad = (BANNER_VERTICAL_PADDING_DP * density).toInt()
+        return TextView(activity).apply {
+            id = R.id.tv_draw_save_block
+            setBackgroundColor(ContextCompat.getColor(activity, R.color.draw_overlay_toolbar_background))
+            setTextColor(ContextCompat.getColor(activity, R.color.white))
+            setTextSize(
+                TypedValue.COMPLEX_UNIT_PX,
+                activity.resources.getDimension(R.dimen.layout_text_size_small),
+            )
+            maxLines = SAVE_BLOCK_BANNER_MAX_LINES
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(hPad, vPad, hPad, vPad)
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            applySystemBarInsetPadding(applyBottom = false)
+        }
+    }
+
+    private fun buildBannerLayoutParams(): ViewGroup.LayoutParams =
+        FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP,
+        )
+
+    private fun syncBannerRailMargin() {
+        val banner = saveBlockBanner ?: return
+        val params = banner.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val isVerticalRail = (toolbarRoot as? LinearLayout)?.orientation == LinearLayout.VERTICAL
+        val endMargin = if (isVerticalRail) toolbarRoot?.width ?: 0 else 0
+        if (params.marginEnd != endMargin) {
+            params.marginEnd = endMargin
+            banner.layoutParams = params
+        }
+    }
+
+    private companion object {
+        const val DISABLED_BUTTON_ALPHA = 0.38f
+        const val ENABLED_BUTTON_ALPHA = 1.0f
+        const val SAVE_BLOCK_BANNER_MAX_LINES = 2
+        const val BANNER_HORIZONTAL_PADDING_DP = 12
+        const val BANNER_VERTICAL_PADDING_DP = 6
     }
 
     // ── Inner canvas view ──────────────────────────────────────────────────
@@ -748,8 +925,10 @@ class ImageDrawOverlayManager(
                 android.view.MotionEvent.ACTION_DOWN -> {
                     isPointerDown = true
                     previewBrushWidth = DrawEditorPrefs.getBrushSize(context).toFloat()
-                    startX = x; startY = y
-                    currentX = x; currentY = y
+                    startX = x
+                    startY = y
+                    currentX = x
+                    currentY = y
                     if (selectedTool == DrawTool.BRUSH || selectedTool == DrawTool.ERASER) {
                         val color = if (selectedTool == DrawTool.ERASER) {
                             android.graphics.Color.TRANSPARENT
@@ -773,7 +952,8 @@ class ImageDrawOverlayManager(
                     invalidate()
                 }
                 android.view.MotionEvent.ACTION_MOVE -> {
-                    currentX = x; currentY = y
+                    currentX = x
+                    currentY = y
                     if (selectedTool == DrawTool.BRUSH || selectedTool == DrawTool.ERASER) {
                         currentStroke?.let {
                             it.points.add(android.graphics.PointF(x, y))
@@ -786,7 +966,8 @@ class ImageDrawOverlayManager(
                 }
                 android.view.MotionEvent.ACTION_UP -> {
                     isPointerDown = false
-                    currentX = x; currentY = y
+                    currentX = x
+                    currentY = y
                     when (selectedTool) {
                         DrawTool.RECTANGLE -> {
                             commit(

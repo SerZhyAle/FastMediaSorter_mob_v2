@@ -29,6 +29,14 @@ steps:
       * **[Редакция Legacy](term:legacy-edition)** - для старых версий Android (начиная с Android 6); содержит большинство возможностей Standard, но без встроенного [лаунчера](term:launcher) и приложения-компаньона для часов.
       * **[Редакция VR](term:vr-edition)** - для шлемов виртуальной реальности (таких как [Meta Quest](term:meta-quest)) с полным медиа-набором и [иммерсивным режимом](term:immersive-mode) для 3D и 360-градусных файлов.
       * **[Редакция noLegal](term:nolegal-edition)** - специальная сборка в виде APK-файла вне официальных каталогов. Включает в себя все возможности Standard плюс расширенные функции, недоступные в магазинах приложений.
+    image_bookmark:
+      shot_id: flavors.overview-and-comparison-meet-the-editions
+      device_profile: phone
+      screen_state: flavors-overview-and-comparison-meet-the-editions
+      alt: "Экран Fast Media Sorter & Organizer: Краткий обзор шести редакций"
+      caption: "Краткий обзор шести редакций."
+      title: "Скриншот: Краткий обзор шести редакций"
+      desc: "Интерфейс приложения для шага: Краткий обзор шести редакций (phone)."
     callout:
       type: tip
       title: Сомневаетесь? Начните со Standard
@@ -53,6 +61,14 @@ steps:
       * **Открытие файлов из других приложений** (плеер по умолчанию) - во всех редакциях, кроме Lite.
 
       Если функция не входит в редакцию, она не заблокирована платным экраном, а просто отсутствует: в интерфейсе нет лишних кнопок и настроек.
+    image_bookmark:
+      shot_id: flavors.overview-and-comparison-what-differs
+      device_profile: phone
+      screen_state: flavors-overview-and-comparison-what-differs
+      alt: "Экран Fast Media Sorter & Organizer: Сравнение возможностей редакций"
+      caption: "Сравнение возможностей редакций."
+      title: "Скриншот: Сравнение возможностей редакций"
+      desc: "Интерфейс приложения для шага: Сравнение возможностей редакций (phone)."
   - number: 3
     id: which-edition
     title: Как узнать установленную редакцию
@@ -85,6 +101,8 @@ steps:
       * **noLegal** - официальная страница загрузки на сайте Fast Media Sorter & Organizer. В каталогах приложений не публикуется.
 
       При ручной установке APK-файла Android запросит подтверждение доверия к источнику. Это стандартный диалог безопасности: разрешите установку для используемого браузера или проводника. Подробнее см. [справку Android по установке неизвестных приложений](https://support.google.com/android/answer/7391672). Если Android предупреждает о пакете, [здесь объяснено, почему это происходит и что нажимать](../../docs/INSTALL_TRUST-ru.html).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Google Play Store listing and GitHub Releases web download pages (third-party storefront UI)"
     callout:
       type: warning
       title: Замена или сосуществование редакций

@@ -61,7 +61,7 @@ steps:
 
       No crown needed: in **fit** mode a swipe up on the video raises the volume and a swipe down lowers it, in the same steps as the crown. In **crop-and-pan** mode a swipe moves the frame instead.
 
-      Leave the player and come back, or restart the app entirely, and the frame mode you last chose - **fit** or **crop-and-pan** - is still set; one memory covers both a file and a stream, since they share the same player. Never touched the button? It starts on fit.
+      Leave the player and come back, or restart the app entirely, and the frame mode you last chose - **fit** or **crop-and-pan** - is still set; one memory covers both a file and a stream, since they share the same player (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
 
       With the slideshow turned on, a video that finishes opens the next one in the same set by itself, wrapping back to the first past the end - the same rule the phone app follows for video. With the slideshow off, or with only one file in the set, the player simply stops at the end instead.
 

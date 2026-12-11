@@ -7,6 +7,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.updateLayoutParams
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.databinding.ItemResourceBinding
 import com.sza.fastmediasorter.utils.widestUnbreakableRunPx
 
 /**
@@ -22,11 +23,13 @@ import com.sza.fastmediasorter.utils.widestUnbreakableRunPx
  * next verdict.
  */
 internal class ResourceRowPathPlacementManager(
-    private val rowLayout: ConstraintLayout,
-    private val pathView: TextView,
-    private val iconView: View,
-    private val metaColumnBarrier: Barrier,
+    private val row: ItemResourceBinding,
 ) : View.OnLayoutChangeListener {
+
+    private val rowLayout: ConstraintLayout = row.rootLayout
+    private val pathView: TextView = row.tvResourcePath
+    private val iconView: View = row.ivResourceTypeIcon
+    private val metaColumnBarrier: Barrier = row.barrierRight
 
     private var metaBelowName = false
     private var pathBelowMeta = false
@@ -55,7 +58,7 @@ internal class ResourceRowPathPlacementManager(
     }
 
     private fun placeMetaColumn() {
-        val nameView = rowLayout.findViewById<TextView>(R.id.tvResourceName)
+        val nameView = row.tvResourceName
         val below = nameView.widestUnbreakableRunPx(nameView.text) > widthBesideMeta(nameView)
         if (below == metaBelowName) return
         metaBelowName = below
@@ -64,13 +67,13 @@ internal class ResourceRowPathPlacementManager(
         nameView.updateLayoutParams<ConstraintLayout.LayoutParams> {
             endToStart = if (below) R.id.barrierSideActionsStart else R.id.barrierNameEnd
         }
-        rowLayout.findViewById<View>(R.id.tvFileCount).updateLayoutParams<ConstraintLayout.LayoutParams> {
+        row.tvFileCount.updateLayoutParams<ConstraintLayout.LayoutParams> {
             baselineToBaseline = besideName
             topToBottom = belowName
         }
         // The media-type marker is not listed: it hangs under the counter and follows it.
-        STATUS_WIDGET_IDS.forEach { id ->
-            rowLayout.findViewById<View>(id).updateLayoutParams<ConstraintLayout.LayoutParams> {
+        statusWidgets().forEach { widget ->
+            widget.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 topToTop = besideName
                 topToBottom = belowName
             }
@@ -91,7 +94,7 @@ internal class ResourceRowPathPlacementManager(
     /** Text width [textView] gets on a line it shares with the metadata column and the side actions. */
     private fun widthBesideMeta(textView: TextView): Int {
         val cluster = metaColumnBarrier.referencedIds.toList()
-            .mapNotNull { id: Int -> rowLayout.findViewById<View?>(id) }
+            .mapNotNull { id: Int -> rowLayout.getViewById(id) }
             .filter { view: View -> view.visibility != View.GONE }
         val gap = if (rowLayout.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
             iconView.left - (cluster.maxOfOrNull { it.right } ?: rowLayout.paddingLeft)
@@ -102,13 +105,11 @@ internal class ResourceRowPathPlacementManager(
         return gap - params.marginStart - params.marginEnd - textView.totalPaddingLeft - textView.totalPaddingRight
     }
 
-    private companion object {
-        val STATUS_WIDGET_IDS = listOf(
-            R.id.tvDestinationBadge,
-            R.id.tvDestinationMark,
-            R.id.ivPinProtected,
-            R.id.tvWritableIndicator,
-            R.id.tvAvailabilityIndicator,
-        )
-    }
+    private fun statusWidgets(): List<View> = listOf(
+        row.tvDestinationBadge,
+        row.tvDestinationMark,
+        row.ivPinProtected,
+        row.tvWritableIndicator,
+        row.tvAvailabilityIndicator,
+    )
 }

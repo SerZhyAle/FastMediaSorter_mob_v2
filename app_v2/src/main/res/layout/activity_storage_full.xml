@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/token_spacing_24">
 
         <ImageView
             android:layout_width="72dp"
@@ -26,7 +26,7 @@
             android:id="@+id/storageFullTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/token_spacing_16"
             android:gravity="center"
             android:text="@string/storage_full_title"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
@@ -35,9 +35,9 @@
             android:id="@+id/storageFullMessage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/token_spacing_12"
             android:gravity="center"
-            android:maxWidth="480dp"
+            android:maxWidth="@dimen/storage_full_message_max_width"
             android:text="@string/storage_full_message"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
@@ -45,7 +45,7 @@
             android:id="@+id/storageFullStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/token_spacing_12"
             android:gravity="center"
             android:text="@string/storage_full_still_full"
             android:textAppearance="?attr/textAppearanceBodyMedium"
@@ -57,7 +57,7 @@
             style="@style/Widget.FastMediaSorter.Button.Filled"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="@dimen/token_spacing_24"
             android:focusable="true"
             android:nextFocusDown="@+id/btnStorageFullRetry"
             android:text="@string/storage_full_open_settings" />
@@ -67,7 +67,7 @@
             style="@style/Widget.FastMediaSorter.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/token_spacing_8"
             android:focusable="true"
             android:nextFocusUp="@id/btnStorageFullOpenSettings"
             android:text="@string/storage_full_retry" />

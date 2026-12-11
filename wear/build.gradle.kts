@@ -418,6 +418,10 @@ dependencies {
     // media3-common 1.11.1.
     constraints {
         "implementation"(libs.guava)
+        // room-testing 2.8.5 (androidTest) is compiled against kotlinx-serialization 1.8.1, but the
+        // test APK runs on the app's copy, which the wear libraries alone resolve to 1.7.3; on that
+        // runtime every MigrationTestHelper call fails with AbstractMethodError in FieldBundle.
+        "implementation"(libs.kotlinx.serialization.json)
     }
     
     // Coil for image loading (Compose-friendly)
@@ -523,6 +527,30 @@ configurations.matching {
                         "org/bouncycastle/** entries in packaging against the new layout, then raise " +
                         "expectedBouncyCastleVersion in wear/build.gradle.kts and app_v2/build.gradle.kts " +
                         "together - the two modules compile the same FD-SEC source."
+                )
+            }
+        }
+    }
+}
+
+// S5529: watch half of the OkHttp resolution guard in app_v2/build.gradle.kts so no transitive
+// dependency can silently bump OkHttp past the gradle/libs.versions.toml pin.
+val expectedOkHttpVersion = libs.versions.okhttp.okhttp.get()
+val guardedOkHttpModules = setOf("okhttp", "okhttp-android", "okhttp-jvm", "mockwebserver")
+
+configurations.matching {
+    (it.name.endsWith("CompileClasspath") || it.name.endsWith("RuntimeClasspath")) &&
+        !it.name.contains("test", ignoreCase = true)
+}.configureEach {
+    val expected = expectedOkHttpVersion
+    val configName = name
+    incoming.afterResolve {
+        resolutionResult.allComponents.forEach { component ->
+            val id = component.id as? ModuleComponentIdentifier ?: return@forEach
+            if (id.group == "com.squareup.okhttp3" && id.module in guardedOkHttpModules && id.version != expected) {
+                throw GradleException(
+                    "OkHttp version drift in :wear ($configName): ${id.group}:${id.module} " +
+                        "resolved to ${id.version}, expected $expected (gradle/libs.versions.toml)."
                 )
             }
         }

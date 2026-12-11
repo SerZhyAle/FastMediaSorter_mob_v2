@@ -92,9 +92,8 @@ class KeyboardNavigationManagerTest {
     @Test
     fun dpadDown_onFirstGridRowWithFocus_movesBySpanCountAndFocusesSynchronously() {
         val targetItemView = mockk<View>(relaxed = true)
-        val targetHolder = mockk<RecyclerView.ViewHolder>(relaxed = true) {
-            every { itemView } returns targetItemView
-        }
+        // itemView is a final Java field, which mockk cannot stub; a real holder carries the mock view.
+        val targetHolder = object : RecyclerView.ViewHolder(targetItemView) {}
         every { recyclerView.hasFocus() } returns true
         every { recyclerView.findViewHolderForAdapterPosition(2) } returns targetHolder
         every { callbacks.getMediaFilesCount() } returns 10

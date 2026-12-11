@@ -29,6 +29,14 @@ steps:
       * **[Редакція Legacy](term:legacy-edition)** - для старіших пристроїв Android, починаючи з Android 6, з більшістю функцій Standard, але без [лаунчера](term:launcher) і супутника для годинника.
       * **[Редакція VR](term:vr-edition)** - для VR-гарнітур на кшталт [Meta Quest](term:meta-quest), з повним набором медіа й [immersive-режимом](term:immersive-mode) для 3D і 360-градусних файлів.
       * **[Редакція noLegal](term:nolegal-edition)** - редакція лише для встановлення поза магазином, з файлу APK. Вона має все, що має редакція Standard, плюс кілька додатків, які магазини не дозволяють.
+    image_bookmark:
+      shot_id: flavors.overview-and-comparison-meet-the-editions
+      device_profile: phone
+      screen_state: flavors-overview-and-comparison-meet-the-editions
+      alt: "Екран Fast Media Sorter & Organizer: Познайомтеся з шістьма редакціями"
+      caption: "Познайомтеся з шістьма редакціями."
+      title: "Знімок екрана: Познайомтеся з шістьма редакціями"
+      desc: "Інтерфейс застосунку для кроку: Познайомтеся з шістьма редакціями (phone)."
     callout:
       type: tip
       title: Не впевнені? Почніть зі Standard
@@ -53,6 +61,14 @@ steps:
       * **Відкриття файлів з інших застосунків** (Fast Media Sorter & Organizer як плеєр за замовчуванням) - в кожній редакції, крім Lite.
 
       Функція, якої редакція не має, не схована за замком чи оплатою. Її просто немає: жодного пункту меню, кнопки чи налаштування для неї.
+    image_bookmark:
+      shot_id: flavors.overview-and-comparison-what-differs
+      device_profile: phone
+      screen_state: flavors-overview-and-comparison-what-differs
+      alt: "Екран Fast Media Sorter & Organizer: Подивіться, що кожна редакція може і не може"
+      caption: "Подивіться, що кожна редакція може і не може."
+      title: "Знімок екрана: Подивіться, що кожна редакція може і не може"
+      desc: "Інтерфейс застосунку для кроку: Подивіться, що кожна редакція може і не може (phone)."
   - number: 3
     id: which-edition
     title: Дізнайтеся, яка у вас редакція
@@ -85,6 +101,8 @@ steps:
       * **noLegal** - власна сторінка завантаження на сайті Fast Media Sorter & Organizer. Її ніколи не публікують у магазині.
 
       Коли ви встановлюєте файл APK самі, Android запитує, чи довіряєте ви джерелу. Це нормально для будь-якого застосунку не з магазину: дозвольте це один раз для браузера чи файлового менеджера, з якого ви встановлюєте. [Довідкова сторінка Android про невідомі застосунки](https://support.google.com/android/answer/7391672) пояснює цей екран. Якщо Android попереджає про пакет, [тут пояснено, чому це відбувається і що натискати](../../docs/INSTALL_TRUST-uk.html).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Google Play Store listing and GitHub Releases web download pages (third-party storefront UI)"
     callout:
       type: warning
       title: Деякі редакції замінюють одна одну

@@ -48,6 +48,14 @@ steps:
       **Score:** each move costs 10 points, pushing a wall gives 10, crushing a purple enemy with a wall gives 50, and reaching the exit gives 1000. The counters show **Score**, **Level** and **Turns**.
 
       At the start of every level an arrow points from the Monster to the nearest exit for about a second, so you find your way on a big board at once.
+    image_bookmark:
+      shot_id: programs.mini-game-rules
+      device_profile: phone
+      screen_state: programs-mini-game-rules
+      alt: "Fast Media Sorter & Organizer screen showing Learn the rules"
+      caption: "Learn the rules."
+      title: "Screenshot: Learn the rules"
+      desc: "App UI demonstrating Learn the rules (phone)."
   - number: 3
     id: controls
     title: Move - by touch, keyboard, D-pad or gamepad
@@ -60,11 +68,27 @@ steps:
       - **Gamepad** - the direction pad; the **Y** button restarts the level.
 
       **R** on a keyboard also restarts the level, and **Esc** goes back. See [Keyboard, D-pad and Android TV control](page:general.keyboard-dpad-tv-navigation) for moving around the rest of the app the same way.
+    image_bookmark:
+      shot_id: programs.mini-game-controls
+      device_profile: phone
+      screen_state: programs-mini-game-controls
+      alt: "Fast Media Sorter & Organizer screen showing Move - by touch, keyboard, D-pad or gamepad"
+      caption: "Move - by touch, keyboard, D-pad or gamepad."
+      title: "Screenshot: Move - by touch, keyboard, D-pad or gamepad"
+      desc: "App UI demonstrating Move - by touch, keyboard, D-pad or gamepad (phone)."
   - number: 4
     id: restart
     title: Stuck? Restart the level
     text: |
       If you have walked into a dead end, tap **Restart level** while the level is still being played. The level starts over, at the same price as being caught: 500 points are taken off the score. **New game** starts from level 1.
+    image_bookmark:
+      shot_id: programs.mini-game-restart
+      device_profile: phone
+      screen_state: programs-mini-game-restart
+      alt: "Fast Media Sorter & Organizer screen showing Stuck? Restart the level"
+      caption: "Stuck? Restart the level."
+      title: "Screenshot: Stuck? Restart the level"
+      desc: "App UI demonstrating Stuck? Restart the level (phone)."
   - number: 5
     id: looks
     title: Choose how the game looks
@@ -89,6 +113,14 @@ steps:
     title: Play on the watch
     text: |
       FastMedia Wear on a paired [watch](term:watch) has the same game. The usual back arrow sits at the left middle of the round screen and a small **Skip turn** button at the right middle, so you can leave the game or spend a turn without moving without opening a menu. The score, the level and the turn count run along the bottom edge. More about the programs of the watch: [Wrist programs, timers and tools](page:wear.wrist-mini-apps-and-tools).
+    image_bookmark:
+      shot_id: programs.mini-game-watch
+      device_profile: watch
+      screen_state: programs-mini-game-watch
+      alt: "Fast Media Sorter & Organizer screen showing Play on the watch"
+      caption: "Play on the watch."
+      title: "Screenshot: Play on the watch"
+      desc: "App UI demonstrating Play on the watch (watch)."
 outcome: |
   A quiet puzzle is always in your pocket: open it from the menu or the home screen, play with a finger, a keyboard, a remote or on the watch, and pick the look that is easiest for your eyes.
 tips:

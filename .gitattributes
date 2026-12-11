@@ -57,3 +57,6 @@ app_v2/src/main/res/drawable/ic_exchange_mark_small.xml binary
 app_v2/src/main/res/drawable/ic_exchange_mono.xml binary
 wear/src/main/res/drawable/ic_exchange_mark_small.xml binary
 wear/src/main/res/drawable/ic_exchange_mono.xml binary
+
+# PAGE-STYLE section 0 step 1: vendored SZA web kit is hashed byte for byte; never normalize line endings.
+assets/sza-kit.css -text

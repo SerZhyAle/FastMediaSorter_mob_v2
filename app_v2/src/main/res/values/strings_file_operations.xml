@@ -55,7 +55,7 @@
     <string name="export_logs_no_share_target">No app available to share log archive</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer Debug Logs</string>
     <string name="export_settings">Export All Settings to File</string>
-    <string name="export_settings_confirm_message">Create an export file with current settings? Network passwords, SSH keys, site sign-ins and source PINs are not included - you will enter them again after a restore.</string>
+    <string name="export_settings_confirm_message">Create an export file with current settings? Network passwords, SSH keys, site sign-ins and source PINs are not included - you will enter them again after a restore. The file is unencrypted, and saved preferences can still carry personal context.</string>
     <string name="export_settings_confirm_title">Export settings</string>
     <string name="export_success">Settings exported to Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Delete</string>

@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">Nessuna app disponibile per condividere l\'archivio dei log</string>
     <string name="export_logs_subject">Log di debug di Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Esporta tutte le impostazioni in un file</string>
-    <string name="export_settings_confirm_message">Creare un file di esportazione con le impostazioni attuali? Password di rete, chiavi SSH, accessi ai siti e PIN delle sorgenti non sono inclusi - dovrai reinserirli dopo un ripristino.</string>
+    <string name="export_settings_confirm_message">Creare un file di esportazione con le impostazioni attuali? Password di rete, chiavi SSH, accessi ai siti e PIN delle sorgenti non sono inclusi - dovrai inserirli di nuovo dopo un ripristino. Il file non è crittografato e le preferenze salvate possono comunque contenere informazioni personali.</string>
     <string name="export_settings_confirm_title">Impostazioni di esportazione</string>
     <string name="export_success">Impostazioni esportate in Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Eliminare</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">Elimina i file vecchi</string>
     <string name="delete_permanently">Eliminare definitivamente</string>
     <string name="delete_permission_denied">Autorizzazione negata per eliminare questo file</string>
-    <string name="delete_resource_message">Sei sicuro di voler eliminare %1$s?</string>
-    <string name="delete_resource_title">Elimina risorsa</string>
+    <string name="delete_resource_message">%1$s verrà rimosso dall\'elenco. I file nella cartella restano dove sono.</string>
+    <string name="delete_resource_title">Rimuovere dall\'elenco?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Il cestino non è disponibile per alcuni file: sono stati eliminati definitivamente.</string>
     <string name="deleted_n_file_s">Eliminati %1$d file(s)</string>
     <string name="deleted_n_files">Eliminati i file %1$d.</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">Non è stato possibile salvare prima le impostazioni attuali, quindi non è stato modificato nulla. Libera un po\' di spazio e riprova.</string>
     <string name="restore_error_rollback">La modifica non è riuscita e alcune impostazioni ora potrebbero essere diverse. Per recuperarle, importa le impostazioni precedenti all\'ultimo ripristino.</string>
     <string name="restore_preview_secrets_excluded">Non ripristinati: password di rete, chiavi SSH, accessi ai siti e PIN delle sorgenti. Reinseriscili; una sorgente protetta resta bloccata finché non viene impostato il suo PIN.</string>
+    <string name="delete_file_confirm">Eliminare \"%1$s\"? Questa azione non può essere annullata.</string>
+    <string name="delete_file_trash_confirm">Eliminare \"%1$s\"? Verrà spostato nel cestino invece di essere cancellato.</string>
+    <string name="rename_pattern_label">Modello del nome (facoltativo)</string>
+    <string name="rename_pattern_helper">{name} - vecchio nome, {n} - numero, {nnn} - 001. L\'estensione viene mantenuta.</string>
+    <string name="addresource_connection_auth_failed">Il server non ha accettato l\'accesso. Controlla il nome utente e la password o la chiave.</string>
+    <string name="addresource_connection_unreachable">Server non raggiungibile. Controlla l\'indirizzo e la porta e che il server sia acceso.</string>
+    <string name="addresource_connection_host_not_found">Nome del server non trovato. Controlla come è scritto l\'indirizzo.</string>
 </resources>

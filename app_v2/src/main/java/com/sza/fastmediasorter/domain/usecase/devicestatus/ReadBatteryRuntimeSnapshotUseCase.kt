@@ -4,10 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.systeminfo.BatteryDetailsCollector
 import com.sza.fastmediasorter.domain.model.devicestatus.BatteryRuntimeSnapshot
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -17,10 +18,11 @@ import javax.inject.Inject
  */
 class ReadBatteryRuntimeSnapshotUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val batteryDetailsCollector: BatteryDetailsCollector
+    private val batteryDetailsCollector: BatteryDetailsCollector,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
-    suspend operator fun invoke(): BatteryRuntimeSnapshot = withContext(Dispatchers.IO) {
+    suspend operator fun invoke(): BatteryRuntimeSnapshot = withContext(ioDispatcher) {
         val intent = runCatching {
             context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         }.getOrNull()

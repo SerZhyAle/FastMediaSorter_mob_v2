@@ -13,6 +13,7 @@ import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.capture.CameraCaptureTarget
 import com.sza.fastmediasorter.data.capture.SaveResult
@@ -261,6 +262,7 @@ class CameraQuickCaptureLaunchManager(
                 runCatching {
                     refreshResourceFileCounts.get().refreshLocalAndVirtualCounts(listOf(result.savedPath))
                 }.onFailure { error ->
+                    error.rethrowIfCancellation()
                     Timber.w(error, "CameraQuickCapture: post-capture count refresh failed")
                 }
             }

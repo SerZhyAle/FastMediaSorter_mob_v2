@@ -10,9 +10,8 @@
 
 /*
  * SITE-EXPERIENCE rule 2: a portal token with a kit meaning is a reference to the kit token, so a
- * kit revision reaches the portal without a second edit. Every portal page links ../styles.css
- * before this file, and styles.css carries the kit tokens (a copy, until the kit is vendored -
- * the PAGE-STYLE exception in the contracts registry). A value the kit has no token for stays
+ * kit revision reaches the portal without a second edit. Every portal page links assets/sza-kit.css
+ * (vendored byte-identically) and styles.css before this file. A value the kit has no token for stays
  * the layer's own and lives in the "layer-own" groups below.
  */
 :root {
@@ -2304,6 +2303,44 @@ mark.doc-search-highlight {
     list-style: none;
 }
 
+/* SITE-EXPERIENCE rule 17 & BUTTONS 2.0: interactive chrome targets meet 32px buttons / 28px links under fine pointer. */
+.doc-header-brand,
+.doc-header-link,
+.doc-header-docs-link {
+    min-height: 28px;
+    align-content: center;
+}
+
+.doc-badge-sm,
+.doc-breadcrumbs a,
+.doc-footer-links a,
+.doc-term-related-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+}
+
+.doc-theme-btn,
+.doc-theme-toggle,
+.doc-mobile-menu-btn {
+    min-width: var(--ui-target, 32px);
+    min-height: var(--ui-target, 32px);
+}
+
+.doc-lang-btn,
+.doc-search-trigger,
+.doc-filter-pill {
+    min-height: var(--ui-target, 32px);
+}
+
+.doc-app-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--ui-target, 32px);
+    min-height: var(--ui-target, 32px);
+}
+
 /*
  * SITE-EXPERIENCE rule 17: on a touch screen every interactive chrome target is at least 44 px.
  * Elements that a narrow-screen rule hides with display: none (header links, the menu button on
@@ -2326,8 +2363,17 @@ mark.doc-search-highlight {
     .doc-theme-btn,
     .doc-theme-toggle,
     .doc-search-trigger,
-    .doc-header-home {
+    .doc-header-home,
+    .doc-app-icon-link,
+    .doc-az-link,
+    .doc-alpha-btn {
         min-width: 44px;
+        min-height: 44px;
+    }
+    .doc-filter-pill,
+    .doc-index-pill,
+    .doc-term-related-chip,
+    #indexFilter {
         min-height: 44px;
     }
     .doc-sidebar-link,

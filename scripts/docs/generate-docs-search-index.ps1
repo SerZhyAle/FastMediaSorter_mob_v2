@@ -4,7 +4,8 @@
 
 [CmdletBinding()]
 param (
-    [string]$OutputPath = "documentation/assets/search-index.json"
+    [string]$OutputPath = "documentation/assets/search-index.json",
+    [switch]$Check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -131,14 +132,15 @@ foreach ($p in $manifestPages.Values) {
     }
 }
 
-# 4. Output search index JSON
+# 4. Output search index JSON (or verify against disk in -Check mode)
 $targetOut = Join-Path $repoRoot $OutputPath
 $targetDir = Split-Path $targetOut -Parent
-if (-not (Test-Path $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }
+if (-not $Check -and -not (Test-Path $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }
 
 # Shards keep the full recipe text searchable without one large first-use JSON download.
 # Each shard has a bounded UTF-8 size and can be committed through the same file-based workflow.
 $chunkManifest = [System.Collections.Generic.List[object]]::new()
+$expectedFiles = [ordered]@{}
 foreach ($locale in 'en', 'ru', 'uk') {
     $records = @($indexedPages | Where-Object { $_.lang -eq $locale } | Sort-Object url)
     $batch = [System.Collections.Generic.List[string]]::new()
@@ -149,7 +151,7 @@ foreach ($locale in 'en', 'ru', 'uk') {
         $recordBytes = [Text.Encoding]::UTF8.GetByteCount($recordJson)
         if ($batch.Count -gt 0 -and $bytes + $recordBytes -gt 500000) {
             $name = 'search-pages-{0}-{1:D2}.json' -f $locale, $number
-            [IO.File]::WriteAllText((Join-Path $targetDir $name), '{"pages":[' + ($batch -join ',') + ']}', [Text.UTF8Encoding]::new($false))
+            $expectedFiles[$name] = '{"pages":[' + ($batch -join ',') + ']}'
             $chunkManifest.Add([ordered]@{ file = $name; lang = $locale })
             $batch.Clear(); $bytes = 0; $number++
         }
@@ -157,19 +159,60 @@ foreach ($locale in 'en', 'ru', 'uk') {
     }
     if ($batch.Count -gt 0) {
         $name = 'search-pages-{0}-{1:D2}.json' -f $locale, $number
-        [IO.File]::WriteAllText((Join-Path $targetDir $name), '{"pages":[' + ($batch -join ',') + ']}', [Text.UTF8Encoding]::new($false))
+        $expectedFiles[$name] = '{"pages":[' + ($batch -join ',') + ']}'
         $chunkManifest.Add([ordered]@{ file = $name; lang = $locale })
     }
 }
-# Remove only stale files owned by this generator, not arbitrary assets.
-$names = @($chunkManifest | ForEach-Object { $_.file })
-Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' | Where-Object { $_.Name -notin $names } | Remove-Item
+
 $indexPayload = [ordered]@{
     version = "2.0"
     total_pages = @($indexedPages | Where-Object { $_.published }).Count
     chunks = $chunkManifest
 }
 $json = ConvertTo-Json $indexPayload -Depth 6
+
+if ($Check) {
+    $drift = [System.Collections.Generic.List[string]]::new()
+    if (-not (Test-Path -LiteralPath $targetOut -PathType Leaf)) {
+        $drift.Add("Missing manifest: $OutputPath")
+    } else {
+        $actualJson = [IO.File]::ReadAllText($targetOut, [Text.UTF8Encoding]::new($false))
+        if ($actualJson.Replace("`r`n", "`n") -ne $json.Replace("`r`n", "`n")) {
+            $drift.Add("Drifted manifest: $OutputPath")
+        }
+    }
+    $names = @($chunkManifest | ForEach-Object { $_.file })
+    foreach ($name in $names) {
+        $shardPath = Join-Path $targetDir $name
+        if (-not (Test-Path -LiteralPath $shardPath -PathType Leaf)) {
+            $drift.Add("Missing shard: $name")
+        } else {
+            $actualShard = [IO.File]::ReadAllText($shardPath, [Text.UTF8Encoding]::new($false))
+            if ($actualShard.Replace("`r`n", "`n") -ne $expectedFiles[$name].Replace("`r`n", "`n")) {
+                $drift.Add("Drifted shard: $name")
+            }
+        }
+    }
+    if (Test-Path -LiteralPath $targetDir -PathType Container) {
+        Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' |
+            Where-Object { $_.Name -notin $names } |
+            ForEach-Object { $drift.Add("Stale shard: $($_.Name)") }
+    }
+    if ($drift.Count -gt 0) {
+        Write-Host "generate-docs-search-index: FAIL ($($drift.Count) drift finding(s)):" -ForegroundColor Red
+        $drift | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        exit 1
+    }
+    Write-Host "generate-docs-search-index: PASS (search index is up to date, $($indexedPages.Count) pages)" -ForegroundColor Green
+    exit 0
+}
+
+foreach ($name in $expectedFiles.Keys) {
+    [IO.File]::WriteAllText((Join-Path $targetDir $name), $expectedFiles[$name], [Text.UTF8Encoding]::new($false))
+}
+# Remove only stale files owned by this generator, not arbitrary assets.
+$names = @($chunkManifest | ForEach-Object { $_.file })
+Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' | Where-Object { $_.Name -notin $names } | Remove-Item
 [System.IO.File]::WriteAllText($targetOut, $json, [Text.UTF8Encoding]::new($false))
 Write-Host "generate-docs-search-index: Written search index ($($indexedPages.Count) pages) to $targetOut" -ForegroundColor Green
 exit 0

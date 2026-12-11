@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.util
 
 import android.content.ContentResolver
 import android.net.Uri
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -83,6 +83,6 @@ class ContentUriOverwriterTest {
     }
 
     private companion object {
-        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.data.transfer.SyncedOutputStreamsKt"
+        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.core.storage.SyncedOutputStreamsKt"
     }
 }

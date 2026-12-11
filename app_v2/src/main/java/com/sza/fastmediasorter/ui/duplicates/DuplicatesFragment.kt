@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
@@ -17,9 +18,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.FragmentDuplicatesBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -55,8 +58,9 @@ class DuplicatesFragment : Fragment() {
         if (savedInstanceState == null) {
             val resourceId = arguments?.getLong(DuplicatesActivity.EXTRA_RESOURCE_ID, -1L) ?: -1L
             val autoDelete = arguments?.getBoolean(DuplicatesActivity.EXTRA_AUTO_DELETE, false) ?: false
+            val launchProof = arguments?.getString(SourcePinProofs.EXTRA_PROOF)
             if (resourceId != -1L) {
-                viewModel.initWithResource(resourceId, autoDelete)
+                viewModel.initWithResource(resourceId, autoDelete, launchProof)
             }
         }
     }
@@ -215,6 +219,12 @@ class DuplicatesFragment : Fragment() {
                 isCheckable = true
                 isChecked = selectedIds.contains(resource.id)
                 tag = resource.id
+                if (resource.isPinProtected) {
+                    chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock)
+                    isChipIconVisible = true
+                    contentDescription =
+                        "${resource.name} (${resource.type}), ${getString(R.string.cd_resource_pin_protected)}"
+                }
                 setOnClickListener {
                     viewModel.toggleResourceSelection(resource.id)
                 }
@@ -235,6 +245,14 @@ class DuplicatesFragment : Fragment() {
                     ) { dialog: android.content.DialogInterface, _: Int -> viewModel.startScanConfirmed() }
                     .setNegativeButton(R.string.cancel, null)
                     .showBoundTo(this@DuplicatesFragment)
+            }
+            is DuplicatesEvent.RequestResourcePin -> {
+                if (!isAdded) return
+                ResourcePasswordManager(requireContext(), layoutInflater).checkResourcePin(
+                    resource = event.resource,
+                    onDismissedWithoutPin = { viewModel.onResourcePinCancelled() },
+                    onPasswordValidated = { viewModel.onResourcePinValidated(event.resource.id) },
+                )
             }
             is DuplicatesEvent.ShowError -> Toast.makeText(requireContext(), event.message, Toast.LENGTH_SHORT).show()
             is DuplicatesEvent.FileDeleted -> Toast.makeText(

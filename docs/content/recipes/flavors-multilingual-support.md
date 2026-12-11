@@ -26,6 +26,8 @@ steps:
       The app speaks these thirteen languages: English, Arabic, Bengali, Chinese (Simplified), French, German, Hindi, Italian, Portuguese, Russian, Spanish, Ukrainian and Urdu.
 
       If none of the languages in your phone's list is among them, the app starts in English. You can change it at any time, as step 2 shows.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android system language settings list read at first launch (third-party OS UI)"
     callout:
       type: tip
       title: Change the order on the phone
@@ -84,6 +86,14 @@ steps:
       * the weather and clock [gadgets](term:gadget) of the [launcher](term:launcher) and the [widgets](term:widget) on your [home screen](term:home-screen).
 
       When you move to another edition with a settings file, your unit choice comes with you. See [The Six Editions](page:flavors.overview-and-comparison).
+    image_bookmark:
+      shot_id: flavors.multilingual-support-where-units-show
+      device_profile: phone
+      screen_state: flavors-multilingual-support-where-units-show
+      alt: "Fast Media Sorter & Organizer screen showing See where the units appear"
+      caption: "See where the units appear."
+      title: "Screenshot: See where the units appear"
+      desc: "App UI demonstrating See where the units appear (phone)."
 outcome: |
   The app speaks your language - picked from your phone's list on the first start, or chosen by you from thirteen - and shows every time, distance and temperature in the units you are used to.
 tips:

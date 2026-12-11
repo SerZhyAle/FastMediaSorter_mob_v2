@@ -806,7 +806,9 @@ class PlayerMediaFilesLoader(
         targetResourceId: Long,
     ): LocalStagingRegistry.StagedEntry? {
         val file = java.io.File(path)
-        val existing = runCatching { textNoteStagingRegistry.lookup(file) }.getOrNull()
+        val existing = runCatching { textNoteStagingRegistry.lookup(file) }
+            .onFailure { it.rethrowIfCancellation() }
+            .getOrNull()
         if (existing != null) return existing
         // Process death wipes the in-memory LocalStagingRegistry; restore deferred note registration
         // from ActiveNoteDraftStore so a recreated PlayerActivity reopens the unsaved note cleanly.

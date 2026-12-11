@@ -1,11 +1,14 @@
 package com.sza.fastmediasorter.data.repository
 
+import com.sza.fastmediasorter.data.local.db.StreamCollectionEntity
+import com.sza.fastmediasorter.data.local.db.StreamCollectionMemberEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.testing.InMemoryRoomRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -256,6 +259,69 @@ class StreamSourceCatalogMergeTest {
             pinnedIdentity,
             restored.single().identityKey
         )
+    }
+
+    @Test
+    fun `AM5 - hide survives refresh, omission, and reappearance preserving pins, order, collections, history`() =
+        runTest {
+            val cat0 = catalogEntry(0)
+            val cat1 = catalogEntry(1)
+            repo.mergeCatalog(listOf(cat0, cat1))
+            repo.pinToTop("cat-1")
+            repo.pinToTop("cat-0")
+            val positionBefore = dao.getById("cat-0")!!.sortIndex
+            val playedAt = 1_700_000_123_000L
+            repo.recordPlayOutcome("cat-0", "OK")
+            repo.markPlayed("cat-0", playedAt)
+            dbRule.db.streamCollectionDao().replaceAll(
+                collections = listOf(StreamCollectionEntity("col-1", 0, "{\"en\":\"News\"}")),
+                members = listOf(StreamCollectionMemberEntity("col-1", cat0.url, 1)),
+            )
+
+            val identity = StreamChannelIdentity.of(cat0.url)
+            repo.hideByIdentity(identity)
+
+            assertFalse(repo.observeSources().first().any { it.identityKey == identity })
+            assertFalse(repo.observePinnedSources().first().any { it.identityKey == identity })
+            assertTrue(repo.observeHiddenSources().first().any { it.identityKey == identity })
+
+            // Refresh bank still hides it; omitting it keeps user state and hidden entry even past retention.
+            repo.mergeCatalog(listOf(cat0.copy(title = "Channel 0 Updated"), cat1))
+            assertFalse(repo.observeSources().first().any { it.identityKey == identity })
+
+            repo.mergeCatalog(listOf(cat1))
+            assertNull(dao.getById("cat-0"))
+            assertTrue(dbRule.db.streamHiddenChannelDao().isHidden(identity))
+
+            // Catalog re-adds the channel under a new row id -> still hidden until unhidden.
+            repo.mergeCatalog(listOf(catalogEntry(0, idSuffix = "-reissued"), cat1))
+            assertFalse(repo.observeSources().first().any { it.identityKey == identity })
+
+            repo.unhide(identity)
+            val visible = repo.observeSources().first()
+            val restored = visible.firstOrNull { it.identityKey == identity }
+            assertNotNull(restored)
+            assertTrue(restored!!.pinned)
+            assertEquals(positionBefore, restored.sortIndex)
+            assertEquals("OK", repo.playOutcome(restored.id))
+            assertEquals(playedAt, restored.lastPlayedAt)
+            assertTrue(repo.observePinnedSources().first().any { it.id == restored.id })
+            assertEquals(listOf(cat0.url), dbRule.db.streamCollectionDao().membersOf("col-1").map { it.url })
+        }
+
+    @Test
+    fun `AM5 - pre-217 deletion is never read as hide, and hide never deletes the row`() = runTest {
+        repo.mergeCatalog(listOf(catalogEntry(0)))
+        val identity = StreamChannelIdentity.of(catalogEntry(0).url)
+        repo.remove(dao.getById("cat-0")!!)
+
+        assertFalse(dbRule.db.streamHiddenChannelDao().isHidden(identity))
+        repo.mergeCatalog(listOf(catalogEntry(0, idSuffix = "-again")))
+        assertTrue(repo.observeSources().first().any { it.identityKey == identity })
+
+        repo.hideByIdentity(identity)
+        assertNotNull("hide must leave the row in stream_sources", dao.getByUrl(catalogEntry(0).url))
+        assertFalse(repo.observeSources().first().any { it.identityKey == identity })
     }
 
     private inline fun measureMillis(block: () -> Unit): Long {

@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -464,7 +465,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>Відкрийте папку в <span class="doc-link-term" data-term="file-browser">браузері файлів</span>, відкрийте <span class="doc-link-term" data-term="three-dots-menu">меню з трьома крапками</span> і торкніться <strong>Зробити фото</strong>. Зніміть фото. Воно зберігається в цій папці:</p>
                         <ul><li>У папці на телефоні - прямо в неї.</li><li>У <span class="doc-link-term" data-term="network-folder">мережевій папці</span> чи в <span class="doc-link-term" data-term="cloud-storage">хмарному сховищі</span> - воно туди завантажується.</li><li>У готовій колекції на кшталт <strong>Фото з камери</strong> чи <strong>Усі зображення</strong> - у папку камери телефону.</li></ul>
-                        <p>З увімкненим <strong>Питати назву кожної фотографії</strong> ви даєте фото ім'я перед збереженням. З увімкненим <strong>Відкривати зняте фото для редагування</strong> фото одразу відкривається в <span class="doc-link-term" data-term="drawing-editor">редакторі малювання</span>, тож ви можете обвести важливу частину. <strong>Геотегування фото</strong> зберігає, де було знято фото; для цього потрібен дозвіл на геолокацію, і за замовчуванням це вимкнено.</p>
+                        <p>З увімкненим <strong>Питати назву кожної фотографії</strong> ви даєте фото ім'я перед збереженням. З увімкненим <strong>Відкривати зняте фото для редагування</strong> фото одразу відкривається в <span class="doc-link-term" data-term="drawing-editor">редакторі малювання</span>, тож ви можете обвести важливу частину. <strong>Геотегування фото</strong> зберігає, де було знято фото, і потребує дозволу на геолокацію (див. <a href="../../docs/SETTINGS_REFERENCE-uk.html" class="doc-link">довідник налаштувань</a>).</p>
                         <figure class="doc-figure" data-shot-id="storage.browse-capture-menu">
                             <img src="../assets/images/storage/browse-capture-menu.png" alt="Меню з трьома крапками браузера файлів з пунктами Зробити фото та Записати відео" class="doc-screenshot" loading="lazy" />
                             <figcaption>Зробити фото в меню папки.</figcaption>
@@ -480,6 +481,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>У тому самому меню торкніться <strong>Записати відео</strong>. Готове відео зберігається в папку, де ви перебуваєте, за тими самими правилами, що й фото. З увімкненим <strong>Відкривати записане відео у плеєрі</strong> воно одразу починає відтворюватися після запису, тож ви можете відразу перевірити результат.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-video"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-video"
+                             data-alt="Екран Fast Media Sorter & Organizer: Записуйте відео так само"
+                             data-caption="Записуйте відео так само."
+                             data-title="Знімок екрана: Записуйте відео так само"
+                             data-desc="Інтерфейс застосунку для кроку: Записуйте відео так само (phone)."></div>
                     </div>
                 </div>
 
@@ -493,6 +502,14 @@ layout: null
                         <p>У браузері файлів натисніть і утримуйте кнопку мікрофона (<strong>Записати звук</strong>, «Утримайте для запису») і говоріть. Відпустіть, щоб зупинити. Якщо кнопка не вміщається на вузькому екрані, вона переходить у меню з трьома крапками як <strong>Записати звук</strong> - там запис запускається одним дотиком.</p>
                         <p>З увімкненим <strong>Запитувати ім'я файлу</strong> вікно <strong>Зберегти запис</strong> дає назвати нотатку спершу. Потім ви побачите «Запис збережено: ..». Нотатка зберігається як файл <code>.m4a</code> у місце, обране в <strong>Диктофоні</strong>, або в папку, де ви перебуваєте, або в Завантаження.</p>
                         <p>Занадто коротке утримання не зберігається - ви побачите «Запис скасовано». Телефонний дзвінок чи інший застосунок, що перехопив звук, теж зупиняє запис.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-voice"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-voice"
+                             data-alt="Екран Fast Media Sorter & Organizer: Запишіть голосову нотатку"
+                             data-caption="Запишіть голосову нотатку."
+                             data-title="Знімок екрана: Запишіть голосову нотатку"
+                             data-desc="Інтерфейс застосунку для кроку: Запишіть голосову нотатку (phone)."></div>
                     </div>
                 </div>
 
@@ -525,6 +542,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Увімкніть <strong>Зберігати фотографії в буфер обміну</strong> в блоці <strong>Фотографування</strong> - «Додатково копіювати кожен знятий кадр у буфер, готовий для вставлення». Кожне фото, яке ви знімаєте камерою застосунку, тоді ще й потрапляє в буфер обміну, у повній якості. Перемкніться на свій месенджер, натисніть і утримуйте текстове поле і оберіть <strong>Вставити</strong> - фото прикріпиться. Фото, як завжди, все одно зберігається у своїй папці.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-clipboard"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-clipboard"
+                             data-alt="Екран Fast Media Sorter & Organizer: Вставте нове фото прямо в повідомлення"
+                             data-caption="Вставте нове фото прямо в повідомлення."
+                             data-title="Знімок екрана: Вставте нове фото прямо в повідомлення"
+                             data-desc="Інтерфейс застосунку для кроку: Вставте нове фото прямо в повідомлення (phone)."></div>
                     </div>
                 </div>
 
@@ -536,6 +561,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Фото, відео чи голосова нотатка ніколи не губляться через те, що мережева папка чи хмара недосяжні. Якщо завантаження не вдається, застосунок натомість зберігає файл на телефоні - фото й відео в папку камери, голосові нотатки в аудіопапку - і повідомляє, де саме: «Збережено в DCIM/Camera - Домашній ПК недоступний». Поки застосунок відкритий, ви бачите коротке повідомлення; у фоні це сповіщення. Скопіюйте файл на призначене місце пізніше, коли зв'язок відновиться.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.capture-to-destination-fallback"
+                             data-device-profile="phone"
+                             data-screen-state="storage-capture-to-destination-fallback"
+                             data-alt="Екран Fast Media Sorter & Organizer: Коли папка недосяжна"
+                             data-caption="Коли папка недосяжна."
+                             data-title="Знімок екрана: Коли папка недосяжна"
+                             data-desc="Інтерфейс застосунку для кроку: Коли папка недосяжна (phone)."></div>
                     </div>
                 </div>
 

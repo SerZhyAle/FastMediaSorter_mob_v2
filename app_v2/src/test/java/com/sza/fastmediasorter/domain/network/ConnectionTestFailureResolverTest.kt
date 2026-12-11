@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.ui.addresource
+package com.sza.fastmediasorter.domain.network
 
 import com.jcraft.jsch.JSchException
 import com.sza.fastmediasorter.R

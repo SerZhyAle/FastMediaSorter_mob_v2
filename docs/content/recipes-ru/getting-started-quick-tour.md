@@ -25,6 +25,8 @@ steps:
       Редакция Standard доступна в каталоге Google Play, как и любые другие приложения: найдите Fast Media Sorter & Organizer через поиск или откройте прямую ссылку и нажмите кнопку **Установить**.
 
       Другие редакции - noLegal, VR, Lite, Photos и Legacy - содержат возможности, выходящие за рамки правил каталогов приложений, поэтому они распространяются в виде прямых загрузок APK. Скачайте APK-файл со страницы GitHub Releases проекта или из репозитория IzzyOnDroid и откройте его на устройстве. Если Android впервые видит установку не из магазина, появится стандартное предупреждение - оно лишь сообщает о неизвестном ранее источнике файла, а не о проблемах внутри него. В руководстве [Почему Android предупреждает об APK и что нажимать](../../docs/INSTALL_TRUST-ru.html) подробно разобраны оба системных экрана.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Google Play Store and GitHub Releases download pages (third-party storefront UI)"
   - number: 2
     id: first-open
     title: Первый экран - заставка с живыми часами
@@ -66,6 +68,14 @@ steps:
       - **Любые источники** - локальные, сетевые и облачные папки начинаются с [настройки локальных хранилищ](page:storage.storage-sources-setup) и [сетевых ресурсов Windows (SMB)](page:network.smb-samba-shares).
       - **Интернет-трансляции** (в поддерживаемых редакциях) - начинаются с [каталога каналов](page:streams.channel-catalog-browsing).
       - **Дополнительно** - [лаунчер рабочего стола](page:launcher.desktop-grid-and-icons), [приложение для часов](page:wear.installation-and-pairing), [VR-гарнитуры](page:vr.headset-setup-and-openxr) и [полная карта настроек](page:settings.settings-overview-and-search), а также [сравнение шести редакций](page:flavors.overview-and-comparison).
+    image_bookmark:
+      shot_id: getting-started.quick-tour-map-of-the-app
+      device_profile: phone
+      screen_state: getting-started-quick-tour-map-of-the-app
+      alt: "Экран Fast Media Sorter & Organizer: Карта приложения по вашим задачам"
+      caption: "Карта приложения по вашим задачам."
+      title: "Скриншот: Карта приложения по вашим задачам"
+      desc: "Интерфейс приложения для шага: Карта приложения по вашим задачам (phone)."
     callout:
       type: tip
       title: Часы доверяют тому, чему доверяет телефон

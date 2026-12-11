@@ -5,6 +5,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
+import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
 import com.sza.fastmediasorter.domain.player.BroadcastEndDecision
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSession
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
@@ -110,7 +115,6 @@ class PlayerBroadcastEndManager @Inject constructor(
         if (session == null || host == null) return false
         pending?.cancel()
         val removed = hold.atFailure()
-        Timber.d("S4874: player broadcast failure surfaced removed=%s", removed)
         if (removed) {
             Timber.i("PlayerBroadcastEndManager: broadcast failed after the directory removed it - ended")
             pending = host.lifecycleScope.launch { showEnded(host, session) }
@@ -161,14 +165,23 @@ class PlayerBroadcastEndManager @Inject constructor(
         dialog?.dismiss()
         dialog = StreamUnavailableDialog.show(
             activity = host,
-            channelTitle = session.source.title,
-            offline = false,
-            onRetry = {
-                budget.reset()
-                pending = host.lifecycleScope.launch { retryOrAsk(host, session) }
-            },
-            onRemove = { removeAndLeave(host, session) },
-            onDismiss = { host.finish() },
+            request = StreamUnavailableDialog.Request(
+                channelTitle = session.source.title,
+                url = session.source.url,
+                surface = StreamPlaybackSurface.FULL_SCREEN,
+                ownership = StreamChannelOwnership.of(session.source.sourceOrigin),
+                offline = false,
+                detail = StreamFailureDetail(
+                    reason = StreamFailureReason.UNREACHABLE,
+                    code = StreamFailureCode.UNREACHABLE,
+                ),
+                onRetry = {
+                    budget.reset()
+                    pending = host.lifecycleScope.launch { retryOrAsk(host, session) }
+                },
+                onDeleteConfirmed = { removeAndLeave(host, session) },
+                onKeep = { host.finish() },
+            ),
         )
     }
 

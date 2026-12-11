@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">টিকিট জমা দিন</string>
-    <string name="ticket_inbox_row_subtitle">ভয়েস নোট, স্ক্রিনশট ও লগসহ একটি কাজ আপনার Google Drive-এর SZA টিকিট ইনবক্সে পাঠান</string>
+    <string name="ticket_inbox_row_subtitle">নিজেকে ভয়েস নোট, স্ক্রিনশট ও লগ-সহ একটি কাজ পাঠান - এটি আপনার Google Drive-এর মাধ্যমে আপনার পিসিতে পৌঁছায়</string>
     <string name="ticket_inbox_text_hint">কী করতে হবে</string>
     <string name="ticket_inbox_project_label">প্রজেক্ট</string>
     <string name="ticket_inbox_project_none">কোনো প্রজেক্ট নেই - পিসিতে বাছাই করুন</string>
@@ -57,4 +57,18 @@
     <string name="ticket_inbox_voice_caption">রেকর্ড</string>
     <string name="ticket_inbox_attach_caption">ফাইল</string>
     <string name="ticket_inbox_logs_caption">লগ</string>
+    <string name="ticket_inbox_destination_exchange_direct">এই পিসি (এক্সচেঞ্জ অ্যাকাউন্ট)</string>
+    <string name="ticket_inbox_state_direct_sent">সার্ভারে - পিসির অপেক্ষায়</string>
+    <string name="ticket_inbox_state_direct_received">পিসি পেয়েছে</string>
+    <string name="ticket_inbox_state_direct_waiting">পিসিতে পাঠানোর অপেক্ষায়: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">আপনার কোনো পিসি এখনও এই অ্যাকাউন্টের মাধ্যমে টিকিট নেয় না। পিসির প্রোগ্রামে টিকিট গ্রহণ চালু করুন।</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">সার্ভার এই টিকিট রাখতে পারছে না: এটি তার সীমার চেয়ে বড়, অথবা সারি ভরে গেছে। বড় ফাইল সরিয়ে দিন বা পরে আবার চেষ্টা করুন।</string>
+    <string name="ticket_inbox_direct_reason_capacity">সার্ভার এখন ব্যস্ত। টিকিটটি আপনার ফোনেই থাকবে এবং আবার পাঠানো হবে।</string>
+    <string name="ticket_inbox_direct_reason_not_supported">এই এক্সচেঞ্জ সার্ভার এখনও সরাসরি টিকিট সমর্থন করে না। সার্ভার আপডেট করুন বা অন্য গন্তব্য বেছে নিন।</string>
+    <string name="ticket_inbox_direct_reason_guest">অতিথি অ্যাকাউন্ট সরাসরি টিকিট পাঠাতে পারে না। নিজের অ্যাকাউন্টে সাইন ইন করুন বা অন্য গন্তব্য বেছে নিন।</string>
+    <string name="ticket_inbox_direct_reason_unavailable">এক্সচেঞ্জ সার্ভারে পৌঁছানো যায়নি - সংযোগ পরীক্ষা করে পরে আবার চেষ্টা করুন।</string>
+    <string name="ticket_inbox_refusal_expired">পিসি খোলার আগেই টিকিটের মেয়াদ শেষ হয়ে গেছে - নতুন একটি পাঠাতে \"আবার পাঠান\" ট্যাপ করুন</string>
+    <string name="ticket_inbox_intro">নিজের জন্য একটি কাজ: এটি আপনার পিসিতে পৌঁছে দেওয়া হয়। অন্য কাউকে লিখতে \"মতামত পাঠান\" ব্যবহার করুন।</string>
+    <string name="ticket_inbox_account">Google অ্যাকাউন্ট: %1$s</string>
+    <string name="ticket_inbox_account_none">এখনও কোনো Google অ্যাকাউন্টে সাইন ইন করা নেই। আপনি Google Drive-এ অ্যাক্সেসের অনুমতি না দেওয়া পর্যন্ত টিকিটটি এই ফোনে অপেক্ষা করে।</string>
 </resources>

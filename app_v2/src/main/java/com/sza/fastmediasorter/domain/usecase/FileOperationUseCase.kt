@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.logging.CorrelationContext
 import com.sza.fastmediasorter.core.logging.StructuredLogger
 import com.sza.fastmediasorter.core.util.PathUtils
@@ -19,6 +20,7 @@ import com.sza.fastmediasorter.data.transfer.strategy.SafOperationStrategy
 import com.sza.fastmediasorter.data.transfer.trash.SafTrashManager
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.TrashRestoreOutcome
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.stats.FileOpAction
 import com.sza.fastmediasorter.domain.stats.StatsEvent
@@ -27,7 +29,7 @@ import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
 import com.sza.fastmediasorter.domain.transfer.WearWatchFileOperation
 import com.sza.fastmediasorter.utils.SafHelper
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
@@ -149,6 +151,7 @@ class FileOperationUseCase @Inject constructor(
     // forbids a build-variant check; the inert twin is bound in the wearStub source set.
     private val wearFileTransferRepository: WearFileTransferRepository,
     private val safTrashManager: SafTrashManager,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     private val deleteOp = LocalDeleteFileOperation(
@@ -189,7 +192,7 @@ class FileOperationUseCase @Inject constructor(
         originalFile: File,
         operationTimestampMs: Long,
     ): TrashRestoreOutcome =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val trashedFile = TrashFolderContract.findTrashedCopy(originalFile, operationTimestampMs)
             when {
                 trashedFile == null -> TrashRestoreOutcome.NotFound
@@ -310,7 +313,7 @@ class FileOperationUseCase @Inject constructor(
             }
 
             // Execute operation in separate coroutine to allow progress updates
-            val resultDeferred = launch(Dispatchers.IO) {
+            val resultDeferred = launch(ioDispatcher) {
                 val result = executeInternal(operation, progressCallback)
                 send(FileOperationProgress.Completed(result))
             }
@@ -554,7 +557,7 @@ class FileOperationUseCase @Inject constructor(
     suspend fun execute(
         operation: FileOperation,
         progressCallback: ByteProgressCallback? = null
-    ): FileOperationResult = withContext(Dispatchers.IO + CorrelationContext.asContextElement("file-operation-sync")) {
+    ): FileOperationResult = withContext(ioDispatcher + CorrelationContext.asContextElement("file-operation-sync")) {
         executeInternal(operation, progressCallback)
     }
 
@@ -679,15 +682,4 @@ class FileOperationUseCase @Inject constructor(
         const val FTP_DEFAULT_PORT = 21
         const val DESTINATION_PROBE_TIMEOUT_MS = 3000
     }
-}
-
-/**
- * What a soft-delete undo did with one file; [Restored.isLocalFile] tells a caller whether it can build
- * a list row from a `File`.
- */
-sealed interface TrashRestoreOutcome {
-    data class Restored(val restoredPath: String, val isLocalFile: Boolean) : TrashRestoreOutcome
-    data object NotFound : TrashRestoreOutcome
-    data object TargetOccupied : TrashRestoreOutcome
-    data object Failed : TrashRestoreOutcome
 }

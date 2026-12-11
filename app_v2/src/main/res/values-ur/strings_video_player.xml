@@ -95,4 +95,10 @@
     <string name="playback_control_low_speed_mute_title">سست پلے بیک</string>
     <string name="playback_control_low_speed_mute_message">0.5x سے کم رفتار پر آواز سمجھنا مشکل ہے۔ خاموش کریں؟</string>
     <string name="playback_control_low_speed_mute_cancel">آواز رکھیں</string>
+    <string name="player_video_error_title">یہ فائل نہیں چل سکتی</string>
+    <string name="player_video_error_decoder">اس آلے کا ویڈیو ڈیکوڈر یہ فائل نہیں چلا سکا۔ اسے کسی دوسرے پلیئر میں کھولیں یا اگلی فائل پر جائیں۔</string>
+    <string name="player_video_error_unsupported">یہ فائل فارمیٹ اس آلے پر معاون نہیں ہے۔ اسے کسی دوسرے پلیئر میں کھولیں یا اگلی فائل پر جائیں۔</string>
+    <string name="player_video_error_corrupt">یہ فائل خراب لگتی ہے یا اس کا فارمیٹ پہچانا نہیں گیا۔ اسے کسی دوسرے پلیئر میں کھولیں یا اگلی فائل پر جائیں۔</string>
+    <string name="player_video_error_network_unsupported">یہ فائل فارمیٹ یہاں معاون نہیں ہے۔ کسی دوسرے پلیئر میں کھولنے کے لیے اسے مقامی فولڈر میں کاپی کریں، یا اگلی فائل پر جائیں۔</string>
+    <string name="player_video_error_generic">یہ فائل اس آلے پر نہیں چل سکی۔ اسے کسی دوسرے پلیئر میں کھولیں یا اگلی فائل پر جائیں۔</string>
 </resources>

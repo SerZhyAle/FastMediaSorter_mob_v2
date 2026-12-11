@@ -46,6 +46,14 @@ steps:
       - there is no network, so the screen can tell you so.
 
       If the channel has been removed from your list meanwhile, you see **This stream is no longer in your list**. Shortcuts made with an older version of the app are brought up to date by themselves on the next start.
+    image_bookmark:
+      shot_id: streams.shortcuts-widget-and-panel-shortcut-plays
+      device_profile: phone
+      screen_state: streams-shortcuts-widget-and-panel-shortcut-plays
+      alt: "Fast Media Sorter & Organizer screen showing Tap the shortcut to play, tap again to stop"
+      caption: "Tap the shortcut to play, tap again to stop."
+      title: "Screenshot: Tap the shortcut to play, tap again to stop"
+      desc: "App UI demonstrating Tap the shortcut to play, tap again to stop (phone)."
   - number: 3
     id: stream-widget
     title: Add the Stream widget
@@ -69,7 +77,7 @@ steps:
     id: streams-panel-on
     title: Turn on the streams panel in the resource list
     text: |
-      Open **Settings**, the **General** tab, and switch on **Show streams panel in the resource list**. It is off until you turn it on, and it appears only while Streams is enabled.
+      Open **Settings**, the **General** tab, and switch on **Show streams panel in the resource list** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). It appears only while Streams is enabled.
 
       A horizontal bar appears above the resource list. It starts with the **Streams..** button, which opens the Streams screen, followed by your pinned channels in the order you pinned them. Each channel shows its logo, its short name or both - whatever fits the width of your screen.
 
@@ -89,6 +97,14 @@ steps:
       Tap a radio channel on the panel. It plays right in the resource list: a bar at the bottom shows the channel name, the current song and a **Stop** button, and you keep browsing your files. Tap the same channel again to stop it.
 
       A video channel opens the Streams screen and plays there.
+    image_bookmark:
+      shot_id: streams.shortcuts-widget-and-panel-streams-panel-play
+      device_profile: phone
+      screen_state: streams-shortcuts-widget-and-panel-streams-panel-play
+      alt: "Fast Media Sorter & Organizer screen showing Play a station from the panel"
+      caption: "Play a station from the panel."
+      title: "Screenshot: Play a station from the panel"
+      desc: "App UI demonstrating Play a station from the panel (phone)."
   - number: 6
     id: streams-panel-hide
     title: Fold, hide or switch off the panel
@@ -100,6 +116,14 @@ steps:
       - **Disable** - turns the whole Streams feature off.
 
       To bring a hidden panel back, switch on **Show streams panel in the resource list** in **Settings**, the **General** tab, again.
+    image_bookmark:
+      shot_id: streams.shortcuts-widget-and-panel-streams-panel-hide
+      device_profile: phone
+      screen_state: streams-shortcuts-widget-and-panel-streams-panel-hide
+      alt: "Fast Media Sorter & Organizer screen showing Fold, hide or switch off the panel"
+      caption: "Fold, hide or switch off the panel."
+      title: "Screenshot: Fold, hide or switch off the panel"
+      desc: "App UI demonstrating Fold, hide or switch off the panel (phone)."
 outcome: |
   Your everyday stations start with one tap from the home screen or the resource list, radio plays without opening anything, and the panel shows only when you want it.
 tips:

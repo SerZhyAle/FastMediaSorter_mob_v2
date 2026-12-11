@@ -51,6 +51,14 @@ steps:
       - With the app in Arabic or Urdu, the page arrows point the other way, because the next page of a right-to-left document lies to the left. The same goes for the chapter arrows of the EPUB reader and the page arrows of the text viewer.
 
       Zoom in with two fingers as in any photo. When you turn the page, the reader keeps the same zoom and position, so a narrow column of small print stays readable page after page.
+    image_bookmark:
+      shot_id: documents.pdf-viewer-mode
+      device_profile: tablet
+      screen_state: document-pdf-viewer
+      alt: "PDF document viewer displaying a document page with navigation and zoom controls"
+      caption: "Turning pages and navigating inside the PDF viewer."
+      title: "Screenshot: PDF viewer page navigation"
+      desc: "PDF document viewer displaying a document page with navigation and zoom controls."
     callout:
       type: tip
       title: A single-page PDF
@@ -117,11 +125,21 @@ steps:
       Open the three-dots menu and tap **Search** (in landscape the search button sits right on the bar). Type the word. The matches on the current page are highlighted and the counter shows, for example, **2/5**; use the arrows to go from one match to the next.
 
       The search looks only at the page you are on, and it does not care about capital letters. To search a whole book, open it as an EPUB - see [reading EPUB books](page:documents.office-docs-support).
+    image_bookmark:
+      shot_id: documents.pdf-epub-viewing-search
+      device_profile: phone
+      screen_state: documents-pdf-epub-viewing-search
+      alt: "Fast Media Sorter & Organizer screen showing Find a word on the page"
+      caption: "Find a word on the page."
+      title: "Screenshot: Find a word on the page"
+      desc: "App UI demonstrating Find a word on the page (phone)."
   - number: 7
     id: links
     title: Open a link from the document
     text: |
       Many PDFs contain web links - a website address, a "read more" line. On Android 15 or newer, tap the link on the page and it opens in your web browser. This works in page mode; switch **Scroll Mode** off first if a link does not react. If the browser cannot open the address, you will see "Could not open that link."
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "External web browser opened from a PDF hyperlink (third-party browser UI)"
   - number: 8
     id: read-aloud
     title: Have the page read aloud
@@ -129,6 +147,14 @@ steps:
       Open the three-dots menu and tap **Read Aloud**. Your phone's own speech voice reads the text of the current page. Tap **Read Aloud** again to stop. Reading stops when you leave the reader.
 
       The voice and its language are the ones set in Android: **Settings**, **Accessibility** or **System**, **Text-to-speech output** (the exact place depends on the phone).
+    image_bookmark:
+      shot_id: documents.pdf-epub-viewing-read-aloud
+      device_profile: phone
+      screen_state: documents-pdf-epub-viewing-read-aloud
+      alt: "Fast Media Sorter & Organizer screen showing Have the page read aloud"
+      caption: "Have the page read aloud."
+      title: "Screenshot: Have the page read aloud"
+      desc: "App UI demonstrating Have the page read aloud (phone)."
   - number: 9
     id: translate
     title: Translate a page without the internet

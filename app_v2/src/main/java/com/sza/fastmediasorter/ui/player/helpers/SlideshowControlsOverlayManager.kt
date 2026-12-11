@@ -26,6 +26,7 @@ class SlideshowControlsOverlayManager(
     private val viewModel: PlayerViewModel,
 ) {
     private var controls: PlayerSlideshowControlsContentBinding? = null
+    private var inflatedFrom: ViewStub? = null
     private val hideHandler = Handler(Looper.getMainLooper())
     private val hideRow = Runnable { controls?.slideshowControlsRow?.isVisible = false }
     private var lastShowActive = false
@@ -45,7 +46,7 @@ class SlideshowControlsOverlayManager(
             return
         }
         val paused = state.isPaused
-        bound.btnSlideshowPauseResume.setImageResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause)
+        bound.btnSlideshowPauseResume.setIconResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause)
         bound.btnSlideshowPauseResume.contentDescription =
             activity.getString(if (paused) R.string.slideshow_resume else R.string.slideshow_pause)
         bound.ivSlideshowState.setImageResource(if (paused) R.drawable.ic_pause else R.drawable.ic_slideshow)
@@ -72,21 +73,22 @@ class SlideshowControlsOverlayManager(
         hideHandler.postDelayed(hideRow, delayMs)
     }
 
-    // The activity can rebind its layout (rotation), so a binding from an older root is dropped.
+    // The activity can rebind its layout (rotation), so controls inflated from an older layout's stub are dropped.
+    // This manager is the only one that inflates the stub, so the stub it inflated identifies the live layout.
     private fun currentBinding(): PlayerSlideshowControlsContentBinding? {
-        val root = activity.activityBinding.root.findViewById<View>(R.id.slideshowControlsRoot)
-        val cached = controls
-        if (cached != null && cached.root === root) return cached
-        controls = root?.let { bindAndWire(it) }
+        if (inflatedFrom !== activity.activityBinding.slideshowControlsStub) {
+            controls = null
+            inflatedFrom = null
+        }
         return controls
     }
 
     private fun ensureInflated(): PlayerSlideshowControlsContentBinding? {
-        val existing = currentBinding()
-        if (existing == null) {
-            activity.activityBinding.root.findViewById<ViewStub>(R.id.slideshowControlsStub)?.let { stub ->
-                controls = bindAndWire(stub.inflate())
-            }
+        val stub = activity.activityBinding.slideshowControlsStub
+        // A stub with no parent has been inflated already and cannot be inflated twice.
+        if (currentBinding() == null && stub.parent != null) {
+            controls = bindAndWire(stub.inflate())
+            inflatedFrom = stub
         }
         return controls
     }

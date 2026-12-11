@@ -44,6 +44,14 @@
         android:title="@string/streams_refresh"
         app:showAsAction="never" />
 
+    <!-- S5508, STREAM-BANK 2.17: visible only when at least one catalog channel is locally hidden. -->
+    <item
+        android:id="@+id/action_stream_hidden"
+        android:icon="@drawable/ic_restore_defaults"
+        android:title="@string/streams_hidden_channels_title"
+        android:visible="false"
+        app:showAsAction="never" />
+
     <!-- S1780: last in the overflow on purpose - it is the one destructive entry here, so it sits away
          from the two import actions it undoes. -->
     <item

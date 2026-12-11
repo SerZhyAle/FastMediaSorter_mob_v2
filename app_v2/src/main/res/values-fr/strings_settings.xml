@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">Impossible de lire le journal. Réessayez.</string>
     <string name="settings_manage_permissions">Gérer les autorisations</string>
     <string name="settings_manage_permissions_desc">Consulter et accorder les autorisations de l\'application</string>
-    <string name="settings_mic_recording_ask_filename_desc">Afficher la boîte de renommage avant d\'enregistrer la prise</string>
+    <string name="settings_mic_recording_ask_filename_desc">Affiche une boîte de dialogue de renommage pour les enregistrements faits dans l\'explorateur de fichiers. L\'enregistrement rapide et le widget les nomment automatiquement</string>
     <string name="settings_mic_recording_ask_filename_title">Demander le nom du fichier</string>
     <string name="settings_mic_recording_enable_desc">Afficher un bouton micro dans l\'explorateur pour enregistrer du son vers une source choisie ou le dossier Téléchargements</string>
     <string name="settings_mic_recording_enable_title">Activer l\'enregistrement au micro</string>
@@ -150,9 +150,9 @@
     <string name="setting_enable_moving_desc">Autoriser le déplacement de fichiers vers des dossiers de destination</string>
     <string name="setting_enable_pip">Activer l\'image dans l\'image</string>
     <string name="setting_enable_pip_desc">Afficher le bouton PiP dans le lecteur et passer en PiP à l\'appui sur Accueil (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Activer la traduction de texte via l\'OCR</string>
+    <string name="setting_enable_translation_desc">Traduire le texte des documents et des images</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Regrouper Copier/Déplacer/Renommer/Supprimer dans un menu ⋮ par ligne</string>
-    <string name="setting_follow_system_rotation_summary">Quand l\'option est active, toutes les fenêtres de l\'application sauf le lecteur suivent la rotation automatique du système. Quand elle est désactivée, elles suivent le capteur de l\'appareil quel que soit le réglage du système.</string>
+    <string name="setting_follow_system_rotation_summary">Si l\'option est activée, les fenêtres de l\'application suivent la rotation automatique du système ; sinon, elles suivent le capteur de l\'appareil. Le lecteur et l\'écran de diffusion utilisent le réglage de rotation du lecteur, et la caméra reste toujours en portrait.</string>
     <string name="setting_follow_system_rotation_title">Tourner l\'écran avec la rotation auto du système (sauf le lecteur)</string>
     <string name="setting_follow_system_rotation_player_title">Tourner l\'écran du lecteur avec la rotation auto du système</string>
     <string name="setting_follow_system_rotation_player_summary">Permet au lecteur de suivre la rotation automatique du système indépendamment du réglage global de l\'application.</string>
@@ -304,4 +304,6 @@
     <string name="settings_profile_confirm_title">Passer au profil \"%1$s\" ?</string>
     <string name="settings_profile_confirm_apply">Changer</string>
     <string name="setting_video_recording_destination_default_camera">Par défaut : si la ressource actuelle est indisponible, le dossier de l\'appareil photo</string>
+    <string name="setting_translation_desc_without_ocr">Traduit le texte des documents et des livres. Le traducteur par caméra n\'est pas disponible sur cet appareil.</string>
+    <string name="settings_category_statistics_logs">Statistiques et journaux de débogage</string>
 </resources>

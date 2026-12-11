@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.capture.CameraCaptureTarget
 import com.sza.fastmediasorter.data.capture.SaveResult
@@ -120,6 +121,7 @@ class SaveCapturedMediaUseCase @Inject constructor(
             runCatching {
                 refreshResourceFileCounts.get().refreshLocalAndVirtualCounts(listOf(savedPath))
             }.onFailure { error ->
+                error.rethrowIfCancellation()
                 Timber.w(error, "SaveCapturedMediaUseCase: post-capture count refresh failed")
             }
         }

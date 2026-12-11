@@ -17,6 +17,7 @@ import com.dropbox.core.v2.files.SearchMatchV2
 import com.dropbox.core.v2.files.ThumbnailFormat
 import com.dropbox.core.v2.files.ThumbnailSize
 import com.dropbox.core.v2.files.UploadErrorException
+import com.dropbox.core.v2.files.UploadSessionFinishErrorException
 import com.dropbox.core.v2.files.WriteMode
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.handingOffCloseable
@@ -102,6 +103,7 @@ class DropboxClientImpl @Inject constructor(
 
     // Build-type overlays swap the Dropbox app key - credential restore must use the same key as PKCE flow.
     private val dropboxAppKey by lazy { context.getString(R.string.dropbox_app_key) }
+    private val uploadSessionHelper = DropboxUploadSessionHelper()
 
     companion object {
         private const val APP_NAME = "FastMediaSorter/2.0"
@@ -696,19 +698,22 @@ class DropboxClientImpl @Inject constructor(
     ): CloudResult<CloudFile> {
         return withContext(Dispatchers.IO) {
             try {
-                // fileSize is unused here: the Dropbox SDK streams and chunks the body itself.
                 val client = dbxClient ?: return@withContext CloudResult.Error(dropboxReauthRequiredMessage())
 
                 val parentPath = normalizeDropboxPath(parentFolderId)
                 val filePath = if (parentPath.isEmpty()) "/$fileName" else "$parentPath/$fileName"
                 val writeMode = if (overwrite) WriteMode.OVERWRITE else WriteMode.ADD
+                Timber.d("S5518: dropbox upload fileSize=$fileSize overwrite=$overwrite")
 
-                // No withRetry: a failed attempt has already consumed part of the caller's stream,
-                // so a retry would fail or corrupt the stream; non-overwriting uses WriteMode.ADD.
-                val metadata = client.files().uploadBuilder(filePath)
-                    .withMode(writeMode)
-                    .withAutorename(false)
-                    .uploadAndFinish(inputStream)
+                // CLOUD-SOURCES 0.1 rule 4: >150 MiB uploads use 4 MiB upload sessions; smaller files
+                // use a single uploadBuilder call without retrying an already-consumed stream.
+                val request = DropboxUploadRequest(
+                    filePath = filePath,
+                    writeMode = writeMode,
+                    fileSize = fileSize,
+                    progressCallback = progressCallback
+                )
+                val metadata = uploadSessionHelper.upload(client.files(), request, inputStream)
 
                 Timber.d("Successfully uploaded file: $filePath")
                 CloudResult.Success(metadataToCloudFile(metadata, parentPath))
@@ -719,6 +724,15 @@ class DropboxClientImpl @Inject constructor(
                     CloudResult.Error(context.getString(R.string.error_reason_already_exists), e)
                 } else {
                     Timber.e(e, "Failed to upload file: $fileName")
+                    CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
+                }
+            } catch (e: UploadSessionFinishErrorException) {
+                val isConflict = e.errorValue?.isPath == true && e.errorValue.pathValue.isConflict
+                if (isConflict) {
+                    Timber.w("Dropbox upload session conflict (file exists): $fileName")
+                    CloudResult.Error(context.getString(R.string.error_reason_already_exists), e)
+                } else {
+                    Timber.e(e, "Failed to finish Dropbox upload session: $fileName")
                     CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
                 }
             } catch (e: DbxException) {

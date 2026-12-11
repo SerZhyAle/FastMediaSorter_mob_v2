@@ -80,7 +80,6 @@
 
     <!-- Copy Dialog -->
     <string name="copying_files">Copying..</string>
-    <string name="copied_n_files">Copied %1$d files.</string>
     <string name="copied_n_of_m_files">Copied %1$d of %2$d files.</string>
     <string name="copy_failed">Could not copy the files.</string>
     <string name="no_destinations_available">No destination resources configured</string>
@@ -2265,7 +2264,7 @@
     <string name="settings_streams_toggle">Enable Streams</string>
     <string name="settings_take_screenshot_now">Screenshot test</string>
     <string name="streams_unavailable_title">Stream unavailable</string>
-    <string name="streams_unavailable_message">\"%1$s\" is not responding. Remove it from your list?</string>
+    <string name="streams_unavailable_message">\"%1$s\" is not responding.</string>
     <string name="background_audio_group_title">Background audio playback</string>
     <string name="streams_filter_category">Category</string>
     <string name="streams_filter_language">Language</string>
@@ -4684,8 +4683,8 @@
     <string name="streams_pause">Pause</string>
     <string name="streams_resume">Resume</string>
     <string name="streams_paused">Paused</string>
-    <string name="streams_unavailable_refused_message">\"%1$s\" was refused by its server. Remove it from your list?</string>
-    <string name="streams_unavailable_certificate_message">\"%1$s\" uses a certificate this device does not trust. Remove it from your list?</string>
+    <string name="streams_unavailable_refused_message">\"%1$s\" was refused by its server.</string>
+    <string name="streams_unavailable_certificate_message">\"%1$s\" uses a certificate this device does not trust.</string>
     <string name="companion_import_no_access_path_error">This file has no address the app can connect to directly. Ask the sender to share it again with a local or forwarded address.</string>
     <string name="companion_share_unpinned_error">Connect to this server once before sharing - the app needs its verified key.</string>
     <string name="perm_rationale_access_coarse_location">Approximate location is used to write coordinates into the photos you take in the app. The coordinates travel with a photo when you share it. The app itself sends them nowhere.</string>
@@ -4929,7 +4928,7 @@
     <string name="share_link_download_off_hint">Downloading incoming links is off, so the link is saved as a text file.</string>
     <string name="share_link_download_off_settings">Link settings</string>
     <string name="notes_unsaved_draft_title">Unsaved note</string>
-    <string name="notes_unsaved_draft_discard">Discard</string>
+    <string name="notes_unsaved_draft_discard">Delete draft</string>
     <string name="notes_unsaved_draft_discard_title">Discard unsaved note?</string>
     <string name="notes_unsaved_draft_discard_confirm">The unsaved text will be removed and cannot be restored.</string>
     <string name="streams_filter_domain">Domain</string>
@@ -4938,7 +4937,7 @@
     <string name="settings_streams_clear_database_confirm_message">All channels (catalog, imported, and manually added), pins, play marks, and curated collections will be deleted. You can download the catalog again later.</string>
     <string name="settings_streams_clear_database_done">Streams database cleared (%1$d channels removed).</string>
     <string name="perm_rationale_notification_listener">Lets the Now Playing gadget on the launcher desktop show and control what other apps are playing. The app reads media sessions only, never the content of notifications.</string>
-    <string name="cd_resource_read_only">Read-only resource - tap for details</string>
+    <string name="cd_resource_read_only">Locked: read-only resource - tap for details</string>
     <string name="read_only_info_title">Read-only resource</string>
     <string name="read_only_info_grant_all_files">Files here can be viewed, but moving, renaming and deleting are blocked until All files access is granted in Android Settings.</string>
     <string name="read_only_info_all_files_scoped">Files here can be viewed, but Android blocks direct write access to the whole storage root in this build. Add a specific folder to move, rename or delete files there.</string>
@@ -5028,4 +5027,25 @@
     <string name="storage_full_open_settings">Open storage settings</string>
     <string name="storage_full_retry">Retry</string>
     <string name="storage_full_still_full">Still not enough free space. Free some more and try again.</string>
+    <string name="link_download_suppress_success_notification_label">Hide success notification</string>
+    <string name="link_download_suppress_success_notification_summary">Do not show a notification when a download from a received link succeeds. Errors and sign-in prompts are still shown.</string>
+    <string name="streams_unavailable_keep">Keep</string>
+    <string name="streams_unavailable_copy_report">Copy report</string>
+    <string name="streams_unavailable_hide">Hide</string>
+    <string name="streams_unavailable_delete">Delete</string>
+    <string name="streams_unavailable_report_label">Stream failure report</string>
+    <string name="streams_delete_confirm_message">Delete \"%1$s\" from your list?</string>
+    <string name="streams_hidden_channels_menu">Hidden channels (%1$d)</string>
+    <string name="streams_hidden_channels_title">Hidden channels</string>
+    <string name="streams_hidden_channels_hint">Tap a channel to show it again. Pins, order, collections, and history stay intact.</string>
+    <string name="streams_unhide_all">Show all</string>
+    <string name="streams_channel_hidden_toast">Channel hidden.</string>
+    <string name="streams_channel_unhidden_toast">Channel restored.</string>
+    <string name="ocr_pack_failed_source_unreachable">Could not reach the download source. Try again later.</string>
+    <string name="feedback_voice_unavailable">Voice notes are not available in this edition</string>
+    <string name="perm_title_write_settings">Modify system settings</string>
+    <string name="perm_desc_write_settings">Screen brightness via gestures and remote control</string>
+    <string name="perm_title_access_notification_policy">Do Not Disturb access</string>
+    <string name="perm_desc_access_notification_policy">Switching Do Not Disturb via remote control</string>
+    <string name="perm_rationale_access_notification_policy">Lets remote control turn Do Not Disturb on or off on this device. Nothing else is changed; you grant or revoke it on an Android settings screen.</string>
 </resources>

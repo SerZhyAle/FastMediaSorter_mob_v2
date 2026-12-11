@@ -398,4 +398,14 @@
     <string name="remote_control_log_verb_unknown">نامعلوم کمانڈ</string>
     <string name="remote_control_outcome_refused">مسترد</string>
     <string name="exchange_failure_settings_not_addressed">یہ ڈیوائس معیاری ترتیبات محفوظ ہونے کے بعد شامل کی گئی تھی، اس لیے یہ انہیں نہیں کھول سکتی۔ کسی ایسی ڈیوائس سے معیاری ترتیبات دوبارہ محفوظ کریں جس میں وہ ترتیبات پہلے سے ہوں۔</string>
+    <string name="exchange_failure_unavailable_command">دوسرا آلہ ابھی دستیاب نہیں ہے۔ کسی پروگرام سے تبھی پوچھا جا سکتا ہے جب وہ چل رہا ہو اور آن لائن ہو۔</string>
+    <string name="exchange_failure_unsupported_command">یہ پروگرام دوسرے آلات سے کمانڈز قبول نہیں کرتا۔</string>
+    <string name="exchange_failure_not_permitted_command">یہ پروگرام اس آلے سے یہ کمانڈ قبول نہیں کرتا۔ اس پروگرام کی ترتیبات میں سننا آن کریں اور اس آلے کو اجازت دیں۔</string>
+    <string name="exchange_failure_declined_command">دوسرے آلے نے یہ کمانڈ قبول نہیں کی۔</string>
+    <string name="exchange_failure_expired_command">کمانڈ بہت دیر سے پہنچی، اس لیے چلائی نہیں گئی۔ دونوں آلات کی گھڑی چیک کریں اور دوبارہ بھیجیں۔</string>
+    <string name="exchange_failure_timeout_command">دوسرے آلے نے وقت پر جواب نہیں دیا۔ اگر وہ تصدیق کا انتظار کر رہا ہے تو اسی آلے پر تصدیق کریں۔</string>
+    <string name="remote_command_verb_playback_play_pause">چلتی ہوئی آواز کو روکیں یا دوبارہ شروع کریں</string>
+    <string name="remote_command_verb_playback_next">پلے لسٹ کی اگلی آئٹم پر جائیں</string>
+    <string name="remote_command_verb_playback_previous">پلے لسٹ کی پچھلی آئٹم پر واپس جائیں</string>
+    <string name="remote_command_verb_playback_start">اس ایپ میں چلانا شروع کریں: %1$s</string>
 </resources>

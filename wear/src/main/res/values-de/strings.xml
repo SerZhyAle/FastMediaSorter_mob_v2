@@ -1119,4 +1119,23 @@
     <string name="phone_resource_pin_locked">Mit PIN gesperrt</string>
     <string name="system_info_state_expanded">Ausgeklappt</string>
     <string name="system_info_state_collapsed">Eingeklappt</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">Akku: Uhr %1$s, Telefon %2$s</string>
+    <string name="wear_battery_status_title">Akku</string>
+    <string name="wear_battery_device_watch">Uhr</string>
+    <string name="wear_battery_device_phone">Telefon</string>
+    <string name="wear_battery_state_charging">Wird geladen</string>
+    <string name="wear_battery_state_discharging">Wird entladen</string>
+    <string name="wear_battery_state_full">Voll</string>
+    <string name="wear_battery_remaining_fmt">Übrig: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">Voll in: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">Verbrauch: %1$s</string>
+    <string name="wear_battery_current_fmt">Strom: %1$d mA</string>
+    <string name="wear_battery_updated_fmt">Aktualisiert: %1$s</string>
+    <string name="wear_battery_unavailable">Schätzung nicht verfügbar</string>
+    <string name="wear_battery_phone_missing">Noch kein Bericht vom gekoppelten Telefon..</string>
+    <string name="wear_battery_refresh">Aktualisieren</string>
+    <string name="wear_battery_duration_m">%1$d Min.</string>
+    <string name="wear_battery_just_now">gerade eben</string>
+    <string name="wear_image_decode_format_failed">%1$s konnte auf der Uhr nicht angezeigt werden. Öffnen Sie es auf Ihrem Smartphone.</string>
+    <string name="wear_image_decode_failed">Dieses Bild konnte nicht angezeigt werden. Öffnen Sie es auf Ihrem Smartphone.</string>
 </resources>

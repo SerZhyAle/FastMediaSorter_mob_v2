@@ -37,6 +37,7 @@
 
     <item
         android:id="@+id/action_system_info_battery_runtime"
+        android:icon="@drawable/ic_battery"
         android:title="@string/battery_runtime_menu_title"
         app:showAsAction="never" />
 

@@ -42,6 +42,7 @@ class DriveCommandOutbound(
     val targetKem: String?,
     val requestId: String,
     val payload: JsonObject,
+    val extraWaitSeconds: Long = 0L,
 )
 
 /**
@@ -131,7 +132,9 @@ class DriveCommandSendManager internal constructor(
                 val published = repository.publishPacket(manifest, emptyList()).isSuccess
                 when {
                     !published -> RemoteSendOutcome.NotSent
-                    else -> withTimeoutOrNull(waitMillis(ttlSeconds)) { answered.await() } ?: RemoteSendOutcome.TimedOut
+                    else -> withTimeoutOrNull(waitMillis(ttlSeconds, outbound.extraWaitSeconds)) {
+                        answered.await()
+                    } ?: RemoteSendOutcome.TimedOut
                 }
             }
         } finally {
@@ -175,14 +178,23 @@ class DriveCommandSendManager internal constructor(
         const val REASON_E2E_MISSING = "e2e-missing"
         const val REASON_KEY_CHANGED = "key-changed"
 
-        /** Rule 24: the wait covers the request's whole life on Drive plus the polling allowance on top. */
-        internal fun waitMillis(ttlSeconds: Long): Long =
-            TimeUnit.SECONDS.toMillis(ttlSeconds + WAIT_ALLOWANCE_SECONDS)
+        /**
+         * Rule 24: the wait covers the request's whole life on Drive plus the 900 s polling allowance on top,
+         * and for a `device-power` verb plus rule 22's `effectiveWait` (`ttlSeconds + 900 + effectiveWait`).
+         */
+        internal fun waitMillis(ttlSeconds: Long, extraWaitSeconds: Long = 0L): Long =
+            TimeUnit.SECONDS.toMillis(ttlSeconds + WAIT_ALLOWANCE_SECONDS + extraWaitSeconds.coerceAtLeast(0L))
 
         private const val WAIT_ALLOWANCE_SECONDS = 900L
+        private const val MILLIS_PER_MINUTE = 60_000L
 
         /** The `{n}` of `waiting-gd` (WINDOW.md C2): the same wait the send times out on, in whole minutes. */
-        val WAIT_MINUTES: Long =
-            TimeUnit.MILLISECONDS.toMinutes(waitMillis(CrossDevicePacketExpiry.COMMAND_REQUEST_TTL_SECONDS))
+        fun waitMinutes(extraWaitSeconds: Long = 0L): Long {
+            val waitMs = waitMillis(CrossDevicePacketExpiry.COMMAND_REQUEST_TTL_SECONDS, extraWaitSeconds)
+            return (waitMs + MILLIS_PER_MINUTE - 1L) / MILLIS_PER_MINUTE
+        }
+
+        /** Default `{n}` of `waiting-gd` for an ordinary command without extra power wait. */
+        val WAIT_MINUTES: Long = waitMinutes()
     }
 }

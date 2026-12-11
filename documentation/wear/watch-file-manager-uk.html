@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -560,7 +561,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>Контейнер FileDO - це файл, запечатаний паролем, його назва закінчується на <code>.fd-sec</code>. Торкніться такого в списку файлів на годиннику, і годинник запитає пароль, замаскований під час введення. Введіть його - і файл усередині відкриється у звичайному переглядачі чи плеєрі. Розкрита копія живе лише у приватному просторі застосунку на годиннику й стирається тієї ж миті, як ви повертаєтесь до списку.</p>
                         <p>Позначте <strong>Запам'ятати пароль</strong> перед відкриттям, і відтоді годинник спершу пробує цей пароль - контейнер, запечатаний ним, відкривається прямо в переглядач. Якщо запам'ятований пароль не підходить до контейнера, годинник забуває його і каже: <strong>Збережений пароль не підійшов і забутий. Введіть пароль.</strong> Пароль зберігається лише на годиннику, у його захищеному сховищі; він ніколи не передається телефону й ніколи не записується в жоден журнал.</p>
-                        <p>Щоб запечатувати чи розкривати файли на самому годиннику, увімкніть <strong>Шифрування FileDO</strong> в налаштуваннях годинника (за замовчуванням вимкнено). Меню окремого файлу тоді отримує <strong>Зашифрувати FileDO</strong> й <strong>Розшифрувати FileDO</strong>. Шифрування питає пароль двічі, лишає оригінал і повідомляє <strong>Зашифровано. Оригінал залишився на місці.</strong> Порожній пароль дозволений, але годинник попереджає, що він нічого не захищає.</p>
+                        <p>Щоб запечатувати чи розкривати файли на самому годиннику, увімкніть <strong>Шифрування FileDO</strong> в налаштуваннях годинника (див. <a href="../../docs/SETTINGS_REFERENCE-uk.html" class="doc-link">довідник налаштувань</a>). Меню окремого файлу тоді отримує <strong>Зашифрувати FileDO</strong> й <strong>Розшифрувати FileDO</strong>. Шифрування питає пароль двічі, лишає оригінал і повідомляє <strong>Зашифровано. Оригінал залишився на місці.</strong> Порожній пароль дозволений, але годинник попереджає, що він нічого не захищає.</p>
                         <p>*Лише версія noLegal:* контейнер на мережевому ресурсі відкривається так само, і з плоского списку, і під час проходу папками. Годинник забирає його через <span class="doc-link-term" data-term="smb">SMB</span>, <span class="doc-link-term" data-term="ftp">FTP</span> чи <span class="doc-link-term" data-term="sftp">SFTP</span>, питає пароль, відкриває вміст і одразу видаляє забрану копію.</p>
                         <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.filedo-password-prompt"

@@ -57,7 +57,7 @@ internal class RemoteTargetVerbRowView(
     fun bind(run: TargetVerbRun?) {
         waiting = run?.waiting == true
         val text = when {
-            run != null && waiting -> RemoteDeviceWords.waiting(context, run.transport)
+            run != null && waiting -> RemoteDeviceWords.waiting(context, run.transport, run.driveWaitMinutes)
             else -> run?.outcome?.let { RemoteTargetAnswerText.text(context, it) }
         }
         answer.isVisible = text != null

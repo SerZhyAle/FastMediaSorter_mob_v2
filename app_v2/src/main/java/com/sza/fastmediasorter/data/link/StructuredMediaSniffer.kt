@@ -424,7 +424,7 @@ class StructuredMediaSniffer @Inject constructor(
      * Two URLs with the same last segment are the same physical asset. Falls back to the full URL
      * for non-Meta / path-less URLs so that the key is always defined.
      */
-    private fun extractMetaAssetKey(url: String): String =
+    internal fun extractMetaAssetKey(url: String): String =
         url.toHttpUrlOrNull()
             ?.pathSegments
             ?.lastOrNull { it.isNotBlank() }

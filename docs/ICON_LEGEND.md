@@ -92,7 +92,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_contact.svg" alt="ic_contact" width="24" height="24"> | Authorization and accounts |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Background audio playback |
 | <img src="icons/svg/ic_behavior.svg" alt="ic_behavior" width="24" height="24"> | App behavior and operating rules |
-| <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Broadcast |
+| <img src="icons/svg/ic_live_broadcast.svg" alt="ic_live_broadcast" width="24" height="24"> | Broadcast |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Photography |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Copy, move and overwrite behavior |
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Debug logs and test tools |
@@ -183,12 +183,13 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Download incoming links |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Open downloaded file in player |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Download destination resource |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Hide success notification |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Download without asking |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Load images at full resolution |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Ask for filename |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Microphone recordings destination |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Enable microphone recording |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Mirror |
-| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Background music resource |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Text and subtitle font |
 | <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Text and subtitle font size |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Statistics |
@@ -210,7 +211,6 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Show command panel by default |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Show now-playing panel |
 | <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Show video thumbnails |
-| <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Play music during slideshow |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Compact player buttons |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Ultra-smart stream buffering |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Resource for saving frames |

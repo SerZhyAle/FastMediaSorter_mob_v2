@@ -359,7 +359,7 @@ $sb = [System.Text.StringBuilder]::new()
 
 $pagePermalink = if ($Lang -eq 'ru') { "/documentation/subject-index-ru.html" } elseif ($Lang -eq 'uk') { "/documentation/subject-index-uk.html" } else { "/documentation/subject-index.html" }
 $pageHtmlLang = if ($Lang -eq 'ru') { "ru" } elseif ($Lang -eq 'uk') { "uk" } else { "en" }
-$pageTitle = if ($Lang -eq 'ru') { "Алфавитный предметный указатель (А-Я) - Fast Media Sorter & Organizer" } elseif ($Lang -eq 'uk') { "Алфавітний предметний покажчик (А-Я) - Fast Media Sorter & Organizer" } else { "Documentation Subject Index (A-Z) - Fast Media Sorter & Organizer" }
+$pageTitle = if ($Lang -eq 'ru') { "Предметный указатель (А-Я) - Fast Media Sorter & Organizer" } elseif ($Lang -eq 'uk') { "Предметний покажчик (А-Я) - Fast Media Sorter & Organizer" } else { "Subject Index (A-Z) - Fast Media Sorter & Organizer" }
 $pageDesc = if ($Lang -eq 'ru') { "Алфавитный предметный указатель, каталог тем и ключевых слов для документации Fast Media Sorter & Organizer по всем 105 руководствам и рецептам." } elseif ($Lang -eq 'uk') { "Алфавітний предметний покажчик, каталог тем і ключових слів для документації Fast Media Sorter & Organizer за всіма 105 посібниками та рецептами." } else { "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter & Organizer documentation across all 105 guides and recipes." }
 $pageLocale = if ($Lang -eq 'ru') { "ru_RU" } elseif ($Lang -eq 'uk') { "uk_UA" } else { "en_US" }
 
@@ -460,9 +460,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../assets/sza-kit.css">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="assets/docs.css">
 </head>

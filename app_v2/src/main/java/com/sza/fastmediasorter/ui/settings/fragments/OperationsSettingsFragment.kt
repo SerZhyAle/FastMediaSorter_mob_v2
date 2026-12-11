@@ -531,6 +531,10 @@ class OperationsSettingsFragment : BaseSettingsFragment() {
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.copy(linkAutoDownloadOpenInPlayer = isChecked) }
         }
+        binding.rowLinkAutodownloadSuppressSuccessNotification.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            viewModel.updateSettings { it.copy(linkDownloadSuppressSuccessNotification = isChecked) }
+        }
         binding.rowLinkAutodownloadWithoutAsking.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             Timber.i("OperationsSettings: linkDownloadWithoutAsking -> %s", isChecked)
@@ -664,11 +668,16 @@ class OperationsSettingsFragment : BaseSettingsFragment() {
                                     settings.linkAutoDownloadOpenInPlayer
                                 )
                             }
+                            binding.rowLinkAutodownloadSuppressSuccessNotification.setCheckedSilently(
+                                settings.linkDownloadSuppressSuccessNotification
+                            )
                             binding.rowLinkAutodownloadWithoutAsking.setCheckedSilently(
                                 settings.linkDownloadWithoutAsking
                             )
                             // Keep standing-consent toggle interactive when master is off so enabling it turns both on.
                             binding.rowLinkAutodownloadOpenInPlayer.isEnabled = settings.linkAutoDownloadEnabled
+                            binding.rowLinkAutodownloadSuppressSuccessNotification.isEnabled =
+                                settings.linkAutoDownloadEnabled
                             binding.rowLinkAutodownloadResource.isEnabled = settings.linkAutoDownloadEnabled
                             refreshDestinationLabel(
                                 resourceId = settings.linkAutoDownloadResourceId?.toString(),

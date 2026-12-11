@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -550,7 +551,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>Контейнер FileDO - это защищенный паролем архив с расширением <code>.fd-sec</code>. Нажмите на такой файл в списке на часах: появится экран ввода пароля со скрытыми символами. Введите пароль - и файл внутри откроется в соответствующем встроенном просмотрщике или плеере. Расшифрованная копия хранится только во временной памяти приложения на часах и мгновенно удаляется при возврате к списку.</p>
                         <p>Отметьте пункт <strong>Запомнить пароль</strong> перед открытием, и часы будут пробовать сохраненный пароль автоматически. Если пароль не подошел к другому контейнеру, часы сбросят его и сообщат: <strong>Сохраненный пароль не подошел и был сброшен. Введите пароль.</strong> Пароль хранится исключительно в защищенном хранилище часов, не передается на телефон и не пишется в логи.</p>
-                        <p>Чтобы шифровать или расшифровывать файлы прямо на часах, включите опцию <strong>Шифрование FileDO</strong> в настройках часов (по умолчанию выключено). В меню отдельных файлов появятся пункты <strong>Зашифровать FileDO</strong> и <strong>Расшифровать FileDO</strong>.</p>
+                        <p>Чтобы шифровать или расшифровывать файлы прямо на часах, включите опцию <strong>Шифрование FileDO</strong> в настройках часов (см. <a href="../../docs/SETTINGS_REFERENCE-ru.html" class="doc-link">справочник настроек</a>). В меню отдельных файлов появятся пункты <strong>Зашифровать FileDO</strong> и <strong>Расшифровать FileDO</strong>.</p>
                         <p>*Только в редакции noLegal:* контейнеры на сетевых ресурсах открываются точно так же: часы загружают контейнер по <span class="doc-link-term" data-term="smb">SMB</span>, <span class="doc-link-term" data-term="ftp">FTP</span> или <span class="doc-link-term" data-term="sftp">SFTP</span>, запрашивают пароль, открывают медиафайл и сразу удаляют временную копию.</p>
                         <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.filedo-password-prompt"

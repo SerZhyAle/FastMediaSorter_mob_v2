@@ -6,7 +6,7 @@ import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.logging.LogArchive
 import com.sza.fastmediasorter.core.logging.LogExportHelper
 import com.sza.fastmediasorter.core.logging.LoggingHelper
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.diagnostics.LogArchiveBuildResult
 import com.sza.fastmediasorter.domain.model.diagnostics.LogEntryPreview
 import dagger.hilt.android.qualifiers.ApplicationContext

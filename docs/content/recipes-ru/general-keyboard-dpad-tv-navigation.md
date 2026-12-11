@@ -89,6 +89,14 @@ steps:
       - **Escape** - выход из текущего режима или возврат назад.
 
       Мультимедийные клавиши клавиатур и пультов (воспроизведение, пауза, треки, перемотка) также полностью поддерживаются. Любое сочетание можно переназначить в меню **Управление и переназначение клавиш** (см. [Управление и переназначение клавиш](page:settings.controls-and-key-remapping)).
+    image_bookmark:
+      shot_id: general.keyboard-dpad-tv-navigation-shortcuts
+      device_profile: tv
+      screen_state: general-keyboard-dpad-tv-navigation-shortcuts
+      alt: "Экран Fast Media Sorter & Organizer: Использование горячих клавиш"
+      caption: "Использование горячих клавиш."
+      title: "Скриншот: Использование горячих клавиш"
+      desc: "Интерфейс приложения для шага: Использование горячих клавиш (tv)."
     callout:
       type: tip
       title: Быстрая сортировка клавишами

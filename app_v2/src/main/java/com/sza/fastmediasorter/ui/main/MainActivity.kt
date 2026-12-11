@@ -530,7 +530,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             },
             // S1672: an eviction summons the "⋮" button that now hosts the evicted command, and a
             // row that fits again dismisses it.
-            onOverflowChanged = { refreshMainWindowDropdownMenuVisibility() }
+            onOverflowChanged = { refreshMainWindowDropdownMenuVisibility() },
+            resourceTableFocusBand = { if (::tablePane.isInitialized) tablePane.focusBand() else null }
         )
         commandOverflowMenuManager = MainCommandOverflowMenuManager(binding, layoutChrome)
 
@@ -1054,12 +1055,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // S0777: AUDIO taps play inline (this coordinator drives the bottom now-playing control); a
             // VIDEO/RTSP tap defers to the Streams screen via onPlayVideo.
             inlineAudio = com.sza.fastmediasorter.ui.main.helpers.MainStreamsInlineAudioManager(
-                lifecycleOwner = this,
+                activity = this,
                 binding = binding,
                 hasNetwork = networkContextAnalyzer::hasAnyNetwork,
                 isPersistentAudioSettingOn = { latestSettings?.enablePersistentAudioPlayback == true },
                 persistentAudioCompiledIn = capabilityAvailability.isPersistentAudioPlaybackAvailable(),
-                onPlayVideo = { channel -> startActivity(StreamsActivity.createPlayIntent(this, channel.url)) },
+                callbacks = com.sza.fastmediasorter.ui.main.helpers.MainStreamsInlineCallbacks(
+                    onPlayVideo = { channel -> startActivity(StreamsActivity.createPlayIntent(this, channel.url)) },
+                    onRecordPlayFailure = viewModel::recordStreamPlayFailure,
+                    onHideChannel = viewModel::hideStreamSource,
+                    onDeleteChannel = viewModel::removeStreamSource,
+                ),
             ),
             // S0770: per-item menu actions - new-window launches + Remove (unpin) + availability gate.
             menuActions = StreamsPanelMenuActions(

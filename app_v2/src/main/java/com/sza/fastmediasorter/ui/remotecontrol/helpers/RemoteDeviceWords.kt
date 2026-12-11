@@ -31,11 +31,15 @@ internal object RemoteDeviceWords {
     }
 
     /** The waiting line of C2: a Drive wait names its polling bound, never reads as instant (rule 24, case W9). */
-    fun waiting(context: Context, transport: RemoteTransport): String = when (transport) {
+    fun waiting(
+        context: Context,
+        transport: RemoteTransport,
+        waitMinutes: Long = DriveCommandSendManager.WAIT_MINUTES,
+    ): String = when (transport) {
         RemoteTransport.SERVER -> context.getString(R.string.external_control_waiting)
         RemoteTransport.VIA_GD -> context.getString(
             R.string.external_control_waiting_gd,
-            DriveCommandSendManager.WAIT_MINUTES,
+            waitMinutes,
         )
     }
 

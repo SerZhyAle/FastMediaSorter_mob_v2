@@ -92,7 +92,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_contact.svg" alt="ic_contact" width="24" height="24"> | Авторизація й акаунти |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Фонове відтворення аудіо |
 | <img src="icons/svg/ic_behavior.svg" alt="ic_behavior" width="24" height="24"> | Поведінка й правила програми |
-| <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Мовлення |
+| <img src="icons/svg/ic_live_broadcast.svg" alt="ic_live_broadcast" width="24" height="24"> | Мовлення |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Фотографування |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Копіювання, переміщення й перезапис |
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Журнали налагодження й тестові інструменти |
@@ -183,12 +183,13 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Завантажувати вхідні посилання |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Відкривати завантажене у плеєрі |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для завантаження |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Не показувати сповіщення про успіх |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Завантажувати без підтвердження |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Завантажувати зображення повністю |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Запитувати ім'я файлу |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записів з мікрофона |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Увімкнути запис із мікрофона |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Дзеркало |
-| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс фонової музики |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Шрифт тексту та субтитрів |
 | <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Розмір шрифту тексту та субтитрів |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Статистика |
@@ -210,7 +211,6 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Показувати панель команд за замовчуванням |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Показувати панель плеєра |
 | <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Показувати мініатюри відеофайлів |
-| <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Музика під час слайдшоу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактні кнопки плеєра |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Надрозумна буферизація трансляцій |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для збереження кадрів |

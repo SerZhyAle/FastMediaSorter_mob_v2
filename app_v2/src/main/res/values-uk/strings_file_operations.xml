@@ -55,7 +55,7 @@
     <string name="export_logs_no_share_target">Немає застосунку для надсилання архіву логів</string>
     <string name="export_logs_subject">Діагностичні логи Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Вивантажити всі налаштування у файл</string>
-    <string name="export_settings_confirm_message">Створити файл експорту з поточними налаштуваннями? Паролі мережевих ресурсів, SSH-ключі, авторизації на сайтах і PIN-коди джерел до файлу не потрапляють - після відновлення їх потрібно буде ввести знову.</string>
+    <string name="export_settings_confirm_message">Створити файл експорту з поточними налаштуваннями? Паролі мережевих ресурсів, SSH-ключі, авторизації на сайтах і PIN-коди джерел до файлу не потрапляють - після відновлення їх потрібно буде ввести знову. Файл не зашифровано, і збережені налаштування можуть містити особистий контекст.</string>
     <string name="export_settings_confirm_title">Експорт налаштувань</string>
     <string name="export_success">Налаштування експортовано до Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Видалити</string>

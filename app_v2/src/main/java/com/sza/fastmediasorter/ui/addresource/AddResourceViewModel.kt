@@ -6,14 +6,12 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.ui.BaseViewModel
-import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.StorageVolumeInfo
-import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -25,6 +23,7 @@ import com.sza.fastmediasorter.domain.usecase.GetStorageVolumesUseCase
 import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
 import com.sza.fastmediasorter.domain.usecase.NetworkHost
 import com.sza.fastmediasorter.domain.usecase.NetworkSpeedTestUseCase
+import com.sza.fastmediasorter.domain.usecase.ObserveTvProfileUseCase
 import com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase
 import com.sza.fastmediasorter.domain.usecase.ScanLocalFoldersUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
@@ -152,7 +151,7 @@ class AddResourceViewModel @Inject constructor(
     private val wearWatchMediaScanner: WearWatchMediaScanner,
     // S2034: shared with the companion window's add-or-open button, so both surfaces write one shape.
     private val ensureWatchResourceUseCase: EnsureWatchResourceUseCase,
-    deviceProfileRepository: DeviceProfileRepository
+    observeTvProfile: ObserveTvProfileUseCase
 ) : BaseViewModel<AddResourceState, AddResourceEvent>() {
 
     companion object {
@@ -160,8 +159,7 @@ class AddResourceViewModel @Inject constructor(
     }
 
     /** True while the stored device profile is TV / media box, used to hide phone-only resource types. */
-    val isTvProfile: StateFlow<Boolean> = deviceProfileRepository.getCurrentProfile()
-        .map { it.type == DeviceProfileType.TV_MEDIA_BOX }
+    val isTvProfile: StateFlow<Boolean> = observeTvProfile()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(PROFILE_FLOW_STOP_TIMEOUT_MS),

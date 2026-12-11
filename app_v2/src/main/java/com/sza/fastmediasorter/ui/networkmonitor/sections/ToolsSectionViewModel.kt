@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.data.repository.networkmonitor.ProbeTargetStore
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbeResult
-import com.sza.fastmediasorter.domain.repository.NetworkMonitorRepository
+import com.sza.fastmediasorter.domain.usecase.networkmonitor.GetHistoryNetworkLabelUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.PingHostState
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.PingHostUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ScanSubnetUseCase
@@ -12,7 +12,6 @@ import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanState
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanTarget
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.TraceRouteState
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.TraceRouteUseCase
-import com.sza.fastmediasorter.ui.networkmonitor.helpers.currentHistoryNetworkLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,7 +90,7 @@ class ToolsSectionViewModel @Inject constructor(
     private val pingHostUseCase: PingHostUseCase,
     private val traceRouteUseCase: TraceRouteUseCase,
     private val scanSubnetUseCase: ScanSubnetUseCase,
-    private val networkMonitorRepository: NetworkMonitorRepository,
+    private val getHistoryNetworkLabel: GetHistoryNetworkLabelUseCase,
     private val probeTargetStore: ProbeTargetStore
 ) : ViewModel() {
 
@@ -131,7 +130,7 @@ class ToolsSectionViewModel @Inject constructor(
         beginOperation(operation)
 
         activeJob = viewModelScope.launch {
-            pingHostUseCase(cleanHost, networkMonitorRepository.currentHistoryNetworkLabel()).collect { state ->
+            pingHostUseCase(cleanHost, getHistoryNetworkLabel()).collect { state ->
                 when (state) {
                     is PingHostState.Started ->
                         appendLine(ToolsConsoleLine.PingStarted(cleanHost, state.totalAttempts))
@@ -155,7 +154,7 @@ class ToolsSectionViewModel @Inject constructor(
         beginOperation(operation)
 
         activeJob = viewModelScope.launch {
-            traceRouteUseCase(cleanHost, networkMonitorRepository.currentHistoryNetworkLabel()).collect { state ->
+            traceRouteUseCase(cleanHost, getHistoryNetworkLabel()).collect { state ->
                 when (state) {
                     is TraceRouteState.Started ->
                         appendLine(ToolsConsoleLine.TraceStarted(cleanHost, state.maxHops))
@@ -203,7 +202,7 @@ class ToolsSectionViewModel @Inject constructor(
         beginOperation(ToolsOperation.SubnetScan)
 
         activeJob = viewModelScope.launch {
-            val networkLabel = networkMonitorRepository.currentHistoryNetworkLabel()
+            val networkLabel = getHistoryNetworkLabel()
             scanSubnetUseCase(target, networkLabel).collect { state -> onSubnetScanState(state) }
         }
     }

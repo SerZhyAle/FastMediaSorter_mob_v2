@@ -101,6 +101,14 @@ steps:
       Long press a group tile to open its menu. Choose **Move up** or **Move down** to move the group one place. Choose **Rename category** to edit the name, or **Change color** to pick a color and confirm with **OK**. Choose a name that another group does not already use. The groups start in alphabetical order, and **Other** and **All** stay at the end.
 
       Your groups, the apps in them, their order and the chosen sort order stay in place after an update and travel with the settings backup.
+    image_bookmark:
+      shot_id: launcher.start-menu-and-all-apps-category-groups
+      device_profile: phone
+      screen_state: launcher-start-menu-and-all-apps-category-groups
+      alt: "Fast Media Sorter & Organizer screen showing Keep your apps in category groups"
+      caption: "Keep your apps in category groups."
+      title: "Screenshot: Keep your apps in category groups"
+      desc: "App UI demonstrating Keep your apps in category groups (phone)."
 outcome: |
   The Start panel is exactly as tall as your pinned row needs, All apps opens instantly and finds anything by name, install date, use or category, a long press reaches an app's own shortcuts, and all four swipes do what you chose instead of nothing.
 tips:

@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -509,8 +510,8 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Выделите ненужные файлы и нажмите кнопку <strong>Удалить</strong>. Дальнейшие действия зависят от расположения файлов и ваших настроек:</p>
-                        <ul><li><strong>На телефоне или карте памяти с включённой корзиной</strong> - файлы перемещаются в скрытую папку <code>.trash</code>, откуда их можно легко восстановить кнопкой «Отменить». Опция настраивается в <span class="doc-menu-path"><span class="doc-menu-path-item">Настройки</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Управление</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Удаление файлов и корзина</span></span> параметром <strong>Использовать папку корзины (.trash)</strong>.</li><li><strong>Без корзины</strong> - файлы удаляются окончательно. На Android 11 и новее система может показать собственный диалог с запросом на удаление медиафайлов - нажмите <strong>Разрешить</strong>.</li><li><strong>В сетевой папке или в облаке</strong> - эти хранилища не поддерживают корзину приложения, поэтому перед удалением выводится список файлов и кнопка <strong>Удалить навсегда</strong>. Вы можете отметить пункт <strong>Больше не показывать для этого ресурса</strong>.</li></ul>
-                        <p>При включённых параметрах <strong>Безопасный режим</strong> и <strong>Подтверждать перед удалением</strong> приложение сначала покажет проверочный запрос. Если для части файлов корзина недоступна, приложение сообщит: «Корзина недоступна для некоторых файлов - они удалены навсегда».</p>
+                        <ul><li><strong>На телефоне или карте памяти с включённой корзиной</strong> - файлы перемещаются в скрытую папку <code>.trash</code>, откуда их можно легко восстановить кнопкой «Отменить». Это касается и папок, добавленных через системный выбор папки. Опция настраивается в <span class="doc-menu-path"><span class="doc-menu-path-item">Настройки</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Управление</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Удаление файлов и корзина</span></span> параметром <strong>Использовать папку корзины (.trash)</strong>.</li><li><strong>Без корзины</strong> - файлы удаляются окончательно. На Android 11 и новее система может показать собственный диалог с запросом на удаление медиафайлов - нажмите <strong>Разрешить</strong>.</li><li><strong>В сетевой папке или в облаке</strong> - эти хранилища не поддерживают корзину приложения, поэтому перед удалением выводится список файлов и кнопка <strong>Удалить навсегда</strong>. Вы можете отметить пункт <strong>Больше не показывать для этого ресурса</strong>.</li></ul>
+                        <p>При включённых параметрах <strong>Безопасный режим</strong> и <strong>Подтверждать перед удалением</strong> приложение сначала покажет проверочный запрос; если выбран один файл, запрос называет его. Если для части файлов корзина недоступна - например, хранилище папки, добавленной через системный выбор, не умеет перемещать файлы, - они удаляются окончательно, и приложение сообщит: «Корзина недоступна для некоторых файлов - они удалены навсегда».</p>
                         <figure class="doc-figure" data-shot-id="storage.network-delete-confirm">
                             <img src="../assets/images/storage/network-delete-confirm.png" alt="Окно удаления 3 файлов из сети со списком имён, чекбоксом «Больше не показывать» и кнопкой «Удалить навсегда»" class="doc-screenshot" loading="lazy" />
                             <figcaption>Удаление файлов в сетевых папках является окончательным.</figcaption>

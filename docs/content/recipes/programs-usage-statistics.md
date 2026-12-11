@@ -61,6 +61,14 @@ steps:
     title: See which kinds of files you work with - By type
     text: |
       Under the cards the **By type** bar splits the files you worked with into **Images**, **Video**, **Audio**, **Documents** and **Other**, each with its share in percent and its count. The bar appears only once there is something to show.
+    image_bookmark:
+      shot_id: programs.usage-statistics-by-type
+      device_profile: phone
+      screen_state: programs-usage-statistics-by-type
+      alt: "Fast Media Sorter & Organizer screen showing See which kinds of files you work with - By type"
+      caption: "See which kinds of files you work with - By type."
+      title: "Screenshot: See which kinds of files you work with - By type"
+      desc: "App UI demonstrating See which kinds of files you work with - By type (phone)."
   - number: 4
     id: sections
     title: Open the sections for the details
@@ -91,6 +99,14 @@ steps:
 
       - **Send to author** opens your email app with the author's address, the subject **Fast Media Sorter & Organizer statistics** and the report attached. Read it, and send it only if you want to. If no app can send it, the app says **No app can send this - install a mail or sharing app and try again.**
       - **Export** opens the Android share menu with the same report as a text file, so you can save it to a folder or send it anywhere.
+    image_bookmark:
+      shot_id: programs.usage-statistics-send-or-export
+      device_profile: phone
+      screen_state: programs-usage-statistics-send-or-export
+      alt: "Fast Media Sorter & Organizer screen showing Save the summary or send it to the author"
+      caption: "Save the summary or send it to the author."
+      title: "Screenshot: Save the summary or send it to the author"
+      desc: "App UI demonstrating Save the summary or send it to the author (phone)."
 outcome: |
   You know how much work the app has done for you - files sorted, space freed, hours played - and you decide yourself whether anyone else ever sees those numbers.
 tips:

@@ -95,4 +95,14 @@
     <string name="text_encoding_guessed">Encodage non reconnu. Le fichier est affiché en %1$s.</string>
     <string name="text_unreadable_bytes">Certains caractères ne peuvent pas être lus en %1$s et sont affichés comme des caractères de remplacement.</string>
     <string name="pdf_search_document_no_text">Aucun texte trouvé dans ce document</string>
+    <string name="text_editor_mode_switch_to_list">Passer en vue liste</string>
+    <string name="text_editor_mode_switch_to_text">Passer en mode texte</string>
+    <string name="text_editor_checklist_add_item">Ajouter un élément</string>
+    <string name="text_editor_checklist_item_hint">Élément de liste..</string>
+    <string name="text_editor_checklist_edit_item">Modifier l\'élément</string>
+    <string name="text_editor_checklist_done_editing">Terminer la modification</string>
+    <string name="text_editor_checklist_delete_item">Supprimer l\'élément</string>
+    <string name="text_editor_checklist_state_plain">Élément %1$s, normal. Appuyez pour le marquer comme prêt.</string>
+    <string name="text_editor_checklist_state_ready">Élément %1$s, prêt. Appuyez pour le marquer comme terminé.</string>
+    <string name="text_editor_checklist_state_done">Élément %1$s, terminé. Appuyez pour le remettre à normal.</string>
 </resources>

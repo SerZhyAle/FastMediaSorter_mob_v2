@@ -5,7 +5,7 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
 
@@ -30,10 +30,8 @@ data class StreamInlineAudioCallbacks(
     val onPlayingChanged: (String?) -> Unit = {},
     val onPlaybackStateChanged: (StreamSourceEntity?, Boolean) -> Unit = { _, _ -> },
     // Fired when the inline stream fails to play (no response, dead URL). The Activity surfaces a
-    // dialog offering retry / remove-from-list - without this hook the failure only stopped the
-    // background service and left the UI silent. The reason is the failure class the dialog names
-    // (STREAM-BANK 2.10 section 2.5); null when nothing more specific is known.
-    val onError: (StreamSourceEntity, StreamFailureReason?) -> Unit = { _, _ -> },
+    // dialog offering retry / keep / copy report / ownership action (STREAM-BANK 2.17).
+    val onError: (StreamSourceEntity, StreamFailureDetail?) -> Unit = { _, _ -> },
     // S0593: fired once per counted play when the stream actually starts playing (ground-truth "OK"
     // outcome). The Activity forwards it to the ViewModel, which records the green status and the play.
     // Not fired for a catalog stream owned by the background service, which counts that play itself,
@@ -55,7 +53,7 @@ data class StreamInlineAudioCallbacks(
     val onBroadcastStopped: (StreamSourceEntity, BroadcastStopSignal) -> Unit = { _, _ -> },
     // LIVE-BROADCAST item U: a broadcast row's failure that outlived the retry ladder replaces onError, so the host
     // can read a directory removal held while it played and show the end instead of "unavailable".
-    val onBroadcastFailed: (StreamSourceEntity, StreamFailureReason?) -> Unit = { _, _ -> },
+    val onBroadcastFailed: (StreamSourceEntity, StreamFailureDetail?) -> Unit = { _, _ -> },
     // Fired whenever the station enters or leaves the user-paused state. A paused station stays the active
     // row (re-tapping it stops it), so the host needs this to show the row as paused and halt its rotation.
     val onPausedChanged: (Boolean) -> Unit = {},

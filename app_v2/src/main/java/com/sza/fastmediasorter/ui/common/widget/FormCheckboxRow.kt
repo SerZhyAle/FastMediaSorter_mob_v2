@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
@@ -14,6 +13,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.databinding.ViewFormCheckboxRowBinding
 
 /**
  * Canonical reusable checkbox row for resource-entry forms.
@@ -62,13 +62,13 @@ class FormCheckboxRow @JvmOverloads constructor(
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
             setBackgroundResource(outValue.resourceId)
         }
-        LayoutInflater.from(context).inflate(R.layout.view_form_checkbox_row, this, true)
+        val views = ViewFormCheckboxRowBinding.inflate(LayoutInflater.from(context), this)
 
-        checkBox = findViewById(R.id.fcr_checkbox)
-        titleView = findViewById(R.id.fcr_title)
-        subtitleView = findViewById(R.id.fcr_subtitle)
-        val helpButton = findViewById<ImageButton>(R.id.fcr_iconHelp)
-        val helpSlot = findViewById<View>(R.id.fcr_helpSlot)
+        checkBox = views.fcrCheckbox
+        titleView = views.fcrTitle
+        subtitleView = views.fcrSubtitle
+        val helpButton = views.fcrIconHelp
+        val helpSlot = views.fcrHelpSlot
         help = HelpRowDelegate(helpButton, "FormCheckboxRow", helpSlot)
         helpTarget = HelpTargetPlacer(this, helpButton, helpSlot)
 

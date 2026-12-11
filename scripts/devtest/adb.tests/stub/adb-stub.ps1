@@ -23,6 +23,8 @@
 #   FMS_STUB_SERIALNO  what `getprop ro.serialno` reports (default EMULATOR35X1) (S4304)
 #   FMS_STUB_TREE_PROBED  tree served between the set-text probe `input text 0` and the next `input text`
 #   FMS_STUB_IDLE      1 = `uiautomator dump` refuses with 'could not get idle state' (S4922)
+#   FMS_STUB_INPUT_DEVICES  comma-separated input device names `dumpsys input` lists (S5391)
+#   FMS_STUB_KEYBOARD  the keyboard qualifier `am get-config` reports (default qwerty) (S5391)
 #
 # Exit codes:
 #   0  - the call matched the table
@@ -132,6 +134,26 @@ switch -Regex ($sig) {
         exit 0
     }
     '^shell dumpsys SurfaceFlinger --display-id$' { Write-Output 'Display 4619827259835644672 (HWC display 0)'; exit 0 }
+    # The hid-* verbs (S5391) judge attach and detach by the device list of `dumpsys input`: the
+    # names in FMS_STUB_INPUT_DEVICES plus every virtual device a `uinput` start below registered.
+    '^shell dumpsys input$' {
+        Write-Output 'INPUT MANAGER (dumpsys input)'
+        Write-Output 'Event Hub State:'
+        $names = @("$env:FMS_STUB_INPUT_DEVICES" -split ',' | Where-Object { $_ })
+        $names += @(Get-ChildItem -LiteralPath $home_ -Filter 'hid-*.attached' -File -ErrorAction SilentlyContinue |
+            ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() })
+        $n = 1
+        foreach ($name in $names) {
+            Write-Output "  Device ${n}: $name"
+            $n++
+        }
+        exit 0
+    }
+    '^shell am get-config$' {
+        $keyboard = if ($env:FMS_STUB_KEYBOARD) { $env:FMS_STUB_KEYBOARD } else { 'qwerty' }
+        Write-Output "config: mcc0-mnc0-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-notlong-notround-lowdr-nowidecg-port-notnight-420dpi-finger-keysexposed-$keyboard-navhidden-nonav-v34"
+        exit 0
+    }
 
     # ---- package metadata (S2855) ----
     # The install verb's recording hook reads the version back through dumpsys. The body comes from
@@ -276,6 +298,29 @@ switch -Regex ($sig) {
         Write-Output "1 file pulled, 0 skipped."
         exit 0
     }
+    # ---- virtual input devices (S5391) ----
+    # A device-side state machine in files under FMS_STUB_HOME: the pushed descriptor is the feed,
+    # the `uinput` start registers the descriptor's name, an appended key press is counted, and
+    # `pkill` unregisters the device again.
+    '^push \S+ /data/local/tmp/fms-hid-(?<kind>\w+)\.feed$' {
+        Copy-Item -LiteralPath $call[1] -Destination (Join-Path $home_ "hid-$($Matches['kind']).feed") -Force
+        Write-Output '1 file pushed, 0 skipped.'; exit 0
+    }
+    '^shell nohup sh -c .*fms-hid-(?<kind>\w+)\.feed \| uinput -.*$' {
+        $feed = Join-Path $home_ "hid-$($Matches['kind']).feed"
+        $name = (Get-Content -LiteralPath $feed -Raw | ConvertFrom-Json).name
+        Set-Content -LiteralPath (Join-Path $home_ "hid-$($Matches['kind']).attached") -Value $name -Encoding UTF8
+        exit 0
+    }
+    '^shell echo .*fms-hid-(?<kind>\w+)\.feed$' {
+        Add-Content -LiteralPath (Join-Path $home_ "hid-$($Matches['kind']).presses") -Value 'press' -Encoding UTF8
+        exit 0
+    }
+    '^shell pkill -f .*fms-hid-(?<kind>\w+)\[\.\]feed.*$' {
+        Remove-Item -LiteralPath (Join-Path $home_ "hid-$($Matches['kind']).attached") -ErrorAction SilentlyContinue
+        exit 0
+    }
+
     '^push .+$' {
         if ((Test-Path -LiteralPath $dataStoreDir) -and $call[-1] -match '^/data/local/tmp/(?<tmp>fms_state_[\w.\-]+)$') {
             Copy-Item -LiteralPath $call[1] -Destination (Join-Path $home_ $Matches['tmp']) -Force

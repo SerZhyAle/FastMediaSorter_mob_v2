@@ -398,4 +398,14 @@
     <string name="remote_control_log_verb_unknown">অজানা কমান্ড</string>
     <string name="remote_control_outcome_refused">প্রত্যাখ্যাত</string>
     <string name="exchange_failure_settings_not_addressed">স্ট্যান্ডার্ড সেটিংস সংরক্ষণের পরে এই ডিভাইসটি যোগ করা হয়েছে, তাই এটি সেগুলি খুলতে পারে না। যে ডিভাইসে ইতিমধ্যে সেই সেটিংস আছে, সেখান থেকে স্ট্যান্ডার্ড সেটিংস আবার সংরক্ষণ করুন।</string>
+    <string name="exchange_failure_unavailable_command">অন্য ডিভাইসটি এখন পাওয়া যাচ্ছে না। কোনো প্রোগ্রামকে তখনই অনুরোধ করা যায়, যখন সেটি চলছে এবং অনলাইনে আছে।</string>
+    <string name="exchange_failure_unsupported_command">এই প্রোগ্রাম অন্য ডিভাইস থেকে কমান্ড গ্রহণ করে না।</string>
+    <string name="exchange_failure_not_permitted_command">এই প্রোগ্রাম এই ডিভাইস থেকে এই কমান্ড গ্রহণ করে না। ওই প্রোগ্রামের সেটিংসে শোনা চালু করুন এবং এই ডিভাইসকে অনুমতি দিন।</string>
+    <string name="exchange_failure_declined_command">অন্য ডিভাইসটি এই কমান্ড গ্রহণ করেনি।</string>
+    <string name="exchange_failure_expired_command">কমান্ডটি অনেক দেরিতে পৌঁছেছে, তাই চালানো হয়নি। দুটি ডিভাইসের ঘড়ি পরীক্ষা করে আবার পাঠান।</string>
+    <string name="exchange_failure_timeout_command">অন্য ডিভাইসটি সময়মতো সাড়া দেয়নি। এটি নিশ্চিতকরণের অপেক্ষায় থাকলে ওই ডিভাইসেই নিশ্চিত করুন।</string>
+    <string name="remote_command_verb_playback_play_pause">বাজতে থাকা অডিও থামান বা আবার চালু করুন</string>
+    <string name="remote_command_verb_playback_next">প্লেলিস্টের পরের আইটেমে যান</string>
+    <string name="remote_command_verb_playback_previous">প্লেলিস্টের আগের আইটেমে ফিরে যান</string>
+    <string name="remote_command_verb_playback_start">এই অ্যাপে চালানো শুরু করুন: %1$s</string>
 </resources>

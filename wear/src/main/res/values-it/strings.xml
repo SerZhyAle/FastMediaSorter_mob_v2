@@ -1120,4 +1120,22 @@
     <string name="phone_resource_pin_locked">Bloccato con PIN</string>
     <string name="system_info_state_expanded">Espanso</string>
     <string name="system_info_state_collapsed">Compresso</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">Batteria: orologio %1$s, telefono %2$s</string>
+    <string name="wear_battery_status_title">Batteria</string>
+    <string name="wear_battery_device_watch">Orologio</string>
+    <string name="wear_battery_device_phone">Telefono</string>
+    <string name="wear_battery_state_charging">In carica</string>
+    <string name="wear_battery_state_discharging">In scarica</string>
+    <string name="wear_battery_state_full">Piena</string>
+    <string name="wear_battery_remaining_fmt">Rimane: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">Piena tra: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">Consumo: %1$s</string>
+    <string name="wear_battery_current_fmt">Corrente: %1$d mA</string>
+    <string name="wear_battery_updated_fmt">Aggiornato: %1$s</string>
+    <string name="wear_battery_unavailable">Stima non disponibile</string>
+    <string name="wear_battery_phone_missing">Ancora nessun rapporto dal telefono associato..</string>
+    <string name="wear_battery_refresh">Aggiorna</string>
+    <string name="wear_battery_just_now">adesso</string>
+    <string name="wear_image_decode_format_failed">Impossibile mostrare %1$s sull\'orologio. Aprilo sul telefono.</string>
+    <string name="wear_image_decode_failed">Impossibile mostrare questa immagine. Aprila sul telefono.</string>
 </resources>

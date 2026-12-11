@@ -103,6 +103,17 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <TextView
+                android:id="@+id/feedbackVoiceUnavailableText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="@dimen/margin_medium"
+                android:paddingTop="@dimen/margin_small"
+                android:text="@string/feedback_voice_unavailable"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/feedbackRecordingText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

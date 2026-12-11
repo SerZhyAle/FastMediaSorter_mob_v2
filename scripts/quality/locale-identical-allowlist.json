@@ -84,6 +84,34 @@
   "auto_calculate_cache",
   "background_audio_setting_summary",
   "backup_account",
+  {
+    "key": "battery_runtime_capacity_est_mah",
+    "locales": [
+      "bn",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pt",
+      "ur",
+      "zh-Hans"
+    ]
+  },
+  {
+    "key": "battery_runtime_capacity_mah",
+    "locales": [
+      "bn",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pt",
+      "ur",
+      "zh-Hans"
+    ]
+  },
   "blood_pressure_cat_crisis",
   "blood_pressure_cat_normal",
   "blood_pressure_history_row",
@@ -782,6 +810,27 @@
       "uk",
       "ur",
       "zh-Hans"
+    ]
+  },
+  {
+    "key": "keycode_info",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "keycode_media_pause",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "keycode_menu",
+    "locales": [
+      "fr",
+      "it",
+      "pt"
     ]
   },
   "label_profile_documents",
@@ -1850,6 +1899,12 @@
       "fr"
     ]
   },
+  {
+    "key": "streams_filter_domain",
+    "locales": [
+      "de"
+    ]
+  },
   "streams_filter_media_audio",
   "streams_filter_media_video",
   "streams_rubric_chillout",
@@ -2312,6 +2367,15 @@
   "wear_background_sending",
   "wear_background_sent",
   "wear_background_watch_unreachable",
+  {
+    "key": "wear_battery_duration_m",
+    "locales": [
+      "es",
+      "fr",
+      "it",
+      "pt"
+    ]
+  },
   "wear_brand_wordmark",
   "wear_browse_sort_name_asc",
   "wear_browse_sort_name_desc",

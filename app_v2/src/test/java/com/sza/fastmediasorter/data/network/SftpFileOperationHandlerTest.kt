@@ -190,17 +190,41 @@ class SftpFileOperationHandlerTest {
         }
     }
 
+    // On a device java.io.File folds `sftp://` into `sftp:/`, the form the batch loops key their bail-out on. A
+    // Windows host would also turn every slash into a backslash, so the folded form is pinned.
+    private fun deviceFile(path: String): File = object : File(path) {
+        override fun getPath(): String = path
+        override fun getName(): String = path.substringAfterLast('/')
+    }
+
+    private fun unreachable() = IOException("timeout", SocketTimeoutException("socket is not established"))
+
+    // The upload opens its local source through Uri.parse, which the stub android.jar answers with null.
+    private inline fun <T> withPlainFileUris(block: () -> T): T {
+        mockkStatic(Uri::class)
+        val uri = mockk<Uri> {
+            every { scheme } returns null
+            every { path } returns null
+        }
+        every { Uri.parse(any()) } returns uri
+        return try {
+            block()
+        } finally {
+            unmockkStatic(Uri::class)
+        }
+    }
+
     @Test
     fun `batch executeDelete bails out remaining items after host-unreachable SFTP failure`() = runTest {
         coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
-        coEvery { sftpClient.deleteFile(any(), any()) } returns
-            Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+        coEvery { sftpClient.getFileAttributes(any(), any()) } returns Result.failure(unreachable())
+        coEvery { sftpClient.deleteFile(any(), any()) } returns Result.failure(unreachable())
 
         val op = FileOperation.Delete(
             files = listOf(
-                File("sftp://host:22/dir/a.jpg"),
-                File("sftp://host:22/dir/b.jpg"),
-                File("sftp://host:22/dir/c.jpg"),
+                deviceFile("sftp:/host:22/dir/a.jpg"),
+                deviceFile("sftp:/host:22/dir/b.jpg"),
+                deviceFile("sftp:/host:22/dir/c.jpg"),
             ),
             softDelete = false
         )
@@ -217,16 +241,18 @@ class SftpFileOperationHandlerTest {
             File(dir, name).apply { writeBytes(byteArrayOf(1, 2)) }
         }
         coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
+        // The atomic copy probes for a stale temp file before it uploads.
+        coEvery { sftpClient.exists(any(), any()) } returns Result.success(false)
         coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns
-            Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+            Result.failure(unreachable())
 
         try {
             val op = FileOperation.Move(
                 sources = files,
-                destination = File("sftp://host:22/inbox"),
+                destination = deviceFile("sftp:/host:22/inbox"),
                 overwrite = true
             )
-            val result = handler().executeMove(op, null)
+            val result = withPlainFileUris { handler().executeMove(op, null) }
 
             assertTrue(result is FileOperationResult.Failure)
             coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) }
@@ -242,16 +268,17 @@ class SftpFileOperationHandlerTest {
             File(dir, name).apply { writeBytes(byteArrayOf(1, 2)) }
         }
         coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
+        coEvery { sftpClient.exists(any(), any()) } returns Result.success(false)
         coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns
-            Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+            Result.failure(unreachable())
 
         try {
             val op = FileOperation.Copy(
                 sources = files,
-                destination = File("sftp://host:22/inbox"),
+                destination = deviceFile("sftp:/host:22/inbox"),
                 overwrite = true
             )
-            val result = handler().executeCopy(op, null)
+            val result = withPlainFileUris { handler().executeCopy(op, null) }
 
             assertTrue(result is FileOperationResult.Failure)
             coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) }

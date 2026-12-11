@@ -50,6 +50,14 @@ steps:
       - from the **Live Broadcast** [tile](term:tile) in the Android Quick Settings panel;
       - from the **Live Broadcast** [widget](term:widget) on your home screen;
       - by touching and holding the app icon and choosing the **Broadcast** [shortcut](term:shortcut).
+    image_bookmark:
+      shot_id: player.casting-and-broadcast-broadcast-open
+      device_profile: phone
+      screen_state: player-casting-and-broadcast-broadcast-open
+      alt: "Fast Media Sorter & Organizer screen showing Open Live Broadcast"
+      caption: "Open Live Broadcast."
+      title: "Screenshot: Open Live Broadcast"
+      desc: "App UI demonstrating Open Live Broadcast (phone)."
   - number: 3
     id: broadcast-setup
     title: Choose what to send and which camera
@@ -97,13 +105,29 @@ steps:
       The screen shows how many listeners are connected. Someone who joins a video broadcast halfway through sees the picture at once, without waiting for the image to build up. The buttons switch the camera and the microphone on and off, change the camera, turn the screen off or cover it with a black screen while the broadcast keeps running, and **Stop Broadcast** ends it. The broadcast also keeps its own notification with a **Stop** button.
 
       The settings button on the same screen opens the broadcast settings in place: title, port, bit rate, audio format, microphone gain and **Auto-open share screen**. The same settings are in **Settings**, the **Media** tab, section **Broadcast**, and a settings backup keeps them - see [backing up and restoring settings](page:general.backup-and-restore).
+    image_bookmark:
+      shot_id: player.casting-and-broadcast-broadcast-live
+      device_profile: phone
+      screen_state: player-casting-and-broadcast-broadcast-live
+      alt: "Fast Media Sorter & Organizer screen showing While you are live"
+      caption: "While you are live."
+      title: "Screenshot: While you are live"
+      desc: "App UI demonstrating While you are live (phone)."
   - number: 6
     id: feedback
     title: When the sound starts to howl
     text: |
       If someone listens to the broadcast out loud in the same room, their speaker can feed back into your microphone and the sound grows into a howl. Fast Media Sorter & Organizer notices this and turns the microphone down until the howl stops, then slowly gives the volume back. While it holds the sound down, the screen says: "Sound turned down: a listener's speaker is feeding back into the microphone. Move the listening device away or lower its volume." So a quieter broadcast does not mean the microphone is broken.
 
-      This protection is called **Feedback guard**. It is on by default; you can turn it off in the broadcast settings.
+      This protection is called **Feedback guard**; you can switch it on or off in the broadcast settings (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
+    image_bookmark:
+      shot_id: player.casting-and-broadcast-feedback
+      device_profile: phone
+      screen_state: player-casting-and-broadcast-feedback
+      alt: "Fast Media Sorter & Organizer screen showing When the sound starts to howl"
+      caption: "When the sound starts to howl."
+      title: "Screenshot: When the sound starts to howl"
+      desc: "App UI demonstrating When the sound starts to howl (phone)."
 outcome: |
   Your video plays on the big TV with the phone as a remote, or your phone sends a live sound or camera picture that family and friends open on their phones, watches or computers with one scan of a QR code.
 tips:

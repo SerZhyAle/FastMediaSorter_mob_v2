@@ -85,6 +85,14 @@ steps:
       - **In the whole book** - open the three-dots menu and tap **Search All Chapters**. Type a word; after "Searching.." you see how many results were found and in how many chapters, each with a short piece of the text around it. Tap a result to open that chapter with the word highlighted.
 
       A search in the whole book lists up to 500 results - for a very common word, add a second word to narrow it down.
+    image_bookmark:
+      shot_id: documents.office-docs-support-search
+      device_profile: phone
+      screen_state: documents-office-docs-support-search
+      alt: "Fast Media Sorter & Organizer screen showing Search the chapter or the whole book"
+      caption: "Search the chapter or the whole book."
+      title: "Screenshot: Search the chapter or the whole book"
+      desc: "App UI demonstrating Search the chapter or the whole book (phone)."
   - number: 5
     id: select-listen-translate
     title: Select text, listen to a chapter, or translate it
@@ -94,6 +102,14 @@ steps:
       To listen to the whole chapter, open the three-dots menu and tap **Read Aloud**; your phone's own speech voice reads the chapter. Tap **Read Aloud** again to stop.
 
       To read a chapter in your language, tap **Translate** in the three-dots menu. The translation appears in a panel over the text and is made on the phone itself, without the internet. The panel has its own text size, separate from the book's. See [translating text on screen](page:tools.inline-translation) for languages and options.
+    image_bookmark:
+      shot_id: documents.office-docs-support-select-listen-translate
+      device_profile: phone
+      screen_state: documents-office-docs-support-select-listen-translate
+      alt: "Fast Media Sorter & Organizer screen showing Select text, listen to a chapter, or translate it"
+      caption: "Select text, listen to a chapter, or translate it."
+      title: "Screenshot: Select text, listen to a chapter, or translate it"
+      desc: "App UI demonstrating Select text, listen to a chapter, or translate it (phone)."
   - number: 6
     id: office
     title: Open a Word, Excel or PowerPoint file

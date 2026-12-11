@@ -6096,6 +6096,14 @@
         {
           "url": "https://audio.gtaradio.net/4/afro_beat",
           "order": 131
+        },
+        {
+          "url": "https://c40.radioboss.fm:8092/stream",
+          "order": 132
+        },
+        {
+          "url": "https://sapircast.caster.fm:11309/OsZpV",
+          "order": 133
         }
       ]
     },
@@ -7339,6 +7347,38 @@
         {
           "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOTUSFMAAC.aac",
           "order": 308
+        },
+        {
+          "url": "https://listen.radioking.com/radio/732974/stream/799223",
+          "order": 309
+        },
+        {
+          "url": "https://stream.zeno.fm/wvw02zaqpxquv",
+          "order": 310
+        },
+        {
+          "url": "https://live.netradio.pro/listen/jojofm/radio.mp3",
+          "order": 311
+        },
+        {
+          "url": "https://live.netradio.pro:3082/radio.mp3?&amp;_ic2=1",
+          "order": 312
+        },
+        {
+          "url": "https://radio.xecod.com/station/abdulbasit",
+          "order": 313
+        },
+        {
+          "url": "https://stream.zeno.fm/opiql9xeo7etv",
+          "order": 314
+        },
+        {
+          "url": "https://27743.live.streamtheworld.com/MUNGANALONENEAAC_SC",
+          "order": 315
+        },
+        {
+          "url": "https://s4.radio.co/s522dfe16a/listen",
+          "order": 316
         }
       ]
     },
@@ -18465,6 +18505,14 @@
         {
           "url": "https://0n-60s.radionetz.de/0n-60s.aac",
           "order": 2295
+        },
+        {
+          "url": "https://wdrhf.akamaized.net/hls/live/2027997/cosmo/master.m3u8",
+          "order": 2296
+        },
+        {
+          "url": "https://s1-webradio.antenne.de/hits-fuer-kids/stream/mp3",
+          "order": 2297
         }
       ]
     },
@@ -20052,6 +20100,26 @@
         {
           "url": "https://streamer.radio.co/sa75a4bb19/listen",
           "order": 394
+        },
+        {
+          "url": "https://s6.autopo.st/proxy/simply8?mp=/stream",
+          "order": 395
+        },
+        {
+          "url": "https://radio.bodylottery.com/live",
+          "order": 396
+        },
+        {
+          "url": "https://das-edge62-live365-dal03.cdnstream.com/a07079",
+          "order": 397
+        },
+        {
+          "url": "https://usa17.fastcast4u.com/proxy/kievradio?mp=%2F1",
+          "order": 398
+        },
+        {
+          "url": "https://ice24.securenetsystems.net/WBPU",
+          "order": 399
         }
       ]
     },
@@ -20695,6 +20763,10 @@
         {
           "url": "https://streaming.live365.com/a26618",
           "order": 158
+        },
+        {
+          "url": "https://radio.eb-it.uk/story",
+          "order": 159
         }
       ]
     },
@@ -21358,6 +21430,10 @@
         {
           "url": "http://jazzblues.ice.infomaniak.ch/jazzblues-high.mp3",
           "order": 163
+        },
+        {
+          "url": "https://streaming.nrjaudio.fm/oujuibnxeb5p",
+          "order": 164
         }
       ]
     }

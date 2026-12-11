@@ -4,7 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.utils.SafHelper
 import io.mockk.every
 import io.mockk.mockk
@@ -286,6 +286,6 @@ class LocalMoveFileOperationTest {
     private companion object {
         const val PARTIAL_BYTES = 100
         const val TREE_URI = "content://tree/dest"
-        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.data.transfer.SyncedOutputStreamsKt"
+        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.core.storage.SyncedOutputStreamsKt"
     }
 }

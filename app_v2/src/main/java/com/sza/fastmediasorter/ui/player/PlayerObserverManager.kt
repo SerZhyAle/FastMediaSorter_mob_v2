@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * Manages all ViewModel state observation for PlayerActivity.
@@ -153,6 +152,15 @@ internal class PlayerObserverManager(
         )
         if (activity.audioSlideshowPhotoModeManager.isActive) {
             activity.audioSlideshowPhotoModeManager.enforceUI()
+        }
+        syncDrawOverlayIfAwaitingFile(state)
+    }
+
+    private fun syncDrawOverlayIfAwaitingFile(state: PlayerViewModel.PlayerState) {
+        if (state.currentFile == null || !activity.isDrawOverlayManagerReady) return
+        val drawManager = activity.imageDrawOverlayManager
+        if (drawManager.isDrawModeActive && drawManager.currentFile == null) {
+            activity.syncDrawOverlayCurrentFile()
         }
     }
 }

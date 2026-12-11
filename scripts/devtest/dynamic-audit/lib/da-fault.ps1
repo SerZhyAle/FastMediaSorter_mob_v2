@@ -6,7 +6,7 @@
 .DESCRIPTION
     Dot-source after lib/da-common.ps1. Functions only; nothing is assigned at script scope.
 
-      Get-DaFaultCatalogPath   PLAN/S4166_deep-dynamic-audit/audit/faults.json under the repo root
+      Get-DaFaultCatalogPath   scripts/devtest/dynamic-audit/faults.json under the repo root
       Get-DaFaultCatalog       reads the catalogue; throws on another schemaVersion or a shape error
       Test-DaFaultCatalog      the shape errors of a catalogue (pure): every fault names its boundary,
                                moment, expected outcome, invariant and status; an injectable fault names a
@@ -34,9 +34,9 @@
 function Get-DaFaultCatalogPath {
     <#
     .SYNOPSIS
-        Path of the fault catalogue in the ticket's audit data folder.
+        Path of the tracked fault catalogue in the dynamic-audit stand directory.
     #>
-    return (Join-Path (Get-DaPaths).RepoRoot 'PLAN/S4166_deep-dynamic-audit/audit/faults.json')
+    return (Get-DaPaths).FaultCatalog
 }
 
 function Get-DaFaultInjectorNames {

@@ -101,6 +101,7 @@ class SystemInfoAdapter(
             header.setLeadingSpacing(header.resources.getDimensionPixelSize(R.dimen.system_info_group_leading_spacing))
             header.setTitleTextSizePx(header.resources.getDimension(R.dimen.system_info_group_title_text_size))
             header.setTitleBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+            header.setTitleHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL)
             // A clipped caption voids the grid variant; the column count, not an ellipsis, absorbs long titles.
             header.setTitleUnbounded()
         }

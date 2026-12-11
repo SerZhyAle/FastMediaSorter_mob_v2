@@ -3,9 +3,11 @@ package com.sza.fastmediasorter.data.transfer.trash
 import android.content.Context
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
+import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
+import java.lang.reflect.Type
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,13 +22,15 @@ class SafTrashJournal @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
 
+    // Pinned wire names: the journal is Gson JSON in SharedPreferences, so a field R8 renames in the next
+    // release would no longer read back after an update inside the trash window.
     data class Entry(
-        val originalUri: String,
-        val parentUri: String,
-        val trashedUri: String,
-        val containerUri: String,
-        val snapshotUri: String,
-        val timestampMs: Long,
+        @SerializedName("originalUri") val originalUri: String,
+        @SerializedName("parentUri") val parentUri: String,
+        @SerializedName("trashedUri") val trashedUri: String,
+        @SerializedName("containerUri") val containerUri: String,
+        @SerializedName("snapshotUri") val snapshotUri: String,
+        @SerializedName("timestampMs") val timestampMs: Long,
     )
 
     private val gson = Gson()
@@ -59,7 +63,7 @@ class SafTrashJournal @Inject constructor(
     private fun readLocked(): List<Entry> {
         val json = prefs.getString(KEY_ENTRIES, null) ?: return emptyList()
         return try {
-            gson.fromJson<List<Entry>>(json, ENTRY_LIST_TYPE).orEmpty()
+            gson.fromJson<List<Entry>>(json, ENTRY_LIST_TYPE).orEmpty().filter(::isComplete)
         } catch (e: JsonParseException) {
             // A journal that no longer parses can only strand trash; starting empty loses Undo for the
             // current window, never a file.
@@ -68,9 +72,18 @@ class SafTrashJournal @Inject constructor(
         }
     }
 
+    // Gson fills an absent field with null behind Kotlin's nullability, so a journal written under an
+    // older field mapping reads back without addresses, and Uri.parse(null) would throw in cleanup.
+    private fun isComplete(entry: Entry): Boolean =
+        listOf<String?>(entry.originalUri, entry.parentUri, entry.trashedUri, entry.containerUri, entry.snapshotUri)
+            .none { it == null }
+
     private companion object {
         const val PREFS_NAME = "saf_trash_journal"
         const val KEY_ENTRIES = "entries"
-        val ENTRY_LIST_TYPE = object : TypeToken<List<Entry>>() {}.type
+
+        // getParameterized, not an anonymous TypeToken subclass: R8 strips the subclass's generic
+        // signature and the class initializer throws in the release build (S3068).
+        val ENTRY_LIST_TYPE: Type = TypeToken.getParameterized(List::class.java, Entry::class.java).type
     }
 }

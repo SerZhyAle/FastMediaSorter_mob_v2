@@ -109,6 +109,8 @@ Fast Media Sorter & Organizer собран на перечисленных ни�
 | Retrofit | `com.squareup.retrofit2:retrofit` | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | все сборки | [link](https://github.com/square/retrofit) |
 | Apache Commons Net | `commons-net:commons-net` | [Apache-2.0](https://raw.githubusercontent.com/apache/commons-net/master/LICENSE.txt) | все сборки | [link](https://github.com/apache/commons-net) |
 | Tesseract4Android | `cz.adaptech:tesseract4android` | [Apache-2.0](https://raw.githubusercontent.com/adaptech-cz/Tesseract4Android/master/LICENSE) | legacy, noLegal, standard, vr, xr | [link](https://github.com/adaptech-cz/Tesseract4Android) |
+| Tesseract OCR Language Models (tessdata_best 4.1.0) (загружается по запросу) | `github:tesseract-ocr/tessdata_best` | [Apache-2.0](https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/LICENSE) | legacy, noLegal, standard, vr, xr | [link](https://github.com/tesseract-ocr/tessdata_best/tree/4.1.0) |
+| Tesseract OCR Language Models (tessdata_fast 4.1.0) (загружается по запросу) | `github:tesseract-ocr/tessdata_fast` | [Apache-2.0](https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/LICENSE) | legacy, noLegal, standard, vr, xr | [link](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) |
 | Coil for Compose | `io.coil-kt:coil-compose` | [Apache-2.0](https://raw.githubusercontent.com/coil-kt/coil/main/LICENSE.txt) | все сборки | [link](https://github.com/coil-kt/coil) |
 | Coil GIF | `io.coil-kt:coil-gif` | [Apache-2.0](https://raw.githubusercontent.com/coil-kt/coil/main/LICENSE.txt) | все сборки | [link](https://github.com/coil-kt/coil) |
 | epub4j | `io.documentnode:epub4j-core` | [Apache-2.0](https://raw.githubusercontent.com/documentnode/epub4j/main/LICENSE) | все сборки | [link](https://github.com/documentnode/epub4j) |
@@ -158,6 +160,8 @@ Fast Media Sorter & Organizer собран на перечисленных ни�
 - **ZXing Core** (`Apache-2.0`) - Licence inherited from the zxing-parent POM; the core artifact declares no licences block of its own.
 - **SMBJ** (`Apache-2.0`) - Apache-2.0 per the repository LICENSE_HEADER and the licences block of the 0.12.1 POM. The LGPL sometimes associated with SMB clients on Android belongs to jcifs-ng, a different library this project does not use.
 - **Tesseract4Android** (`Apache-2.0`) - Bundles Tesseract OCR (Apache-2.0) and Leptonica (BSD-2-Clause) as native libraries.
+- **Tesseract OCR Language Models (tessdata_best 4.1.0)** (`Apache-2.0`) - Two accurate-tier models (rus, ukr .traineddata) pinned to upstream tag 4.1.0 with SHA-256 digests in OcrLanguageCatalog.kt. Downloaded unmodified directly from GitHub on user request (not bundled or rehosted). Apache-2.0 permits download and redistribution with licence attribution; upstream tag 4.1.0 carries no separate NOTICE file. Model licence is independent of the Tesseract4Android runtime licence.
+- **Tesseract OCR Language Models (tessdata_fast 4.1.0)** (`Apache-2.0`) - Five fast-tier models (eng, rus, ukr, bul, bel .traineddata) pinned to upstream tag 4.1.0 with SHA-256 digests in OcrLanguageCatalog.kt. Downloaded unmodified directly from GitHub on user request (not bundled or rehosted). Apache-2.0 permits download and redistribution with licence attribution; upstream tag 4.1.0 carries no separate NOTICE file. Model licence is independent of the Tesseract4Android runtime licence.
 - **epub4j** (`Apache-2.0`) - Apache-2.0 per the repository LICENSE and the 4.2 POM. The upstream epublib project this is forked from declares LGPL in its parent POM, which is why the two are sometimes conflated.
 - **dav1d (custom Media3 AV1 decoder build)** (`BSD-2-Clause`) - Built from Media3 1.11.1 decoder_av1 sources (Apache-2.0) with dav1d 1.5.1 (BSD-2-Clause) and cpu_features (Apache-2.0) by scripts/builders/build-dav1d-av1.sh.
 - **FFmpeg (custom Media3 decoder build)** (`LGPL-2.1-or-later`) - Built from FFmpeg sources by scripts/builders/build-ffmpeg-dts.sh and shipped as app_v2/libs/fms-ffmpeg-dts.aar. Its configure invocation passes neither --enable-gpl nor --enable-nonfree and disables postproc, the GPL component, so the produced binary is LGPL-2.1-or-later.
@@ -167,6 +171,7 @@ Fast Media Sorter & Organizer собран на перечисленных ни�
 - **OpenXR Loader for Android** (`Apache-2.0`) - Loader sources carry Apache-2.0 OR MIT. The shipped native library statically links jsoncpp (MIT), jnipp (MIT) and android-jni-wrappers (BSL-1.0).
 - **NanoHTTPD** (`BSD-3-Clause`) - Licence inherited from the nanohttpd-project POM; the artifact declares no licences block of its own.
 - **libVLC for Android** (`LGPL-2.1-or-later`) - S1060: noLegal-only (sideload). Java bindings and the shipped native libvlc are LGPL-2.1-or-later; the app links dynamically and ships no modified sources.
+- **ML Kit Translation** (`ML Kit Terms of Service`) - Provider-managed on-device translation models downloaded through Google Play / ML Kit trusted SDK integrity path; ML Kit terms forbid extracting or rehosting models outside the SDK.
 
 ---
 [К условиям использования](TERMS_OF_SERVICE.md) | [На главную](../index.html)

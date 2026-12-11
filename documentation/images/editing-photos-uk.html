@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -440,9 +441,9 @@ layout: null
 
                 <div class="doc-callout doc-callout-warning">
                     <div class="doc-callout-title">
-                        <svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>Ці зміни зберігаються у файл одразу
+                        <svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>Кнопка «Застосувати» зберігає зміни у файл
                     </div>
-                    <p>Кожна кнопка у вікні «Редагування зображення» одразу змінює оригінальне зображення - окремого кроку «Зберегти» і підтвердження немає. Якщо хочете зберегти оригінал, спершу скопіюйте файл (див. <a href="../storage/file-copy-move-delete-uk.html" class="doc-link">Копіювання, переміщення та видалення файлів</a>) або використайте <strong>Обрізати у файл</strong> і <strong>Стиснута копія</strong>, які завжди створюють новий файл.</p>
+                    <p>Кожна кнопка і повзунок у вікні «Редагування зображення» спершу змінюють лише попередній перегляд. Коли ви торкаєтеся <strong>Застосувати</strong>, усі зміни одразу записуються в оригінальне зображення без додаткового підтвердження; <strong>Скинути</strong> відкидає їх. Якщо хочете зберегти оригінал, спершу скопіюйте файл (див. <a href="../storage/file-copy-move-delete-uk.html" class="doc-link">Копіювання, переміщення та видалення файлів</a>) або використайте <strong>Обрізати у файл</strong> і <strong>Стиснута копія</strong>, які завжди створюють новий файл.</p>
                 </div>
 
                 <!-- Step 1 -->
@@ -453,7 +454,7 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Відкрийте фото в перегляді зображень. Потім торкніться кнопки з олівцем <strong>Корекція</strong> на <span class="doc-link-term" data-term="command-panel">панелі команд</span>, або відкрийте <span class="doc-link-term" data-term="three-dots-menu">меню з трьома крапками</span> і торкніться <strong>Корекція</strong>.</p>
-                        <p>Для звичайного фото це відкриває вікно <strong>Редагування зображення</strong> з чотирма групами: <strong>Поворот</strong>, <strong>Віддзеркалення</strong>, <strong>Фільтри</strong> і <strong>Налаштування</strong>. Для анімованого GIF, WebP чи APNG зображення натомість відкривається <strong>Редактор GIF</strong> (див. крок 6).</p>
+                        <p>Для звичайного фото це відкриває вікно <strong>Редагування зображення</strong> з чотирма групами: <strong>Поворот</strong>, <strong>Віддзеркалення</strong>, <strong>Фільтри</strong> і <strong>Налаштування</strong> та попереднім переглядом фото над ними (поруч із ними, коли телефон повернуто боком). Для анімованого GIF, WebP чи APNG зображення натомість відкривається <strong>Редактор GIF</strong> (див. крок 6).</p>
                         <figure class="doc-figure" data-shot-id="images.edit-dialog">
                             <img src="../assets/images/images/edit-dialog.png" alt="Вікно «Редагування зображення» поверх фото, з кнопками повороту, віддзеркалення, фільтрів і повзунками яскравості, контрасту та насиченості" class="doc-screenshot" loading="lazy" />
                             <figcaption>Вікно «Редагування зображення».</figcaption>
@@ -469,7 +470,15 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>У групі <strong>Поворот</strong> торкніться <strong>↺ 90°</strong>, щоб повернути фото на чверть оберту ліворуч, <strong>↻ 90°</strong> - праворуч, або <strong>180°</strong>, щоб перевернути його догори ногами. У групі <strong>Віддзеркалення</strong> торкніться <strong>Віддзеркалити ↔</strong>, щоб віддзеркалити зліва направо, або <strong>Віддзеркалити ↕</strong> - зверху вниз.</p>
-                        <p>Фото переписується на місці, поки показано «Поворот зображення..». Його дата, дані камери та інша інформація, збережена всередині файлу, зберігаються, а сам поворот записується в саме зображення, тож воно виглядає правильно і в усіх інших застосунках.</p>
+                        <p>Попередній перегляд повертається одразу. Фото переписується лише після дотику до <strong>Застосувати</strong>, поки показано «Застосовую зміни..». Його дата, дані камери та інша інформація, збережена всередині файлу, зберігаються, а сам поворот записується в саме зображення, тож воно виглядає правильно і в усіх інших застосунках.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="images.editing-photos-rotate-flip"
+                             data-device-profile="phone"
+                             data-screen-state="images-editing-photos-rotate-flip"
+                             data-alt="Екран Fast Media Sorter & Organizer: Поверніть або віддзеркальте фото назавжди"
+                             data-caption="Поверніть або віддзеркальте фото назавжди."
+                             data-title="Знімок екрана: Поверніть або віддзеркальте фото назавжди"
+                             data-desc="Інтерфейс застосунку для кроку: Поверніть або віддзеркальте фото назавжди (phone)."></div>
                     </div>
                 </div>
 
@@ -499,6 +508,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Відкрийте меню з трьома крапками і торкніться <strong>Стиснута копія</strong>. Застосунок зберігає легшу JPEG-копію фото поряд з оригіналом (або в «Завантаженнях», якщо ця папка лише для читання), з назвою на кшталт <code>beach_compress-260924-1530.jpg</code>. Оригінал не змінюється.</p>
                         <p>Стиснута копія стає в пригоді, коли месенджер чи електронна пошта відмовляються приймати велике фото. Копія виглядає так само на екрані телефону, але займає значно менше місця.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="images.editing-photos-compressed-copy"
+                             data-device-profile="phone"
+                             data-screen-state="images-editing-photos-compressed-copy"
+                             data-alt="Екран Fast Media Sorter & Organizer: Збережіть меншу копію для надсилання"
+                             data-caption="Збережіть меншу копію для надсилання."
+                             data-title="Знімок екрана: Збережіть меншу копію для надсилання"
+                             data-desc="Інтерфейс застосунку для кроку: Збережіть меншу копію для надсилання (phone)."></div>
                     </div>
                 </div>
 
@@ -511,10 +528,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>У групі <strong>Налаштування</strong> рухайте повзунки:</p>
                         <ul><li><strong>Яскравість</strong> - від -100 (значно темніше) до +100 (значно світліше); 0 залишає без змін.</li><li><strong>Контраст</strong> - від 0x (плаский і сірий) до 2x (сильний); 1x залишає без змін.</li><li><strong>Насиченість</strong> - від 0x (чорно-біле) до 2x (яскраві кольори); 1x залишає без змін.</li></ul>
-                        <p>Торкніться <strong>Застосувати налаштування</strong>, щоб зберегти результат у фото.</p>
-                        <p>Група <strong>Фільтри</strong> миттєво змінює все зображення: <strong>Відтінки сірого</strong> робить його чорно-білим, <strong>Сепія</strong> надає теплого коричневого вигляду старого друку, а <strong>Негатив</strong> замінює кожен колір на протилежний.</p>
+                        <p>Попередній перегляд змінюється, поки ви рухаєте повзунок. Торкніться <strong>Застосувати</strong>, щоб зберегти всі зміни у фото, або <strong>Скинути</strong>, щоб почати заново.</p>
+                        <p>Група <strong>Фільтри</strong> одним дотиком змінює все зображення, а повторний дотик до того самого фільтра скасовує його: <strong>Відтінки сірого</strong> робить його чорно-білим, <strong>Сепія</strong> надає теплого коричневого вигляду старого друку, а <strong>Негатив</strong> замінює кожен колір на протилежний.</p>
                         <figure class="doc-figure" data-shot-id="images.edit-adjustments">
-                            <img src="../assets/images/images/edit-adjustments.png" alt="Група «Налаштування» вікна «Редагування зображення» з повзунком яскравості, зсунутим угору, і кнопкою «Застосувати налаштування»" class="doc-screenshot" loading="lazy" />
+                            <img src="../assets/images/images/edit-adjustments.png" alt="Група «Налаштування» вікна «Редагування зображення» з повзунком яскравості, зсунутим угору, і кнопками «Скинути» та «Застосувати»" class="doc-screenshot" loading="lazy" />
                             <figcaption>Повзунки яскравості, контрасту та насиченості.</figcaption>
                         </figure>
                         <div class="doc-callout doc-callout-tip">
@@ -551,6 +568,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>На Chromebook, планшеті чи гарнітурі плеєр може відкрити зображення у власному вікні поряд з іншими застосунками: відкрийте меню з трьома крапками і торкніться <strong>Відкрити в новому вікні</strong>. Якщо ви не бачите цього пункту, увімкніть <strong>Дозволити нові вікна</strong> в <strong>Налаштування</strong>, вкладка <strong>Загальні</strong>, <strong>Інтерфейс</strong> (див. <a href="../general/multi-window-and-foldables-uk.html" class="doc-link">багатовіконний режим і складні пристрої</a>).</p>
                         <p>В окремому вікні меню з трьома крапками об'єднує всі команди редагування в один розділ <strong>Редагування</strong>: <strong>Корекція</strong>, <strong>Обрізати</strong>, <strong>Обрізати у файл</strong>, <strong>Стиснута копія</strong>, <strong>Малювання</strong>, <strong>Повернути на 90°</strong> і <strong>Повернути на -90°</strong>. Те саме меню також дозволяє перейменувати файл і вмикати чи вимикати <strong>Автоповорот екрана</strong>.</p>
+                        <figure class="doc-figure" data-shot-id="images.editing-photos-separate-window">
+                            <img src="../assets/images/images/editing-photos-separate-window.png" alt="Екран Fast Media Sorter & Organizer: Редагуйте в окремому вікні на великому екрані" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Редагуйте в окремому вікні на великому екрані.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

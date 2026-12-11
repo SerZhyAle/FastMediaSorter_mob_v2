@@ -1216,4 +1216,6 @@
     <string name="wear_battery_duration_m">%1$d хв</string>
     <string name="wear_battery_duration_lt1m">&lt; 1 хв</string>
     <string name="wear_battery_just_now">щойно</string>
+    <string name="wear_image_decode_format_failed">%1$s не вдалося показати на годиннику. Відкрийте його на телефоні.</string>
+    <string name="wear_image_decode_failed">Не вдалося показати це зображення. Відкрийте його на телефоні.</string>
 </resources>

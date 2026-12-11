@@ -6,6 +6,7 @@ import android.view.Menu
 import android.view.View
 import androidx.core.view.children
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityDuplicatesBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
@@ -31,6 +32,8 @@ class DuplicatesActivity : BaseActivity<ActivityDuplicatesBinding>() {
                 arguments = Bundle().apply {
                     putLong(EXTRA_RESOURCE_ID, intent.getLongExtra(EXTRA_RESOURCE_ID, -1L))
                     putBoolean(EXTRA_AUTO_DELETE, intent.getBooleanExtra(EXTRA_AUTO_DELETE, false))
+                    intent.getStringExtra(SourcePinProofs.EXTRA_PROOF)
+                        ?.let { putString(SourcePinProofs.EXTRA_PROOF, it) }
                 }
             }
             supportFragmentManager.beginTransaction()

@@ -1,20 +1,18 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
-import android.view.View
-import android.widget.TextView
 import androidx.core.view.isVisible
-import com.google.android.material.button.MaterialButton
-import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.databinding.PlayerVideoErrorOverlayContentBinding
 import timber.log.Timber
 
 /**
  * Controls the in-player video/audio playback error overlay inside the media frame.
  *
  * Keeps error state readable on screen (instead of a bare spinner or a disappearing toast over
- * Copy/Move panels) and preserves its state across portrait/landscape re-inflation via [rebindRoot].
+ * Copy/Move panels) and preserves its state across portrait/landscape re-inflation via [rebind].
+ * [overlayBinding] is read on every use because re-inflation replaces the host binding.
  */
 class VideoPlaybackErrorOverlayController(
-    private var root: View,
+    private val overlayBinding: () -> PlayerVideoErrorOverlayContentBinding?,
     private val onOpenExternal: (filePath: String) -> Unit,
     private val onNextFile: () -> Unit,
 ) {
@@ -29,7 +27,7 @@ class VideoPlaybackErrorOverlayController(
     private var currentError: DisplayedError? = null
 
     val isVisible: Boolean
-        get() = root.findViewById<View>(R.id.videoErrorOverlayContainer)?.isVisible == true
+        get() = overlay()?.root?.isVisible == true
 
     fun show(
         reason: VideoPlaybackErrorReason,
@@ -49,34 +47,33 @@ class VideoPlaybackErrorOverlayController(
 
     fun hide() {
         currentError = null
-        root.findViewById<View>(R.id.videoErrorOverlayContainer)?.isVisible = false
+        overlay()?.root?.isVisible = false
     }
 
-    fun rebindRoot(newRoot: View) {
-        root = newRoot
+    fun rebind() {
         val active = currentError
         if (active != null) {
             render(active)
         } else {
-            root.findViewById<View>(R.id.videoErrorOverlayContainer)?.isVisible = false
+            overlay()?.root?.isVisible = false
         }
     }
 
     private fun render(state: DisplayedError) {
-        val container = root.findViewById<View>(R.id.videoErrorOverlayContainer) ?: return
-        val messageView = container.findViewById<TextView>(R.id.tvVideoErrorMessage)
-        val openButton = container.findViewById<MaterialButton>(R.id.btnVideoErrorOpenExternal)
-        val nextButton = container.findViewById<MaterialButton>(R.id.btnVideoErrorNext)
+        val overlay = overlay() ?: return
+        val container = overlay.root
+        val openButton = overlay.btnVideoErrorOpenExternal
+        val nextButton = overlay.btnVideoErrorNext
 
-        messageView?.setText(state.reason.messageResId(state.isLocalFile))
+        overlay.tvVideoErrorMessage.setText(state.reason.messageResId(state.isLocalFile))
 
-        openButton?.isVisible = state.isLocalFile
-        openButton?.setOnClickListener {
+        openButton.isVisible = state.isLocalFile
+        openButton.setOnClickListener {
             onOpenExternal(state.filePath)
         }
 
-        nextButton?.isVisible = state.hasNextFile
-        nextButton?.setOnClickListener {
+        nextButton.isVisible = state.hasNextFile
+        nextButton.setOnClickListener {
             hide()
             onNextFile()
         }
@@ -86,8 +83,8 @@ class VideoPlaybackErrorOverlayController(
         // Move keyboard/D-pad focus to the first available action when navigating without touch.
         if (!container.isInTouchMode) {
             val focusTarget = when {
-                state.isLocalFile && openButton != null -> openButton
-                state.hasNextFile && nextButton != null -> nextButton
+                state.isLocalFile -> openButton
+                state.hasNextFile -> nextButton
                 else -> null
             }
             focusTarget?.requestFocus()
@@ -100,4 +97,6 @@ class VideoPlaybackErrorOverlayController(
             state.hasNextFile,
         )
     }
+
+    private fun overlay(): PlayerVideoErrorOverlayContentBinding? = overlayBinding()
 }

@@ -6,7 +6,10 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.session.SessionCommand
 import com.sza.fastmediasorter.core.playback.resilience.StreamAudioFailure
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
+import com.sza.fastmediasorter.core.playback.resilience.toDetail
 import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -30,6 +33,16 @@ internal object StreamPlaybackFailureReader {
             errorCode = error.errorCode,
             httpStatus = status,
         )
+    }
+
+    /** S5508, STREAM-BANK 2.17: reads both user reason and allowlisted failure code off [error]. */
+    fun readDetail(error: Throwable?): StreamFailureDetail? = when {
+        error is PlaybackException -> read(error).toDetail()
+        isUntrustedCertificate(error) -> StreamFailureDetail(
+            reason = StreamFailureReason.UNTRUSTED_CERTIFICATE,
+            code = StreamFailureCode.UNTRUSTED_CERTIFICATE,
+        )
+        else -> null
     }
 
     private fun httpStatusOf(error: PlaybackException): Int? {
@@ -62,16 +75,20 @@ object StreamFailureSignal {
 
     const val ACTION = "com.sza.fastmediasorter.action.STREAM_FAILURE"
     private const val KEY_REASON = "reason"
+    private const val KEY_CODE = "code"
     private const val KEY_URL = "url"
 
     val command: SessionCommand get() = SessionCommand(ACTION, Bundle.EMPTY)
 
-    fun args(reason: StreamFailureReason, url: String): Bundle = Bundle().apply {
+    fun args(reason: StreamFailureReason, url: String, code: StreamFailureCode? = null): Bundle = Bundle().apply {
         putString(KEY_REASON, reason.name)
+        if (code != null) putString(KEY_CODE, code.wireName)
         putString(KEY_URL, url)
     }
 
     fun reasonOf(args: Bundle): StreamFailureReason? = StreamFailureReason.fromName(args.getString(KEY_REASON))
+
+    fun codeOf(args: Bundle): StreamFailureCode? = StreamFailureCode.fromWireName(args.getString(KEY_CODE))
 
     fun urlOf(args: Bundle): String? = args.getString(KEY_URL)
 }

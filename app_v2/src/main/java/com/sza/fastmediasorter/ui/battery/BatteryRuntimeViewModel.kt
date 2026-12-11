@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.domain.model.WatchBatteryReport
 import com.sza.fastmediasorter.domain.model.devicestatus.BatteryRuntimeSnapshot
-import com.sza.fastmediasorter.domain.repository.SettingsRepository
-import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
+import com.sza.fastmediasorter.domain.usecase.ObserveWearCompanionEnabledUseCase
+import com.sza.fastmediasorter.domain.usecase.devicestatus.ObserveWatchBatteryReportUseCase
 import com.sza.fastmediasorter.domain.usecase.devicestatus.ReadBatteryRuntimeSnapshotUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -37,8 +37,8 @@ data class BatteryRuntimeUiState(
 @HiltViewModel
 class BatteryRuntimeViewModel @Inject constructor(
     private val readBatteryRuntimeSnapshot: ReadBatteryRuntimeSnapshotUseCase,
-    private val watchBatteryReportRepository: WatchBatteryReportRepository,
-    settingsRepository: SettingsRepository,
+    private val observeWatchBatteryReport: ObserveWatchBatteryReportUseCase,
+    observeWearCompanionEnabled: ObserveWearCompanionEnabledUseCase,
     private val mediaCapabilities: MediaCapabilities
 ) : ViewModel() {
 
@@ -47,13 +47,13 @@ class BatteryRuntimeViewModel @Inject constructor(
 
     val uiState: StateFlow<BatteryRuntimeUiState> = combine(
         localSnapshot,
-        watchBatteryReportRepository.report,
-        settingsRepository.getSettings(),
+        observeWatchBatteryReport(),
+        observeWearCompanionEnabled(),
         refreshing
-    ) { phone, watch, settings, isRefreshing ->
+    ) { phone, watch, wearCompanionEnabled, isRefreshing ->
         val nowMs = System.currentTimeMillis()
-        val showWatch = mediaCapabilities.supportsWearCompanion && settings.enableWearCompanion
-        val isStale = watch != null && (nowMs - watch.timestampMs) >= WatchBatteryReportRepository.STALE_AFTER_MS
+        val showWatch = mediaCapabilities.supportsWearCompanion && wearCompanionEnabled
+        val isStale = watch != null && observeWatchBatteryReport.isStale(watch, nowMs)
         BatteryRuntimeUiState(
             phone = phone,
             watch = watch,
@@ -73,7 +73,7 @@ class BatteryRuntimeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             if (mediaCapabilities.supportsWearCompanion) {
-                watchBatteryReportRepository.requestWatchBatteryRefresh()
+                observeWatchBatteryReport.requestRefresh()
             }
             while (true) {
                 localSnapshot.value = readBatteryRuntimeSnapshot()
@@ -89,7 +89,7 @@ class BatteryRuntimeViewModel @Inject constructor(
             try {
                 localSnapshot.value = readBatteryRuntimeSnapshot()
                 if (mediaCapabilities.supportsWearCompanion) {
-                    watchBatteryReportRepository.requestWatchBatteryRefresh()
+                    observeWatchBatteryReport.requestRefresh()
                 }
             } finally {
                 refreshing.value = false

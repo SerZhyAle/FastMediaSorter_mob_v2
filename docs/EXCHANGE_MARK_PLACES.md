@@ -1,10 +1,10 @@
-<sub class="doc-stamp">26.11.26 08:16</sub>
+<sub class="doc-stamp">26.12.11 00:00</sub>
 
 # EXCHANGE-MARK - places of the mark in FastMediaSorter Android
 
 The product's own list for `EXCHANGE-MARK` conformance rung 3: every surface of rules 8 to 13 this product has, the file that draws it, and the capture that shows it in the light and the dark theme. Rung 4 is the scan `scripts/quality/assert-exchange-mark-pages.ps1` over the help pages of rules 10 and 11.
 
-Captures are taken by the release sweep into `temp/release-captures/exchange-mark/<place>-<light|dark>.png`; a place whose capture is missing at the release is a finding of that sweep.
+Captures are taken by `scripts/devtest/capture-exchange-mark.ps1` into `temp/release-captures/exchange-mark/<place>-<light|dark>.png` (with `manifest.json` and `report.md`); a place whose capture is missing at the release is a finding of that sweep.
 
 ## Rule 8 - beside the name in the app
 

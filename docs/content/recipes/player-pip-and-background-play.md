@@ -24,6 +24,14 @@ steps:
     title: Switch picture-in-picture on
     text: |
       Go to **Settings**, the **Player** tab, section **Player interface and commands**, and turn on **Enable Picture-in-Picture**. From now on the [video player](term:video-player) shows a **Picture in Picture** button, and pressing the Home button during a video moves it into the floating window by itself.
+    image_bookmark:
+      shot_id: player.pip-and-background-play-pip-enable
+      device_profile: phone
+      screen_state: player-pip-and-background-play-pip-enable
+      alt: "Fast Media Sorter & Organizer screen showing Switch picture-in-picture on"
+      caption: "Switch picture-in-picture on."
+      title: "Screenshot: Switch picture-in-picture on"
+      desc: "App UI demonstrating Switch picture-in-picture on (phone)."
   - number: 2
     id: pip-use
     title: Keep watching in a small window
@@ -53,11 +61,21 @@ steps:
       - **When leaving player or streams** offers **Ask every time (default)**, **Always stop** and **Always keep playing**.
 
       The details, and the controls in the notification and the Now Playing bar, are in [playback order, sleep timer and listening in the background](page:audio.playlists-and-audio-queues). The Lite edition stops the sound when you leave the player.
+    image_bookmark:
+      shot_id: player.pip-and-background-play-leave-player
+      device_profile: phone
+      screen_state: player-pip-and-background-play-leave-player
+      alt: "Fast Media Sorter & Organizer screen showing Decide what happens to the sound when you leave"
+      caption: "Decide what happens to the sound when you leave."
+      title: "Screenshot: Decide what happens to the sound when you leave"
+      desc: "App UI demonstrating Decide what happens to the sound when you leave (phone)."
   - number: 4
     id: other-apps
     title: Share the sound with other apps
     text: |
       Fast Media Sorter & Organizer behaves politely when another app needs the speaker. A navigation voice or a short notification makes it quieter for a moment; a phone call or another music app pauses it. This applies everywhere the app plays sound: the player, music during a [slideshow](term:slideshow), sounds in the file browser and streams. It also keeps playing when you use two apps side by side in split screen and close the other one - see [split-screen and foldable devices](page:general.multi-window-and-foldables).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Incoming phone call, navigation voice, or other app taking Android audio focus (OS/third-party UI)"
   - number: 5
     id: watch
     title: The phone player and your watch

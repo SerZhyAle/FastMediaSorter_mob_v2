@@ -66,7 +66,7 @@
     <string name="settings_log_read_failed">লগ পড়া যায়নি। আবার চেষ্টা করুন।</string>
     <string name="settings_manage_permissions">অনুমতি ব্যবস্থাপনা</string>
     <string name="settings_manage_permissions_desc">অ্যাপের অনুমতি দেখুন ও দিন</string>
-    <string name="settings_mic_recording_ask_filename_desc">রেকর্ডিং সংরক্ষণের আগে নাম বদলানোর ডায়ালগ দেখান</string>
+    <string name="settings_mic_recording_ask_filename_desc">ফাইল ব্রাউজারে করা রেকর্ডিংয়ের জন্য নাম বদলানোর ডায়ালগ দেখান। কুইক রেকর্ডিং ও উইজেট নিজে থেকেই নাম দেয়</string>
     <string name="settings_mic_recording_ask_filename_title">ফাইলের নাম জিজ্ঞাসা করুন</string>
     <string name="settings_mic_recording_enable_desc">ফাইল ব্রাউজারে মাইক্রোফোন বোতাম দেখান, যাতে বেছে নেওয়া উৎসে বা ডাউনলোড ফোল্ডারে অডিও রেকর্ড করা যায়</string>
     <string name="settings_mic_recording_enable_title">মাইক্রোফোন রেকর্ডিং চালু করুন</string>
@@ -149,9 +149,9 @@
     <string name="setting_enable_moving_desc">গন্তব্য ফোল্ডারে ফাইল সরানোর অনুমতি দিন</string>
     <string name="setting_enable_pip">পিকচার-ইন-পিকচার চালু করুন</string>
     <string name="setting_enable_pip_desc">প্লেয়ারে PiP বোতাম দেখান এবং হোম চাপলে স্বয়ংক্রিয়ভাবে PiP-তে যান (Android 12+)</string>
-    <string name="setting_enable_translation_desc">OCR-এর মাধ্যমে লেখা অনুবাদ চালু করুন</string>
+    <string name="setting_enable_translation_desc">ডকুমেন্ট ও ছবির টেক্সট অনুবাদ করুন</string>
     <string name="setting_file_ops_in_overflow_menu_desc">কপি/মুভ/রিনেম/ডিলিট প্রতি সারিতে ⋮ মেনুতে সংকুচিত করুন</string>
-    <string name="setting_follow_system_rotation_summary">চালু থাকলে প্লেয়ার বাদে অ্যাপের সব উইন্ডো সিস্টেমের স্বয়ংক্রিয় ঘূর্ণন সেটিং অনুসরণ করে। বন্ধ থাকলে সিস্টেম সেটিং যাই হোক, সেগুলো ডিভাইসের সেন্সর অনুসরণ করে।</string>
+    <string name="setting_follow_system_rotation_summary">চালু থাকলে অ্যাপের উইন্ডো সিস্টেমের অটো-রোটেট সেটিং অনুসরণ করে; বন্ধ থাকলে ডিভাইসের সেন্সর অনুসরণ করে। প্লেয়ার ও সম্প্রচার স্ক্রিন প্লেয়ারের রোটেশন সেটিং ব্যবহার করে, আর ক্যামেরা সবসময় পোর্ট্রেটে থাকে।</string>
     <string name="setting_follow_system_rotation_title">সিস্টেমের স্বয়ংক্রিয় ঘূর্ণনের সঙ্গে পর্দা ঘোরান (প্লেয়ার বাদে)</string>
     <string name="setting_follow_system_rotation_player_title">সিস্টেমের স্বয়ংক্রিয় ঘূর্ণনের সঙ্গে প্লেয়ারের পর্দা ঘোরান</string>
     <string name="setting_follow_system_rotation_player_summary">অ্যাপের সাধারণ সেটিং নির্বিশেষে প্লেয়ারকে সিস্টেমের স্বয়ংক্রিয় ঘূর্ণন অনুসরণ করতে দেয়।</string>
@@ -303,4 +303,6 @@
     <string name="settings_profile_confirm_title">\"%1$s\" প্রোফাইলে বদলাবেন?</string>
     <string name="settings_profile_confirm_apply">বদলান</string>
     <string name="setting_video_recording_destination_default_camera">ডিফল্ট: বর্তমান রিসোর্স না পাওয়া গেলে ডিভাইসের ক্যামেরা ফোল্ডার</string>
+    <string name="setting_translation_desc_without_ocr">ডকুমেন্ট ও বইয়ের টেক্সট অনুবাদ করে। এই ডিভাইসে ক্যামেরা অনুবাদক পাওয়া যায় না।</string>
+    <string name="settings_category_statistics_logs">পরিসংখ্যান ও ডিবাগ লগ</string>
 </resources>

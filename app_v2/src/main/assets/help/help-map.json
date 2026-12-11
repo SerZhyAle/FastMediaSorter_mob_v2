@@ -325,6 +325,8 @@
       "reason": "Opened by the filter button of the streams screen; the streams page explains filtering." },
     { "id": "dialog_stream_info", "name": "Stream information", "form": "inherit", "parent": "StreamsActivity",
       "reason": "Opened from a stream of the streams screen or the player; the streams page covers the stream menu." },
+    { "id": "dialog_stream_unavailable", "name": "Stream unavailable", "form": "inherit", "parent": "StreamsActivity",
+      "reason": "Opened on terminal stream playback failure across player and streams surfaces; the streams page covers stream recovery and hiding." },
     { "id": "dialog_broadcast_password", "name": "Broadcast password", "form": "none",
       "reason": "A prompt for the password of a protected broadcast; its title and one field are the whole explanation (CONTEXT-HELP rule 4)." },
     { "id": "dialog_broadcast_guests", "name": "Broadcast guests", "form": "inherit", "parent": "BroadcastControlActivity",

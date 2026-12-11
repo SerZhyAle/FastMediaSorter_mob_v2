@@ -101,6 +101,14 @@ steps:
       It also works the other way round: listen to music and let photos change in the background. Go to **Settings**, the **Media** tab, section **Audio playback, covers and visuals**, turn on **Show random photos during audio playback** and pick the resource with your photos.
 
       Now open a song in the [audio player](term:audio-player) and tap **Slideshow**. The music controls step aside and a full-screen photo appears, replaced by another random photo at every slideshow interval. More about backgrounds for music is in [Playing and organizing music files](page:audio.playing-and-organizing-music).
+    image_bookmark:
+      shot_id: images.slideshow-and-transitions-photos-with-music
+      device_profile: phone
+      screen_state: images-slideshow-and-transitions-photos-with-music
+      alt: "Fast Media Sorter & Organizer screen showing Show photos while music plays"
+      caption: "Show photos while music plays."
+      title: "Screenshot: Show photos while music plays"
+      desc: "App UI demonstrating Show photos while music plays (phone)."
 outcome: |
   Your photos change by themselves at the pace you chose, with a short countdown before each change, music in the background if you want it, and videos and songs that play to the end. The screen stays on for as long as the show runs.
 tips:

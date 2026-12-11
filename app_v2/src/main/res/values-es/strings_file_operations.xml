@@ -57,7 +57,7 @@
     <string name="export_logs_no_share_target">No hay ninguna aplicación disponible para compartir el archivo de registro.</string>
     <string name="export_logs_subject">Registros de depuración de Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Exportar todos los ajustes a un archivo.</string>
-    <string name="export_settings_confirm_message">¿Crear un archivo de exportación con los ajustes actuales? No se incluyen contraseñas de red, claves SSH, inicios de sesión en sitios ni PIN de fuentes - tendrás que volver a introducirlos después de restaurar.</string>
+    <string name="export_settings_confirm_message">¿Crear un archivo de exportación con la configuración actual? No incluye contraseñas de red, claves SSH, inicios de sesión en sitios ni PIN de fuentes - tendrás que introducirlos de nuevo tras una restauración. El archivo no está cifrado y las preferencias guardadas aún pueden contener información personal.</string>
     <string name="export_settings_confirm_title">Exportar configuración</string>
     <string name="export_success">Ajustes exportados a Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Eliminar</string>
@@ -79,8 +79,8 @@
     <string name="delete_old_files">Eliminar archivos antiguos</string>
     <string name="delete_permanently">Eliminar permanentemente</string>
     <string name="delete_permission_denied">No hay permiso para eliminar este archivo.</string>
-    <string name="delete_resource_message">¿Estás seguro de que quieres eliminar %1$s?</string>
-    <string name="delete_resource_title">Eliminar recurso</string>
+    <string name="delete_resource_message">%1$s se quitará de la lista. Los archivos de la carpeta se quedan donde están.</string>
+    <string name="delete_resource_title">¿Quitar de la lista?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">La papelera no está disponible para algunos archivos; se eliminaron permanentemente.</string>
     <string name="deleted_n_file_s">Se eliminaron %1$d archivos.</string>
     <string name="deleted_n_files">Se eliminaron %1$d archivos.</string>
@@ -151,4 +151,11 @@
     <string name="restore_error_snapshot">No se pudieron guardar primero tus ajustes actuales, así que no se ha cambiado nada. Libera espacio y vuelve a intentarlo.</string>
     <string name="restore_error_rollback">El cambio falló y es posible que algunos ajustes sean ahora distintos. Para recuperarlos, importa los ajustes anteriores a la última restauración.</string>
     <string name="restore_preview_secrets_excluded">No se restauran: contraseñas de red, claves SSH, inicios de sesión en sitios ni PIN de fuentes. Vuelve a introducirlos; una fuente protegida sigue bloqueada hasta que se le asigne su PIN.</string>
+    <string name="delete_file_confirm">¿Eliminar \"%1$s\"? Esta acción no se puede deshacer.</string>
+    <string name="delete_file_trash_confirm">¿Eliminar \"%1$s\"? Se moverá a la papelera en lugar de borrarse.</string>
+    <string name="rename_pattern_label">Patrón de nombre (opcional)</string>
+    <string name="rename_pattern_helper">{name} - nombre anterior, {n} - número, {nnn} - 001. Se conserva la extensión.</string>
+    <string name="addresource_connection_auth_failed">El servidor no aceptó el inicio de sesión. Comprueba el usuario y la contraseña o la clave.</string>
+    <string name="addresource_connection_unreachable">No se puede contactar con el servidor. Comprueba la dirección y el puerto, y que el servidor esté encendido.</string>
+    <string name="addresource_connection_host_not_found">No se encontró el nombre del servidor. Comprueba cómo está escrita la dirección.</string>
 </resources>

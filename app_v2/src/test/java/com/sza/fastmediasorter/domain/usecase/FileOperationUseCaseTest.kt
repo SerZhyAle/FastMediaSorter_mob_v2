@@ -18,6 +18,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
@@ -62,6 +63,9 @@ class FileOperationUseCaseTest {
             context, smbHandler, sftpHandler, ftpHandler, cloudHandler, localStrategy,
             mockk(relaxed = true), reachabilityChecker, mockk(relaxed = true), wearTransferRepository,
             mockk(relaxed = true),
+            // A real thread pool, not a test dispatcher: these tests were written against off-test-thread
+            // execution, and the S3360 watch-move test paces its acknowledging loop around that threading.
+            Dispatchers.Default,
         )
     }
 

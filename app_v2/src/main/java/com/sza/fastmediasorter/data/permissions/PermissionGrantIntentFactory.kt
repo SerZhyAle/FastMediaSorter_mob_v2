@@ -63,6 +63,12 @@ class PermissionGrantIntentFactory @Inject constructor(
             // the user picks this app out of, and handing it a package: uri makes some OEM builds refuse.
             Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE ->
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            Manifest.permission.WRITE_SETTINGS ->
+                packageScopedIntent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+            // Not package-scoped: Do Not Disturb access is a global list, and handing it a package:
+            // uri makes OEM builds reject the intent with ActivityNotFoundException.
+            Manifest.permission.ACCESS_NOTIFICATION_POLICY ->
+                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
             else -> null
         }
         val target = dedicated ?: appDetailsIntent()

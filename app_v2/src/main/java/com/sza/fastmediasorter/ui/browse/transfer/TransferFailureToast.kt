@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.utils.SafHelper
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -22,10 +23,11 @@ internal object TransferFailureToast {
         context: Context,
         request: BrowseFileTransferRequest,
         event: BrowseFileTransferTerminalEvent,
+        ioDispatcher: CoroutineDispatcher,
     ) {
         if (NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val text = when (event) {
-            is BrowseFileTransferTerminalEvent.Failure -> failureText(context, request)
+            is BrowseFileTransferTerminalEvent.Failure -> failureText(context, request, ioDispatcher)
             is BrowseFileTransferTerminalEvent.PartialSuccess -> context.getString(
                 R.string.error_some_operations_failed,
                 event.failedCount,
@@ -37,11 +39,15 @@ internal object TransferFailureToast {
         withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
     }
 
-    private suspend fun failureText(context: Context, request: BrowseFileTransferRequest): String {
+    private suspend fun failureText(
+        context: Context,
+        request: BrowseFileTransferRequest,
+        ioDispatcher: CoroutineDispatcher,
+    ): String {
         val first = request.sources.firstOrNull()?.displayName.orEmpty()
         val others = request.sources.size - 1
         val label = if (others > 0) "$first (+$others)" else first
-        val textRes = if (isDestinationMissing(context, request.destinationPath)) {
+        val textRes = if (isDestinationMissing(context, request.destinationPath, ioDispatcher)) {
             R.string.browse_transfer_failed_destination_unavailable
         } else {
             R.string.browse_transfer_failed_unfinished
@@ -50,13 +56,16 @@ internal object TransferFailureToast {
     }
 
     /** Remote destinations answer false: probing them would need a network round trip. */
-    private suspend fun isDestinationMissing(context: Context, path: String): Boolean =
-        withContext(Dispatchers.IO) {
-            when {
-                SafHelper.isContentUri(path) ->
-                    SafHelper.getTreeRoot(context, SafHelper.normalizeContentUri(path)) == null
-                path.startsWith("/") -> !File(path).isDirectory
-                else -> false
-            }
+    private suspend fun isDestinationMissing(
+        context: Context,
+        path: String,
+        ioDispatcher: CoroutineDispatcher,
+    ): Boolean = withContext(ioDispatcher) {
+        when {
+            SafHelper.isContentUri(path) ->
+                SafHelper.getTreeRoot(context, SafHelper.normalizeContentUri(path)) == null
+            path.startsWith("/") -> !File(path).isDirectory
+            else -> false
         }
+    }
 }

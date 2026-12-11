@@ -6,3 +6,4 @@
 {"product":"deviceinfo-mob","notice":"RP-0006","decision":"declined","ticket":"S5164","reason":"FMS_A records one interface scale (system display size and font scale) plus Compact elements in its UI-SIZING size-profile records; a System Info-only scale would break UI-SIZING section 2 rule 2, and an app-wide density override is a new whole-app mechanism, unverified at the source","decidedOn":"2026-12-03"}
 {"product":"deviceinfo-mob","notice":"RP-0007","decision":"ticket","ticket":"S5165","decidedOn":"2026-12-03"}
 {"product":"deviceinfo-mob","notice":"RP-0008","decision":"ticket","ticket":"S5166","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0009","decision":"ticket","ticket":"S5503","decidedOn":"2026-12-10"}

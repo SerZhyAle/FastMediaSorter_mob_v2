@@ -1,8 +1,8 @@
-<sub class="doc-stamp">26.12.10 07:29</sub>
+<sub class="doc-stamp">26.12.11 10:22</sub>
 
 # Security posture - what this app can touch and what it can send
 
-**Last reconciled:** 2026-12-10
+**Last reconciled:** 2026-12-11
 **Contract:** canon `rules/SECURITY_AND_PRIVACY.md` section 7 (the permission and network-surface inventories).
 **Checked by:** `scripts/quality/assert-security-posture.ps1`, run in the release scope (`scripts/quality/assert-release-scope-gates.ps1`, step 0.4 of `/spec-prerelease`).
 
@@ -33,7 +33,7 @@ the request itself.
 | `android.permission.ACCESS_FINE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | launcher speed, altitude, compass-altitude and trip gadgets; Network Monitor GNSS section and Wi-Fi section (SSID/BSSID); phone and watch Tourist dashboard precise GPS and GNSS; watch satellite section | `perm_rationale_location`, `perm_rationale_location_extended` | yes |
 | `android.permission.ACCESS_LOCAL_NETWORK` | `app_v2/src/main` | standard, noLegal, photos, legacy, vr, foss | SMB, SFTP, FTP and DLNA resources and their discovery | `perm_rationale_access_local_network` | yes |
 | `android.permission.ACCESS_NETWORK_STATE` | `app_v2/src/main` | all seven | connectivity checks before a network resource or a stream is opened | `-` | no |
-| `android.permission.ACCESS_NOTIFICATION_POLICY` | `app_v2/src/main` | all seven | remote-control `device dnd-set` verb, available only after the person grants notification policy access on its system screen; the app opens no screen for it | `-` | no |
+| `android.permission.ACCESS_NOTIFICATION_POLICY` | `app_v2/src/main` | all seven | remote-control `device dnd-set` verb, available only after the person grants notification policy access on its system screen | `perm_rationale_access_notification_policy` | yes, on a system screen |
 | `android.permission.ACCESS_WIFI_STATE` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | Network Monitor Wi-Fi section; companion discovery | `-` | no |
 | `android.permission.ACTIVITY_RECOGNITION` | `app_v2/src/noLegal`, `wear/src/noLegal` | noLegal, `wear:noLegal` | launcher steps gadget (S1614 moved it off the store flavors) | `perm_rationale_activity_recognition` | yes |
 | `android.permission.BLUETOOTH` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor Bluetooth section (API <= 30) | `-` | no |

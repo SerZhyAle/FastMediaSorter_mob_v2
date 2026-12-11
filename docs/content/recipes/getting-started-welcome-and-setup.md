@@ -48,7 +48,7 @@ steps:
 
       Whichever tile is selected shows its whole description; every other tile stays clamped to one line, so the page does not turn into a wall of text. Tap the selected tile a second time to confirm it and move straight to the next page - a repeat tap means "this one, go on," the same as tapping **Next** would.
 
-      Moving past this page applies that [device profile](term:device-profile)'s whole settings preset, which decides what the pages that follow default to; anything you change afterward on your own still sticks. Picking **TV / media box**, **Car head unit** or **Photo frame** also leaves automatic power saving off, since those devices run on fixed power and a battery threshold would never trigger anyway - and **Photo frame** additionally turns off left-swipe-to-delete on a file row, to match the fact that this profile does not offer deletion at all.
+      Moving past this page applies that [device profile](term:device-profile)'s whole settings preset, which sets the initial choices on the pages that follow; anything you change afterward on your own still sticks. Picking **TV / media box**, **Car head unit** or **Photo frame** also leaves automatic power saving off, since those devices run on fixed power and a battery threshold would never trigger anyway - and **Photo frame** additionally turns off left-swipe-to-delete on a file row, to match the fact that this profile does not offer deletion at all.
     image_bookmark:
       shot_id: getting-started.device-profile-picker
       device_profile: phone
@@ -88,7 +88,7 @@ steps:
 
       Turning on OCR or Translation does more than flip a switch: each one queues a small recognition or translation engine to download right there, with a progress line that counts up and turns into "Ready" when it lands, or "Download failed - tap to retry" if it does not. The capability itself switches on only once its engine has installed successfully, so nothing is left half-enabled.
 
-      A **Statistics collection** switch sits lower on the page - on by default, on the Standard, Lite, Photos and Legacy editions - with the note "Collected on your device. Nothing is sent automatically." Below it, on the Standard and noLegal editions, an **Enable gestures** switch turns on left-edge swipes: up opens the launch menu, right captures a screenshot and opens the editor, down captures one silently with a toast.
+      A **Statistics collection** switch sits lower on the page on the Standard, Lite, Photos and Legacy editions, with the note "Collected on your device. Nothing is sent automatically." (See the [settings reference](../../docs/SETTINGS_REFERENCE.html) for initial switch states.) Below it, on the Standard and noLegal editions, an **Enable gestures** switch turns on left-edge swipes: up opens the launch menu, right captures a screenshot and opens the editor, down captures one silently with a toast.
 
       Every downloadable extra the app offers, not only OCR and translation, is one tap away too: **All downloadable (optional) elements** opens the [extensions manager](page:flavors.extensions-and-plugins) right over the wizard, so you can browse and install one without losing your place in setup.
     image_bookmark:
@@ -135,7 +135,7 @@ steps:
     text: |
       On the Standard, Legacy, VR and noLegal editions, a green **Enable all** button sits on the first page, next to the page dots. Tap it and a dialog explains **"What happens next"** first: "Android will ask a few questions of its own. You will leave this screen for a moment and come back here automatically." Three short steps follow it - **Allow access** ("Android shows its own request. Tap Allow. Some kinds of access open a separate settings page instead - turn the switch on there and press Back."), **Choose the app for your files** ("One of your own files opens so Android can ask which app should handle it. This is expected. Pick Fast Media Sorter & Organizer, tap Always, then press Back to return here."), and **Back returns you here** ("Every screen that is not ours is left with Back. Nothing is lost - setup continues where it stopped."). Tap **Got it, start** to continue, or dismiss the dialog and nothing changes.
 
-      Confirming opens the same device-profile picker from page 2 first, so an unlucky auto-detection is still visible and correctable before anything is applied. From there, Enable all switches on every setting that unlocks a capability your edition ships - image and GIF viewing included, plus every feature route compiled into the build - while leaving privacy, destructive, preference and resource-dependent settings untouched. It also brings back every "Send to.." recipient your edition enables by default - the system share sheet, Open with, Print, Email, Google Keep and the watch - even ones you had switched off earlier, though a recipient the edition ships off by default, such as the messengers or Google Lens, stays off, and one you switched on yourself is never touched.
+      Confirming opens the same device-profile picker from page 2 first, so an unlucky auto-detection is still visible and correctable before anything is applied. From there, Enable all switches on every setting that unlocks a capability your edition ships - image and GIF viewing included, plus every feature route compiled into the build - while leaving privacy, destructive, preference and resource-dependent settings untouched. It also brings back every standard "Send to.." recipient for your edition - the system share sheet, Open with, Print, Email, Google Keep and the watch - even ones you had switched off earlier, while optional recipients such as messengers or Google Lens stay untouched unless you turned them on yourself.
 
       A second reminder appears right before the default-app stage, worded the same way ("One more step: the app for your files.."), with **Show me** and **Skip this** buttons. Declining either reminder just leaves that one step unrun - the rest of Enable all still goes ahead.
     image_bookmark:
@@ -153,6 +153,14 @@ steps:
       Tap **Finish** on the last page and the wizard closes. The very first time only, Fast Media Sorter & Organizer opens **Settings** once on its own, with the resource list waiting behind it - so backing out of Settings lands you in the resource list, not back in the wizard. It never opens Settings uninvited again after that.
 
       Changed your mind about the device profile, or want to turn a whole group of sources on or off again? Reopen this same wizard any time from Settings. It warns you first, since running it again can overwrite settings you have since tuned by hand.
+    image_bookmark:
+      shot_id: getting-started.welcome-and-setup-finish
+      device_profile: phone
+      screen_state: getting-started-welcome-and-setup-finish
+      alt: "Fast Media Sorter & Organizer screen showing Finish, and what happens right after"
+      caption: "Finish, and what happens right after."
+      title: "Screenshot: Finish, and what happens right after"
+      desc: "App UI demonstrating Finish, and what happens right after (phone)."
 outcome: |
   The app now speaks your language, looks the way you like, knows what kind of device it is running on, can see the network and cloud folders you turned on, and - if you asked it to - already answers to "Open with" and the system share sheet for the file types it plays. None of this is final: every choice lives in Settings afterward, and the wizard is one tap away if you want to run it again.
 tips:

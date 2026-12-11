@@ -6,12 +6,11 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbe
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbeResult
-import com.sza.fastmediasorter.domain.repository.NetworkMonitorRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import com.sza.fastmediasorter.domain.usecase.networkmonitor.GetHistoryNetworkLabelUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.MeasureThroughputUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputMode
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputState
-import com.sza.fastmediasorter.ui.networkmonitor.helpers.currentHistoryNetworkLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +45,8 @@ data class ResourceSpeedUiState(
     val isMeteredWarning: Boolean = false,
     // S5470: the first-time "this sends about 20 MB" question for the Internet-mode test is still open.
     val isTrafficWarning: Boolean = false,
+    // SOURCE-PIN 0.1 rule 2: the protected resource whose PIN must be confirmed before any probe or transfer.
+    val pinPromptResource: MediaResource? = null,
     val error: ResourceSpeedError? = null,
     val status: ResourceSpeedStatus? = null
 )
@@ -54,7 +55,7 @@ data class ResourceSpeedUiState(
 class ResourceSpeedSectionViewModel @Inject constructor(
     private val measureThroughputUseCase: MeasureThroughputUseCase,
     private val resourceRepository: ResourceRepository,
-    private val networkMonitorRepository: NetworkMonitorRepository,
+    private val getHistoryNetworkLabel: GetHistoryNetworkLabelUseCase,
     private val hostProbe: HostProbe
 ) : ViewModel() {
 
@@ -68,6 +69,10 @@ class ResourceSpeedSectionViewModel @Inject constructor(
      * holds for the rest of the screen, and nothing is stored across launches.
      */
     private var trafficWarned = false
+
+    // Per-session verified source ids (SOURCE-PIN 0.1 rule 2): never shared across sources or new screens.
+    private val unlockedResourceIds = mutableSetOf<Long>()
+    private var pendingAllowMetered = false
 
     init {
         viewModelScope.launch {
@@ -87,6 +92,7 @@ class ResourceSpeedSectionViewModel @Inject constructor(
                     isWritable = true,
                     isMeteredWarning = false,
                     isTrafficWarning = false,
+                    pinPromptResource = null,
                     error = null
                 )
             }
@@ -98,6 +104,7 @@ class ResourceSpeedSectionViewModel @Inject constructor(
                     isWritable = writable,
                     isMeteredWarning = false,
                     isTrafficWarning = false,
+                    pinPromptResource = null,
                     error = null
                 )
             }
@@ -106,14 +113,41 @@ class ResourceSpeedSectionViewModel @Inject constructor(
 
     fun startSpeedTest(allowMetered: Boolean = false) {
         val current = _uiState.value
-        if (current.selectedResourceId == null && !trafficWarned) {
-            _uiState.update { it.copy(isTrafficWarning = true) }
-            return
+        val lockedResource = current.selectedResourceId?.let { id ->
+            current.resources.firstOrNull { it.id == id && it.isPinProtected && id !in unlockedResourceIds }
         }
-        val mode = if (current.selectedResourceId == null) {
+        when {
+            current.selectedResourceId == null && !trafficWarned -> {
+                _uiState.update { it.copy(isTrafficWarning = true) }
+            }
+            lockedResource != null -> {
+                pendingAllowMetered = allowMetered
+                _uiState.update { it.copy(pinPromptResource = lockedResource) }
+            }
+            else -> launchSpeedTest(current.selectedResourceId, allowMetered)
+        }
+    }
+
+    fun onPinValidated(resourceId: Long) {
+        unlockedResourceIds += resourceId
+        val allowMetered = pendingAllowMetered
+        pendingAllowMetered = false
+        _uiState.update { it.copy(pinPromptResource = null) }
+        if (_uiState.value.selectedResourceId == resourceId) {
+            launchSpeedTest(resourceId, allowMetered)
+        }
+    }
+
+    fun onPinDismissed() {
+        pendingAllowMetered = false
+        _uiState.update { it.copy(pinPromptResource = null) }
+    }
+
+    private fun launchSpeedTest(selectedResourceId: Long?, allowMetered: Boolean) {
+        val mode = if (selectedResourceId == null) {
             ThroughputMode.Internet
         } else {
-            ThroughputMode.Resource(current.selectedResourceId)
+            ThroughputMode.Resource(selectedResourceId)
         }
 
         activeJob?.cancel()
@@ -150,7 +184,7 @@ class ResourceSpeedSectionViewModel @Inject constructor(
 
             _uiState.update { it.copy(status = ResourceSpeedStatus.MEASURING) }
 
-            val networkLabel = networkMonitorRepository.currentHistoryNetworkLabel()
+            val networkLabel = getHistoryNetworkLabel()
             measureThroughputUseCase(mode, networkLabel, allowMetered).collect { state ->
                 onThroughputState(state)
             }

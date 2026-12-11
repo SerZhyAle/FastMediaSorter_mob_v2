@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -455,6 +456,14 @@ layout: null
                         <p>Tap <strong>Export resources to file</strong>, choose which resources to include, then choose where to save the file.</p>
                         <p>Before saving, the app warns: "This file will contain access passwords in plain text. Share it only with people you trust." The file carries each resource with its address, user name, password and <span class="doc-link-term" data-term="pin">PIN</span>, so the other phone can open the places straight away.</p>
                         <p>When it is done you see how many resources were exported and how many were skipped. An SFTP resource that signs in with an SSH key stored inside the app is always skipped, because such a key cannot move to another device.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-export-resources"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-export-resources"
+                             data-alt="Fast Media Sorter & Organizer screen showing Give your resources to another phone"
+                             data-caption="Give your resources to another phone."
+                             data-title="Screenshot: Give your resources to another phone"
+                             data-desc="App UI demonstrating Give your resources to another phone (phone)."></div>
                     </div>
                 </div>
 
@@ -467,6 +476,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>On the other phone open the same card and tap <strong>Import resources from file</strong>, then pick the file. The app first shows what will happen, for example "3 new resource(s) will be added and 1 existing will be overwritten." Tap <strong>Import</strong> to go ahead.</p>
                         <p>At the end you see "Created 3, updated 1, skipped 0." A file that was not made by this function is refused with "This file is not a valid resources file." - nothing changes in that case.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-import-resources"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-import-resources"
+                             data-alt="Fast Media Sorter & Organizer screen showing Bring resources in from a file"
+                             data-caption="Bring resources in from a file."
+                             data-title="Screenshot: Bring resources in from a file"
+                             data-desc="App UI demonstrating Bring resources in from a file (phone)."></div>
                     </div>
                 </div>
 
@@ -498,6 +515,14 @@ layout: null
                         <p>To bring it back, tap <strong>Restore settings from Google Drive</strong>. The app shows where the backup came from and what will happen:</p>
                         <ul><li>Settings are replaced.</li><li>Resources and Favorites are added to the ones you already have; exact duplicates are skipped.</li></ul>
                         <p>Confirm, and you see how many resources and Favorites were added and how many were already there.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-google-backup"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-google-backup"
+                             data-alt="Fast Media Sorter & Organizer screen showing Keep a full backup in Google Drive"
+                             data-caption="Keep a full backup in Google Drive."
+                             data-title="Screenshot: Keep a full backup in Google Drive"
+                             data-desc="App UI demonstrating Keep a full backup in Google Drive (phone)."></div>
                     </div>
                 </div>
 
@@ -511,6 +536,14 @@ layout: null
                         <p>Sometimes you want only the Favorites, or only the settings. Tap <strong>Import and export data</strong> - "Settings, favorites, pinned streams and resources - to a file or to Google Drive". In the window that opens choose:</p>
                         <ul><li>What: <strong>Settings</strong>, <strong>Favorites</strong>, <strong>Pinned streams</strong> or <strong>Resources</strong>.</li><li>Which way: <strong>Export</strong> or <strong>Import</strong>.</li><li>Where: <strong>Device file</strong> ("Pick a file on this device") or <strong>Google Drive</strong> ("Use the file in the connected Google Drive account").</li></ul>
                         <p>A file that holds another kind of data, or comes from a newer version of the app, is refused with a clear message, and nothing is changed.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-data-transfer"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-data-transfer"
+                             data-alt="Fast Media Sorter & Organizer screen showing Move just one kind of data"
+                             data-caption="Move just one kind of data."
+                             data-title="Screenshot: Move just one kind of data"
+                             data-desc="App UI demonstrating Move just one kind of data (phone)."></div>
                     </div>
                 </div>
 
@@ -524,6 +557,14 @@ layout: null
                         <p>*In the Standard, Lite, Photos and Legacy editions.*</p>
                         <p>Very rarely - for example after a failed update - the app cannot open the small database where it keeps your resources and Favorites. Instead of stopping or quietly starting empty, it saves a copy of the old database, starts with a fresh one and tells you so in a <strong>Database reset</strong> window: what happened, the reason, and the folder where the copy of the previous database was saved.</p>
                         <p>Your media files are not touched by this. Restore your resources and Favorites from the Google Drive backup or from an exported file, and keep the saved copy - it can help if you ask for support.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-database-reset"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-database-reset"
+                             data-alt="Fast Media Sorter & Organizer screen showing If the app ever has to reset its database"
+                             data-caption="If the app ever has to reset its database."
+                             data-title="Screenshot: If the app ever has to reset its database"
+                             data-desc="App UI demonstrating If the app ever has to reset its database (phone)."></div>
                     </div>
                 </div>
 

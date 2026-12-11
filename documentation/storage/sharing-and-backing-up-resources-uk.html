@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -470,6 +471,14 @@ layout: null
                         <p>Торкніться <strong>Експорт ресурсів у файл</strong>, оберіть, які ресурси включити, і виберіть, де зберегти файл.</p>
                         <p>Перед збереженням застосунок попереджає: «Цей файл міститиме паролі доступу у відкритому вигляді. Передавайте його лише тим, кому довіряєте.» Файл містить кожен ресурс з його адресою, ім'ям користувача, паролем і <span class="doc-link-term" data-term="pin">ПІН-кодом</span>, тож інший телефон може відкрити ці місця одразу.</p>
                         <p>Коли все готово, ви побачите, скільки ресурсів експортовано і скільки пропущено. Ресурс SFTP, що входить за SSH-ключем, збереженим усередині застосунку, пропускається завжди, бо такий ключ не можна перенести на інший пристрій.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-export-resources"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-export-resources"
+                             data-alt="Екран Fast Media Sorter & Organizer: Передайте ресурси на інший телефон"
+                             data-caption="Передайте ресурси на інший телефон."
+                             data-title="Знімок екрана: Передайте ресурси на інший телефон"
+                             data-desc="Інтерфейс застосунку для кроку: Передайте ресурси на інший телефон (phone)."></div>
                     </div>
                 </div>
 
@@ -482,6 +491,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>На іншому телефоні відкрийте ту саму картку і торкніться <strong>Імпорт ресурсів із файлу</strong>, потім оберіть файл. Застосунок спершу покаже, що станеться, наприклад «Буде додано нових ресурсів: 3, перезаписано наявних: 1.» Торкніться <strong>Імпортувати</strong>, щоб продовжити.</p>
                         <p>Наприкінці ви побачите «Створено: 3, оновлено: 1, пропущено: 0.» Файл, який не створено цією функцією, відхиляється з повідомленням «Це не придатний файл ресурсів.» - у цьому разі нічого не змінюється.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-import-resources"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-import-resources"
+                             data-alt="Екран Fast Media Sorter & Organizer: Перенесіть ресурси з файлу"
+                             data-caption="Перенесіть ресурси з файлу."
+                             data-title="Знімок екрана: Перенесіть ресурси з файлу"
+                             data-desc="Інтерфейс застосунку для кроку: Перенесіть ресурси з файлу (phone)."></div>
                     </div>
                 </div>
 
@@ -513,6 +530,14 @@ layout: null
                         <p>Щоб відновити, торкніться <strong>Відновити налаштування з Google Drive</strong>. Застосунок покаже, звідки взято копію і що відбудеться:</p>
                         <ul><li>Налаштування будуть замінені.</li><li>Ресурси й Обране додаються до наявних; точні дублікати пропускаються.</li></ul>
                         <p>Підтвердіть - і ви побачите, скільки ресурсів і обраного додано і скільки вже було.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-google-backup"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-google-backup"
+                             data-alt="Екран Fast Media Sorter & Organizer: Зберігайте повну резервну копію в Google Drive"
+                             data-caption="Зберігайте повну резервну копію в Google Drive."
+                             data-title="Знімок екрана: Зберігайте повну резервну копію в Google Drive"
+                             data-desc="Інтерфейс застосунку для кроку: Зберігайте повну резервну копію в Google Drive (phone)."></div>
                     </div>
                 </div>
 
@@ -526,6 +551,14 @@ layout: null
                         <p>Іноді потрібне лише Обране або лише налаштування. Торкніться <strong>Імпорт та експорт даних</strong> - «Налаштування, обране, закріплені трансляції та ресурси - у файл або в Google Drive». У вікні, що відкриється, оберіть:</p>
                         <ul><li>Що: <strong>Налаштування</strong>, <strong>Обране</strong>, <strong>Закріплені трансляції</strong> або <strong>Ресурси</strong>.</li><li>Напрямок: <strong>Вивантажити</strong> або <strong>Завантажити</strong>.</li><li>Куди: <strong>Файл пристрою</strong> («Вибрати файл на цьому пристрої») або <strong>Google Drive</strong> («Використати файл у підключеному акаунті Google Drive»).</li></ul>
                         <p>Файл з іншим видом даних або зі новішої версії застосунку відхиляється з чітким повідомленням, і нічого не змінюється.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-data-transfer"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-data-transfer"
+                             data-alt="Екран Fast Media Sorter & Organizer: Перенесіть лише один вид даних"
+                             data-caption="Перенесіть лише один вид даних."
+                             data-title="Знімок екрана: Перенесіть лише один вид даних"
+                             data-desc="Інтерфейс застосунку для кроку: Перенесіть лише один вид даних (phone)."></div>
                     </div>
                 </div>
 
@@ -539,6 +572,14 @@ layout: null
                         <p>*У редакціях Standard, Lite, Photos і Legacy.*</p>
                         <p>Дуже рідко - наприклад, після невдалого оновлення - застосунок не може відкрити невелику базу даних, де зберігаються ваші ресурси й Обране. Замість того щоб зупинитися або тихо запуститися порожнім, він зберігає копію старої бази, починає з чистої і повідомляє про це у вікні <strong>Базу даних скинуто</strong>: що сталося, причину і папку, куди збережено копію попередньої бази.</p>
                         <p>Ваші медіафайли це не зачіпає. Відновіть ресурси й Обране з резервної копії в Google Drive або з експортованого файлу, і збережіть цю копію - вона може стати в пригоді, якщо ви звернетеся до підтримки.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="storage.sharing-and-backing-up-resources-database-reset"
+                             data-device-profile="phone"
+                             data-screen-state="storage-sharing-and-backing-up-resources-database-reset"
+                             data-alt="Екран Fast Media Sorter & Organizer: Якщо застосунку колись доведеться скинути свою базу даних"
+                             data-caption="Якщо застосунку колись доведеться скинути свою базу даних."
+                             data-title="Знімок екрана: Якщо застосунку колись доведеться скинути свою базу даних"
+                             data-desc="Інтерфейс застосунку для кроку: Якщо застосунку колись доведеться скинути свою базу даних (phone)."></div>
                     </div>
                 </div>
 

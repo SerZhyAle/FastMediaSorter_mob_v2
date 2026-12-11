@@ -40,4 +40,5 @@
     <string name="draw_save_format_not_writable">لا يمكن الحفظ فوق هذا التنسيق. احفظ نسخة PNG بدلًا من ذلك.</string>
     <string name="draw_close_editor_first">أغلق محرر الرسم أولًا</string>
     <string name="draw_save_file_changed">تغيّر الملف المعروض على الشاشة. أغلق المحرر وافتحه من جديد على الملف الذي تحتاجه.</string>
+    <string name="draw_save_full_size_unavailable">تعذّر حفظ الأصل بدقته الكاملة. احفظ نسخة بدلًا من ذلك.</string>
 </resources>

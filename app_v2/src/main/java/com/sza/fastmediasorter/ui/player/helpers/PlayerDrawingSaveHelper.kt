@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import com.sza.fastmediasorter.util.deleteFilesConfirmText
 import com.sza.fastmediasorter.util.deleteGoesToTrash
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
+import com.sza.fastmediasorter.util.image.ImageSaveBlock
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
@@ -75,11 +76,24 @@ class PlayerDrawingSaveHelper(
     fun syncDrawOverlayCurrentFile() {
         if (isDrawOverlayManagerReady) {
             imageDrawOverlayManager.currentFile = activity.viewModel.state.value.currentFile
+            if (imageDrawOverlayManager.isDrawModeActive) {
+                imageDrawOverlayManager.refreshSaveBlock()
+            }
         }
     }
 
+    private fun resolveSaveBlock(file: MediaFile): ImageSaveBlock? =
+        DrawSaveReplaceability.blockFor(
+            path = file.path,
+            displayName = file.name,
+            isResourceReadOnly = activity.viewModel.state.value.resource?.isReadOnly == true,
+            isStagedNewDrawing = lookupStagedDrawing(file) != null,
+            openContentHeader = { uri -> DrawSaveReplaceability.probeContentHeader(activity.contentResolver, uri) },
+        )
+
     fun setupDrawOverlayActionCallbacks() {
         imageDrawOverlayManager.setShareActionsVisible(hasImageShareTargets())
+        imageDrawOverlayManager.saveBlockResolver = ::resolveSaveBlock
         imageDrawOverlayManager.actionCallback =
             object : ImageDrawOverlayManager.DrawOverlayActionCallback {
                 override fun onSaveRequested(overlayBitmap: Bitmap) {
@@ -221,14 +235,17 @@ class PlayerDrawingSaveHelper(
         overlayBitmap: Bitmap,
         currentFile: MediaFile,
     ) {
-        val format = DrawImageFormat.of(currentFile.name)
-        if (format == null) {
-            // Overwriting would put PNG bytes under a name that says otherwise.
-            Toast.makeText(activity, R.string.draw_save_format_not_writable, Toast.LENGTH_LONG).show()
-            imageDrawOverlayManager.promptSaveAs { name -> saveDrawingAs(overlayBitmap, name, mode) }
-            return
-        }
         activity.lifecycleScope.launch {
+            val block = withContext(activity.ioDispatcher) { resolveSaveBlock(currentFile) }
+            if (block != null) {
+                imageDrawOverlayManager.applySaveBlock(block)
+                Toast.makeText(activity, block.reason, Toast.LENGTH_LONG).show()
+                if (block != ImageSaveBlock.MISSING) {
+                    imageDrawOverlayManager.promptSaveAs { name -> saveDrawingAs(overlayBitmap, name, mode) }
+                }
+                return@launch
+            }
+            val format = DrawImageFormat.of(currentFile.name) ?: return@launch
             val merged = buildMergedDrawing(overlayBitmap, format) ?: return@launch
             val path = currentFile.path
             val isOverwritable = path.startsWith("/") || path.startsWith("content://")
@@ -442,7 +459,7 @@ class PlayerDrawingSaveHelper(
     }
 
     private suspend fun writeDrawingBytesInPlace(path: String, bytes: ByteArray): Boolean {
-        return withContext(Dispatchers.IO) {
+        return withContext(activity.ioDispatcher) {
             try {
                 when {
                     path.startsWith("content://") -> {
@@ -484,7 +501,7 @@ class PlayerDrawingSaveHelper(
         }
 
         activity.lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
+            withContext(activity.ioDispatcher) {
                 val localFile = File(currentFile.path)
                 activity.textNoteStagingRegistry.unregister(localFile)
                 if (localFile.exists() && !localFile.delete()) {
@@ -560,7 +577,7 @@ class PlayerDrawingSaveHelper(
     private suspend fun shareDrawingBytes(bytes: ByteArray, fileName: String) {
         val target = DrawImageFormat.targetFor(fileName.ifBlank { "drawing" })
         val shareFile = runCatching {
-            withContext(Dispatchers.IO) {
+            withContext(activity.ioDispatcher) {
                 val shareDir = File(activity.cacheDir, "draw_share").apply { mkdirs() }
                 File(shareDir, target.fileName).apply {
                     writeBytes(bytes)
@@ -623,7 +640,7 @@ class PlayerDrawingSaveHelper(
     }
 
     private suspend fun writeNewDrawing(sourcePath: String?, fileName: String, bytes: ByteArray): File? =
-        withContext(Dispatchers.IO) {
+        withContext(activity.ioDispatcher) {
             // A denied scoped-storage write, a full disk or a missing parent throws here; uncaught,
             // it escapes lifecycleScope.launch and kills the process.
             try {

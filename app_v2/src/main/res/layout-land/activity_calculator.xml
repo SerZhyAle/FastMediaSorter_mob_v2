@@ -115,8 +115,8 @@
                         android:clickable="true"
                         android:contentDescription="@string/calculator_action_memory_toggle"
                         android:focusable="true"
-                        android:insetTop="12dp"
-                        android:insetBottom="12dp"
+                        android:insetTop="@dimen/token_spacing_12"
+                        android:insetBottom="@dimen/token_spacing_12"
                         android:minWidth="@dimen/touch_target_min_height"
                         android:minHeight="@dimen/touch_target_min_height"
                         android:text="M" />

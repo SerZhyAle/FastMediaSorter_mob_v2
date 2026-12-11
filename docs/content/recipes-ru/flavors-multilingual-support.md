@@ -25,6 +25,8 @@ steps:
       Fast Media Sorter & Organizer переведен на 13 языков: английский, арабский, бенгальский, китайский (упрощенный), французский, немецкий, хинди, итальянский, португальский, русский, испанский, украинский и урду.
 
       Если ни один из системных языков не совпадает со списком, приложение запустится на английском языке. Вы можете изменить язык в любой момент по шагу 2.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Android system language settings list read at first launch (third-party OS UI)"
     callout:
       type: tip
       title: Изменение порядка языков в системе
@@ -83,6 +85,14 @@ steps:
       * Погодные и часовые [гаджеты](term:gadget) встроенного [лаунчера](term:launcher) и [виджеты](term:widget) на [домашнем экране](term:home-screen) Android.
 
       При экспорте настроек и переходе на другую редакцию параметры единиц измерения сохраняются в файле конфигурации. См. [Обзор и сравнение шести редакций](page:flavors.overview-and-comparison).
+    image_bookmark:
+      shot_id: flavors.multilingual-support-where-units-show
+      device_profile: phone
+      screen_state: flavors-multilingual-support-where-units-show
+      alt: "Экран Fast Media Sorter & Organizer: Где отображаются выбранные единицы"
+      caption: "Где отображаются выбранные единицы."
+      title: "Скриншот: Где отображаются выбранные единицы"
+      desc: "Интерфейс приложения для шага: Где отображаются выбранные единицы (phone)."
 outcome: |
   Приложение работает на удобном для вас языке (выбранном автоматически из системного списка или вручную из тринадцати доступных) и отображает время, расстояния и температуру в привычных единицах измерения.
 tips:

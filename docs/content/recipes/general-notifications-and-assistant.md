@@ -83,11 +83,27 @@ steps:
     title: Hide password screens from the recent-apps list
     text: |
       Screens where a password may be visible - adding or editing a network or server [resource](term:resource), the stored-credentials editor in **[Settings](term:settings)**, the sign-in page in the browser and the credentials barcode - show up blank in the recent-apps list and cannot be captured in a [screenshot](term:screenshot). The switch is **Secure sensitive screens** in **Settings**, **General**, **Authorization and accounts**, and it is on from the start. All other screens stay free to capture. More privacy settings: [Privacy, passcodes and network security](page:settings.privacy-and-network-security).
+    image_bookmark:
+      shot_id: general.notifications-and-assistant-privacy
+      device_profile: phone
+      screen_state: general-notifications-and-assistant-privacy
+      alt: "Fast Media Sorter & Organizer screen showing Hide password screens from the recent-apps list"
+      caption: "Hide password screens from the recent-apps list."
+      title: "Screenshot: Hide password screens from the recent-apps list"
+      desc: "App UI demonstrating Hide password screens from the recent-apps list (phone)."
   - number: 5
     id: language
     title: One language on every screen
     text: |
       The app speaks thirteen languages, and the one you choose is used on every screen - also on the few that used to follow the phone's language instead: the [watch](term:watch) companion window, the screens that open from a [widget](term:widget), the barcode import from the [Windows companion](term:windows-companion), the permission screens for camera and screen capture, the launcher's own screens and both VR screens. After a change, every cell and section title of the launcher desktop switches too, and the choice sticks - it does not slip back to the old language. Text that is not translated yet appears in English. In the same settings group, the **Unit system** row shows its value right next to its name, like every other row. How to pick the language and the units: [Choosing the app language and units](page:flavors.multilingual-support).
+    image_bookmark:
+      shot_id: general.notifications-and-assistant-language
+      device_profile: phone
+      screen_state: general-notifications-and-assistant-language
+      alt: "Fast Media Sorter & Organizer screen showing One language on every screen"
+      caption: "One language on every screen."
+      title: "Screenshot: One language on every screen"
+      desc: "App UI demonstrating One language on every screen (phone)."
 outcome: |
   You know what the startup splash, the notifications and the colors are telling you, how to quiet any notification category, and how password screens stay private.
 tips:

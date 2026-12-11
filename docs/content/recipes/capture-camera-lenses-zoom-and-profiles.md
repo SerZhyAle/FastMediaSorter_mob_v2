@@ -59,7 +59,7 @@ steps:
     id: aspect-ratio
     title: Choose the shape of the frame
     text: |
-      *Standard, Lite, Photos and Legacy editions.* In **Adjust camera**, **Aspect ratio** offers **4:3**, **16:9** and **Full screen**. Whichever you pick changes both the live viewfinder and the saved file together - it's not just a crop drawn over a wider preview. The choice is remembered the next time you open the camera, and the default is 16:9. For video, **Full screen** behaves as 16:9, since a video file needs a fixed shape.
+      *Standard, Lite, Photos and Legacy editions.* In **Adjust camera**, **Aspect ratio** offers **4:3**, **16:9** and **Full screen**. Whichever you pick changes both the live viewfinder and the saved file together - it's not just a crop drawn over a wider preview. The choice is remembered the next time you open the camera; see the [settings reference](../../docs/SETTINGS_REFERENCE.html) for the initial value. For video, **Full screen** behaves as 16:9, since a video file needs a fixed shape.
     image_bookmark:
       shot_id: capture.camera-aspect-ratio
       device_profile: phone
@@ -88,6 +88,14 @@ steps:
     title: Each lens remembers its own settings
     text: |
       Switch to the tele lens, dial in a warmer white balance and a touch of manual exposure, then switch to the ultra-wide and back - your tele settings, profile, white balance and manual ISO/shutter are exactly where you left them. Every lens keeps its own set, restored the moment you return to it, and the memory survives closing and reopening the app. If a lens disappears from your phone (a new device, for instance), its saved settings quietly go with it.
+    image_bookmark:
+      shot_id: capture.camera-lenses-zoom-and-profiles-per-lens-memory
+      device_profile: phone
+      screen_state: capture-camera-lenses-zoom-and-profiles-per-lens-memory
+      alt: "Fast Media Sorter & Organizer screen showing Each lens remembers its own settings"
+      caption: "Each lens remembers its own settings."
+      title: "Screenshot: Each lens remembers its own settings"
+      desc: "App UI demonstrating Each lens remembers its own settings (phone)."
   - number: 6
     id: hardware-report
     title: Look up exactly what your cameras can do

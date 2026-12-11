@@ -20,9 +20,9 @@
         android:textSize="20sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:padding="32dp"
+        android:padding="@dimen/token_spacing_32"
         android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="12sp"
-        android:autoSizeMaxTextSize="20sp"
-        android:autoSizeStepGranularity="1sp" />
+        android:autoSizeMinTextSize="@dimen/player_first_run_hint_text_size_min"
+        android:autoSizeMaxTextSize="@dimen/player_first_run_hint_text_size_max"
+        android:autoSizeStepGranularity="@dimen/player_first_run_hint_text_size_step" />
 </FrameLayout>

@@ -78,6 +78,7 @@
     <string name="text_note_save_error_network">फ़ोल्डर तक नहीं पहुँच पाए। आपका नोट डिवाइस पर ही रह गया है - कृपया ऑनलाइन वापस आने पर पुनः प्रयास करें।</string>
     <string name="text_note_save_renamed_suffix">%1$s के रूप में सहेजा गया (यह नाम पहले से ही लिया जा चुका था)</string>
     <string name="text_note_save_success_local">सहेजा गया।</string>
+    <string name="text_note_save_success_remote">%1$s में सहेजा गया।</string>
     <string name="text_page_indicator">पृष्ठ %1$d / %2$d</string>
     <string name="text_page_indicator_estimated">पृष्ठ %1$d / ~%2$d</string>
     <string name="text_size_limit">टेक्स्ट फ़ाइल के आकार की सीमा (आंतरिक व्यूअर)</string>
@@ -95,5 +96,14 @@
     <string name="text_unreadable_bytes">कुछ अक्षर %1$s के रूप में पढ़े नहीं जा सकते और रिप्लेसमेंट चिह्न के रूप में दिखाए गए हैं।</string>
     <string name="pdf_search_scanning_page">पेज %1$d..</string>
     <string name="pdf_search_document_no_text">इस दस्तावेज़ में कोई टेक्स्ट नहीं मिला</string>
-    <string name="text_note_save_success_remote">%1$s में सहेजा गया।</string>
+    <string name="text_editor_mode_switch_to_list">सूची दृश्य में जाएँ</string>
+    <string name="text_editor_mode_switch_to_text">टेक्स्ट मोड में जाएँ</string>
+    <string name="text_editor_checklist_add_item">आइटम जोड़ें</string>
+    <string name="text_editor_checklist_item_hint">सूची का आइटम..</string>
+    <string name="text_editor_checklist_edit_item">आइटम संपादित करें</string>
+    <string name="text_editor_checklist_done_editing">संपादन पूरा करें</string>
+    <string name="text_editor_checklist_delete_item">आइटम हटाएँ</string>
+    <string name="text_editor_checklist_state_plain">आइटम %1$s, सामान्य। तैयार चिह्नित करने के लिए टैप करें।</string>
+    <string name="text_editor_checklist_state_ready">आइटम %1$s, तैयार। पूर्ण चिह्नित करने के लिए टैप करें।</string>
+    <string name="text_editor_checklist_state_done">आइटम %1$s, पूर्ण। सामान्य पर लौटाने के लिए टैप करें।</string>
 </resources>

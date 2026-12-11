@@ -44,6 +44,14 @@ steps:
       Every name has been cleaned up at the source. Entries that used to show as "(null)", a bare dash, raw HTML codes instead of accented letters, or hundreds of stations all called "Online Radio" now arrive readable, with a nameless station listed by its own address instead. Nothing was dropped to get there - the only rows that left were exact duplicates, the same station filed once under http and once under https. A title of the form "Name (Name)" also collapses to plain "Name"; a parenthetical that actually says something different, such as a region or a quality, stays as it is.
 
       Every channel carries one of 31 rubrics instead of a loose, free-text topic, shown in whichever language the interface is running in - things like News, Jazz & Blues or Webcam. Sorting by rubric follows the alphabet of that language.
+    image_bookmark:
+      shot_id: streams.channel-catalog-browsing-whats-in-the-catalog
+      device_profile: phone
+      screen_state: streams-channel-catalog-browsing-whats-in-the-catalog
+      alt: "Fast Media Sorter & Organizer screen showing What is actually in the catalog"
+      caption: "What is actually in the catalog."
+      title: "Screenshot: What is actually in the catalog"
+      desc: "App UI demonstrating What is actually in the catalog (phone)."
   - number: 3
     id: grid-or-list
     title: Grid tiles or a scrolling list
@@ -81,6 +89,14 @@ steps:
       Tap **Sort** and pick **By name**, **By topic**, **By language**, **By country** or **Recently added**. Set a default order and a default media kind for every new visit in **Settings**, the **Streams** section, fields **Default order** and **Show by default**.
 
       Whatever you land on - filter, media kind, sort and search text alike - is restored the next time you open Streams, and the list even opens back at the same channel you last scrolled to.
+    image_bookmark:
+      shot_id: streams.channel-catalog-browsing-sort-your-way
+      device_profile: phone
+      screen_state: streams-channel-catalog-browsing-sort-your-way
+      alt: "Fast Media Sorter & Organizer screen showing Sort it your way"
+      caption: "Sort it your way."
+      title: "Screenshot: Sort it your way"
+      desc: "App UI demonstrating Sort it your way (phone)."
   - number: 6
     id: curated-collections
     title: Jump into a curated collection

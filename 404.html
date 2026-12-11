@@ -37,8 +37,9 @@ layout: null
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+    <link rel="stylesheet" href="{{ '/assets/sza-kit.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/styles.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/documentation/assets/docs.css' | relative_url }}">
 
@@ -59,7 +60,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp" style="font-size:11px;opacity:.6;margin:0;padding:2px 8px;text-align:right">26.12.02 15:55</div>
+<div class="doc-stamp" style="font-size:11px;opacity:.6;margin:0;padding:2px 8px;text-align:right">26.12.11 00:55</div>
 
     <header class="doc-header">
         <div class="doc-header-inner">
@@ -69,8 +70,8 @@ layout: null
             </div>
 
             <button class="doc-search-trigger" data-search-trigger aria-label="Search Documentation">
-                <span>🔍</span>
-                <span>Search documentation...</span>
+                <svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <span>Search documentation..</span>
                 <kbd>/</kbd>
             </button>
 
@@ -78,7 +79,7 @@ layout: null
                 <a href="{{ '/documentation/' | relative_url }}" class="doc-header-link">Docs Home</a>
                 <a href="{{ '/documentation/subject-index.html' | relative_url }}" class="doc-header-link">Subject Index</a>
                 <a href="{{ '/documentation/general/glossary.html' | relative_url }}" class="doc-header-link">Glossary</a>
-                <a href="{{ '/' | relative_url }}" title="Fast Media Sorter Home" style="display:flex;align-items:center;"><img src="{{ '/apple-touch-icon.png' | relative_url }}" alt="Fast Media Sorter icon" class="doc-app-icon"></a>
+                <a href="{{ '/' | relative_url }}" class="doc-app-icon-link" title="Fast Media Sorter Home"><img src="{{ '/apple-touch-icon.png' | relative_url }}" alt="Fast Media Sorter icon" class="doc-app-icon"></a>
                 <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
@@ -103,7 +104,7 @@ layout: null
 
             <div class="nf-actions">
                 <button type="button" data-search-trigger>
-                    <span>🔍</span>
+                    <svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                     <span class="nf-en">Search the documentation</span>
                     <span class="nf-ru">Искать в документации</span>
                     <span class="nf-uk">Шукати в документації</span>

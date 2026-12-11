@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.domain.model.DuplicateDetectionResult
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.DuplicateScanProgress
@@ -50,6 +51,7 @@ sealed class ScanState {
 
 sealed class DuplicatesEvent {
     data class ShowNetworkWarning(val networkResourceCount: Int) : DuplicatesEvent()
+    data class RequestResourcePin(val resource: MediaResource) : DuplicatesEvent()
     data class ShowError(val message: String) : DuplicatesEvent()
     data class FileDeleted(val path: String) : DuplicatesEvent()
     object ScanComplete : DuplicatesEvent()
@@ -74,6 +76,10 @@ class DuplicatesViewModel @Inject constructor(
     /** Установлен из Fragment при запуске с EXTRA_RESOURCE_ID. */
     private var pendingPinnedResourceId: Long? = null
 
+    // Per-session verified source ids (SOURCE-PIN 0.1 rule 2): never shared across sources or new screens.
+    private val unlockedResourceIds = mutableSetOf<Long>()
+    private var pendingScanNetworkConfirmed = false
+
     /** true - после завершения скана автоматически удалить выбранные дубликаты. */
     var autoDeleteMode: Boolean = false
         private set
@@ -86,9 +92,12 @@ class DuplicatesViewModel @Inject constructor(
      * Вызывается из Fragment при наличии EXTRA_RESOURCE_ID / EXTRA_AUTO_DELETE.
      * Предвыбирает переданный ресурс и помечает его как «прикреплённый» (отображается первым).
      */
-    fun initWithResource(resourceId: Long, autoDelete: Boolean) {
+    fun initWithResource(resourceId: Long, autoDelete: Boolean, launchProof: String? = null) {
         autoDeleteMode = autoDelete
         pendingPinnedResourceId = resourceId
+        if (SourcePinProofs.redeem(launchProof, resourceId)) {
+            unlockedResourceIds += resourceId
+        }
         // Если ресурсы уже загружены - применяем сразу
         if (_state.value.availableResources.isNotEmpty()) {
             applyPinnedResource(resourceId)
@@ -130,28 +139,60 @@ class DuplicatesViewModel @Inject constructor(
     fun startScan() {
         val selectedIds = _state.value.selectedResourceIds.toList()
         if (selectedIds.isEmpty()) return
+        pendingScanNetworkConfirmed = false
+        proceedWithScan(selectedIds)
+    }
 
-        val networkCount = _state.value.availableResources
-            .filter { it.id in selectedIds && it.type.isNetworkResource }
-            .size
-
-        if (networkCount > 0) {
-            viewModelScope.launch {
-                _events.send(DuplicatesEvent.ShowNetworkWarning(networkCount))
-            }
-            return
+    fun onResourcePinValidated(resourceId: Long) {
+        unlockedResourceIds += resourceId
+        val selectedIds = _state.value.selectedResourceIds.toList()
+        if (selectedIds.isNotEmpty()) {
+            proceedWithScan(selectedIds)
         }
-        doStartScan(selectedIds)
+    }
+
+    fun onResourcePinCancelled() {
+        pendingScanNetworkConfirmed = false
     }
 
     fun startScanConfirmed() {
-        doStartScan(_state.value.selectedResourceIds.toList())
+        val selectedIds = _state.value.selectedResourceIds.toList()
+        if (selectedIds.isEmpty()) return
+        pendingScanNetworkConfirmed = true
+        proceedWithScan(selectedIds)
     }
+
+    private fun proceedWithScan(selectedIds: List<Long>) {
+        val lockedResource = nextLockedSelectedResource(selectedIds)
+        val networkCount = selectedNetworkResourceCount(selectedIds)
+        when {
+            lockedResource != null -> viewModelScope.launch {
+                _events.send(DuplicatesEvent.RequestResourcePin(lockedResource))
+            }
+            !pendingScanNetworkConfirmed && networkCount > 0 -> viewModelScope.launch {
+                _events.send(DuplicatesEvent.ShowNetworkWarning(networkCount))
+            }
+            else -> doStartScan(selectedIds)
+        }
+    }
+
+    private fun nextLockedSelectedResource(selectedIds: List<Long>): MediaResource? =
+        _state.value.availableResources.firstOrNull { resource ->
+            resource.id in selectedIds && resource.isPinProtected && resource.id !in unlockedResourceIds
+        }
+
+    private fun selectedNetworkResourceCount(selectedIds: List<Long>): Int =
+        _state.value.availableResources.count { it.id in selectedIds && it.type.isNetworkResource }
 
     private var scanJob: kotlinx.coroutines.Job? = null
 
     private fun doStartScan(resourceIds: List<Long>) {
         val resources = _state.value.availableResources.filter { it.id in resourceIds }
+        // Defense in depth: never list or hash a PIN-protected source without session proof.
+        if (resources.any { it.isPinProtected && it.id !in unlockedResourceIds }) {
+            Timber.w("DuplicatesViewModel: blocked scan of unverified PIN-protected resource")
+            return
+        }
         scanJob?.cancel()
         scanJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {

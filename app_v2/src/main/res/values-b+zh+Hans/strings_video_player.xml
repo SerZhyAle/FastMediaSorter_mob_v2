@@ -95,4 +95,10 @@
     <string name="playback_control_low_speed_mute_title">慢速播放</string>
     <string name="playback_control_low_speed_mute_message">低于 0.5x 的音频很难听清。要静音吗？</string>
     <string name="playback_control_low_speed_mute_cancel">保留音频</string>
+    <string name="player_video_error_title">无法播放此文件</string>
+    <string name="player_video_error_decoder">此设备的视频解码器无法播放此文件。请用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_unsupported">此设备不支持该文件格式。请用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_corrupt">此文件似乎已损坏，或格式无法识别。请用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_network_unsupported">此处不支持该文件格式。请将其复制到本地文件夹后用其他播放器打开，或跳到下一个文件。</string>
+    <string name="player_video_error_generic">此设备无法播放此文件。请用其他播放器打开，或跳到下一个文件。</string>
 </resources>

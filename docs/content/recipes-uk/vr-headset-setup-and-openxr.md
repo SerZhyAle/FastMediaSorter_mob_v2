@@ -25,6 +25,14 @@ steps:
       Immersive-режим - це можливість шолома, тож він живе в двох редакціях, які на шоломі й працюють: [редакції noLegal](term:nolegal-edition) - універсальній сайдлоуд-збірці, яка заразом працює і на шоломі, і [редакції VR](term:vr-edition), зробленій спеціально для нього. Кожна інша редакція - Standard, Lite, Photos, Legacy - ніколи не показує кнопку VR ніде, тому що ця можливість просто не скомпільована. Повну таблицю дивіться в порівнянні [редакцій](term:edition), якщо обираєте між ними.
 
       На самому шоломі Fast Media Sorter & Organizer перевіряє, на чому він працює, перш ніж щось показати immersive: справжній [Meta Quest](term:meta-quest), не-Quest шолом на Android XR, чи пристрій узагалі без підтримки XR. Тут немає жодного ручного налаштування - підключіть підтримуваний шолом, і керування VR просто з'явиться; лишіть застосунок на звичайному телефоні, і воно просто не з'явиться.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-which-editions-which-headsets
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-which-editions-which-headsets
+      alt: "Екран Fast Media Sorter & Organizer: Яка редакція, який шолом"
+      caption: "Яка редакція, який шолом."
+      title: "Знімок екрана: Яка редакція, який шолом"
+      desc: "Інтерфейс застосунку для кроку: Яка редакція, який шолом (phone)."
   - number: 2
     id: installing
     title: Встановлення на шоломі
@@ -32,6 +40,8 @@ steps:
       Редакція VR встановлюється так само, як і будь-який застосунок для шолома - звідки б ваш шолом не брав застосунки. Редакція noLegal - це сайдлоуд-збірка, тож на шоломі вона встановлюється так само, як і на телефоні: скопіюйте APK і відкрийте його з власного файлового менеджера шолома, або скористайтеся інструментом для сайдлоуду, якщо він у вас уже налаштований.
 
       У будь-якому разі перше, що варто зробити після встановлення, - це [майстер привітання](term:welcome-wizard): виберіть профіль пристрою **VR-шолом**, і Fast Media Sorter & Organizer заздалегідь увімкне для вас розкладки 3D/360° й immersive-керування, тож не доведеться шукати їх по Налаштуваннях перед першим фільмом.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "VR headset store and sideload installation interface (headset OS/store UI)"
   - number: 3
     id: master-toggle
     title: Увімкніть immersive-режим
@@ -52,6 +62,14 @@ steps:
     title: Що насправді керує показом
     text: |
       Під цим перемикачем ховається [OpenXR](https://www.khronos.org/openxr/) - відкритий стандарт, яким розмовляють більшість VR- і mixed-reality-шоломів; саме він дозволяє Fast Media Sorter & Organizer спілкуватися з Meta Quest та іншими шоломами Android XR через той самий код замість окремої збірки на кожен бренд. Коли ви входите в immersive-сеанс, Fast Media Sorter & Organizer передає керування власному окремому екрану зі стабільним циклом кадрів, зробленим під дисплей шолома, тож картинка лишається плавною, а все інше - ваш список файлів, ваші налаштування - чекає на вас по інший бік, незмінним, коли ви вийдете назад.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-what-runs-it
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-what-runs-it
+      alt: "Екран Fast Media Sorter & Organizer: Що насправді керує показом"
+      caption: "Що насправді керує показом."
+      title: "Знімок екрана: Що насправді керує показом"
+      desc: "Інтерфейс застосунку для кроку: Що насправді керує показом (phone)."
   - number: 5
     id: vr-cinema-entry-points
     title: Запустіть VR Cinema звідки завгодно
@@ -65,6 +83,14 @@ steps:
       - Зсередини звичайного [відеоплеєра](term:video-player) - це мітка й пункт меню, описано в [просторовому 3D/360 кінотеатрі й відтворенні відео](page:vr.spatial-cinema-playback).
 
       Якщо шолом зараз зайнятий чи недоступний, Fast Media Sorter & Organizer прямо про це скаже - **VR-кінотеатр зараз недоступний** - замість того, щоб лишити вас дивитися в порожнечу.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-vr-cinema-entry-points
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-vr-cinema-entry-points
+      alt: "Екран Fast Media Sorter & Organizer: Запустіть VR Cinema звідки завгодно"
+      caption: "Запустіть VR Cinema звідки завгодно."
+      title: "Знімок екрана: Запустіть VR Cinema звідки завгодно"
+      desc: "Інтерфейс застосунку для кроку: Запустіть VR Cinema звідки завгодно (phone)."
   - number: 6
     id: apk-vr-badge
     title: Помітьте VR-застосунок ще до встановлення
@@ -98,11 +124,27 @@ steps:
     title: Вивчіть керування прямо в шоломі
     text: |
       Уперше входячи в immersive-режим після встановлення, Fast Media Sorter & Organizer показує легенду кожної прив'язки контролера: тач-контролери (Quest 2, 3 і Pro), відстеження рук з відкладеними контролерами, Bluetooth-клавіатуру й Bluetooth-мишу, кожен у своєму розділі. Будь-яке натискання закриває її - читати примусово не доведеться - а кнопка **ДОПОМОГА** на смузі HUD одразу повертає її, коли вам знадобиться нагадування, або довге натискання кнопки Y (чи F1 на клавіатурі) відкриває її самостійно.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-controls-legend
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-controls-legend
+      alt: "Екран Fast Media Sorter & Organizer: Вивчіть керування прямо в шоломі"
+      caption: "Вивчіть керування прямо в шоломі."
+      title: "Знімок екрана: Вивчіть керування прямо в шоломі"
+      desc: "Інтерфейс застосунку для кроку: Вивчіть керування прямо в шоломі (phone)."
   - number: 9
     id: leaving-immersive
     title: Вихід з immersive-режиму
     text: |
       Як би ви туди не потрапили, один сигнал надійно виводить вас назад: кнопка B на тач-контролері, натискання клавіші на Bluetooth-клавіатурі, або відповідний жест відстеження рук - Fast Media Sorter & Organizer сприймає їх усі як той самий сигнал «вийти, будь ласка». Одразу після появи першого кадру є короткий пільговий період, тож випадкове натискання кнопки, поки картинка ще завантажується, не виштовхне вас назад одразу.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-leaving-immersive
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-leaving-immersive
+      alt: "Екран Fast Media Sorter & Organizer: Вихід з immersive-режиму"
+      caption: "Вихід з immersive-режиму."
+      title: "Знімок екрана: Вихід з immersive-режиму"
+      desc: "Інтерфейс застосунку для кроку: Вихід з immersive-режиму (phone)."
   - number: 10
     id: self-test-and-fallback
     title: Щось не з'являється? Перевірте й подивіться
@@ -112,6 +154,14 @@ steps:
       Той самий розділ **Відтворення 3D-VR і керування** в Налаштуваннях має кнопку **Перевірити імерс**: вона одразу відкриває зразкове зображення 360° в immersive-режимі, тож ви можете переконатися, що шолом і застосунок розмовляють один з одним, не шукаючи спершу справжній файл 360°. Якщо сеанс не може запуститися, Fast Media Sorter & Organizer прямо про це скаже - **Не вдалося запустити VR. Перевір, що гарнітура під'єднана.** - а якщо він обірветься посеред сеансу - **VR-сесія завершилась несподівано.**
 
       Декодер самотесту зроблено так, щоб він пережив пристрій з малою пам'яттю, а не зронив його, і якщо на вашому пристрої немає зразкового медіа під рукою, Fast Media Sorter & Organizer однаково має що показати: безкоштовне зображення 360°, вбудоване в застосунок і використане як запасний варіант, коли діагностиці потрібно щось показати.
+    image_bookmark:
+      shot_id: vr.headset-setup-and-openxr-self-test-and-fallback
+      device_profile: phone
+      screen_state: vr-headset-setup-and-openxr-self-test-and-fallback
+      alt: "Екран Fast Media Sorter & Organizer: Щось не з'являється? Перевірте й подивіться"
+      caption: "Щось не з'являється? Перевірте й подивіться."
+      title: "Знімок екрана: Щось не з'являється? Перевірте й подивіться"
+      desc: "Інтерфейс застосунку для кроку: Щось не з'являється? Перевірте й подивіться (phone)."
 outcome: |
   Immersive-режим увімкнено, застосунок знає ваш шолом і вашу редакцію, і ви знаєте кілька дверей до нього - VR Cinema з файлу, ресурсу чи плеєра, мітку VR на плитках APK, і immersive-браузер, щоб знаходити наступне для перегляду, не знімаючи шолома.
 tips:

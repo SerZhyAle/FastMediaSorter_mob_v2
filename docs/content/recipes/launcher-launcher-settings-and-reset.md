@@ -45,11 +45,13 @@ steps:
     title: What comes back on its own
     text: |
       A shortcut another app pinned to your desktop - through its own "Add to home screen" - reappears by itself after a reset, laid out after the starter set in both orientations, instead of you pinning it again one app at a time. A shortcut whose app is gone, or which no longer offers pinning, is simply left out. More on bringing in outside shortcuts is in [Your launcher desktop](page:launcher.desktop-grid-and-icons).
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Third-party app Add to home screen pinning flow (third-party app UI)"
   - number: 4
     id: fresh-seed
     title: How a fresh desktop is seeded for your device
     text: |
-      The first desktop - and every reset - is laid out for the [device profile](term:device-profile) Fast Media Sorter & Organizer detected: a car head unit, a tablet, a TV, a phone or a photo frame each get their own section order and item count, and a third-party app only gets a cell when it is actually installed. A fresh smartphone starts at icon density 1.5, a two-row taskbar and the top status strip on; other profiles start dense on a phone, sparse on a car head unit, tablet or TV, and standard elsewhere, and every section is auto-sorted right after the re-seed. Only a feature that is both built into your build and switched on gets a cell at first seed - turn one on later and its cell appears by itself, without another reset. On a device with Google Play services, a **Google** section carries the installed apps from an approved list - Play Store, Chrome, Gmail, Search, Photos, Drive, Maps, YouTube, YouTube Music, Calendar - placed after your content and before **App functions**; without Play services, no section appears at all. The very first group of widgets opens with one cell chosen for your device - an interactive Google Maps frame for a car head unit, or YouTube in its own group on a tablet.
+      The first desktop - and every reset - is laid out for the [device profile](term:device-profile) Fast Media Sorter & Organizer detected: a car head unit, a tablet, a TV, a phone or a photo frame each get their own section order, icon density, taskbar layout and item count (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)), and a third-party app only gets a cell when it is actually installed; every section is auto-sorted right after the re-seed. Only a feature that is both built into your build and switched on gets a cell at first seed - turn one on later and its cell appears by itself, without another reset. On a device with Google Play services, a **Google** section carries the installed apps from an approved list - Play Store, Chrome, Gmail, Search, Photos, Drive, Maps, YouTube, YouTube Music, Calendar - placed after your content and before **App functions**; without Play services, no section appears at all. The very first group of widgets opens with one cell chosen for your device - an interactive Google Maps frame for a car head unit, or YouTube in its own group on a tablet.
     image_bookmark:
       shot_id: launcher.reset-fresh-desktop-seed
       device_profile: phone
@@ -76,16 +78,40 @@ steps:
     title: Move a whole section at once
     text: |
       While arranging the desktop, dragging a section heading moves the section and every cell under it together, one orientation at a time. The same **Section Actions** menu that offers **Rename Section**, **Re-sort Section** and **Delete Section** also carries **Move up** and **Move down**, for a keyboard, a D-pad or a screen reader, and **Remove Header Only**, which takes just the heading off and keeps its shortcuts. More on arranging sections is in [Arranging the desktop](page:launcher.desktop-folders-and-pages).
+    image_bookmark:
+      shot_id: launcher.launcher-settings-and-reset-reorder-sections
+      device_profile: phone
+      screen_state: launcher-launcher-settings-and-reset-reorder-sections
+      alt: "Fast Media Sorter & Organizer screen showing Move a whole section at once"
+      caption: "Move a whole section at once."
+      title: "Screenshot: Move a whole section at once"
+      desc: "App UI demonstrating Move a whole section at once (phone)."
   - number: 7
     id: legible-surfaces
     title: Icons and surfaces that stay legible
     text: |
-      Desktop icons, the gadget picker and the feature chooser keep their own light and dark versions, so nothing turns invisible when you switch the app's [color theme](term:color-theme). One **Widget backdrop opacity** setting, in the **Appearance** group, sets how see-through the card behind widgets, labels, section headers and the Start panel is - from **0% (Transparent)** to **100% (Opaque)**, defaulting to **25% (Default)**. Switching the system theme while you are arranging the desktop no longer interrupts you - edit mode stays exactly where you left it.
+      Desktop icons, the gadget picker and the feature chooser keep their own light and dark versions, so nothing turns invisible when you switch the app's [color theme](term:color-theme). One **Widget backdrop opacity** setting, in the **Appearance** group, sets how see-through the card behind widgets, labels, section headers and the Start panel is - from **0% (Transparent)** to **100% (Opaque)** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). Switching the system theme while you are arranging the desktop no longer interrupts you - edit mode stays exactly where you left it.
+    image_bookmark:
+      shot_id: launcher.launcher-settings-and-reset-legible-surfaces
+      device_profile: phone
+      screen_state: launcher-launcher-settings-and-reset-legible-surfaces
+      alt: "Fast Media Sorter & Organizer screen showing Icons and surfaces that stay legible"
+      caption: "Icons and surfaces that stay legible."
+      title: "Screenshot: Icons and surfaces that stay legible"
+      desc: "App UI demonstrating Icons and surfaces that stay legible (phone)."
   - number: 8
     id: web-portal
     title: A guided tour online
     text: |
       An in-app link in the launcher settings opens an online walkthrough of the desktop, in your own language, with screenshots and - on a car head unit or a tablet - a tour built for that device.
+    image_bookmark:
+      shot_id: launcher.launcher-settings-and-reset-web-portal
+      device_profile: phone
+      screen_state: launcher-launcher-settings-and-reset-web-portal
+      alt: "Fast Media Sorter & Organizer screen showing A guided tour online"
+      caption: "A guided tour online."
+      title: "Screenshot: A guided tour online"
+      desc: "App UI demonstrating A guided tour online (phone)."
 outcome: |
   The launcher settings are a few taps to scan instead of a long list, a reset puts the desktop back to day one without touching your resources or favorites, and a fresh desktop already looks right for the device it is running on.
 tips:

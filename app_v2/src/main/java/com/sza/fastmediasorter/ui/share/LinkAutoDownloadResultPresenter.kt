@@ -46,7 +46,9 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
         isAuthRetry: Boolean = false,
         onAuthRetryRequested: suspend (originalUrl: String) -> Unit = {},
     ) {
-        val openInPlayer = settings.getSettings().first().linkAutoDownloadOpenInPlayer
+        val currentSettings = settings.getSettings().first()
+        val openInPlayer = currentSettings.linkAutoDownloadOpenInPlayer
+        val suppressSuccessNotification = currentSettings.linkDownloadSuppressSuccessNotification
         // S0223: a single-asset video saved through the Downloads fallback path (typical for
         // Instagram `/p/` single-video posts that ig-api sniffs as a 1-asset result with mp4
         // candidates) is functionally complete from the user's perspective. The legacy
@@ -70,7 +72,7 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
             is LinkAutoDownloadCoordinator.Result.Saved -> {
                 if (openInPlayer && result.openInPlayerUri != null) {
                     launchPlayer(hostActivity, result.openInPlayerUri)
-                } else if (!notificationShown) {
+                } else if (!notificationShown && !suppressSuccessNotification) {
                     // S0981: suppress only the duplicate toast when the worker already posted a
                     // result notification; the auto-open path above is never suppressed.
                     toast(R.string.s0116_toast_saved_to_resource, result.fileName)
@@ -79,7 +81,7 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
             is LinkAutoDownloadCoordinator.Result.FellBackToDownloads -> {
                 if (openInPlayer && result.openInPlayerUri != null) {
                     launchPlayer(hostActivity, result.openInPlayerUri)
-                } else if (!notificationShown) {
+                } else if (!notificationShown && !suppressSuccessNotification) {
                     toast(R.string.s0116_toast_saved_to_downloads, result.fileName)
                 }
             }
@@ -89,7 +91,7 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
                     // file when the setting is on, matching single-item behaviour and the notification tap.
                     if (openInPlayer && result.summary.firstSavedUri != null) {
                         launchPlayer(hostActivity, result.summary.firstSavedUri)
-                    } else if (!notificationShown) {
+                    } else if (!notificationShown && !suppressSuccessNotification) {
                         toast(R.string.s0117_toast_batch_saved, result.summary.successCount)
                     }
                 } else {

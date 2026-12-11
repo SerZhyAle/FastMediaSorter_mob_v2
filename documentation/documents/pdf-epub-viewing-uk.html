@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -466,6 +467,10 @@ layout: null
                         <p>Пересуватися документом можна кількома способами - користуйтеся тим, який зручніший:</p>
                         <ul><li>Торкніться стрілок унизу екрана для попередньої чи наступної сторінки.</li><li>Гортайте сторінку вгору для наступної і вниз для попередньої. Досить повільного спокійного руху одним пальцем - різкий змах не потрібен.</li><li>Коли ви наблизили масштаб, гортайте вгору або вниз <strong>двома пальцями</strong> разом. Розведення чи зведення пальців і далі масштабує, а сторінку не гортає.</li><li>Торкніться лічильника сторінок, наприклад <strong>3 / 12</strong>. У вікні <strong>Перейти до сторінки</strong> введіть номер сторінки та торкніться <strong>Перейти</strong>.</li><li>Скористайтеся кнопками на краях панелі, щоб перейти до першої або останньої сторінки. Кнопка переходу на початок стоїть трохи осторонь від стрілки назад, тож ви не втратите своє місце через випадковий дотик.</li><li>Якщо застосунок працює арабською або урду, стрілки сторінок дивляться в інший бік: у документі, який читається справа наліво, наступна сторінка лежить ліворуч. Так само поводяться стрілки розділів у читалці EPUB і стрілки сторінок у переглядачі тексту.</li></ul>
                         <p>Наближуйте масштаб двома пальцями, як у будь-якому фото. Коли ви гортаєте сторінку, читалка зберігає той самий масштаб і положення, тож вузька колонка дрібного тексту лишається читабельною сторінка за сторінкою.</p>
+                        <figure class="doc-figure" data-shot-id="documents.pdf-viewer-mode">
+                            <img src="../assets/images/documents/pdf-viewer-mode.png" alt="Переглядач PDF зі сторінкою документа та елементами навігації й масштабу" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Гортання сторінок і навігація в переглядачі PDF.</figcaption>
+                        </figure>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 PDF з однієї сторінки
@@ -540,11 +545,19 @@ layout: null
                     <div class="doc-step-body">
                         <p>Відкрийте меню з трьома крапками і торкніться <strong>Пошук</strong> (в альбомній орієнтації кнопка пошуку стоїть прямо на панелі). Введіть слово. Збіги на поточній сторінці підсвічуються, а лічильник показує, наприклад, <strong>2/5</strong>; користуйтеся стрілками, щоб перейти від одного збігу до наступного.</p>
                         <p>Пошук працює лише на сторінці, де ви перебуваєте, і не зважає на великі й малі літери. Щоб шукати по всій книзі, відкрийте її як EPUB - див. <a href="office-docs-support-uk.html" class="doc-link">читання EPUB-книг</a>.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="documents.pdf-epub-viewing-search"
+                             data-device-profile="phone"
+                             data-screen-state="documents-pdf-epub-viewing-search"
+                             data-alt="Екран Fast Media Sorter & Organizer: Знайдіть слово на сторінці"
+                             data-caption="Знайдіть слово на сторінці."
+                             data-title="Знімок екрана: Знайдіть слово на сторінці"
+                             data-desc="Інтерфейс застосунку для кроку: Знайдіть слово на сторінці (phone)."></div>
                     </div>
                 </div>
 
                 <!-- Step 7 -->
-                <div class="doc-step" id="links">
+                <div class="doc-step" id="links" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">7</span>
                         <h2 class="doc-step-title">Відкрийте посилання з документа</h2>
@@ -563,6 +576,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Відкрийте меню з трьома крапками і торкніться <strong>Читати вголос</strong>. Власний голос вашого телефона прочитає текст поточної сторінки. Торкніться <strong>Читати вголос</strong> ще раз, щоб зупинити. Читання зупиняється, коли ви виходите з читалки.</p>
                         <p>Голос і його мову задано в налаштуваннях Android: <strong>Налаштування</strong>, <strong>Спеціальні можливості</strong> або <strong>Система</strong>, <strong>Синтез мовлення</strong> (точне розташування залежить від телефона).</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="documents.pdf-epub-viewing-read-aloud"
+                             data-device-profile="phone"
+                             data-screen-state="documents-pdf-epub-viewing-read-aloud"
+                             data-alt="Екран Fast Media Sorter & Organizer: Прослухайте сторінку вголос"
+                             data-caption="Прослухайте сторінку вголос."
+                             data-title="Знімок екрана: Прослухайте сторінку вголос"
+                             data-desc="Інтерфейс застосунку для кроку: Прослухайте сторінку вголос (phone)."></div>
                     </div>
                 </div>
 

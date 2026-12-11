@@ -160,6 +160,11 @@
         Fix   = 'A page states an edition count, a minimum Android version or an edition name that the declaration docs/flavors/public-editions.psd1 and the matrix docs/flavors/flavor-matrix.json do not give, or a build variant is declared nowhere. Correct the source text (a recipe under docs/content/, a document, or a generator) and regenerate the pages; declare a new variant in public-editions.psd1 as an edition or as not public.'
     }
 
+    'site-representation-pages' = @{
+        Repro = 'pwsh -NoProfile -File scripts/quality/assert-site-representation-pages.ps1'
+        Fix   = 'A published recipe under docs/content/recipes* violates SITE-REPRESENTATION 0.2 rule 7 (a step has no image, registered image_bookmark in docs/docs-screenshots-manifest.jsonl, or figure_exempt: vendor-ui with figure_exempt_reason) or rule 10 (repeats a setting default instead of linking SETTINGS_REFERENCE*.html). Update en, ru and uk recipes in lockstep and regenerate HTML via scripts/docs/generate-docs-pages.ps1.'
+    }
+
     'docs-search' = @{
         Repro = 'pwsh -NoProfile -File scripts/quality/assert-docs-search.ps1'
         Fix   = 'The documentation search index, its client script or the responsive stylesheet is broken. Regenerate the index with pwsh -NoProfile -File scripts/docs/generate-docs-search-index.ps1, then repair whatever asset the FAIL line names.'

@@ -144,8 +144,8 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:ellipsize="end"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="@dimen/item_detail_text_size_tiny"
                 tools:text="7.8 MB • 2026-12-09" />
 
         </LinearLayout>

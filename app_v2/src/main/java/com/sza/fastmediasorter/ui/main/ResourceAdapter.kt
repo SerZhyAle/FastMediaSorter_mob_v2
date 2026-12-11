@@ -954,12 +954,7 @@ class ResourceAdapter(
         }
 
         init {
-            ResourceRowPathPlacementManager(
-                binding.rootLayout,
-                binding.tvResourcePath,
-                binding.ivResourceTypeIcon,
-                binding.barrierRight
-            ).attach()
+            ResourceRowPathPlacementManager(binding).attach()
         }
 
         fun bind(resource: MediaResource, selectedId: Long?) {

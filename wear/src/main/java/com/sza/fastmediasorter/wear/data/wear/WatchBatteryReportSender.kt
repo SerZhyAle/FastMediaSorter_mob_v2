@@ -5,10 +5,10 @@ import android.os.SystemClock
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.wear.domain.model.WatchBatteryRuntimeSnapshot
 import com.sza.fastmediasorter.wear.domain.model.WearEventEnvelope
 import com.sza.fastmediasorter.wear.domain.model.WearEventEnvelopeCodec
 import com.sza.fastmediasorter.wear.domain.usecase.ReadWatchBatteryRuntimeUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.WatchBatteryRuntimeSnapshot
 import com.sza.fastmediasorter.wear.util.rethrowIfCancellation
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await

@@ -91,7 +91,7 @@ Assert-Equal 1 (Invoke-Walk @('act', '-Key', 'BACK', '-Repeat', '0')).Exit 'act 
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($walk, [ref]$tokens, [ref]$errors)
 Assert-Equal 0 $errors.Count 'walk.ps1 parses without errors'
-$wanted = @('Strip-ZeroWidth', 'Resolve-ScreenSizeFromOutput', 'Test-WalkLogNoiseLine', 'Read-TreeNodes', 'Format-Digest')
+$wanted = @('Strip-ZeroWidth', 'Resolve-ScreenSizeFromOutput', 'Test-WalkLogNoiseLine', 'Read-TreeNodes', 'Format-Digest', 'New-WalkSamplePdf', 'New-WalkSampleEpub')
 $functions = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $wanted }, $true)
 Assert-Equal $wanted.Count @($functions).Count 'all tested helper and digest functions are present in walk.ps1'
 foreach ($fn in $functions) { . ([scriptblock]::Create($fn.Extent.Text)) }
@@ -268,6 +268,27 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $gridFile -Force -ErrorAction SilentlyContinue
+}
+
+# S5519: opt-in -WithDocs fixture helpers produce valid 2-page PDF and 2-chapter EPUB
+$docsTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-docs-' + [guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory -Path $docsTmp -Force
+try {
+    $pdfFile = Join-Path $docsTmp 'walk_sample.pdf'
+    $epubFile = Join-Path $docsTmp 'walk_sample.epub'
+    New-WalkSamplePdf -OutFile $pdfFile
+    New-WalkSampleEpub -OutFile $epubFile
+    $pdfRaw = [System.IO.File]::ReadAllText($pdfFile, [System.Text.Encoding]::ASCII)
+    Assert-True ($pdfRaw.StartsWith('%PDF-1.4') -and $pdfRaw -match '/Count 2' -and $pdfRaw -match 'xref' -and $pdfRaw.TrimEnd().EndsWith('%%EOF')) 'New-WalkSamplePdf writes a valid 2-page PDF'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($epubFile)
+    try {
+        $entryNames = @($zip.Entries | ForEach-Object { $_.FullName })
+        Assert-True (($entryNames -contains 'mimetype') -and ($entryNames -contains 'META-INF/container.xml') -and ($entryNames -contains 'OEBPS/content.opf') -and ($entryNames -contains 'OEBPS/ch1.xhtml') -and ($entryNames -contains 'OEBPS/ch2.xhtml')) 'New-WalkSampleEpub writes a valid 2-chapter EPUB archive'
+    } finally { $zip.Dispose() }
+}
+finally {
+    Remove-Item -LiteralPath $docsTmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # ---------------------------------------------------------------------------------------------------

@@ -27,6 +27,8 @@ steps:
       The app can only see a folder that Windows has already offered to the network. On the PC, right-click the folder, open **Properties**, go to the **Sharing** tab and share it with a specific user or with everyone on the network. Microsoft's own walk-through covers every version of Windows: [File sharing over a network in Windows](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/file-sharing-over-a-network-in-windows).
 
       A NAS box shares folders the same way, from its own web interface instead of Windows - the wording differs by brand, but the idea (pick a folder, give it a name, decide who may open it) is identical.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Windows folder Properties Sharing tab (Windows OS UI)"
     callout:
       type: tip
       title: Prefer not to touch Windows sharing at all?
@@ -50,9 +52,17 @@ steps:
 
       - **Server IP** - the computer's address, for example `192.168.1.100`.
       - **Username** and **Password** of the shared folder, and **Domain (optional)** only if your network uses one ("Leave empty if not needed").
-      - **Port** - leave it at its default (`445`) unless you were told otherwise.
+      - **Port** - leave the standard SMB port (`445`) unless you were told otherwise.
       - **ShareName/subfolder** - the exact name Windows gave the share, for example `Common` or `Photos`.
       - **Resource Name** - what the folder is called in your resource list; leave it empty and the app names it for you.
+    image_bookmark:
+      shot_id: network.smb-connection-form
+      device_profile: phone
+      screen_state: smb-config-dialog
+      alt: "SMB Windows network share configuration dialog with server host and credentials"
+      caption: "Entering an SMB server address and credentials by hand."
+      title: "Screenshot: Manual SMB share form"
+      desc: "SMB Windows network share configuration dialog with server host and credentials."
   - number: 4
     id: test-connection
     title: Test the connection before you commit
@@ -69,6 +79,14 @@ steps:
     title: Why you never have to tune transfer speed by hand
     text: |
       Right after a network folder is added, the app quietly measures how fast it can read and write to it and picks the number of parallel transfer threads and the buffer size that suit that particular computer - nothing to watch, nothing to tap. A fast NAS on a good connection gets more parallel threads; a slow or congested one gets fewer, so copying does not choke it. You can still set the number of threads by hand in **Settings**, but there is normally no need to.
+    image_bookmark:
+      shot_id: network.smb-samba-shares-speed-tuning
+      device_profile: phone
+      screen_state: network-smb-samba-shares-speed-tuning
+      alt: "Fast Media Sorter & Organizer screen showing Why you never have to tune transfer speed by hand"
+      caption: "Why you never have to tune transfer speed by hand."
+      title: "Screenshot: Why you never have to tune transfer speed by hand"
+      desc: "App UI demonstrating Why you never have to tune transfer speed by hand (phone)."
   - number: 6
     id: when-it-goes-wrong
     title: When a shared folder cannot be reached
@@ -91,6 +109,14 @@ steps:
       [SMB](term:smb) is what Windows and most NAS boxes speak natively - you share a folder, and any computer or phone on the same network can browse it, no server address to remember beyond the computer's own name or IP. It only works on your local network, though: point it at a server on the internet and it will not connect.
 
       [FTP](term:ftp) and [SFTP](term:sftp) reach a server by its address instead of a share name, and they work just as well over the internet as on a home network - useful for a server that lives outside your house, or a NAS with FTP turned on instead of SMB. SFTP encrypts everything it sends; plain FTP does not, so use it only where SFTP is not offered. The full walk-through, including signing in with an SSH key, is in [Connecting SFTP and FTP servers](page:network.sftp-ftp-servers).
+    image_bookmark:
+      shot_id: network.smb-samba-shares-smb-vs-others
+      device_profile: phone
+      screen_state: network-smb-samba-shares-smb-vs-others
+      alt: "Fast Media Sorter & Organizer screen showing How SMB compares to FTP and SFTP, in plain terms"
+      caption: "How SMB compares to FTP and SFTP, in plain terms."
+      title: "Screenshot: How SMB compares to FTP and SFTP, in plain terms"
+      desc: "App UI demonstrating How SMB compares to FTP and SFTP, in plain terms (phone)."
 outcome: |
   The computer or NAS shows up in your resource list the moment you scan for it, a wrong password or a missing share tells you exactly what to fix, transfer speed tunes itself, and a resource that briefly drops off the network says so calmly instead of throwing an error at you.
 tips:

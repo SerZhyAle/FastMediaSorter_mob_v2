@@ -95,4 +95,10 @@
     <string name="playback_control_low_speed_mute_title">Lecture lente</string>
     <string name="playback_control_low_speed_mute_message">L\'audio en dessous de 0.5x est difficile à distinguer. Couper le son ?</string>
     <string name="playback_control_low_speed_mute_cancel">Garder le son</string>
+    <string name="player_video_error_title">Impossible de lire ce fichier</string>
+    <string name="player_video_error_decoder">Le décodeur vidéo de cet appareil n\'a pas pu lire ce fichier. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_unsupported">Ce format de fichier n\'est pas pris en charge sur cet appareil. Ouvrez le fichier dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_corrupt">Ce fichier semble endommagé ou son format n\'est pas reconnu. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
+    <string name="player_video_error_network_unsupported">Ce format de fichier n\'est pas pris en charge ici. Copiez le fichier dans un dossier local pour l\'ouvrir dans un autre lecteur, ou passez au fichier suivant.</string>
+    <string name="player_video_error_generic">Ce fichier n\'a pas pu être lu sur cet appareil. Ouvrez-le dans un autre lecteur ou passez au fichier suivant.</string>
 </resources>

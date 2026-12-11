@@ -84,7 +84,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/notes_unsaved_draft_discard"
                     android:focusable="true"
-                    android:src="@drawable/ic_clear"
+                    android:src="@drawable/ic_delete"
                     app:tint="?attr/colorOnSecondaryContainer" />
             </LinearLayout>
         </com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>

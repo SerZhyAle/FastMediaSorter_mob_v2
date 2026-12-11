@@ -139,7 +139,7 @@
             android:background="?attr/colorSurfaceVariant"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingEnd="8dp"
+            android:paddingEnd="@dimen/token_spacing_8"
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
@@ -169,7 +169,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:clipToPadding="false"
-            android:paddingBottom="8dp"
+            android:paddingBottom="@dimen/token_spacing_8"
             android:nextFocusUp="@id/btnToggleSelection"
             android:nextFocusDown="@id/fabDeleteSelected"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"

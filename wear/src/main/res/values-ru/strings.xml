@@ -1216,4 +1216,6 @@
     <string name="wear_battery_duration_m">%1$d мин</string>
     <string name="wear_battery_duration_lt1m">&lt; 1 мин</string>
     <string name="wear_battery_just_now">только что</string>
+    <string name="wear_image_decode_format_failed">%1$s не удалось показать на часах. Откройте его на телефоне.</string>
+    <string name="wear_image_decode_failed">Не удалось показать это изображение. Откройте его на телефоне.</string>
 </resources>

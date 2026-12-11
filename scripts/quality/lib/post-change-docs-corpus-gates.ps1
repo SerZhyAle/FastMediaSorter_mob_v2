@@ -51,6 +51,8 @@ $runsSiteOrigins = Test-AnyChangedFile '^([^/]+\.(html|css|js)$|README\.md$|_con
 
 $runsSiteFacts = Test-AnyChangedFile '^(index[^/]*\.html$|nolegal[^/]*\.html$|README\.md$|assets/site-ui\.js$|documentation/.*\.html$|docs/(content/.*\.md|README[^/]*\.md|QUICK_START[^/]*\.md|DOCUMENTATION_VOICE_GUIDE\.md|flavors/(flavor-matrix\.json|public-editions\.psd1))$|scripts/(quality/assert-site-facts\.ps1|docs/lib/site-facts\.ps1)$)'
 
+$runsSiteRepPages = Test-AnyChangedFile '^(docs/content/recipes[^/]*/.*\.md$|docs/docs-screenshots-manifest\.jsonl$|scripts/docs/generate-docs-pages\.ps1$|scripts/quality/assert-site-representation-pages(\.ps1$|\.tests/))'
+
 $argvDocsTermbase = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-docs-termbase.ps1"))
 if ($ScopeToFile -and $changedFiles.Count -gt 0) { $argvDocsTermbase += @('-ChangedFiles', ($changedFiles -join ',')) }
 
@@ -66,6 +68,7 @@ $argvShowcaseInventory = @('-NoProfile', '-File', (Join-Path $root "scripts/qual
 $runsDocsHubShell = Test-AnyChangedFile '^(documentation/(index|overview)[^/]*\.html$|documentation/design-system/index\.html$|scripts/docs/(update-docs-shell|DocumentationShell)\.ps1$|scripts/quality/assert-docs-hub-shell\.ps1$)'
 $argvDocsHubShell = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-docs-hub-shell.ps1"))
 $argvSiteFacts = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-site-facts.ps1"))
+$argvSiteRepPages = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-site-representation-pages.ps1"), '-Quiet')
 $runsReleasedAddresses = Test-AnyChangedFile '^(docs/site-released-addresses\.jsonl$|docs/site-redirects\.jsonl$|sitemap\.xml$|_config\.yml$|[^/]+\.(html|md)$|docs/.*\.(md|html)$|documentation/.*\.html$|q/|DOWNLOADS/|scripts/docs/(lib/(site|released)-addresses\.ps1|record-released-addresses\.ps1)$|scripts/quality/assert-released-addresses(\.ps1$|\.tests/))'
 $argvReleasedAddresses = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-released-addresses.ps1"), '-Quiet')
 $runsPortalPages = Test-AnyChangedFile '^(docs/media-exchange-portal/|scripts/docs/(portal-sections\.json|render-usage-schemes\.ps1|usage-schemes/)|scripts/quality/assert-portal-pages(\.ps1$|\.tests/))'
@@ -79,6 +82,7 @@ $argvDocsScreenshotsClean = @('-NoProfile', '-File', (Join-Path $root 'scripts/q
 if ($runsSiteAddresses) { Start-PooledGate @argvSiteAddresses }
 if ($runsSiteOrigins) { Start-PooledGate @argvSiteOrigins }
 if ($runsSiteFacts) { Start-PooledGate @argvSiteFacts }
+if ($runsSiteRepPages) { Start-PooledGate @argvSiteRepPages }
 if ($runsShowcaseInventory) { Start-PooledGate @argvShowcaseInventory }
 if ($runsDocsHubShell) { Start-PooledGate @argvDocsHubShell }
 if ($runsReleasedAddresses) { Start-PooledGate @argvReleasedAddresses }
@@ -123,6 +127,14 @@ if ($runsSiteFacts) {
 }
 else {
     Skip-Step "site-facts" "not applicable - no changed landing page, documentation page, recipe, README, label script, editions declaration or matrix"
+}
+
+# S5524: fatal - SITE-REPRESENTATION 0.2 rules 7 and 10; every published function-page step carries a figure, registered bookmark or vendor-ui exemption, and setting defaults stay in SETTINGS_REFERENCE*.html.
+if ($runsSiteRepPages) {
+    Invoke-Gate "site-representation-pages" { Invoke-GateChild @argvSiteRepPages }
+}
+else {
+    Skip-Step "site-representation-pages" "not applicable - no changed recipe under docs/content/recipes*, screenshot manifest, page generator or site-representation-pages gate"
 }
 
 # S4102: fatal - SITE-REPRESENTATION 0.1 rule 11; the closure that edits the showcase or the notes is the one that named the capability.

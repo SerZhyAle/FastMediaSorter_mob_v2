@@ -77,7 +77,7 @@
     <string name="external_control_answer_value">%1$s: %2$s</string>
     <string name="external_control_target_label">%1$s, %2$s, %3$s, %4$s</string>
     <string name="external_control_answer_truncated">The answer was too long to arrive in full.</string>
-    <string name="external_control_class_device_power">Commands that turn this device off or restart it</string>
+    <string name="external_control_class_device_power">Commands that control this device\'s power and screen</string>
     <string name="external_control_transport_via_gd">via GD</string>
     <string name="external_control_waiting_gd">Waiting for the answer via GD, up to %1$d min..</string>
     <string name="external_control_class_runs_code">Commands that run your terminal text on this device</string>

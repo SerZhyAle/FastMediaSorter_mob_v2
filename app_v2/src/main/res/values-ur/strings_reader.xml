@@ -96,4 +96,14 @@
     <string name="text_unreadable_bytes">کچھ حروف %1$s کے طور پر پڑھے نہیں جا سکتے اور متبادل نشانات کے طور پر دکھائے گئے ہیں۔</string>
     <string name="pdf_search_scanning_page">صفحہ %1$d..</string>
     <string name="pdf_search_document_no_text">اس دستاویز میں کوئی متن نہیں ملا</string>
+    <string name="text_editor_mode_switch_to_list">فہرست ویو میں جائیں</string>
+    <string name="text_editor_mode_switch_to_text">متن موڈ میں جائیں</string>
+    <string name="text_editor_checklist_add_item">آئٹم شامل کریں</string>
+    <string name="text_editor_checklist_item_hint">فہرست کی آئٹم..</string>
+    <string name="text_editor_checklist_edit_item">آئٹم میں ترمیم کریں</string>
+    <string name="text_editor_checklist_done_editing">ترمیم مکمل کریں</string>
+    <string name="text_editor_checklist_delete_item">آئٹم حذف کریں</string>
+    <string name="text_editor_checklist_state_plain">آئٹم %1$s، عام۔ تیار کے طور پر نشان زد کرنے کے لیے ٹیپ کریں۔</string>
+    <string name="text_editor_checklist_state_ready">آئٹم %1$s، تیار۔ مکمل کے طور پر نشان زد کرنے کے لیے ٹیپ کریں۔</string>
+    <string name="text_editor_checklist_state_done">آئٹم %1$s، مکمل۔ عام پر واپس لانے کے لیے ٹیپ کریں۔</string>
 </resources>

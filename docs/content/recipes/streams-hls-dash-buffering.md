@@ -57,6 +57,14 @@ steps:
       A live TV channel keeps only the last few minutes of its broadcast available. If a slow moment leaves the player too far behind, that part has already disappeared from the server. Instead of calling the channel dead, Fast Media Sorter & Organizer jumps back to the current moment of the broadcast and carries on. You may notice a small jump in the picture; there is no dialog and the channel keeps its green mark.
 
       Short network drops and busy servers are treated the same way: the player tries again a few times, waiting a little longer each time, before it gives up. The picture follows the broadcast closely, so a live channel stays live.
+    image_bookmark:
+      shot_id: streams.hls-dash-buffering-live-edge
+      device_profile: phone
+      screen_state: streams-hls-dash-buffering-live-edge
+      alt: "Fast Media Sorter & Organizer screen showing Live TV that falls behind catches up by itself"
+      caption: "Live TV that falls behind catches up by itself."
+      title: "Screenshot: Live TV that falls behind catches up by itself"
+      desc: "App UI demonstrating Live TV that falls behind catches up by itself (phone)."
   - number: 4
     id: adaptive-quality
     title: Picture quality follows your connection
@@ -66,6 +74,14 @@ steps:
       Every few minutes the player also tries the next quality up. It keeps it only if the picture really gets there and plays well for a while; if your line cannot carry it, the player tries again less and less often, up to about once an hour.
 
       The app remembers for each channel the quality it settled on, for about a week. Next time you open that channel, it starts right there instead of stumbling through the same pauses again - even after you update the catalog. Channels with only one quality, and RTSP cameras, are left as they are.
+    image_bookmark:
+      shot_id: streams.hls-dash-buffering-adaptive-quality
+      device_profile: phone
+      screen_state: streams-hls-dash-buffering-adaptive-quality
+      alt: "Fast Media Sorter & Organizer screen showing Picture quality follows your connection"
+      caption: "Picture quality follows your connection."
+      title: "Screenshot: Picture quality follows your connection"
+      desc: "App UI demonstrating Picture quality follows your connection (phone)."
   - number: 5
     id: offline
     title: When your phone itself is offline
@@ -73,6 +89,14 @@ steps:
       If the phone has neither Wi-Fi nor mobile data, tapping a channel does not start an endless spinner. You see the message **No network. Connect to Wi-Fi or mobile data to play streams.** right away.
 
       If the connection drops while a channel plays and does not come back, the dialog **No connection** appears: the channel stopped because your device is offline. The channel keeps its amber mark, because it was not the channel's fault, and the dialog does not offer to remove it.
+    image_bookmark:
+      shot_id: streams.hls-dash-buffering-offline
+      device_profile: phone
+      screen_state: streams-hls-dash-buffering-offline
+      alt: "Fast Media Sorter & Organizer screen showing When your phone itself is offline"
+      caption: "When your phone itself is offline."
+      title: "Screenshot: When your phone itself is offline"
+      desc: "App UI demonstrating When your phone itself is offline (phone)."
   - number: 6
     id: channel-gone
     title: When a channel really does not answer

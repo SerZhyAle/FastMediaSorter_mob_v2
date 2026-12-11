@@ -187,7 +187,22 @@ foreach ($page in @('docs/OPEN_SOURCE.md', 'docs/OPEN_SOURCE-ru.md', 'docs/OPEN_
     $body = Get-Content -LiteralPath $full -Raw
     Assert-That -Name "$page names the GPL component" -Condition ($body -match 'NewPipeExtractor')
     Assert-That -Name "$page scopes the GPL component to noLegal" -Condition ($body -match 'NewPipeExtractor.*noLegal')
+    Assert-That -Name "$page names tessdata_fast OCR models" -Condition ($body -match 'github:tesseract-ocr/tessdata_fast')
+    Assert-That -Name "$page names tessdata_best OCR models" -Condition ($body -match 'github:tesseract-ocr/tessdata_best')
     Assert-That -Name "$page carries the generated-file banner" -Condition ($body -match 'generate-oss-notices\.ps1')
+}
+
+foreach ($ocrFlavor in @('standard', 'nolegal', 'legacy', 'vr', 'xr')) {
+    $rawPath = Join-Path $RepoRoot "app_v2/src/main/res/raw/oss_notices_$ocrFlavor.json"
+    $rawBody = Get-Content -LiteralPath $rawPath -Raw
+    Assert-That -Name "oss_notices_$ocrFlavor includes tessdata_fast" -Condition ($rawBody -match 'github:tesseract-ocr/tessdata_fast')
+    Assert-That -Name "oss_notices_$ocrFlavor includes tessdata_best" -Condition ($rawBody -match 'github:tesseract-ocr/tessdata_best')
+}
+foreach ($nonOcrFlavor in @('lite', 'photos', 'foss')) {
+    $rawPath = Join-Path $RepoRoot "app_v2/src/main/res/raw/oss_notices_$nonOcrFlavor.json"
+    $rawBody = Get-Content -LiteralPath $rawPath -Raw
+    Assert-That -Name "oss_notices_$nonOcrFlavor omits tessdata_fast" -Condition (-not ($rawBody -match 'github:tesseract-ocr/tessdata_fast'))
+    Assert-That -Name "oss_notices_$nonOcrFlavor omits tessdata_best" -Condition (-not ($rawBody -match 'github:tesseract-ocr/tessdata_best'))
 }
 
 Write-Host ''

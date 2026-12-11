@@ -66,7 +66,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/margin_small"
-            app:str_icon="@drawable/ic_audio"
             app:str_title="@string/enable_slideshow_background_music"
             app:str_subtitle="@string/setting_slideshow_background_music_desc"
             app:layout_constraintTop_toBottomOf="@id/cbPlayToEnd" />
@@ -77,7 +76,6 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/settings_nested_margin_start"
             android:visibility="gone"
-            app:ssr_icon="@drawable/ic_resource"
             app:ssr_title="@string/music_resource_label"
             app:ssr_value="@string/no_music_source_selected"
             app:layout_constraintTop_toBottomOf="@id/rowDialogSlideshowMusic" />

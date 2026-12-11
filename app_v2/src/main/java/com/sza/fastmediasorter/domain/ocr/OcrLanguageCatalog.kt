@@ -27,8 +27,13 @@ data class OcrLanguage(
 }
 
 /**
- * The only source of OCR language identity and model provenance. A code missing here is unsupported: callers
- * report it instead of substituting English.
+ * The only source of OCR language identity and model provenance (`OCR-OVERLAY` 1.5 section B). A code missing
+ * here is unsupported: callers report it instead of substituting English.
+ *
+ * Model licence: Apache-2.0 for every `tessdata_fast` and `tessdata_best` artifact at upstream tag `4.1.0`
+ * (downloaded unmodified directly from GitHub on user request; not bundled or rehosted). The model licence is
+ * independent of the `Tesseract4Android` runtime licence (Apache-2.0; bundles Tesseract Apache-2.0 and
+ * Leptonica BSD-2-Clause). Public and in-app notices are generated from `scripts/docs/oss-licenses.psd1`.
  */
 object OcrLanguageCatalog {
 

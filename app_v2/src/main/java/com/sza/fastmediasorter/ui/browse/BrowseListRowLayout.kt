@@ -9,6 +9,7 @@ import androidx.core.view.isGone
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.databinding.ItemMediaFileBinding
 import com.sza.fastmediasorter.ui.common.RowTouchTarget
 
 /**
@@ -35,13 +36,21 @@ class BrowseListRowLayout @JvmOverloads constructor(
 
     override fun onFinishInflate() {
         super.onFinishInflate()
-        thumbnail = findViewById(R.id.flThumbnailFrame) ?: findViewById(R.id.ivThumbnail)
-        fileName = findViewById(R.id.tvFileName)
-        checkbox = findViewById(R.id.cbSelect)
-        actions = ACTION_IDS.map { findViewById<View>(it) }
-        val fileInfo = findViewById<View>(R.id.tvFileInfo)
-        val dragHandle = findViewById<View>(R.id.ivDragHandle)
-        val moved = actions + listOf(thumbnail, fileName, fileInfo, dragHandle)
+        val row = ItemMediaFileBinding.bind(this)
+        // Only the noLegal row frames its thumbnail, so the frame is not a field of the standard binding.
+        thumbnail = findViewById<View>(R.id.flThumbnailFrame) ?: row.ivThumbnail
+        fileName = row.tvFileName
+        checkbox = row.cbSelect
+        actions = listOf(
+            row.btnFavorite,
+            row.btnOverflowMenu,
+            row.btnCopyItem,
+            row.btnMoveItem,
+            row.btnRenameItem,
+            row.btnDeleteItem,
+            row.btnPlayInline
+        )
+        val moved = actions + listOf(thumbnail, fileName, row.tvFileInfo, row.ivDragHandle)
         inlineEdges = moved.map { it to Edges.of(it.layoutParams as LayoutParams) }
     }
 
@@ -157,14 +166,5 @@ class BrowseListRowLayout @JvmOverloads constructor(
     private companion object {
         const val MIN_TEXT_WIDTH_SP = 80f
         const val CHECKBOX_SLOT_DP = 28
-        val ACTION_IDS = listOf(
-            R.id.btnFavorite,
-            R.id.btnOverflowMenu,
-            R.id.btnCopyItem,
-            R.id.btnMoveItem,
-            R.id.btnRenameItem,
-            R.id.btnDeleteItem,
-            R.id.btnPlayInline
-        )
     }
 }

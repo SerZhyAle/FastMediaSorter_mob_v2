@@ -107,9 +107,10 @@ layout: null
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
+    <link rel="stylesheet" href="../../assets/sza-kit.css">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../assets/docs.css">
 </head>
@@ -431,7 +432,7 @@ layout: null
                         <h2 class="doc-step-title">Настройте время автоотключения экрана</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Откройте параметры лаунчера (<strong>Настройки лаунчера</strong> в контекстном меню или через <strong>Настройки</strong> -> <strong>Общие</strong> -> <strong>Системные настройки лаунчера</strong>) и в группе <strong>Рабочий стол</strong> найдите пункт <strong>Таймаут экрана</strong>. Выберите <strong>Выключено (никогда)</strong>, один из готовых пресетов от <strong>5 секунд</strong> до <strong>300 секунд (5 мин)</strong> либо введите точное количество секунд. При поддержке оборудованием таймер блокирует устройство аналогично кнопке питания (на устройствах с Always On Display сохраняется системный экран ожидания); на устройствах без системной блокировки лаунчер включает собственный энергосберегающий черный экран. По умолчанию установлено 30 секунд.</p>
+                        <p>Откройте параметры лаунчера (<strong>Настройки лаунчера</strong> в контекстном меню или через <strong>Настройки</strong> -> <strong>Общие</strong> -> <strong>Системные настройки лаунчера</strong>) и в группе <strong>Рабочий стол</strong> найдите пункт <strong>Таймаут экрана</strong>. Выберите <strong>Выключено (никогда)</strong>, один из готовых пресетов либо введите точное количество секунд (исходные значения и диапазон см. в <a href="../../docs/SETTINGS_REFERENCE-ru.html" class="doc-link">справочнике настроек</a>). При поддержке оборудованием таймер блокирует устройство аналогично кнопке питания (на устройствах с Always On Display сохраняется системный экран ожидания); на устройствах без системной блокировки лаунчер включает собственный энергосберегающий чёрный экран.</p>
                         <figure class="doc-figure" data-shot-id="launcher.screen-timeout-dialog">
                             <img src="../assets/images/launcher/screen-timeout-dialog.png" alt="Диалог Таймаут экрана в группе Рабочий стол с вариантом Выключено и пресетами в секундах" class="doc-screenshot" loading="lazy" />
                             <figcaption>Выбор таймаута экрана в группе параметров «Рабочий стол».</figcaption>
@@ -447,6 +448,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>За несколько секунд до отключения экран плавно приглушает яркость, предупреждая о скором отключении: достаточно бросить взгляд на экран или коснуться его, чтобы продлить активный режим.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.screen-dimming-and-timeout-dim-warning"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-screen-dimming-and-timeout-dim-warning"
+                             data-alt="Экран Fast Media Sorter & Organizer: Предупреждающее плавное затемнение"
+                             data-caption="Предупреждающее плавное затемнение."
+                             data-title="Скриншот: Предупреждающее плавное затемнение"
+                             data-desc="Интерфейс приложения для шага: Предупреждающее плавное затемнение (phone)."></div>
                     </div>
                 </div>
 
@@ -472,10 +481,10 @@ layout: null
                         <h2 class="doc-step-title">Постоянная подсветка во время зарядки</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Параметр <strong>Таймаут экрана при зарядке</strong> в той же группе <strong>Рабочий стол</strong> активируется при подключении проводного или беспроводного зарядного устройства. По умолчанию установлено значение <strong>Выключено (никогда)</strong>, поэтому подключенный к питанию смартфон или планшет остается включенным, если вы явно не зададите отдельный таймер.</p>
+                        <p>Параметр <strong>Таймаут экрана при зарядке</strong> в той же группе <strong>Рабочий стол</strong> активируется при подключении проводного или беспроводного зарядного устройства. Он позволяет оставить экран включённым на зарядке или задать отдельный таймер (см. <a href="../../docs/SETTINGS_REFERENCE-ru.html" class="doc-link">справочник настроек</a>).</p>
                         <figure class="doc-figure" data-shot-id="launcher.screen-timeout-charging-dialog">
                             <img src="../assets/images/launcher/screen-timeout-charging-dialog.png" alt="Диалог Таймаут экрана при зарядке со значением Выключено по умолчанию" class="doc-screenshot" loading="lazy" />
-                            <figcaption>Таймаут экрана при зарядке - отключен по умолчанию.</figcaption>
+                            <figcaption>Таймаут экрана при зарядке.</figcaption>
                         </figure>
                     </div>
                 </div>
@@ -487,7 +496,15 @@ layout: null
                         <h2 class="doc-step-title">Стартовые значения для разных типов устройств</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Для автомагнитолы или цифровой фоторамки <span class="doc-link-term" data-term="device-profile">профиль устройства</span> автоматически устанавливает <strong>Таймаут экрана</strong> в значение <strong>Выключено (никогда)</strong>, чтобы экран не гас во время вождения или демонстрации фото. Для остальных типов устройств по умолчанию задано 30 секунд. Вы можете изменить это значение в любой момент.</p>
+                        <p>Для автомагнитолы или цифровой фоторамки <span class="doc-link-term" data-term="device-profile">профиль устройства</span> автоматически устанавливает <strong>Таймаут экрана</strong> в значение <strong>Выключено (никогда)</strong>, чтобы экран не гас во время вождения или демонстрации фото; для остальных типов устройств применяется пресет профиля (см. <a href="../../docs/SETTINGS_REFERENCE-ru.html" class="doc-link">справочник настроек</a>). Вы можете изменить это значение в любой момент.</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.screen-dimming-and-timeout-profile-defaults"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-screen-dimming-and-timeout-profile-defaults"
+                             data-alt="Экран Fast Media Sorter & Organizer: Стартовые значения для разных типов устройств"
+                             data-caption="Стартовые значения для разных типов устройств."
+                             data-title="Скриншот: Стартовые значения для разных типов устройств"
+                             data-desc="Интерфейс приложения для шага: Стартовые значения для разных типов устройств (phone)."></div>
                     </div>
                 </div>
 
@@ -499,6 +516,14 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Двойное касание по пустому месту рабочего стола мгновенно блокирует экран, не дожидаясь срабатывания таймера. Воспроизведение запущенной музыки при этом продолжается без перебоев (см. <a href="desktop-gestures-and-shortcuts-ru.html" class="doc-link">Блокировка экрана двойным касанием</a>).</p>
+                        <div class="doc-img-bookmark" hidden
+                             data-shot-id="launcher.screen-dimming-and-timeout-lock-now"
+                             data-device-profile="phone"
+                             data-screen-state="launcher-screen-dimming-and-timeout-lock-now"
+                             data-alt="Экран Fast Media Sorter & Organizer: Мгновенная блокировка без ожидания таймера"
+                             data-caption="Мгновенная блокировка без ожидания таймера."
+                             data-title="Скриншот: Мгновенная блокировка без ожидания таймера"
+                             data-desc="Интерфейс приложения для шага: Мгновенная блокировка без ожидания таймера (phone)."></div>
                     </div>
                 </div>
 

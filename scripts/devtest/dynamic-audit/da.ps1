@@ -69,9 +69,10 @@
 
     Every verb that touches a device runs Assert-DaEmulatorTarget first: only a serial matching
     ^emulator-\d+$ whose kernel reports ro.kernel.qemu=1 is accepted (docs/DEVICE_FLEET.md). Mutating
-    verbs (Fixture publish) also require the Preflight precondition. Storage: the ticket scratch root
-    temp/S4166 (state/, private/ under a current-user ACL with encrypted archives, runs/, fixtures/);
-    DA_STATE_DIR overrides the state directory.
+    verbs (Fixture publish) also require the Preflight precondition. Storage: tracked fault catalogue at
+    scripts/devtest/dynamic-audit/faults.json; gitignored audit data and reports under dev/dynamic-audit/
+    (DA_AUDIT_DIR overrides the audit folder); scratch root temp/S4166 (state/, private/ under a
+    current-user ACL with encrypted archives, runs/, fixtures/; DA_STATE_DIR overrides the state directory).
 
 .PARAMETER Verb
     Preflight, Backup, VerifyBackup, BeginMutation, Restore, Recover, Fixture, Status, BuildInventory,
@@ -97,7 +98,7 @@
     For -Verb Analyze: the run directory; defaults to runs/<RunId>.
 
 .PARAMETER Fault
-    For scene C15: one fault id from PLAN/S4166_deep-dynamic-audit/audit/faults.json (F01..).
+    For scene C15: one fault id from scripts/devtest/dynamic-audit/faults.json (F01..).
 
 .PARAMETER FreshBackup
     For -Verb Heavy: take and verify a new backup instead of reusing the current verified one.
@@ -281,7 +282,7 @@ try {
         # verification and restore rely on (a same-named copy once replaced it silently).
         . (Join-Path $PSScriptRoot 'lib\da-inventory.ps1')
         $daPaths = Get-DaPaths
-        $daBuilt = Invoke-DaBuildInventory -RepoRoot $daPaths.RepoRoot
+        $daBuilt = Invoke-DaBuildInventory -RepoRoot $daPaths.RepoRoot -AuditRoot $daPaths.AuditRoot
         $daCode = $daCodes.Ok
         $daDetail = "wrote $(@($daBuilt.Written).Count) audit data files from the live inventories"
     }
@@ -305,9 +306,7 @@ try {
     }
     elseif ($Verb -eq 'BuildUCards') {
         $daPaths = Get-DaPaths
-        $daAuditRoot = Join-Path $daPaths.RepoRoot 'PLAN/S4166_deep-dynamic-audit/audit'
-        $daReportsRoot = Join-Path $daPaths.RepoRoot 'PLAN/S4166_deep-dynamic-audit/reports'
-        $daCards = Write-DaUCards -RepoRoot $daPaths.RepoRoot -AuditRoot $daAuditRoot -ReportsRoot $daReportsRoot
+        $daCards = Write-DaUCards -RepoRoot $daPaths.RepoRoot -AuditRoot $daPaths.AuditRoot -ReportsRoot $daPaths.ReportsRoot
         $daCode = $daCodes.Ok
         $daDetail = "wrote $(@($daCards.Written).Count) files (switch cards and the owner's execution protocol)"
     }

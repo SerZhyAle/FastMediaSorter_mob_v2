@@ -27,6 +27,8 @@ steps:
       [Fast Media Sorter & Sharing for Windows](term:windows-companion) is a program for the PC, not for the phone. It has three optional parts - a viewer and sorter, folder sharing and the exchange server - and this page is about folder sharing: picking a folder or two and publishing them so this app can open them, no NAS and no typing a server address by hand. Install the program [viewer first](../../docs/media-exchange-portal/windows-servers.html#viewer-first), or [server first](../../docs/media-exchange-portal/windows-servers.html#server-first) for a PC that only serves. The first-time [welcome wizard](term:welcome-wizard)'s Network sources page already mentions it, with a short note - "Media on a Windows PC? Fast Media Sorter & Sharing for Windows shares those folders here in a couple of clicks - no server setup needed." - next to a **Get the Windows app** button that opens its site.
 
       Whatever it shares arrives here as an ordinary [SFTP](term:sftp) [resource](term:resource), read-only or writable, sitting in the resource list next to everything else - there is no separate "companion folder" type to learn.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Windows PC desktop companion application outside Android (separate desktop product UI)"
   - number: 2
     id: import-file
     title: Bring in a shared config with one tap
@@ -58,6 +60,14 @@ steps:
       Nothing shared yet, or not sure the PC side is set up right? Tap **How to publish PC folders to Android** - it sits right in the **SFTP / FTP** form's header on **Add Resource**, and again in **Settings**, so it is just as reachable when there is nothing to import yet. Both open the companion program's own setup guide in your browser.
 
       This link shows up on the Standard, noLegal, Photos and Legacy editions. Where it is missing, the two import buttons above still work once the PC side is set up.
+    image_bookmark:
+      shot_id: network.windows-companion-publish-guide
+      device_profile: phone
+      screen_state: network-windows-companion-publish-guide
+      alt: "Fast Media Sorter & Organizer screen showing Read the PC-side setup guide, right from the phone"
+      caption: "Read the PC-side setup guide, right from the phone."
+      title: "Screenshot: Read the PC-side setup guide, right from the phone"
+      desc: "App UI demonstrating Read the PC-side setup guide, right from the phone (phone)."
   - number: 5
     id: stay-connected
     title: Why the folder keeps opening, wherever you are
@@ -65,11 +75,27 @@ steps:
       A companion folder remembers more than one way to reach the PC - the address on your home Wi-Fi, and, once the PC's owner set up port forwarding or the companion program's own internet access, an address that works from anywhere. The app always tries the nearby one first and only reaches further when it has to, so the same folder keeps opening as the phone moves between home Wi-Fi and mobile data - no re-adding it, no rescanning a code.
 
       *Standard edition.* The phone also listens for the companion program announcing itself on the local network. If the PC changed address, or the QR code you scanned was out of date, the app still finds it - matched by the same host key it already trusts, not by an address that may have moved.
+    image_bookmark:
+      shot_id: network.windows-companion-stay-connected
+      device_profile: phone
+      screen_state: network-windows-companion-stay-connected
+      alt: "Fast Media Sorter & Organizer screen showing Why the folder keeps opening, wherever you are"
+      caption: "Why the folder keeps opening, wherever you are."
+      title: "Screenshot: Why the folder keeps opening, wherever you are"
+      desc: "App UI demonstrating Why the folder keeps opening, wherever you are (phone)."
   - number: 6
     id: writable-folders
     title: When you can add and delete too, not just look
     text: |
       *Standard edition.* A folder can be shared from the companion program as writable. When it is, this app can upload into it, rename things, delete them and move files into it, exactly like any other network resource. A folder shared without that flag, or shared by an older version of the companion program, stays view-only, as before.
+    image_bookmark:
+      shot_id: network.windows-companion-writable-folders
+      device_profile: phone
+      screen_state: network-windows-companion-writable-folders
+      alt: "Fast Media Sorter & Organizer screen showing When you can add and delete too, not just look"
+      caption: "When you can add and delete too, not just look."
+      title: "Screenshot: When you can add and delete too, not just look"
+      desc: "App UI demonstrating When you can add and delete too, not just look (phone)."
   - number: 7
     id: connection-trouble
     title: If the shared folder cannot be reached

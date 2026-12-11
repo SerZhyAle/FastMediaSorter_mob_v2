@@ -90,6 +90,14 @@ steps:
       - **Escape** - leave the current screen.
 
       The media keys of a keyboard or a remote - play, pause, next, previous, fast forward and rewind - work too. Every one of these keys can be changed on the **Controls & Keybindings** screen - type *keybindings* into the Settings search to jump to its row; how to do that is in [Controls and key remapping](page:settings.controls-and-key-remapping).
+    image_bookmark:
+      shot_id: general.keyboard-dpad-tv-navigation-shortcuts
+      device_profile: tv
+      screen_state: general-keyboard-dpad-tv-navigation-shortcuts
+      alt: "Fast Media Sorter & Organizer screen showing Use the keyboard shortcuts"
+      caption: "Use the keyboard shortcuts."
+      title: "Screenshot: Use the keyboard shortcuts"
+      desc: "App UI demonstrating Use the keyboard shortcuts (tv)."
     callout:
       type: tip
       title: A key for a quick sort

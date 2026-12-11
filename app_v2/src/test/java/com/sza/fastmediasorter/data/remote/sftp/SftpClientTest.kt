@@ -114,7 +114,14 @@ class SftpClientTest {
     @Test
     fun `withConnection skips idle disconnect touch and arm when host is cached unreachable`() = runTest {
         val idlePolicy = mockk<IdleDisconnectPolicy>(relaxed = true)
-        val client = testClient(mockk(relaxed = true), idlePolicy = idlePolicy)
+        // A host with no stored resource, as the real registries see it: the info comes back unchanged and no
+        // local root waits for a proof. A relaxed registry answers a fresh mock proof on every call, so S4677's
+        // proveLocalRoot -> verifyRootProof -> exists -> withConnection never ends.
+        val proofRegistry = mockk<SftpRootProofRegistry>(relaxed = true).also {
+            coEvery { it.withProof(any(), any()) } answers { firstArg() }
+            coEvery { it.unprovenLocal(any(), any()) } returns null
+        }
+        val client = testClient(mockk(relaxed = true), proofRegistry, idlePolicy)
         val info = SftpClient.SftpConnectionInfo(host = "192.168.1.100", port = 61423, username = "fms")
         val timeout = JSchException("timeout: socket is not established", SocketTimeoutException("timeout"))
         client.recordConnectFailureForTest(info, timeout)
@@ -135,7 +142,9 @@ class SftpClientTest {
         dagger.Lazy { mockk(relaxed = true) },
         idlePolicy,
         mockk<NetworkStateMonitor>(relaxed = true),
-        mockk<SftpHostKeyPinRegistry>(relaxed = true),
+        mockk<SftpHostKeyPinRegistry>(relaxed = true).also {
+            coEvery { it.withPin(any()) } answers { firstArg() }
+        },
         com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousVerdicts(),
         proofRegistry,
         dagger.Lazy { mockk(relaxed = true) },

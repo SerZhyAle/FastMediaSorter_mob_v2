@@ -1,0 +1,1411 @@
+{
+  "contract": "INPUT-PARITY",
+  "version": "0.9",
+  "rung": 3,
+  "ticket": "S5520",
+  "actions": [
+    "confirm",
+    "cancel",
+    "back",
+    "context",
+    "move",
+    "page",
+    "next_previous",
+    "play_pause",
+    "seek",
+    "volume",
+    "search",
+    "select",
+    "help"
+  ],
+  "s4898Boundary": {
+    "carrier": "S4898",
+    "phone": [
+      "VIEWER-KEYBOARD 0.4 rows (G thumbnail panel, N jump to number, F4 choose from list, frame step ./,, Shift+L A-B loop, standalone hosts)"
+    ],
+    "watch": [
+      "MEDIA-VIEWER 1.0 rule 3 / INPUT-PARITY 0.6 crown detent zoom step on ImageViewerScreen"
+    ]
+  },
+  "modules": {
+    "phone": {
+      "devices": ["touch", "keyboard", "mouse", "gamepad", "dpad"],
+      "sourceCatalog": "scripts/devtest/ui-sweep-screens.json",
+      "screens": [
+        {
+          "id": "main",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "help"],
+          "notApplicableActions": {
+            "next_previous": "resource list, not a media sequence",
+            "play_pause": "no active media transport",
+            "seek": "no timeline",
+            "volume": "no player volume surface",
+            "search": "no search bar on main resource list",
+            "select": "single resource tap opens browse"
+          }
+        },
+        {
+          "id": "add-resource",
+          "surfaceClass": "form",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "form controls only",
+            "next_previous": "single wizard surface",
+            "play_pause": "no media playback",
+            "seek": "no timeline",
+            "volume": "no player volume",
+            "search": "no search field",
+            "select": "no multi-select list"
+          }
+        },
+        {
+          "id": "companion-qr-scan",
+          "surfaceClass": "camera_scanner",
+          "stateDependent": false,
+          "applicableActions": ["cancel", "back"],
+          "notApplicableActions": {
+            "confirm": "automatic QR decode",
+            "context": "camera viewfinder only",
+            "move": "single viewfinder",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "self-explanatory hint (CONTEXT-HELP none)"
+          }
+        },
+        {
+          "id": "browse",
+          "surfaceClass": "browser",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "search", "select", "help"],
+          "notApplicableActions": {
+            "next_previous": "sequence stepping lives in player",
+            "play_pause": "no inline media transport",
+            "seek": "no timeline",
+            "volume": "no player volume"
+          }
+        },
+        {
+          "id": "player",
+          "surfaceClass": "player",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "next_previous", "play_pause", "seek", "volume", "help"],
+          "notApplicableActions": {
+            "page": "viewer steps files via next_previous",
+            "search": "no file search inside viewer",
+            "select": "single active media item"
+          },
+          "s4898Carried": [
+            "VIEWER-KEYBOARD 0.4 rows (G, N, F4, frame step ./,, Shift+L A-B loop, standalone hosts)"
+          ]
+        },
+        {
+          "id": "player-translation-settings",
+          "surfaceClass": "dialog",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings dialog controls",
+            "next_previous": "no media sequence",
+            "play_pause": "no media transport",
+            "seek": "no timeline",
+            "volume": "no audio control",
+            "search": "no search field",
+            "select": "single option rows"
+          }
+        },
+        {
+          "id": "duplicates",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "select", "help"],
+          "notApplicableActions": {
+            "next_previous": "duplicate list, not viewer",
+            "play_pause": "no media transport",
+            "seek": "no timeline",
+            "volume": "no audio control",
+            "search": "no search field"
+          }
+        },
+        {
+          "id": "resource-editor",
+          "surfaceClass": "form",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "form controls",
+            "next_previous": "single resource form",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "next_previous", "search", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-general",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "search", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "tab switch handled on settings host",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-media",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "search", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "tab switch handled on settings host",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-audio",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-images",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-video",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-documents",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-streams",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-broadcast",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-other",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "sub-section",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "hosted on settings search",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-playback",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "search", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "tab switch handled on settings host",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-operations",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "search", "help"],
+          "notApplicableActions": {
+            "context": "settings rows",
+            "next_previous": "tab switch handled on settings host",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-default-apps",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "dialog options",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "single pick rows"
+          }
+        },
+        {
+          "id": "settings-edge-gestures",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "dialog options",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "single pick rows"
+          }
+        },
+        {
+          "id": "settings-stopwatch",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "dialog options",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-scheduled-operations",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "help"],
+          "notApplicableActions": {
+            "next_previous": "operations list",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-launcher",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "dialog options",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-launcher-wallpaper",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "dialog options",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "settings-launcher-reset",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "confirmation dialog",
+            "page": "non-scrollable dialog",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "keybinding-remap",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "binding list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "single binding row"
+          }
+        },
+        {
+          "id": "auth-sessions",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "help"],
+          "notApplicableActions": {
+            "next_previous": "session list",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "statistics",
+          "surfaceClass": "tool",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "readout view",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "my-devices",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "help"],
+          "notApplicableActions": {
+            "next_previous": "device list",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "wear-companion",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "companion controls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "opened in selection child"
+          }
+        },
+        {
+          "id": "wear-resource-selection",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "select", "help"],
+          "notApplicableActions": {
+            "context": "checkbox list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field"
+          }
+        },
+        {
+          "id": "calculator",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "keypad controls",
+            "page": "fixed keypad",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "stopwatch",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "timer controls",
+            "page": "fixed controls",
+            "next_previous": "no sequence",
+            "play_pause": "timer start/stop via confirm",
+            "seek": "no timeline",
+            "volume": "no player volume",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "mirror",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "camera preview",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "live preview",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "front-flashlight",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "light controls",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "water-flashlight",
+          "surfaceClass": "touch_locked",
+          "stateDependent": false,
+          "applicableActions": ["back"],
+          "notApplicableActions": {
+            "confirm": "touch-locked surface has no controls",
+            "cancel": "touch-locked screen exited only via hardware exit gate",
+            "context": "no controls",
+            "move": "no focusable controls",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "hardware volume keys act as exit trigger",
+            "search": "no search",
+            "select": "no selection",
+            "help": "ask: off (INPUT-PARITY 0.7 K.4)"
+          },
+          "variants": [
+            {
+              "kind": "permanent_variant",
+              "citation": "INPUT-PARITY 0.7 K/L, 0.9 P",
+              "rule": "Touch-locked screen: no touch or generic Back callback exits; exits only by physical hardware exit key held >=1500 ms, 3 physical presses within 2000 ms, or task-lock exit"
+            }
+          ]
+        },
+        {
+          "id": "game",
+          "surfaceClass": "game",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "game board",
+            "page": "fixed board",
+            "next_previous": "no sequence",
+            "play_pause": "game loop",
+            "seek": "no timeline",
+            "volume": "system volume",
+            "search": "no search field",
+            "select": "no multi-select"
+          }
+        },
+        {
+          "id": "game-help",
+          "surfaceClass": "help",
+          "stateDependent": false,
+          "applicableActions": ["cancel", "back", "move", "page"],
+          "notApplicableActions": {
+            "confirm": "read-only help screen",
+            "context": "read-only",
+            "next_previous": "single help screen",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no selection",
+            "help": "is itself help"
+          }
+        },
+        {
+          "id": "filler",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page"],
+          "notApplicableActions": {
+            "context": "tool form",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "no multi-select",
+            "help": "self-explanatory tool (CONTEXT-HELP none)"
+          }
+        },
+        {
+          "id": "app-launch-panel",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "tile grid",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "edit mode handled in edit-app-launch-panel"
+          }
+        },
+        {
+          "id": "edit-app-launch-panel",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "help"],
+          "notApplicableActions": {
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search field",
+            "select": "single tile edit"
+          }
+        },
+        {
+          "id": "streams",
+          "surfaceClass": "list",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "cancel", "back", "context", "move", "page", "search", "help"],
+          "notApplicableActions": {
+            "next_previous": "stream catalog list",
+            "play_pause": "opens player",
+            "seek": "no timeline",
+            "volume": "no player volume",
+            "select": "single stream selection"
+          }
+        },
+        {
+          "id": "camera-capture",
+          "surfaceClass": "camera",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "help"],
+          "notApplicableActions": {
+            "context": "capture controls",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "capture shutter via confirm",
+            "seek": "no timeline",
+            "volume": "system/shutter",
+            "search": "no search",
+            "select": "no selection"
+          }
+        },
+        {
+          "id": "camera-settings",
+          "surfaceClass": "dialog",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "move", "page", "help"],
+          "notApplicableActions": {
+            "context": "dialog controls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection"
+          }
+        }
+      ],
+      "excluded": [
+        { "id": "WelcomeActivity", "reason": "pre-graph-gate", "disposition": "excluded-upstream" },
+        { "id": "SystemInfoActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "BlackScreenActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "NetworkMonitorActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "CameraOcrTranslateActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "BroadcastShareActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "FlashlightToggleActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "PrintDispatchActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "CompanionQrShareActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "GoogleDriveFolderPickerActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "DropboxFolderPickerActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "OneDriveFolderPickerActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "GoogleDriveAuthCompletionActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "GoogleDriveAuthResolutionActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "ResourceLaunchWidgetConfigActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "RandomPhotoFrameConfigActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "StreamLaunchWidgetConfigActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "CameraQuickCaptureConfigActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "QuickAudioRecorderActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "CameraQuickCaptureActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "CameraLaunchActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "StreamPlayLaunchActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "PhotoCaptureLaunchActivity", "reason": "gesture-only", "disposition": "excluded-upstream" },
+        { "id": "ScreenRecordingLaunchActivity", "reason": "gesture-only", "disposition": "excluded-upstream" },
+        { "id": "LinkDownloadLaunchActivity", "reason": "gesture-only", "disposition": "excluded-upstream" },
+        { "id": "StandalonePlayerActivity", "reason": "arg-external", "disposition": "excluded-upstream", "s4898Carried": true },
+        { "id": "PhotoVideoStandaloneActivity", "reason": "arg-external", "disposition": "excluded-upstream", "s4898Carried": true },
+        { "id": "AudioStandaloneActivity", "reason": "arg-external", "disposition": "excluded-upstream", "s4898Carried": true },
+        { "id": "DocumentStandaloneActivity", "reason": "arg-external", "disposition": "excluded-upstream", "s4898Carried": true },
+        { "id": "TextStandaloneActivity", "reason": "arg-external", "disposition": "excluded-upstream", "s4898Carried": true },
+        { "id": "StandalonePlayerDispatcherActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "ReceiveShareActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "BroadcastControlActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "BroadcastEntryActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "TouristInfoActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "NotesActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "TouristCounterActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "ExchangeCastOfferActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "ExchangeSignInActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "WatchListenLaunchActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "SosActivity", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "ResourceImportActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "CompanionConfigImportActivity", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "DiagnosticXrActivity", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "ImmersiveBrowseActivity", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "HelpPageActivity", "reason": "not-a-destination", "disposition": "excluded-upstream" },
+        { "id": "ExchangeServerAdminActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "ExchangeClipboardActivity", "reason": "needs-seeded-content", "disposition": "excluded-upstream" }
+      ]
+    },
+    "watch": {
+      "devices": ["touch", "rotary_crown"],
+      "sourceCatalog": "scripts/devtest/wear-prerelease-screens.json",
+      "screens": [
+        {
+          "id": "permission-gate",
+          "screen": "HomeScreen",
+          "surfaceClass": "gate",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "system grant or back",
+            "context": "no item menu",
+            "move": "no focus navigation on watch",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "home",
+          "screen": "HomeScreen",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "top-level back leaves",
+            "context": "no item menu",
+            "move": "rotary/touch scrolls rather than moves focus",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "resources",
+          "screen": "NetworkSourcesScreen",
+          "surfaceClass": "list",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "resources-sync-transfer",
+          "screen": "SyncTransferScreen",
+          "surfaceClass": "progress",
+          "stateDependent": true,
+          "applicableActions": ["cancel", "back"],
+          "notApplicableActions": {
+            "confirm": "progress screen",
+            "context": "no item menu",
+            "move": "non-interactive",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "phone",
+          "screen": "PhoneHomeScreen",
+          "surfaceClass": "list",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "local",
+          "screen": "LocalHomeScreen",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "streams",
+          "screen": "StreamsScreen",
+          "surfaceClass": "list",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "back", "page", "search"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no inline transport",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "favourites",
+          "screen": "FavouritesScreen",
+          "surfaceClass": "list",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "back", "context", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no multi-select",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "broadcast",
+          "screen": "WearBroadcastScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "page"],
+          "notApplicableActions": {
+            "context": "no item menu",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "broadcast start/stop",
+            "seek": "no timeline",
+            "volume": "system volume",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "phone-camera",
+          "screen": "PhoneCameraScreen",
+          "surfaceClass": "tool",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "cancel", "back", "page"],
+          "notApplicableActions": {
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps",
+          "screen": "AppsScreen",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-calculator",
+          "screen": "CalculatorScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back"],
+          "notApplicableActions": {
+            "context": "keypad only",
+            "move": "no focus cursor",
+            "page": "fixed keypad",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-network-monitor",
+          "screen": "NetworkMonitorScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-game",
+          "screen": "GameScreen",
+          "surfaceClass": "game",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back"],
+          "notApplicableActions": {
+            "context": "game board",
+            "move": "board gestures",
+            "page": "fixed board",
+            "next_previous": "no sequence",
+            "play_pause": "game board",
+            "seek": "no timeline",
+            "volume": "system volume",
+            "search": "no search",
+            "select": "no selection",
+            "help": "long press opens rules"
+          }
+        },
+        {
+          "id": "apps-voice-recorder",
+          "screen": "VoiceRecorderScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back", "page"],
+          "notApplicableActions": {
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "recorder toggle",
+            "seek": "no timeline",
+            "volume": "no playback",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-voice-notes",
+          "screen": "VoiceNoteListScreen",
+          "surfaceClass": "list",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "context", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "opens playback",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no multi-select",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-system-info",
+          "screen": "SystemInfoScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-battery-status",
+          "screen": "WearBatteryStatusScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-stopwatch",
+          "screen": "WearStopwatchScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "cancel", "back"],
+          "notApplicableActions": {
+            "context": "menu action chip",
+            "move": "fixed layout",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "timer start/stop",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-clipboard",
+          "screen": "ClipboardScreen",
+          "surfaceClass": "tool",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-sos",
+          "screen": "SosScreen",
+          "surfaceClass": "tool",
+          "stateDependent": true,
+          "applicableActions": ["confirm", "cancel", "back"],
+          "notApplicableActions": {
+            "context": "arming chips only",
+            "move": "fixed screen",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no audio",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "apps-water-flashlight",
+          "screen": "WaterFlashlightScreen",
+          "surfaceClass": "touch_locked",
+          "stateDependent": true,
+          "applicableActions": ["back"],
+          "notApplicableActions": {
+            "confirm": "touch-locked surface has no controls",
+            "cancel": "touch-locked screen exited only via hardware exit gate",
+            "context": "no controls",
+            "move": "no focus",
+            "page": "non-scrollable",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "no media volume",
+            "search": "no search",
+            "select": "no selection",
+            "help": "ask: off (INPUT-PARITY 0.7 K.4)"
+          },
+          "variants": [
+            {
+              "kind": "permanent_variant",
+              "citation": "INPUT-PARITY 0.7 K/L, 0.9 P",
+              "rule": "Touch-locked screen: generic Back callback and wet touch are swallowed; exits only via identified hardware key hold >=1500 ms, 3 hardware key events within 2000 ms, or system button exit while interactive"
+            }
+          ]
+        },
+        {
+          "id": "settings",
+          "screen": "SettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "settings list",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-media-types",
+          "screen": "MediaTypesSettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "toggles only",
+            "move": "scrolls list",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls list",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-slideshow",
+          "screen": "SlideshowSettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "settings controls",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-screen",
+          "screen": "ScreenSettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "settings controls",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-other",
+          "screen": "OtherSettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "settings controls",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-tile-targets",
+          "screen": "TileTargetsSettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "settings list",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-exchange-servers",
+          "screen": "WearExchangeServersScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "server list",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        },
+        {
+          "id": "settings-about",
+          "screen": "AboutSettingsScreen",
+          "surfaceClass": "settings",
+          "stateDependent": false,
+          "applicableActions": ["confirm", "back", "page"],
+          "notApplicableActions": {
+            "cancel": "back leaves",
+            "context": "no item menu",
+            "move": "scrolls",
+            "next_previous": "no sequence",
+            "play_pause": "no media",
+            "seek": "no timeline",
+            "volume": "scrolls",
+            "search": "no search",
+            "select": "no selection",
+            "help": "Wear OS route has no F1/help corner"
+          }
+        }
+      ],
+      "excluded": [
+        { "id": "WearAccountFoldersScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "WearAccountBroadcastsScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "BroadcastWaitingScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "PermissionsSettingsScreen", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "AddNetworkSourceScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "MotionMonitorScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "TouristScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "TouristCounterScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "MotionHistoryScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "BloodPressureScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "AudioPlayerScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "BloodPressureCalibrationScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "BloodPressureHistoryScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "HeartRateHistoryScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "BodySensorScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "BrandFrameScreen", "reason": "timed", "disposition": "excluded-upstream" },
+        { "id": "BrowseScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "GameRulesScreen", "reason": "gesture-only", "disposition": "excluded-upstream" },
+        { "id": "ImageViewerScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream", "s4898Carried": true },
+        { "id": "ListenRequestScreen", "reason": "not-a-destination", "disposition": "excluded-upstream" },
+        { "id": "NetworkMonitorDetailScreen", "reason": "no-static-marker", "disposition": "excluded-upstream" },
+        { "id": "NetworkMonitorSummaryScreen", "reason": "not-a-destination", "disposition": "excluded-upstream" },
+        { "id": "NetworkSourceMediaTypeScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "OriginHomeScreen", "reason": "not-a-destination", "disposition": "excluded-upstream" },
+        { "id": "PermissionsScreen", "reason": "pre-graph-gate", "disposition": "excluded-upstream" },
+        { "id": "WearOnboardingScreen", "reason": "pre-graph-gate", "disposition": "excluded-upstream" },
+        { "id": "PhoneResourceScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "SyncResultScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "FdSecCredentialScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "TileTargetPickerScreen", "reason": "arg-external", "disposition": "excluded-upstream" },
+        { "id": "UnsupportedFileScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "DocumentViewerScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "VideoPlayerScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "WearBroadcastQrScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "WearFolderWalkScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
+        { "id": "WearRefineMenuScreen", "reason": "not-a-destination", "disposition": "excluded-upstream" }
+      ],
+      "additionalVariants": [
+        {
+          "id": "TouristLockOverlay",
+          "surfaceClass": "touch_locked",
+          "kind": "permanent_variant",
+          "citation": "INPUT-PARITY 0.7 K/L, 0.9 P",
+          "rule": "Dashboard touch lock overlay: swallows touch and crown turns; exits only by hardware key hold >=1500 ms, 3 identified hardware events within 2000 ms, or system-button activity leave while interactive"
+        }
+      ]
+    }
+  }
+}

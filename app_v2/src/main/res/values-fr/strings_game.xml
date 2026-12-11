@@ -55,4 +55,9 @@
     <string name="game_help_legend_wall_kryvavitsa">Mur noir - peut être poussé</string>
     <string name="game_help_rules_kryvavitsa">Utilisez les flèches, le clavier, la croix directionnelle, le glissement ou touchez le plateau pour vous déplacer d\'une case. La femme armée d\'une mitrailleuse traque l\'homme. Ses acolytes, armés de couteaux, errent aléatoirement en piétinant le sol. Poussez les murs noirs dans les cases libres pour vous frayer un chemin. La bordure épaisse empêche de quitter le plateau. Score : -10 par déplacement, +10 pour avoir poussé un mur, +50 pour avoir écrasé un acolyte, +1000 pour avoir atteint la porte. Si un ennemi atteint la même case ou une case voisine, la partie est terminée.</string>
     <string name="game_skip_turn">Tour suivant</string>
+    <string name="game_level_complete_toast">Niveau %1$d terminé !</string>
+    <string name="game_help_notes">Le chasseur avance droit sur vous, si bien que les murs peuvent le bloquer sur place pendant de nombreux tours.\nLe score ne descend jamais sous zéro. Le score et les tours s\'additionnent d\'un niveau à l\'autre.\n\nLes modes de jeu ne changent que l\'apparence du plateau et conservent votre partie en cours :</string>
+    <string name="game_mode_classic_hint">formes colorées simples</string>
+    <string name="game_mode_kryvavitsa_hint">personnages dessinés à la place des formes</string>
+    <string name="game_mode_contrast_hint">carrés de couleur unie, plus faciles à voir sur un petit écran</string>
 </resources>

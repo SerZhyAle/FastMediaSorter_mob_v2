@@ -277,6 +277,14 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
     }
 
     /**
+     * Sets how the title hyphenates words wider than the caption column (a [android.text.Layout]
+     * HYPHENATION_FREQUENCY_* constant).
+     */
+    fun setTitleHyphenationFrequency(frequency: Int) {
+        titleView.hyphenationFrequency = frequency
+    }
+
+    /**
      * Lifts the default three-line cap and its ellipsis, for hosts whose layout must show the whole caption.
      */
     fun setTitleUnbounded() {

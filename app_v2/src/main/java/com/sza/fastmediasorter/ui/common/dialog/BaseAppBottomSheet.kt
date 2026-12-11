@@ -98,11 +98,11 @@ abstract class BaseAppBottomSheet : BottomSheetDialogFragment() {
         behavior.skipCollapsed = true
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         // BottomSheetDialog can restore its initial state while it completes the first layout pass.
-        // Re-applying after that pass prevents the sheet from waiting for a user drag to expand.
-        sheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.post {
-                if (isAdded) behavior.state = BottomSheetBehavior.STATE_EXPANDED
-            }
+        // Re-applying after that pass prevents the sheet from waiting for a user drag to expand. Posted on
+        // this fragment's view: it sits inside the sheet, so it is attached and laid out in the same pass.
+        view?.post {
+            if (isAdded) behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     override fun onDestroyView() {

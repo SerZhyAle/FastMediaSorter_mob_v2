@@ -36,7 +36,10 @@ import com.sza.fastmediasorter.domain.usecase.SaveMainListSessionUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.companion.ExportCompanionConfigUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.RemoveStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.UnpinStreamSourceUseCase
 import com.sza.fastmediasorter.ui.main.helpers.MainListSessionManager
 import com.sza.fastmediasorter.ui.main.helpers.MainReconnectOutcomeMapper
@@ -190,6 +193,10 @@ class MainViewModel @Inject constructor(
     private val saveCapturedMediaUseCase: SaveCapturedMediaUseCase,
     private val observePinnedStreamSourcesUseCase: ObservePinnedStreamSourcesUseCase,
     private val unpinStreamSourceUseCase: UnpinStreamSourceUseCase,
+    // S5508, STREAM-BANK 2.17: failure-dialog actions for the main-window inline audio panel.
+    private val hideStreamSourceUseCase: dagger.Lazy<HideStreamSourceUseCase>,
+    private val removeStreamSourceUseCase: dagger.Lazy<RemoveStreamSourceUseCase>,
+    private val recordStreamPlayOutcomeUseCase: dagger.Lazy<RecordStreamPlayOutcomeUseCase>,
     // S2370: swap a direct-path resource's address for a picked folder tree, identity preserved.
     private val reconnectResourceUseCase: ReconnectResourceUseCase,
     // S2199: last-session sort and filters for this list.
@@ -222,6 +229,21 @@ class MainViewModel @Inject constructor(
     /** S0770: drop a channel's pin; the pinned-sources flow then stops emitting it. */
     fun unpinStreamSource(id: String) {
         viewModelScope.launch { unpinStreamSourceUseCase(id) }
+    }
+
+    /** S5508, STREAM-BANK 2.17: reversibly hide a catalog channel from the main inline-audio dialog. */
+    fun hideStreamSource(source: StreamSourceEntity) {
+        viewModelScope.launch { hideStreamSourceUseCase.get().hide(source) }
+    }
+
+    /** S5508, STREAM-BANK 2.17: delete a confirmed user-owned channel from the main inline-audio dialog. */
+    fun removeStreamSource(source: StreamSourceEntity) {
+        viewModelScope.launch { removeStreamSourceUseCase.get()(source) }
+    }
+
+    /** S5508, STREAM-BANK 2.17: record inline-audio failure outcome from the main-window panel. */
+    fun recordStreamPlayFailure(id: String, hasNetwork: Boolean) {
+        viewModelScope.launch { recordStreamPlayOutcomeUseCase.get().recordPlayFailure(id, hasNetwork) }
     }
 
     /** S0523/S0563: persist a freshly captured photo/video where the user chose for that capture kind. */

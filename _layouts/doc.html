@@ -197,9 +197,10 @@
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Styles: the kit tokens first, the portal layer over them (SITE-EXPERIENCE rule 2) -->
+    <!-- Styles: the vendored kit first, the product layer and portal layer over it (SITE-EXPERIENCE rule 2) -->
+    <link rel="stylesheet" href="{{ '/assets/sza-kit.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/styles.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/documentation/assets/docs.css' | relative_url }}">
 </head>

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Resources
 import android.view.ViewGroup
+import androidx.annotation.DimenRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.sza.fastmediasorter.R
@@ -27,14 +28,17 @@ object DialogWindowSizer {
      * [wide] raises the ceiling to `@dimen/dialog_wide_max_width` for a dialog whose content is a
      * grid of chips that wraps badly inside the shared phone ceiling (S4846). It never lowers the
      * shared ceiling, so a tablet that already allows more keeps it.
+     *
+     * [maxWidthRes] names a dialog's own per-configuration ceiling token (the Browse filter's
+     * `@dimen/dialog_filter_max_width`) and replaces both ceilings above; the minimum still applies.
      */
-    fun resolveWidthPx(resources: Resources, wide: Boolean = false): Int {
+    fun resolveWidthPx(resources: Resources, wide: Boolean = false, @DimenRes maxWidthRes: Int? = null): Int {
         val minWidth = resources.getDimensionPixelSize(R.dimen.dialog_min_width)
         val sharedMaxWidth = resources.getDimensionPixelSize(R.dimen.dialog_max_width)
-        val maxWidth = if (wide) {
-            maxOf(sharedMaxWidth, resources.getDimensionPixelSize(R.dimen.dialog_wide_max_width))
-        } else {
-            sharedMaxWidth
+        val maxWidth = when {
+            maxWidthRes != null -> resources.getDimensionPixelSize(maxWidthRes)
+            wide -> maxOf(sharedMaxWidth, resources.getDimensionPixelSize(R.dimen.dialog_wide_max_width))
+            else -> sharedMaxWidth
         }
         val screenWidth = resources.displayMetrics.widthPixels
         return screenWidth.coerceIn(minWidth, maxWidth)
@@ -62,8 +66,13 @@ object DialogWindowSizer {
     }
 
     /** Applies the shared width; callers may supply a height already bounded by system insets. */
-    fun applyTo(dialog: Dialog, height: Int = ViewGroup.LayoutParams.WRAP_CONTENT, wide: Boolean = false) {
+    fun applyTo(
+        dialog: Dialog,
+        height: Int = ViewGroup.LayoutParams.WRAP_CONTENT,
+        wide: Boolean = false,
+        @DimenRes maxWidthRes: Int? = null,
+    ) {
         val window = dialog.window ?: return
-        window.setLayout(resolveWidthPx(dialog.context.resources, wide), height)
+        window.setLayout(resolveWidthPx(dialog.context.resources, wide, maxWidthRes), height)
     }
 }

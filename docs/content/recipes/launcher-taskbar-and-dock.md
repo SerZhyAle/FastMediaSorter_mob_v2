@@ -23,7 +23,7 @@ steps:
     text: |
       Open the launcher settings - **Launcher settings** in the long-press menu - and in the **Taskbar** group tap **Taskbar position**. Pick **Bottom**, **Top**, **Left** or **Right**; on a side edge the bar runs as a column. The Start button, the pinned and recent apps, and the tray all move together as one bar, and the desktop takes whatever space is left.
 
-      Bottom is the default on every [device profile](term:device-profile) except the [car head unit](term:car-head-unit), which starts at the top.
+      The initial edge depends on the [device profile](term:device-profile) - see the [settings reference](../../docs/SETTINGS_REFERENCE.html) (for example, the [car head unit](term:car-head-unit) places it at the top).
     image_bookmark:
       shot_id: launcher.taskbar-position-setting
       device_profile: phone
@@ -56,6 +56,14 @@ steps:
       Tapping the Fast Media Sorter & Organizer app icon itself depends on one setting: **Settings**, **General**, **Primary startup window**, with **Device home screen**, **Desktop as primary window** or **Resource list** to choose from - the same choice the [welcome wizard](term:welcome-wizard) offers on first install, and it can be changed later at any time. Whenever the app is not set as your device's actual home screen, tapping its icon opens the [resource list](term:resource-list) with your files and folders directly, instead of a second copy of the desktop.
 
       And from anywhere the taskbar or desktop sent you, the system Back button brings you straight back to the desktop rather than leaving you stranded in whatever screen you reached.
+    image_bookmark:
+      shot_id: launcher.taskbar-and-dock-get-around
+      device_profile: phone
+      screen_state: launcher-taskbar-and-dock-get-around
+      alt: "Fast Media Sorter & Organizer screen showing Get to your files and back again"
+      caption: "Get to your files and back again."
+      title: "Screenshot: Get to your files and back again"
+      desc: "App UI demonstrating Get to your files and back again (phone)."
   - number: 4
     id: quick-launch-dock
     title: Open the quick-launch dock

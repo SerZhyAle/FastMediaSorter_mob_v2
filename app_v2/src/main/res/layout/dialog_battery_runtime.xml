@@ -23,9 +23,8 @@
             android:layout_marginBottom="@dimen/margin_small"
             android:text="@string/battery_runtime_dialog_title"
             android:textAlignment="viewStart"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="@dimen/collapsible_section_title_text_size"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.InlineTitle"
+            android:textColor="?android:attr/textColorPrimary" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardPhone"
@@ -49,9 +48,8 @@
 
                     <TextView
                         android:id="@+id/tvPhoneHeader"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="@string/battery_runtime_section_phone"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
@@ -59,8 +57,11 @@
 
                     <TextView
                         android:id="@+id/tvPhoneLevel"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/settings_value_gap"
+                        android:layout_weight="1"
+                        android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                         android:textColor="?attr/colorPrimary"
                         android:textStyle="bold" />
@@ -142,9 +143,8 @@
 
                     <TextView
                         android:id="@+id/tvWatchHeader"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="@string/battery_runtime_section_watch"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
@@ -152,8 +152,11 @@
 
                     <TextView
                         android:id="@+id/tvWatchLevel"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/settings_value_gap"
+                        android:layout_weight="1"
+                        android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                         android:textColor="?attr/colorPrimary"
                         android:textStyle="bold" />

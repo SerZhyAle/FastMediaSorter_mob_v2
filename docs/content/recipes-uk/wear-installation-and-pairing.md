@@ -29,6 +29,14 @@ steps:
       - **Повна версія** - APK, який ви встановлюєте самостійно зі [сторінки завантажень](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest). Вона містить усе, описане в цьому розділі: музику, фото, мережеві папки, зв'язок із телефоном, усі плитки й ускладнення для циферблата. Це аналог [редакції noLegal](term:nolegal-edition) для годинника, тож частини, позначені *лише для версії sideload*, потребують саме її.
 
       Обидві версії встановлюються під тим самим іменем пакета, що й застосунок на телефоні, тож телефон розпізнає свого партнера-годинник у будь-якому разі. Якщо Android попереджає про пакет, [тут пояснено, чому це відбувається і що натискати](../../docs/INSTALL_TRUST-uk.html).
+    image_bookmark:
+      shot_id: wear.installation-and-pairing-choose-watch-version
+      device_profile: watch
+      screen_state: wear-installation-and-pairing-choose-watch-version
+      alt: "Екран Fast Media Sorter & Organizer: Виберіть версію застосунку для годинника"
+      caption: "Виберіть версію застосунку для годинника."
+      title: "Знімок екрана: Виберіть версію застосунку для годинника"
+      desc: "Інтерфейс застосунку для кроку: Виберіть версію застосунку для годинника (watch)."
   - number: 2
     id: install-from-play
     title: Встановлення з Google Play
@@ -59,6 +67,8 @@ steps:
       5. Коли завершите, знову вимкніть **Бездротове налагодження**.
 
       Google докладно описує кожен екран цього процесу в статті [Debug a Wear OS app](https://developer.android.com/training/wearables/get-started/debugging). Комп'ютер і годинник мають бути в одній мережі Wi-Fi.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Desktop adb command-line tool from Google Android SDK Platform-Tools over Wi-Fi (third-party CLI)"
   - number: 4
     id: switch-on-companion
     title: Увімкніть Wear-супутник на телефоні
@@ -102,6 +112,14 @@ steps:
       У групі **Операції з годинником** торкніться **Додати або відкрити годинник**. Перший дотик додає спряжений годинник до [списку ресурсів](term:resource-list) як окремий [ресурс](term:resource) - «Надсилайте файли на годинник і забирайте те, що він записав» - тож він з'являється у списку ресурсів та в списках, де ви обираєте [призначення](term:destination) для копіювання й переміщення. Кожен наступний дотик відкриває той самий ресурс у [браузері файлів](term:file-browser); другу копію ніколи не створює.
 
       Якщо годинник у цю мить недоступний, телефон повідомляє **Годинник не на зв'язку**.
+    image_bookmark:
+      shot_id: wear.installation-and-pairing-watch-as-resource
+      device_profile: watch
+      screen_state: wear-installation-and-pairing-watch-as-resource
+      alt: "Екран Fast Media Sorter & Organizer: Додайте годинник до своїх ресурсів"
+      caption: "Додайте годинник до своїх ресурсів."
+      title: "Знімок екрана: Додайте годинник до своїх ресурсів"
+      desc: "Інтерфейс застосунку для кроку: Додайте годинник до своїх ресурсів (watch)."
   - number: 7
     id: check-both-halves
     title: Перевірте, чи бачать одне одного обидві половини

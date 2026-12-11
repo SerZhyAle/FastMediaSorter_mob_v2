@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.networkmonitor.sections
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.networkmonitor.ActiveLink
 import com.sza.fastmediasorter.domain.model.networkmonitor.MonitorSection
@@ -9,6 +10,7 @@ import com.sza.fastmediasorter.domain.model.networkmonitor.NetworkMonitorSnapsho
 import com.sza.fastmediasorter.domain.model.networkmonitor.SignalSample
 import com.sza.fastmediasorter.domain.model.networkmonitor.SignalSeries
 import com.sza.fastmediasorter.domain.model.networkmonitor.TrafficRate
+import com.sza.fastmediasorter.domain.model.networkmonitor.historyNetworkLabel
 import com.sza.fastmediasorter.domain.repository.NetworkMonitorRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.CgnatVerdict
@@ -23,7 +25,6 @@ import com.sza.fastmediasorter.ui.networkmonitor.helpers.ExternalIpSessionStore
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.appendSample
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.collectingSignalWindow
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.emptySignalWindow
-import com.sza.fastmediasorter.ui.networkmonitor.helpers.historyNetworkLabel
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.withChartResets
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -47,7 +48,7 @@ enum class InternetAction { RESOURCE_CHECK, EXTERNAL_IP }
 enum class InternetConfirmation { EXTERNAL_IP_DISCLOSURE }
 
 /** S1433: one saved resource the resource check can be pointed at. */
-data class InternetResource(val id: Long, val name: String)
+data class InternetResource(val id: Long, val name: String, val isPinProtected: Boolean = false)
 
 /** S1433: how the last finished operation ended. */
 sealed interface InternetActionResult {
@@ -98,6 +99,7 @@ data class InternetActionState(
     val running: InternetAction? = null,
     val result: InternetActionResult? = null,
     val confirmation: InternetConfirmation? = null,
+    val pinPromptResource: MediaResource? = null,
 )
 
 /**
@@ -114,7 +116,7 @@ data class InternetActionState(
 class InternetSectionViewModel @Inject constructor(
     repository: NetworkMonitorRepository,
     observeTrafficRate: ObserveTrafficRateUseCase,
-    resourceRepository: ResourceRepository,
+    private val resourceRepository: ResourceRepository,
     private val resolveExternalIp: ResolveExternalIpUseCase,
     private val externalIpSessionStore: ExternalIpSessionStore,
     private val checkSelectedResource: CheckSelectedResourceUseCase,
@@ -149,7 +151,10 @@ class InternetSectionViewModel @Inject constructor(
     }
 
     val resources: StateFlow<List<InternetResource>> = resourceRepository.getAllResources()
-        .map { saved -> saved.filter { it.type in CHECKABLE_TYPES }.map { InternetResource(it.id, it.name) } }
+        .map { saved ->
+            saved.filter { it.type in CHECKABLE_TYPES }
+                .map { InternetResource(it.id, it.name, it.isPinProtected) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
 
     private val _actionState = MutableStateFlow(InternetActionState())
@@ -176,18 +181,48 @@ class InternetSectionViewModel @Inject constructor(
      */
     private val warned = mutableSetOf<InternetAction>()
 
+    // Per-session verified source ids (SOURCE-PIN 0.1 rule 2): never shared across sources or new screens.
+    private val unlockedResourceIds = mutableSetOf<Long>()
+
     fun onResourceSelected(resourceId: Long?) {
         selectedResourceId = resourceId
+        _actionState.update { it.copy(pinPromptResource = null) }
     }
 
     fun onActionRequested(action: InternetAction) {
         val confirmation = confirmationFor(action)
-        if (confirmation == null) {
-            start(action)
-            return
+        when {
+            confirmation != null -> {
+                pendingAction = action
+                _actionState.update { it.copy(confirmation = confirmation) }
+            }
+            action == InternetAction.RESOURCE_CHECK -> requestResourceCheck()
+            else -> start(action)
         }
-        pendingAction = action
-        _actionState.update { it.copy(confirmation = confirmation) }
+    }
+
+    fun onPinValidated(resourceId: Long) {
+        unlockedResourceIds += resourceId
+        _actionState.update { it.copy(pinPromptResource = null) }
+        if (selectedResourceId == resourceId) {
+            start(InternetAction.RESOURCE_CHECK)
+        }
+    }
+
+    fun onPinDismissed() {
+        _actionState.update { it.copy(pinPromptResource = null) }
+    }
+
+    private fun requestResourceCheck() {
+        val resourceId = selectedResourceId ?: return
+        viewModelScope.launch {
+            val resource = resourceRepository.getResourceById(resourceId)
+            if (resource != null && resource.isPinProtected && resource.id !in unlockedResourceIds) {
+                _actionState.update { it.copy(pinPromptResource = resource) }
+            } else {
+                start(InternetAction.RESOURCE_CHECK)
+            }
+        }
     }
 
     fun onConfirmationAccepted() {

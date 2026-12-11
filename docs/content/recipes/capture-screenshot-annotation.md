@@ -36,6 +36,14 @@ steps:
     title: Swipe to capture
     text: |
       Perform the swipe on the band you assigned - a short drag from a corner band that Fast Media Sorter & Organizer reads as **Up**, **Right** or **Down**, wherever exactly it started. The first time, a one-time notice explains what is about to happen - **"Screen capture needs your permission"**: "The app can capture the current device screen, including other apps, only after you confirm the Android system prompt.." Tap **Continue**, then confirm Android's own screen-capture prompt. This is the same Play-safe capture flow behind every screenshot action on this page; on Standard, that Android prompt appears before every single shot, since there is no way around it in a Play-published app.
+    image_bookmark:
+      shot_id: capture.screenshot-annotation-swipe-to-capture
+      device_profile: phone
+      screen_state: capture-screenshot-annotation-swipe-to-capture
+      alt: "Fast Media Sorter & Organizer screen showing Swipe to capture"
+      caption: "Swipe to capture."
+      title: "Screenshot: Swipe to capture"
+      desc: "App UI demonstrating Swipe to capture (phone)."
   - number: 3
     id: choose-what-happens-next
     title: Choose what happens to the shot
@@ -76,7 +84,7 @@ steps:
     id: choose-where-it-is-saved
     title: Choose where screenshots are saved
     text: |
-      By default a screenshot lands in the phone's screenshots folder, or Downloads if that is not available. Open **Configure gestures**, expand **General gesture settings**, and use **Save screenshots to..** to pick a [resource](term:resource) instead - a network folder or a cloud folder works too. If that place cannot be reached at the moment a shot is taken, it falls back through Pictures/Screenshots, then DCIM/Screenshots, then Downloads, so a screenshot is never lost, only redirected.
+      Without a custom target set, a screenshot lands in the phone's screenshots folder, or Downloads if that is not available. Open **Configure gestures**, expand **General gesture settings**, and use **Save screenshots to..** to pick a [resource](term:resource) instead - a network folder or a cloud folder works too (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)). If that place cannot be reached at the moment a shot is taken, it falls back through Pictures/Screenshots, then DCIM/Screenshots, then Downloads, so a screenshot is never lost, only redirected.
 
       Turn on **Save screenshots to clipboard** in the same group and every screenshot is also copied to the clipboard the instant it is saved, ready to paste into a chat - on top of whatever the gesture action already does with it.
     image_bookmark:

@@ -102,7 +102,7 @@
     <string name="text_editor_mode_switch_to_text">Перемкнути в режим тексту</string>
     <string name="text_editor_checklist_add_item">Додати пункт</string>
     <string name="text_editor_checklist_item_hint">Пункт списку..</string>
-    <string name="text_editor_checklist_edit_item">Змінити пункт</string>
+    <string name="text_editor_checklist_edit_item">Редагувати пункт</string>
     <string name="text_editor_checklist_done_editing">Завершити редагування</string>
     <string name="text_editor_checklist_delete_item">Видалити пункт</string>
     <string name="text_editor_checklist_state_plain">Пункт %1$s, звичайний. Натисніть, щоб позначити готовим.</string>

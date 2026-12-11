@@ -73,6 +73,14 @@ steps:
     title: Keep watching in a small floating window
     text: |
       A video can shrink into a small window that floats over other apps while you do something else. Switch it on with **Enable Picture-in-Picture** and leave the player with the home gesture - the video keeps playing in the corner. The details are in [Picture-in-picture and background play](page:player.pip-and-background-play).
+    image_bookmark:
+      shot_id: general.multi-window-and-foldables-pip
+      device_profile: phone
+      screen_state: general-multi-window-and-foldables-pip
+      alt: "Fast Media Sorter & Organizer screen showing Keep watching in a small floating window"
+      caption: "Keep watching in a small floating window."
+      title: "Screenshot: Keep watching in a small floating window"
+      desc: "App UI demonstrating Keep watching in a small floating window (phone)."
   - number: 5
     id: rotation
     title: Turn the device without losing your place

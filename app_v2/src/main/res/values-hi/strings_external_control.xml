@@ -60,4 +60,21 @@
     <string name="external_control_program_streamsplayer_windows">Windows के लिए StreamsPlayer</string>
     <string name="external_control_program_cyrflip_windows">Windows के लिए CyrFlip</string>
     <string name="external_control_program_other">कोई और प्रोग्राम</string>
+    <string name="external_control_allow_all">सभी डिवाइस को अनुमति दें</string>
+    <string name="external_control_c1">वे डिवाइस जिन्हें आप नियंत्रित कर सकते हैं</string>
+    <string name="external_control_c1_empty">आपके खाते का कोई भी डिवाइस अभी कमांड स्वीकार नहीं करता। उस डिवाइस पर बाहरी नियंत्रण खोलें और सुनना चालू करें।</string>
+    <string name="external_control_c2">कमांड</string>
+    <string name="external_control_send">भेजें</string>
+    <string name="external_control_waiting">जवाब की प्रतीक्षा में..</string>
+    <string name="external_control_send_title">यह कमांड भेजें?</string>
+    <string name="external_control_c3">भेजे गए कमांड</string>
+    <string name="external_control_c3_empty">अभी कोई कमांड नहीं भेजा गया।</string>
+    <string name="external_control_transport_server">एक्सचेंज सर्वर</string>
+    <string name="external_control_outcome_timeout">समय पर जवाब नहीं मिला</string>
+    <string name="external_control_outcome_power_cancelled">डिवाइस पर रद्द किया गया</string>
+    <string name="external_control_answer_truncated">जवाब इतना लंबा था कि पूरा नहीं पहुँच सका।</string>
+    <string name="external_control_class_device_power">इस डिवाइस की पावर और स्क्रीन को नियंत्रित करने वाले कमांड</string>
+    <string name="external_control_transport_via_gd">GD के ज़रिए</string>
+    <string name="external_control_waiting_gd">GD के ज़रिए जवाब की प्रतीक्षा में, अधिकतम %1$d मिनट..</string>
+    <string name="external_control_class_runs_code">वे कमांड जो आपका टर्मिनल टेक्स्ट इस डिवाइस पर चलाते हैं</string>
 </resources>

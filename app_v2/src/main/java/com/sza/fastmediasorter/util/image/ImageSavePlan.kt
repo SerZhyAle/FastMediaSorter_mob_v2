@@ -80,9 +80,16 @@ object ImageSavePlan {
     private fun extensionOf(fileName: String): String =
         fileName.substringAfterLast('/').substringAfterLast('.', "").lowercase()
 
+    /** How many leading bytes [isMultiFrameHeader] needs to decide. */
+    const val HEADER_PROBE_BYTES: Int = AnimatedImageHeaderSniffer.HEADER_PROBE_BYTES
+
     internal fun isMultiFrame(file: File): Boolean {
-        val header = ByteArray(AnimatedImageHeaderSniffer.HEADER_PROBE_BYTES)
+        val header = ByteArray(HEADER_PROBE_BYTES)
         val length = file.inputStream().use { it.read(header) }
-        return AnimatedImageHeaderSniffer.isAnimated(header, length)
+        return isMultiFrameHeader(header, length)
     }
+
+    /** True when the first [length] bytes of [header] open an animated (multi-frame) image. */
+    fun isMultiFrameHeader(header: ByteArray, length: Int): Boolean =
+        AnimatedImageHeaderSniffer.isAnimated(header, length)
 }

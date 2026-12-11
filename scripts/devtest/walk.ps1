@@ -197,6 +197,10 @@
     ffmpeg) in <root>/hostile/{broken,video,images,docs,names}. Fixtures that could not be produced and
     names the device refused or merged are printed.
 
+.PARAMETER WithDocs
+    begin: also generate minimal valid 2-page walk_sample.pdf and 2-chapter walk_sample.epub in
+    <root>/src for document-paging walks such as rtl-long-locales (S4126/S5519).
+
 .PARAMETER BulkCount
     begin: create <root>/bulk with this many copies of walk_a01.jpg, named bulk_000001.jpg onwards.
 
@@ -274,6 +278,7 @@ param(
     [switch]$Regenerate,
     [switch]$CleanDevice,
     [switch]$Hostile,
+    [switch]$WithDocs,
     [ValidateRange(0, 100000)]
     [int]$BulkCount = 0
 )
@@ -488,6 +493,64 @@ function New-WalkClip {
         throw 'Generated clip is smaller than the default video size minimum.'
     }
     return $true
+}
+
+function New-WalkSamplePdf {
+    param([Parameter(Mandatory)][string]$OutFile)
+    $enc = [System.Text.Encoding]::ASCII
+    $sb = [System.Text.StringBuilder]::new()
+    [void]$sb.Append("%PDF-1.4`n")
+    $objs = @(
+        "1 0 obj`n<< /Type /Catalog /Pages 2 0 R >>`nendobj`n",
+        "2 0 obj`n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>`nendobj`n",
+        "3 0 obj`n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>`nendobj`n",
+        "4 0 obj`n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>`nendobj`n",
+        "5 0 obj`n<< /Length 44 >>`nstream`nBT /F1 18 Tf 72 720 Td (Walk PDF Page 1) Tj ET`nendstream`nendobj`n",
+        "6 0 obj`n<< /Length 44 >>`nstream`nBT /F1 18 Tf 72 720 Td (Walk PDF Page 2) Tj ET`nendstream`nendobj`n",
+        "7 0 obj`n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`nendobj`n"
+    )
+    $offsets = [System.Collections.Generic.List[int]]::new()
+    foreach ($obj in $objs) {
+        $offsets.Add($sb.Length)
+        [void]$sb.Append($obj)
+    }
+    $xrefPos = $sb.Length
+    [void]$sb.Append("xref`n0 $($objs.Count + 1)`n0000000000 65535 f `n")
+    foreach ($off in $offsets) {
+        [void]$sb.Append(("{0:D10} 00000 n `n" -f $off))
+    }
+    [void]$sb.Append("trailer`n<< /Size $($objs.Count + 1) /Root 1 0 R >>`nstartxref`n$xrefPos`n%%EOF`n")
+    [System.IO.File]::WriteAllBytes($OutFile, $enc.GetBytes($sb.ToString()))
+}
+
+function New-WalkSampleEpub {
+    param([Parameter(Mandatory)][string]$OutFile)
+    Add-Type -AssemblyName System.IO.Compression
+    if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force }
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $entries = [ordered]@{
+        'mimetype'              = @{ Text = 'application/epub+zip'; Level = [System.IO.Compression.CompressionLevel]::NoCompression }
+        'META-INF/container.xml' = @{ Text = '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'; Level = [System.IO.Compression.CompressionLevel]::Optimal }
+        'OEBPS/content.opf'     = @{ Text = '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Walk EPUB Sample</dc:title><dc:language>en</dc:language><dc:identifier id="uid">urn:uuid:55190000-0000-4000-8000-000000005519</dc:identifier></metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/><item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/></manifest><spine toc="ncx"><itemref idref="ch1"/><itemref idref="ch2"/></spine></package>'; Level = [System.IO.Compression.CompressionLevel]::Optimal }
+        'OEBPS/toc.ncx'         = @{ Text = '<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="urn:uuid:55190000-0000-4000-8000-000000005519"/></head><docTitle><text>Walk EPUB Sample</text></docTitle><navMap><navPoint id="p1" playOrder="1"><navLabel><text>Chapter 1</text></navLabel><content src="ch1.xhtml"/></navPoint><navPoint id="p2" playOrder="2"><navLabel><text>Chapter 2</text></navLabel><content src="ch2.xhtml"/></navPoint></navMap></ncx>'; Level = [System.IO.Compression.CompressionLevel]::Optimal }
+        'OEBPS/ch1.xhtml'       = @{ Text = '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter 1</title></head><body><h1>Chapter 1</h1><p>Walk EPUB sample chapter one for RTL paging check.</p></body></html>'; Level = [System.IO.Compression.CompressionLevel]::Optimal }
+        'OEBPS/ch2.xhtml'       = @{ Text = '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter 2</title></head><body><h1>Chapter 2</h1><p>Walk EPUB sample chapter two for RTL paging check.</p></body></html>'; Level = [System.IO.Compression.CompressionLevel]::Optimal }
+    }
+    $fs = [System.IO.File]::Open($OutFile, [System.IO.FileMode]::Create)
+    try {
+        $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($name in $entries.Keys) {
+                $spec = $entries[$name]
+                $entry = $zip.CreateEntry($name, $spec.Level)
+                $stream = $entry.Open()
+                try {
+                    $bytes = $utf8NoBom.GetBytes($spec.Text)
+                    $stream.Write($bytes, 0, $bytes.Length)
+                } finally { $stream.Dispose() }
+            }
+        } finally { $zip.Dispose() }
+    } finally { $fs.Dispose() }
 }
 
 function New-FixtureCorpus {
@@ -993,6 +1056,26 @@ switch ($Verb) {
 
         $runFixture = @($fixture)
         $extraNotes = @()
+        if ($WithDocs) {
+            $docsLocal = Join-Path $scratch 'walk_docs'
+            New-Item -ItemType Directory -Path $docsLocal -Force | Out-Null
+            $pdfPath = Join-Path $docsLocal 'walk_sample.pdf'
+            $epubPath = Join-Path $docsLocal 'walk_sample.epub'
+            New-WalkSamplePdf -OutFile $pdfPath
+            New-WalkSampleEpub -OutFile $epubPath
+            foreach ($docPath in @($pdfPath, $epubPath)) {
+                $docFile = Get-Item -LiteralPath $docPath
+                $pushDoc = Invoke-Adb @('push', '-Local', $docPath, '-Remote', "$Root/src/$($docFile.Name)")
+                if ($script:AdbExit -ne 0) { Stop-Walk 7 "push $($docFile.Name) failed: $($pushDoc -join ' ')" }
+                $null = Invoke-DeviceShell "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://$Root/src/$($docFile.Name)'"
+                $runFixture += [pscustomobject]@{
+                    name  = $docFile.Name
+                    bytes = $docFile.Length
+                    md5   = (Get-FileHash -LiteralPath $docFile.FullName -Algorithm MD5).Hash.ToLowerInvariant()
+                }
+            }
+            $extraNotes += "docs: walk_sample.pdf, walk_sample.epub staged under $Root/src"
+        }
         if ($Hostile) {
             New-WalkHostileCorpus -OutDir $hostileDir -Generator $hostileGen -Ffmpeg (Find-Ffmpeg)
             $hostileSet = Read-WalkHostileManifest $hostileDir

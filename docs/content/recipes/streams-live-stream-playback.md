@@ -27,6 +27,14 @@ steps:
       When Streams is turned on, a **Streams** item appears in the main menu of the [resource list](term:resource-list), and the welcome wizard offers it too. Turning **Enable Streams** off hides the item again; your channels stay stored and come back when you turn it on.
 
       You can also open Streams from the [streams panel](term:streams-panel) above the resource list - see [streams on the home screen and the resource list](page:streams.shortcuts-widget-and-panel).
+    image_bookmark:
+      shot_id: streams.live-stream-playback-open-streams
+      device_profile: phone
+      screen_state: streams-live-stream-playback-open-streams
+      alt: "Fast Media Sorter & Organizer screen showing Open Streams"
+      caption: "Open Streams."
+      title: "Screenshot: Open Streams"
+      desc: "App UI demonstrating Open Streams (phone)."
   - number: 2
     id: play-radio-inline
     title: Listen to a radio station without leaving the list
@@ -126,6 +134,14 @@ steps:
     title: Pick up where you left off
     text: |
       If a radio station was playing when you closed the app, it starts again the next time you open Fast Media Sorter & Organizer - handy for a station you listen to every morning. A video channel, or a Streams screen with nothing playing, leaves nothing to resume.
+    image_bookmark:
+      shot_id: streams.live-stream-playback-resume-on-launch
+      device_profile: phone
+      screen_state: streams-live-stream-playback-resume-on-launch
+      alt: "Fast Media Sorter & Organizer screen showing Pick up where you left off"
+      caption: "Pick up where you left off."
+      title: "Screenshot: Pick up where you left off"
+      desc: "App UI demonstrating Pick up where you left off (phone)."
 outcome: |
   Radio plays inside the list with the current song in view, video channels fill the screen with only the controls that make sense for live TV, and the music carries on in your pocket until you stop it.
 tips:
