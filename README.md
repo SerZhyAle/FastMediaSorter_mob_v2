@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 22:20</sub>
+<sub class="doc-stamp">26.12.11 12:41</sub>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/out/readme-head-128-dark.png"><img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt=""></picture>
 
@@ -84,13 +84,13 @@ Fast Media Sorter & Organizer is a complete shell for an Android device - home s
 
 > *Honesty notes: the calculator and archiver are basic (evaluate-from-text / ZIP extraction), not full replacements. Settings backup covers the app's own setup, not full-device backup. The VR player is VR-edition only.*
 
-## What's New in v2.61.2040.130 (December 2026)
+## What's New in v2.61.2111.238 (December 2026)
 
 **New:**
-Unified settings backup with sources, PIN protection for sources, PDF search across the whole document, whole-file text search with an encoding picker, redo and safe saving in the drawing editor, a launcher category view with clearer captions, one camera entry for photo and video, a buffering indicator and a local copy offer for network video, diagnostics search with masked export, resending problem reports, SOS signal and mirror improvements, split-screen support, watch face buttons set up from the phone, watch broadcast through Wi-Fi drops.
+Control of your other devices, Network Monitor, single and batch file rename, synced lyrics and a now-playing bar, Notes checklists with auto-save, a multi-participant stopwatch with a widget, gamepad, remote and keyboard button remapping, live preview in image editing, zoom and page navigation in PDF and EPUB, downloading shared links without a question each time, stream domain filter and signal-loss retry, D-pad focus and landscape layouts for TV and tablets, watch home sections and view modes, a watch face battery slot for watch and phone.
 
 **Fixed:**
-Captures overwriting files, truncated files after an interrupted copy or move, the network cache lost on leaving a folder, a slow desktop cold start, stream link downloads, saved logins lost on editing a source, photo metadata after edits, player delete under Safe Mode, voice note and capture folders, buttons under system bars.
+Schedules after time zone and clock changes, selections and dialogs lost on a background restart, unexplained transfer failures, unavailable folders and missing media access left unmarked, start with full storage, broken network PNG thumbnails, re-saved text files losing their name, dialogs cut at large text sizes, mixed-direction file names, Dropbox uploads above 150 MiB.
 
 [Full release notes →](docs/WHATS_NEW.md)
 

@@ -3,11 +3,11 @@ layout: doc
 title: "Fast Media Sorter & Organizer - Complete Feature List"
 permalink: /docs/FEATURES.html
 ---
-<sub class="doc-stamp">26.12.04 01:33</sub>
+<sub class="doc-stamp">26.12.11 12:42</sub>
 
 # Fast Media Sorter & Organizer - Complete Feature List {#fastmediasorter-v2---complete-feature-list}
 
-*Last updated: 2026-12-04*
+*Last updated: 2026-12-11*
 
 This document is the curated showcase of standout user-facing features. The complete developer inventory of every implemented capability lives in `docs/ALL_FEATURES.jsonl`.
 
@@ -65,6 +65,7 @@ Fast Media Sorter & Organizer is a complete shell for an Android device. The sho
 - **Browse inside the headset** `[VR / noLegal]`: Walk the library on a virtual screen, point with the controller ray, and start playback without taking the headset off. <!-- af: vr-openxr.in-headset-immersive-browser, vr-openxr.ray-navigation-in-immersive-browser, vr-openxr.playback-launch-from-immersive-browser -->
 - **Mono audio playback** `[Standard / Lite / Legacy / VR / noLegal]`: Fold both channels into one for a single earphone or a mono speaker. <!-- af: player.mono-audio-playback -->
 - **Stereo balance presets** `[Standard / Lite / Legacy / VR / noLegal]`: Shift the balance between left and right without hunting through system settings. <!-- af: player.stereo-balance-presets -->
+- **Synced lyrics and a now-playing bar** `[Standard / Legacy / VR / noLegal]`: A .lrc file next to a track shows its lyrics line by line in time with the music, and while audio plays in the background Browse keeps a bar with the track, pause and stop. <!-- af: audio-player.synced-lyrics-from-sidecar-lrc, audio-player.browse-now-playing-bar -->
 
 ## 3. Live streams
 - **Dedicated Internet Streams screen** `[Standard / Legacy / VR / noLegal]`: Store internet radio, video streams, and RTSP sources in a proper library instead of juggling links in a browser or notes app. <!-- af: streaming.internet_streams -->
@@ -121,6 +122,7 @@ Fast Media Sorter & Organizer is a complete shell for an Android device. The sho
 - **Notes** `[Standard / Legacy / VR / noLegal]`: The Notes program lists every note of the Documents/Notes folder newest first with its caption, date and a one-line excerpt, filters by caption and body text, creates a note in one tap and opens it in the text editor. Select several notes and delete them after one confirmation, and Send to.. puts a note into Google Keep as a new note, one way and on demand. An opt-in option on a server entry syncs notes both ways with your other devices and CyrFlip Quick notes through your own exchange server: each note is sealed end to end, a delete stays a delete, and a note changed on two devices at once is kept in both versions. The program has its own switch in the Operations settings. <!-- af: programs-tools.notes-program, programs-tools.notes-selection-and-bulk-delete, programs-tools.notes-send-to-keep, programs-tools.notes-exchange-sync -->
 - **Long translations no longer get cut off** `[Standard / Legacy / VR / noLegal]`: A translation plate that reaches the bottom of the screen grows upward instead of being clipped, and one taller than the whole screen shrinks its text to fit. <!-- af: ocr-translation.overlay-plate-overflow-rule -->
 - **Hidden bonus mini-game** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: A built-in turn-based puzzle for anyone who likes finding unexpected extras in utility apps. <!-- af: game.kryvavitsa-mini-game -->
+- **Notes checklists that never lose a line** `[Standard / Legacy / VR / noLegal]`: Turn a note into a checklist whose items cycle between plain, ready and done; the editor saves as you type and offers the unsaved note back when you return. <!-- af: text-editor.notes-checklist-mode-and-mode-aware-keep-export, text-editor.notes-auto-save-and-unsaved-draft-restore -->
 
 ## 6. A companion on the watch
 - **Listen to the paired watch** `[Standard / noLegal]`: Live audio from the watch arrives on the phone, and can be recorded there. <!-- af: wear.watch-listening, wear-os.watch-listen-and-record -->
@@ -191,3 +193,5 @@ Fast Media Sorter & Organizer is a complete shell for an Android device. The sho
 - **Stalled schedules speak up** `[Standard / Lite / Photos / Legacy / noLegal]`: When the runs of a scheduled operation keep being skipped for three days, or 24 runs in a row, one notification names the schedule, the date the skips began and the reason. The next run that goes through re-arms it. <!-- af: scheduled-operations.stalled-schedule-notification -->
 - **Control this phone from your other devices** `[Standard / Photos / Legacy / VR / noLegal]`: External control is off until you switch it on. Then the other devices of your account can send commands to this phone through your exchange server - only the devices you allow, and only the kinds of command you allow: refused, asked about each time or always allowed. The screen also shows the local command log. <!-- af: network-cloud.accept-commands-from-your-other-devices -->
 - **Sort from the keyboard or the TV remote** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: Number keys 1-9 and 0 launch the destination buttons of the expanded Copy and Move groups in the player, numbered continuously across both groups, Copy first. The buttons show their key as a badge only when a physical keyboard is attached or on a TV, never on a keyboard-less phone. <!-- af: destinations.number-key-shortcuts-for-operation-buttons-keyboard-and -->
+- **Rename a batch by pattern** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: Rename several files at once with a pattern that keeps the old name and adds a counter; extensions stay and the list previews the result. <!-- af: file-operations.batch-rename-by-name-pattern -->
+- **Control your other devices** `[Standard / Photos / Legacy / VR / noLegal]`: Pick one of your devices that accepts commands, send it a command - playback, open a resource, volume, brightness, flashlight, ring - and read its answer or the reason it refused. Commands travel through your exchange server, or through Google Drive when no server connects the two. <!-- af: network-cloud.control-your-other-devices, network-cloud.os-commands-from-your-other-devices, network-cloud.commands-via-google-drive, network-cloud.playback-open-screenshot-from-other-devices -->

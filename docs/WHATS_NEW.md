@@ -5,11 +5,49 @@ description: "Release notes for Fast Media Sorter & Organizer: what each version
 permalink: /docs/WHATS_NEW.html
 ---
 
-<sub class="doc-stamp">26.12.04 01:32</sub>
+<sub class="doc-stamp">26.12.11 12:40</sub>
 
 # What's New in Fast Media Sorter & Organizer {#whats-new-in-fastmediasorter-v2}
 
-**Current release: 2.61.2040.130** (December 2026)
+**Current release: 2.61.2111.238** (December 2026)
+
+> Changes since version 2.61.2040.130
+
+---
+
+## What's New
+
+- **Control your other devices** - playback, open, screenshots and device commands remotely. <!-- af: network-cloud.control-your-other-devices, network-cloud.os-commands-from-your-other-devices, network-cloud.commands-via-google-drive, network-cloud.playback-open-screenshot-from-other-devices -->
+- **Network Monitor** - see connections, open Internet pages in one tap. <!-- af: network-cloud.network-monitor, network-cloud.network-monitor-internet-page-shortcuts -->
+- **Rename files** - one file, or a whole batch by name pattern. <!-- af: file-operations.rename-files, file-operations.batch-rename-by-name-pattern -->
+- **Music** - synced lyrics from .lrc files, now-playing bar while browsing. <!-- af: audio-player.synced-lyrics-from-sidecar-lrc, audio-player.browse-now-playing-bar -->
+- **Notes** - checklist mode, auto-save and unsaved draft restore. <!-- af: text-editor.notes-checklist-mode-and-mode-aware-keep-export, text-editor.notes-auto-save-and-unsaved-draft-restore -->
+- **Stopwatch** - several participants at once, home-screen widget. <!-- af: programs-tools.built-in-stopwatch-with-multi-participant-screen-and -->
+- **Button remapping** - assign gamepad, remote and keyboard keys to actions. <!-- af: settings-navigation.gamepad-button-remapping, settings-navigation.tv-remote-and-keyboard-key-remapping -->
+- **Image editing** - live preview, full photo resolution, network images. <!-- af: image-gif-viewer.image-edit-live-preview, image-gif-viewer.drawing-keeps-photo-resolution, image-gif-viewer.network-image-editing -->
+- **PDF and EPUB** - zoom in scroll mode, page navigation, font size. <!-- af: documents.zoom-in-pdf-scroll-mode, documents.pdf-viewing-with-page-navigation, documents.epub-font-size-adjustment -->
+- **Shared links** - download incoming links without being asked each time. <!-- af: sharing.download-shared-links-without-asking, sharing.download-incoming-links-settings-ux, sharing.link-download-off-hint-in-the-share-folder -->
+- **Streams** - domain filter, landscape layout, retry after signal loss. <!-- af: streams.streams-tv-focus-domain-filter-and-ukrainian-language, streams.stream-list-filters-and-landscape-layout, streams.signal-loss-indication-and-retry -->
+- **TV and tablets** - D-pad focus everywhere, overscan safe area, landscape layouts. <!-- af: setup-onboarding.tv-d-pad-focus-in-welcome-wizard-settings, settings-navigation.tv-overscan-safe-area-insets, setup-onboarding.tv-profile-hides-phone-only-features, sources-storage.add-resource-tablet-landscape-layout-removable-volume-contrast, launcher.tablet-landscape-launcher-desktop-polish, settings-navigation.settings-landscape-layout -->
+- **Watch: home** - sections and view modes on the watch home screen. <!-- af: wear-os.wear-os-home-sections-and-view-modes -->
+- **Watch face** - battery slot for watch and phone, date slot opens the calendar. <!-- af: wear-os.battery-slot-and-runtime-dialogs, wear.face-slots-from-phone -->
+
+## What's Fixed
+
+- Schedules follow time zone and clock changes. <!-- af: file-operations.schedule-follows-device-clock-changes, file-operations.schedule-follows-time-zone-changes, file-operations.since-last-run-filter-after-a-clock-change -->
+- Selections and open dialogs survive a background restart. <!-- af: media-browsing.selection-kept-after-background-restart, file-operations.rename-dialog-survives-app-restart-in-background, settings-navigation.settings-search-survives-process-death, file-operations.file-operation-dialogs-survive-a-theme-change, media-player.editors-reopen-after-process-death -->
+- Failed file transfers now explain what went wrong. <!-- af: file-operations.transfer-failure-message, file-operations.readable-transfer-failure-dialog, network-cloud.connection-test-failure-reason -->
+- Unavailable folders and missing media access are clearly marked. <!-- af: media-browsing.unavailable-folder-notice, media-browsing.missing-media-access-notice, sources-storage.lost-local-folder-stays-marked-unavailable -->
+- Starting with full storage shows a clear screen. <!-- af: diagnostics.storage-full-startup-screen -->
+- Network PNG images load without broken thumbnails. <!-- af: network-cloud.network-png-image-loading-validation, media-browsing.thumbnail-loading -->
+- Re-saving a text file keeps its name. <!-- af: text-editor.re-save-keeps-the-file-name -->
+- Large text sizes no longer cut dialogs and headers. <!-- af: file-operations.rename-dialog-large-font, media-browsing.foldable-header-and-warning-strip-at-large-text, setup-onboarding.welcome-wizard-at-large-text-sizes -->
+- Mixed-direction file names display correctly. <!-- af: localization.mixed-direction-text-in-the-file-list, settings-navigation.rtl-mirroring-of-forward-chevrons-and-exit-icon -->
+- Dropbox uploads above 150 MiB now complete. <!-- af: network-cloud.dropbox-chunked-upload-sessions-above-150-mib -->
+
+---
+
+## Previous Release: 2.61.2040.130 (December 2026)
 
 > Changes since version 2.61.1250.223
 

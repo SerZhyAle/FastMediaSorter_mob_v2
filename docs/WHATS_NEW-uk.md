@@ -5,13 +5,51 @@ description: "Список змін Fast Media Sorter & Organizer: що дода
 permalink: /docs/WHATS_NEW-uk.html
 ---
 
-<sub class="doc-stamp">26.12.04 01:32</sub>
+<sub class="doc-stamp">26.12.11 12:40</sub>
 
 <a id="що-нового-у-fastmediasorter-v2"></a>
 
 # Що нового у Fast Media Sorter & Organizer
 
-**Поточний реліз: 2.61.2040.130** (грудень 2026)
+**Поточний реліз: 2.61.2111.238** (грудень 2026)
+
+> Зміни з версії 2.61.2040.130
+
+---
+
+## Що нового
+
+- **Керування іншими пристроями** - відтворення, відкриття, знімки екрана та команди віддалено. <!-- af: network-cloud.control-your-other-devices, network-cloud.os-commands-from-your-other-devices, network-cloud.commands-via-google-drive, network-cloud.playback-open-screenshot-from-other-devices -->
+- **Мережевий монітор** - видно з'єднання, сторінки в Інтернеті відкриваються одним дотиком. <!-- af: network-cloud.network-monitor, network-cloud.network-monitor-internet-page-shortcuts -->
+- **Перейменування файлів** - одного файлу або одразу пакета за шаблоном імені. <!-- af: file-operations.rename-files, file-operations.batch-rename-by-name-pattern -->
+- **Музика** - синхронний текст пісні з файлу .lrc, панель «Зараз грає» під час перегляду тек. <!-- af: audio-player.synced-lyrics-from-sidecar-lrc, audio-player.browse-now-playing-bar -->
+- **Нотатки** - режим списку справ, автозбереження та відновлення незбереженої чернетки. <!-- af: text-editor.notes-checklist-mode-and-mode-aware-keep-export, text-editor.notes-auto-save-and-unsaved-draft-restore -->
+- **Секундомір** - кілька учасників одночасно, віджет на головному екрані. <!-- af: programs-tools.built-in-stopwatch-with-multi-participant-screen-and -->
+- **Перепризначення кнопок** - кнопки геймпада, пульта та клавіатури на свої дії. <!-- af: settings-navigation.gamepad-button-remapping, settings-navigation.tv-remote-and-keyboard-key-remapping -->
+- **Редагування зображень** - живий попередній перегляд, повна роздільність фото, мережеві зображення. <!-- af: image-gif-viewer.image-edit-live-preview, image-gif-viewer.drawing-keeps-photo-resolution, image-gif-viewer.network-image-editing -->
+- **PDF та EPUB** - масштаб у режимі прокручування, перехід сторінками, розмір шрифту. <!-- af: documents.zoom-in-pdf-scroll-mode, documents.pdf-viewing-with-page-navigation, documents.epub-font-size-adjustment -->
+- **Надіслані посилання** - завантажуються без запитання щоразу. <!-- af: sharing.download-shared-links-without-asking, sharing.download-incoming-links-settings-ux, sharing.link-download-off-hint-in-the-share-folder -->
+- **Трансляції** - фільтр за доменом, альбомне розташування, повтор після втрати сигналу. <!-- af: streams.streams-tv-focus-domain-filter-and-ukrainian-language, streams.stream-list-filters-and-landscape-layout, streams.signal-loss-indication-and-retry -->
+- **ТВ і планшети** - фокус D-pad усюди, безпечна зона екрана, альбомні розташування. <!-- af: setup-onboarding.tv-d-pad-focus-in-welcome-wizard-settings, settings-navigation.tv-overscan-safe-area-insets, setup-onboarding.tv-profile-hides-phone-only-features, sources-storage.add-resource-tablet-landscape-layout-removable-volume-contrast, launcher.tablet-landscape-launcher-desktop-polish, settings-navigation.settings-landscape-layout -->
+- **Годинник: головний екран** - розділи та режими перегляду на головному екрані годинника. <!-- af: wear-os.wear-os-home-sections-and-view-modes -->
+- **Циферблат** - заряд годинника й телефона в одній комірці, дата відкриває календар. <!-- af: wear-os.battery-slot-and-runtime-dialogs, wear.face-slots-from-phone -->
+
+## Що виправлено
+
+- Розклади враховують зміну часового поясу та часу. <!-- af: file-operations.schedule-follows-device-clock-changes, file-operations.schedule-follows-time-zone-changes, file-operations.since-last-run-filter-after-a-clock-change -->
+- Виділення та відкриті діалоги переживають перезапуск у фоні. <!-- af: media-browsing.selection-kept-after-background-restart, file-operations.rename-dialog-survives-app-restart-in-background, settings-navigation.settings-search-survives-process-death, file-operations.file-operation-dialogs-survive-a-theme-change, media-player.editors-reopen-after-process-death -->
+- Невдале передавання файлів пояснює, що пішло не так. <!-- af: file-operations.transfer-failure-message, file-operations.readable-transfer-failure-dialog, network-cloud.connection-test-failure-reason -->
+- Недоступні теки та відсутність доступу до медіа чітко позначені. <!-- af: media-browsing.unavailable-folder-notice, media-browsing.missing-media-access-notice, sources-storage.lost-local-folder-stays-marked-unavailable -->
+- Запуск із заповненою пам'яттю показує зрозумілий екран. <!-- af: diagnostics.storage-full-startup-screen -->
+- Мережеві PNG завантажуються без зламаних мініатюр. <!-- af: network-cloud.network-png-image-loading-validation, media-browsing.thumbnail-loading -->
+- Повторне збереження текстового файлу зберігає його ім'я. <!-- af: text-editor.re-save-keeps-the-file-name -->
+- Великий шрифт більше не обрізає діалоги та заголовки. <!-- af: file-operations.rename-dialog-large-font, media-browsing.foldable-header-and-warning-strip-at-large-text, setup-onboarding.welcome-wizard-at-large-text-sizes -->
+- Імена файлів зі змішаним напрямком тексту відображаються правильно. <!-- af: localization.mixed-direction-text-in-the-file-list, settings-navigation.rtl-mirroring-of-forward-chevrons-and-exit-icon -->
+- Завантаження в Dropbox файлів понад 150 МіБ тепер завершується. <!-- af: network-cloud.dropbox-chunked-upload-sessions-above-150-mib -->
+
+---
+
+## Попередній реліз: 2.61.2040.130 (грудень 2026)
 
 > Зміни з версії 2.61.1250.223
 
