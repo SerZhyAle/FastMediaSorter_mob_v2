@@ -1,0 +1,6 @@
+• Broadcast keeps playing through a short Wi-Fi drop with the screen off
+• Volume swipe in the video player
+• A clearly stated end of a video stream
+• Protected phone sources show a lock
+• Destructive actions are red
+• Units and compass points follow the interface language
