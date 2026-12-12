@@ -136,6 +136,7 @@ class LauncherAppActionMenuManager(
 
     private fun select(anchor: View, row: LauncherAppMenuRow) {
         when (row) {
+            is LauncherAppMenuRow.Header -> Unit
             is LauncherAppMenuRow.Action -> row.onSelected()
             is LauncherAppMenuRow.Shortcut -> start(anchor, row.shortcut)
         }

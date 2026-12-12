@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.core.init
 
 import android.content.Context
+import com.sza.fastmediasorter.core.launcher.LauncherRoleManager
 import com.sza.fastmediasorter.di.MediaCapabilitiesEntryPoint
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerManager
@@ -22,7 +23,15 @@ import kotlinx.coroutines.flow.first
  */
 object DefaultPlayerStateBootstrapper {
 
-    suspend fun apply(context: Context, settingsRepository: SettingsRepository) {
+    suspend fun apply(
+        context: Context,
+        settingsRepository: SettingsRepository,
+        launcherRoleManager: LauncherRoleManager? = null,
+    ) {
+        val settings = settingsRepository.getSettings().first()
+        // S5572: reconcile .LauncherPlaceShare before the supportsDefaultPlayer return so every
+        // launcher-enabled build disables the target when the opt-in preference is off.
+        launcherRoleManager?.applyPlaceShareState(settings.launcherOfferIncomingLinksOnDesktop)
         val caps = EntryPointAccessors.fromApplication(
             context.applicationContext, MediaCapabilitiesEntryPoint::class.java
         ).mediaCapabilities()
@@ -34,7 +43,6 @@ object DefaultPlayerStateBootstrapper {
         if (!caps.supportsDefaultPlayer) {
             return
         }
-        val settings = settingsRepository.getSettings().first()
         DefaultPlayerManager.applyShareReceiverState(context, settings.acceptSharedFiles, caps)
         DefaultPlayerManager.applyPrimaryPlayerState(context, settings.isPrimaryMediaPlayer, caps)
     }

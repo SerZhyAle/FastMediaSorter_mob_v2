@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketLimitException
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
@@ -31,6 +32,8 @@ sealed interface FeedbackNotice {
     data object NoLogs : FeedbackNotice
     data object LogsFailed : FeedbackNotice
     data object NoCamera : FeedbackNotice
+    data class PacketTooLarge(val maxMb: Int, val excessMb: Int) : FeedbackNotice
+    data class TooManyFiles(val maxFiles: Int, val excessFiles: Int) : FeedbackNotice
     data class StageFailed(val reason: String) : FeedbackNotice
 }
 
@@ -156,8 +159,14 @@ class FeedbackComposerViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
-                    val reason = error.message ?: error.javaClass.simpleName
-                    mutableState.update { it.copy(busy = false, notice = FeedbackNotice.StageFailed(reason)) }
+                    val notice = when (error) {
+                        is TicketPacketLimitException.TooLarge ->
+                            FeedbackNotice.PacketTooLarge(error.maxMb, error.excessMb)
+                        is TicketPacketLimitException.TooManyFiles ->
+                            FeedbackNotice.TooManyFiles(error.maxFiles, error.excessFiles)
+                        else -> FeedbackNotice.StageFailed(error.message ?: error.javaClass.simpleName)
+                    }
+                    mutableState.update { it.copy(busy = false, notice = notice) }
                 },
             )
         }

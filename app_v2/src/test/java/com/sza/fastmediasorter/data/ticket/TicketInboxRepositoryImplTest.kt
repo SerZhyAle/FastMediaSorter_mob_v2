@@ -20,6 +20,8 @@ import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.TicketChannelPutOutcome
 import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
 import com.sza.fastmediasorter.domain.repository.TicketChannelResultOutcome
+import com.sza.fastmediasorter.domain.ticket.TicketDraft
+import com.sza.fastmediasorter.domain.usecase.ticket.DeliverQueuedTicketsUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -89,16 +91,27 @@ class TicketInboxRepositoryImplTest {
     }
 
     private fun fakeRemote(
-        onPut: suspend (File, ByteArray) -> TicketChannelPutOutcome = { _, _ ->
+        currentAccount: () -> String? = { ACCOUNT_A },
+        onPut: suspend (File, ByteArray, String?) -> TicketChannelPutOutcome = { _, _, _ ->
             TicketChannelPutOutcome.Stored("2026-12-05T10:00:00Z")
         },
-        onResult: suspend (String) -> TicketChannelResultOutcome = { TicketChannelResultOutcome.NotFound },
+        onResult: suspend (String, String?) -> TicketChannelResultOutcome = { _, _ ->
+            TicketChannelResultOutcome.NotFound
+        },
         onProjects: suspend () -> List<TicketProject>? = { null },
     ): TicketChannelRemote = object : TicketChannelRemote {
         override val available: Flow<Boolean> = MutableStateFlow(true)
-        override suspend fun put(packetFolder: File, manifestBytes: ByteArray): TicketChannelPutOutcome =
-            onPut(packetFolder, manifestBytes)
-        override suspend fun readResult(packetId: String): TicketChannelResultOutcome = onResult(packetId)
+        override suspend fun currentAccountIdentity(): String? = currentAccount()
+        override suspend fun put(
+            packetFolder: File,
+            manifestBytes: ByteArray,
+            accountIdentity: String?,
+            onProgress: ((Long, Long) -> Unit)?,
+        ): TicketChannelPutOutcome = onPut(packetFolder, manifestBytes, accountIdentity)
+        override suspend fun readResult(
+            packetId: String,
+            accountIdentity: String?,
+        ): TicketChannelResultOutcome = onResult(packetId, accountIdentity)
         override suspend fun readProjects(): List<TicketProject>? = onProjects()
     }
 
@@ -124,7 +137,7 @@ class TicketInboxRepositoryImplTest {
 
         val repository = repo(
             StandardTestDispatcher(testScheduler),
-            fakeRemote(onPut = { _, _ ->
+            fakeRemote(onPut = { _, _, _ ->
                 putCalls++
                 TicketChannelPutOutcome.Stored("2026-12-05T10:00:00Z")
             }),
@@ -175,7 +188,7 @@ class TicketInboxRepositoryImplTest {
         )
         val repository = repo(
             StandardTestDispatcher(testScheduler),
-            fakeRemote(onResult = { outcomes[stageIndex++] }),
+            fakeRemote(onResult = { _, _ -> outcomes[stageIndex++] }),
         )
 
         repository.syncStatuses()
@@ -196,7 +209,7 @@ class TicketInboxRepositoryImplTest {
         val repository = repo(
             StandardTestDispatcher(testScheduler),
             fakeRemote(
-                onResult = {
+                onResult = { _, _ ->
                     TicketChannelResultOutcome.Refused(TicketPacketRefusal("PacketExpired", "Lifetime ended"))
                 },
             ),
@@ -217,7 +230,7 @@ class TicketInboxRepositoryImplTest {
 
         val repository = repo(
             StandardTestDispatcher(testScheduler),
-            fakeRemote(onPut = { _, _ -> TicketChannelPutOutcome.NoReceiver }),
+            fakeRemote(onPut = { _, _, _ -> TicketChannelPutOutcome.NoReceiver }),
         )
 
         val report = repository.deliverQueued()
@@ -242,7 +255,7 @@ class TicketInboxRepositoryImplTest {
         }
         val repository = repo(
             StandardTestDispatcher(testScheduler),
-            fakeRemote(onPut = { _, _ ->
+            fakeRemote(onPut = { _, _, _ ->
                 uploads++
                 firstEntered.complete(Unit)
                 releaseFirst.await()
@@ -287,7 +300,7 @@ class TicketInboxRepositoryImplTest {
 
         val repository = repo(
             StandardTestDispatcher(testScheduler),
-            fakeRemote(onResult = { TicketChannelResultOutcome.Received }),
+            fakeRemote(onResult = { _, _ -> TicketChannelResultOutcome.Received }),
         )
         val outcome = repository.syncStatuses()
 
@@ -350,8 +363,85 @@ class TicketInboxRepositoryImplTest {
         }
     }
 
+    @Test
+    fun `NotFound verdict transitions direct packet to FAILED with PacketNotFound while Unavailable stays SENT`() =
+        runTest {
+            var current = staged("pkt-missing", TicketDestination.ExchangeDirect, state = TicketOutboxState.SENT)
+            every { store.list() } answers { listOf(current) }
+            every { store.update(any(), any()) } answers {
+                current = current.copy(entry = secondArg())
+            }
+            var outcome: TicketChannelResultOutcome = TicketChannelResultOutcome.Unavailable
+            val repository = repo(
+                StandardTestDispatcher(testScheduler),
+                fakeRemote(onResult = { _, _ -> outcome }),
+            )
+
+            repository.syncStatuses()
+            assertEquals(TicketOutboxState.SENT, current.entry.state)
+
+            outcome = TicketChannelResultOutcome.NotFound
+            repository.syncStatuses()
+            assertEquals(TicketOutboxState.FAILED, current.entry.state)
+            assertEquals(TicketDirectFailureCodes.PACKET_NOT_FOUND, current.entry.failure)
+        }
+
+    @Test
+    fun `direct packet binds current account on stage and keeps polling that account after outgoing switch`() =
+        runTest {
+            var activeAccount = ACCOUNT_A
+            val stagedPacket = staged("pkt-bound", TicketDestination.ExchangeDirect, state = TicketOutboxState.QUEUED)
+                .let { it.copy(entry = it.entry.copy(exchangeAccountIdentity = ACCOUNT_A)) }
+            var current = stagedPacket
+            val capturedDraft = slot<TicketDraft>()
+            val usedAccounts = mutableListOf<String?>()
+            coEvery { store.stage(capture(capturedDraft)) } returns stagedPacket
+            every { store.list() } answers { listOf(current) }
+            every { store.update(any(), any()) } answers {
+                current = current.copy(entry = secondArg())
+            }
+
+            val repository = repo(
+                StandardTestDispatcher(testScheduler),
+                fakeRemote(
+                    currentAccount = { activeAccount },
+                    onPut = { _, _, account ->
+                        usedAccounts.add("put:$account")
+                        TicketChannelPutOutcome.Stored("2026-12-05T10:00:00Z")
+                    },
+                    onResult = { _, account ->
+                        usedAccounts.add("read:$account")
+                        TicketChannelResultOutcome.Received
+                    },
+                ),
+            )
+
+            val staged = repository.stage(
+                TicketDraft(
+                    text = "body",
+                    project = null,
+                    attachments = emptyList(),
+                    destination = TicketDestination.ExchangeDirect,
+                    origin = TicketOrigin.TICKET,
+                )
+            )
+            assertTrue(staged.isSuccess)
+            assertEquals(ACCOUNT_A, capturedDraft.captured.exchangeAccountIdentity)
+
+            activeAccount = ACCOUNT_B
+            val deliveryReport = repository.deliverQueued()
+            assertEquals(1, deliveryReport.delivered)
+            assertEquals(1, deliveryReport.awaitingVerdict)
+
+            val verdictReport = DeliverQueuedTicketsUseCase(repository)()
+            assertEquals(1, verdictReport.awaitingVerdict)
+            assertEquals(listOf("put:$ACCOUNT_A", "read:$ACCOUNT_A"), usedAccounts)
+        }
+
     private companion object {
         const val CREATED_AT_MS = 1_794_389_400_000L
         const val FOLDER_ID = 42L
+        const val ACCOUNT_A = "server-a:443/alice"
+        const val ACCOUNT_B = "server-b:443/bob"
     }
 }

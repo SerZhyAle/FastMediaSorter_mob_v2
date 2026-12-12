@@ -9,9 +9,13 @@ import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
+import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketLimitException
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
+import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.FileTicketUseCase
@@ -20,10 +24,14 @@ import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCa
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +42,8 @@ import javax.inject.Inject
 sealed interface TicketComposerNotice {
     data object Queued : TicketComposerNotice
     data object EmptyDraft : TicketComposerNotice
+    data class PacketTooLarge(val maxMb: Int, val excessMb: Int) : TicketComposerNotice
+    data class TooManyFiles(val maxFiles: Int, val excessFiles: Int) : TicketComposerNotice
     data class StageFailed(val reason: String) : TicketComposerNotice
 
     /** S4765: the Drive consent screen ended with a grant, without one, or could not be shown. */
@@ -55,6 +65,14 @@ sealed interface TicketComposerNotice {
 /** S5090: one-shot form content payload when restoring an outbox packet into the composer. */
 data class RestoredComposerForm(val token: Long, val text: String, val project: String?)
 
+/** S5555: warning prompt when the draft matches an active or already-filed outbox packet. */
+data class DuplicateSendPrompt(
+    val token: Long,
+    val text: String,
+    val projectIndex: Int,
+    val existing: TicketOutboxEntry,
+)
+
 /** S4554: what the composer shows; [projects] null means `projects.json` is not available. */
 data class TicketComposerUiState(
     val attachments: List<TicketAttachmentSource> = emptyList(),
@@ -72,7 +90,9 @@ data class TicketComposerUiState(
     /** S5090: one-shot text and project restored from an outbox row. */
     val restoredForm: RestoredComposerForm? = null,
     /** S5361: the Google account behind the Drive destination; null while none is signed in. */
-    val driveAccount: String? = null
+    val driveAccount: String? = null,
+    /** S5555: confirmation prompt before sending a duplicate note. */
+    val duplicatePrompt: DuplicateSendPrompt? = null,
 )
 
 @HiltViewModel
@@ -83,24 +103,42 @@ class TicketComposerViewModel @Inject constructor(
     private val grantAccess: GrantTicketDriveAccessUseCase,
     private val attachFeedbackLogs: AttachFeedbackLogsUseCase,
     observeFolders: ObserveFeedbackFoldersUseCase,
-    observeDriveAccount: ObserveTicketDriveAccountUseCase
+    private val observeDriveAccount: ObserveTicketDriveAccountUseCase
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(TicketComposerUiState())
     val state: StateFlow<TicketComposerUiState> = mutableState.asStateFlow()
     private var restoreCounter = 0L
+    private var duplicateCounter = 0L
+    private var userSelectedDestination = false
+    private val foldersState = MutableStateFlow<FeedbackFolderChoice?>(null)
 
     val outbox: StateFlow<List<TicketOutboxEntry>> = observeOutbox()
+    val uploadProgress: StateFlow<TicketUploadProgress?> = observeOutbox.uploadProgress()
 
     /** S4663: the writable network folders offered next to Drive; the feedback-saved id inside stays that form's. */
-    val folders: StateFlow<FeedbackFolderChoice> = observeFolders().stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        FeedbackFolderChoice(),
-    )
+    val folders: StateFlow<FeedbackFolderChoice> = foldersState
+        .map { it ?: FeedbackFolderChoice() }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            FeedbackFolderChoice(),
+        )
 
     init {
-        viewModelScope.launch { loadProjects() }
+        viewModelScope.launch {
+            var previousDirectStatus: TicketDirectChannelStatus? = null
+            observeFolders().collect { choice ->
+                foldersState.value = choice
+                val becameReady = choice.directStatus is TicketDirectChannelStatus.Ready &&
+                    previousDirectStatus !is TicketDirectChannelStatus.Ready
+                previousDirectStatus = choice.directStatus
+                if (becameReady && hasWaitingDirectEntry()) {
+                    observeOutbox.refresh()
+                }
+            }
+        }
+        viewModelScope.launch { initializeDestination() }
         viewModelScope.launch {
             observeDriveAccount().collect { email -> mutableState.update { it.copy(driveAccount = email) } }
         }
@@ -111,6 +149,36 @@ class TicketComposerViewModel @Inject constructor(
             }
         }
         refresh()
+    }
+
+    private suspend fun initializeDestination() {
+        val saved = observeOutbox.lastDestination()
+        val choice = foldersState.filterNotNull().first()
+        val driveAccount = observeDriveAccount().first()
+        if (userSelectedDestination) return
+        val initial = saved?.takeIf { isValidInitialDestination(it, choice) }
+            ?: defaultDestination(choice, driveAccount)
+        mutableState.update { state ->
+            if (state.destination == initial) state else state.copy(destination = initial, projectsLoaded = false)
+        }
+        loadProjects(initial)
+    }
+
+    private fun isValidInitialDestination(destination: TicketDestination, choice: FeedbackFolderChoice): Boolean =
+        when (destination) {
+            TicketDestination.Drive -> true
+            TicketDestination.ExchangeDirect -> choice.directConfigured
+            is TicketDestination.Folder -> choice.folders.any { it.resourceId == destination.resourceId }
+        }
+
+    private fun defaultDestination(choice: FeedbackFolderChoice, driveAccount: String?): TicketDestination {
+        val directReadyOrSole =
+            choice.directStatus is TicketDirectChannelStatus.Ready || choice.folders.isEmpty()
+        return if (choice.directConfigured && driveAccount == null && directReadyOrSole) {
+            TicketDestination.ExchangeDirect
+        } else {
+            TicketDestination.Drive
+        }
     }
 
     private suspend fun loadProjects(destination: TicketDestination = mutableState.value.destination) {
@@ -176,7 +244,7 @@ class TicketComposerViewModel @Inject constructor(
     }
 
     /** [projectIndex] is the spinner position; 0 is "no project". */
-    fun send(text: String, projectIndex: Int) {
+    fun send(text: String, projectIndex: Int, allowDuplicate: Boolean = false) {
         val current = mutableState.value
         if (current.busy || current.buildingLogs) return
         if (text.isBlank() && current.attachments.isEmpty()) {
@@ -184,7 +252,7 @@ class TicketComposerViewModel @Inject constructor(
             return
         }
         val project = current.projects?.getOrNull(projectIndex - 1)?.key
-        mutableState.update { it.copy(busy = true) }
+        mutableState.update { it.copy(busy = true, duplicatePrompt = null) }
         viewModelScope.launch {
             val draft = TicketDraft(
                 text = text,
@@ -193,7 +261,22 @@ class TicketComposerViewModel @Inject constructor(
                 destination = current.destination,
                 origin = TicketOrigin.TICKET
             )
+            if (!allowDuplicate) {
+                val duplicate = observeOutbox.findDuplicate(draft)
+                if (duplicate != null) {
+                    mutableState.update { state ->
+                        state.copy(
+                            busy = false,
+                            duplicatePrompt = DuplicateSendPrompt(++duplicateCounter, text, projectIndex, duplicate),
+                        )
+                    }
+                    return@launch
+                }
+            }
             val staged = fileTicket(draft)
+            if (staged.isSuccess) {
+                observeOutbox.saveLastDestination(current.destination)
+            }
             mutableState.update { state ->
                 staged.fold(
                     onSuccess = {
@@ -206,15 +289,59 @@ class TicketComposerViewModel @Inject constructor(
                         )
                     },
                     onFailure = { error ->
-                        val reason = error.message ?: error.javaClass.simpleName
-                        state.copy(busy = false, notice = TicketComposerNotice.StageFailed(reason))
+                        state.copy(busy = false, notice = stageFailureNotice(error))
                     }
                 )
             }
         }
     }
 
+    fun confirmDuplicateSend() {
+        val prompt = mutableState.value.duplicatePrompt ?: return
+        mutableState.update { it.copy(duplicatePrompt = null) }
+        send(prompt.text, prompt.projectIndex, allowDuplicate = true)
+    }
+
+    fun dismissDuplicatePrompt() {
+        mutableState.update { it.copy(duplicatePrompt = null) }
+    }
+
+    /** S5555: refreshes delivery and verdicts automatically while the composer stays open with active rows. */
+    suspend fun pollActiveOutbox(
+        verdictIntervalMs: Long = VERDICT_POLL_INTERVAL_MS,
+        waitingIntervalMs: Long = WAITING_POLL_INTERVAL_MS,
+        queuedIntervalMs: Long = QUEUED_POLL_INTERVAL_MS,
+    ) {
+        while (true) {
+            val active = outbox.first { rows -> rows.any(::needsForegroundPoll) }
+            val intervalMs = when {
+                active.any { it.state == TicketOutboxState.QUEUED } -> queuedIntervalMs
+                active.any { it.state == TicketOutboxState.SENT || it.state == TicketOutboxState.RECEIVED } ->
+                    verdictIntervalMs
+                else -> waitingIntervalMs
+            }
+            delay(intervalMs)
+            if (outbox.value.any(::needsForegroundPoll)) {
+                observeOutbox.pollInFlight()
+            }
+        }
+    }
+
+    private fun hasWaitingDirectEntry(): Boolean = outbox.value.any { entry ->
+        entry.destination == TicketDestination.ExchangeDirect &&
+            entry.state == TicketOutboxState.WAITING &&
+            !entry.isUserBlocked
+    }
+
+    private fun needsForegroundPoll(entry: TicketOutboxEntry): Boolean =
+        entry.state == TicketOutboxState.QUEUED ||
+            entry.state == TicketOutboxState.SENT ||
+            entry.state == TicketOutboxState.RECEIVED ||
+            (entry.state == TicketOutboxState.WAITING && !entry.isUserBlocked)
+
     fun chooseDestination(destination: TicketDestination) {
+        userSelectedDestination = true
+        viewModelScope.launch { observeOutbox.saveLastDestination(destination) }
         if (mutableState.value.destination == destination) return
         mutableState.update { it.copy(destination = destination, projectsLoaded = false) }
         viewModelScope.launch { loadProjects(destination) }
@@ -258,8 +385,14 @@ class TicketComposerViewModel @Inject constructor(
                 result.fold(
                     onSuccess = { state.copy(busy = false, notice = TicketComposerNotice.Resent) },
                     onFailure = { error ->
-                        val reason = error.message ?: error.javaClass.simpleName
-                        state.copy(busy = false, notice = TicketComposerNotice.ResendFailed(reason))
+                        val notice = when (error) {
+                            is TicketPacketLimitException.TooLarge ->
+                                TicketComposerNotice.PacketTooLarge(error.maxMb, error.excessMb)
+                            is TicketPacketLimitException.TooManyFiles ->
+                                TicketComposerNotice.TooManyFiles(error.maxFiles, error.excessFiles)
+                            else -> TicketComposerNotice.ResendFailed(error.message ?: error.javaClass.simpleName)
+                        }
+                        state.copy(busy = false, notice = notice)
                     }
                 )
             }
@@ -275,6 +408,7 @@ class TicketComposerViewModel @Inject constructor(
             mutableState.update { state ->
                 result.fold(
                     onSuccess = { draft ->
+                        userSelectedDestination = true
                         val reloadProjects = mutableState.value.destination != draft.destination
                         state.copy(
                             busy = false,
@@ -305,7 +439,18 @@ class TicketComposerViewModel @Inject constructor(
         mutableState.update { it.copy(notice = null) }
     }
 
+    private fun stageFailureNotice(error: Throwable): TicketComposerNotice = when (error) {
+        is TicketPacketLimitException.TooLarge ->
+            TicketComposerNotice.PacketTooLarge(error.maxMb, error.excessMb)
+        is TicketPacketLimitException.TooManyFiles ->
+            TicketComposerNotice.TooManyFiles(error.maxFiles, error.excessFiles)
+        else -> TicketComposerNotice.StageFailed(error.message ?: error.javaClass.simpleName)
+    }
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val VERDICT_POLL_INTERVAL_MS = 5_000L
+        const val WAITING_POLL_INTERVAL_MS = 10_000L
+        const val QUEUED_POLL_INTERVAL_MS = 3_000L
     }
 }

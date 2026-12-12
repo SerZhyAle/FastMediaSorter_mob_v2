@@ -94,7 +94,7 @@ class LauncherTaskbarManager(
             if (command == null) {
                 false
             } else {
-                recentMenuManager.show(anchor, command)
+                recentMenuManager.show(anchor, command, icon.label)
             }
         },
     )
@@ -110,7 +110,7 @@ class LauncherTaskbarManager(
         onIconClick = { icon -> LauncherCellCommand.decode(icon.id)?.let(callbacks.onCommand) },
         onIconLongClick = { anchor, icon ->
             val command = LauncherCellCommand.decode(icon.id)
-            if (command == null) false else pinnedAppMenuManager.show(anchor, command, icon.position)
+            if (command == null) false else pinnedAppMenuManager.show(anchor, command, icon.position, icon.label)
         },
         onRemoveClick = { icon -> callbacks.onRemovePin(icon.position) },
         onAddClick = callbacks.onAddPin,

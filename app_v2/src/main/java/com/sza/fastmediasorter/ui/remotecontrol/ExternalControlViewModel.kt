@@ -3,11 +3,14 @@ package com.sza.fastmediasorter.ui.remotecontrol
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +32,9 @@ internal data class ExternalControlState(
     val directory: ExternalControlDirectory = ExternalControlDirectory(),
     val grants: List<RemoteControllerGrant> = emptyList(),
     val failedRows: Set<String> = emptySet(),
+    val commands: List<RemoteVerbSpec> = emptyList(),
+    val showRefusalOffer: Boolean = false,
+    val newDeviceOffer: SftpRendezvousDevice? = null,
 )
 
 @HiltViewModel
@@ -36,19 +42,58 @@ internal class ExternalControlViewModel @Inject constructor(
     private val manage: ManageRemoteControlUseCase,
     directoryManager: ExternalControlDirectoryManager,
     private val consent: RemoteCommandConsentNotifier,
-    handlers: Set<@JvmSuppressWildcards RemoteVerbHandler>,
+    private val handlers: Set<@JvmSuppressWildcards RemoteVerbHandler>,
 ) : ViewModel() {
     private val writes = Mutex()
     private val failedRows = MutableStateFlow<Set<String>>(emptySet())
+    private val availableCommands = MutableStateFlow(currentAvailableCommands())
+
+    private val offerInputs = combine(
+        manage.recentLog,
+        manage.refusalReofferDismissed,
+        manage.optedInViaPrompt,
+        manage.offeredDeviceIds,
+    ) { recent, refusalDismissed, optedIn, offeredIds ->
+        OfferInputs(
+            hasRefusal = recent.any { it.reason == RemoteCommandAnswer.REASON_NOT_PERMITTED },
+            refusalDismissed = refusalDismissed,
+            optedIn = optedIn,
+            offeredIds = offeredIds,
+        )
+    }
+
+    private val coreState = combine(
+        manage.listening,
+        directoryManager.observe(),
+        manage.grants,
+        failedRows,
+        availableCommands,
+        ::ExternalControlState,
+    )
 
     // Observed with listening off too: the controller sections list targets whatever this phone itself accepts.
-    val state = combine(manage.listening, directoryManager.observe(), manage.grants, failedRows, ::ExternalControlState)
+    val state = combine(coreState, offerInputs) { core, offers ->
+        val showRefusalOffer = !core.listening && !offers.refusalDismissed && offers.hasRefusal
+        val grantedIds = core.grants.mapTo(HashSet()) { it.deviceId }
+        val newDeviceOffer = if (core.listening && offers.optedIn) {
+            core.directory.devices.firstOrNull { it.deviceId !in grantedIds && it.deviceId !in offers.offeredIds }
+        } else {
+            null
+        }
+        core.copy(showRefusalOffer = showRefusalOffer, newDeviceOffer = newDeviceOffer)
+    }
         .onEach(::removeInvalidGrants)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ExternalControlState())
 
     val request = consent.prompt
     val log = manage.recentLog
-    val commands = handlers.map(RemoteVerbHandler::spec).sortedBy { it.name }
+
+    fun refreshCommands() {
+        availableCommands.value = currentAvailableCommands()
+    }
+
+    private fun currentAvailableCommands(): List<RemoteVerbSpec> =
+        handlers.filter { it.available() }.map(RemoteVerbHandler::spec).sortedBy { it.name }
 
     fun setListening(on: Boolean) = write(LISTENING) { manage.setListening(on) }
 
@@ -75,6 +120,18 @@ internal class ExternalControlViewModel @Inject constructor(
         if (state.value.listening && state.value.directory.devices.any { it.deviceId == deviceId }) {
             if (mode == null) manage.denyClass(deviceId, risk) else manage.setMode(deviceId, risk, mode)
         }
+    }
+
+    fun acceptRefusalOffer() = write(LISTENING) { manage.enableWithCurrentDevices() }
+
+    fun dismissRefusalOffer() = write(LISTENING) { manage.dismissRefusalReoffer() }
+
+    fun acceptNewDeviceOffer(device: SftpRendezvousDevice) = write(device.deviceId) {
+        manage.acceptNewDeviceOffer(device.deviceId, device.deviceName)
+    }
+
+    fun dismissNewDeviceOffer(deviceId: String) = write(deviceId) {
+        manage.dismissNewDeviceOffer(deviceId)
     }
 
     fun answer(key: Int, accepted: Boolean) {
@@ -113,6 +170,13 @@ internal class ExternalControlViewModel @Inject constructor(
             Timber.w(error, "Could not remove an invalid External control grant")
         }
     }
+
+    private data class OfferInputs(
+        val hasRefusal: Boolean,
+        val refusalDismissed: Boolean,
+        val optedIn: Boolean,
+        val offeredIds: Set<String>,
+    )
 
     companion object {
         const val LISTENING = "listening"

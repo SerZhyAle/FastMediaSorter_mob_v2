@@ -141,6 +141,21 @@ class RemoteManifestParserTest {
         )
     }
 
+    @Test
+    fun `returns member is parsed when present and null when omitted`() {
+        val data = JsonParser.parseString(
+            """{"commands":[
+                {"name":"device restart","risk":"device-power","remote":{"confirm":"grant"},"returns":"after-sign-in"},
+                {"name":"device lock","risk":"device-power","remote":{"confirm":"grant"}}
+            ]}""",
+        ).asJsonObject
+
+        val verbs = RemoteManifestParser.parse(data)
+
+        assertEquals(RemoteTargetVerb.RETURNS_AFTER_SIGN_IN, verbs.first().returns)
+        assertNull(verbs.last().returns)
+    }
+
     private fun powerServerWait(args: JsonObject): Long =
         RemoteCommandRequestCodec.waitMillis(5_000L, RemoteRiskClass.DEVICE_POWER, args)
 

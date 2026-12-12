@@ -82,7 +82,8 @@ internal object BackupSettingsGroupMapper {
             wallpaperParticleDensity = launcher.wallpaperParticleDensity,
             showScreenNumber = launcher.showScreenNumber,
             taskbarRows = launcher.taskbarRows,
-            keepScreenOnWhileCharging = launcher.keepScreenOnWhileCharging
+            keepScreenOnWhileCharging = launcher.keepScreenOnWhileCharging,
+            offerIncomingLinksOnDesktop = launcher.offerIncomingLinksOnDesktop
         )
     }
 
@@ -321,7 +322,9 @@ internal object BackupSettingsGroupMapper {
                     )
                     ?: current.taskbarRows,
                 keepScreenOnWhileCharging = backup.keepScreenOnWhileCharging
-                    ?: current.keepScreenOnWhileCharging
+                    ?: current.keepScreenOnWhileCharging,
+                offerIncomingLinksOnDesktop = backup.offerIncomingLinksOnDesktop
+                    ?: current.offerIncomingLinksOnDesktop
             )
         )
     }

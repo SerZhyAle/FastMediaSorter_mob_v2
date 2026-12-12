@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.sza.fastmediasorter.core.init.AppStartupInitializer
 import com.sza.fastmediasorter.core.init.DefaultPlayerStateBootstrapper
+import com.sza.fastmediasorter.core.launcher.LauncherRoleManager
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.transfer.TempFileManager
@@ -38,6 +39,7 @@ class DeferredStartupWorker @AssistedInject constructor(
     private val migrateStreamShortcuts: dagger.Lazy<MigrateStreamShortcutsUseCase>,
     private val pruneWatchLocalFavorites: dagger.Lazy<PruneWatchLocalFavoritesUseCase>,
     private val protectBroadcastEndpointSecrets: dagger.Lazy<ProtectBroadcastEndpointSecretsUseCase>,
+    private val launcherRoleManager: dagger.Lazy<LauncherRoleManager>,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -63,7 +65,11 @@ class DeferredStartupWorker @AssistedInject constructor(
             backfillSmbCredentialShareNameUseCase.get().invoke()
         }
         runTask("default-player-state-bootstrap") {
-            DefaultPlayerStateBootstrapper.apply(applicationContext, settingsRepository.get())
+            DefaultPlayerStateBootstrapper.apply(
+                applicationContext,
+                settingsRepository.get(),
+                launcherRoleManager.get(),
+            )
         }
         // S1650: the cache-status log and the Glide warm-up moved to AppStartupInitializer.warmGlide(),
         // launched from Application.onCreate. S1480 put them here, but this worker starts thirty seconds

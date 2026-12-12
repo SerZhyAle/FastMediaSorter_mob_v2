@@ -11,13 +11,47 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:title="@string/external_control_name" />
+        app:title="@string/external_control_name">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCollapseAllGroups"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings_collapse_all"
+                android:foreground="@drawable/toolbar_action_item_focus_selector"
+                android:visibility="gone"
+                app:icon="@drawable/ic_expand_less"
+                app:iconTint="?attr/colorOnPrimary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExpandAllGroups"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings_expand_all"
+                android:foreground="@drawable/toolbar_action_item_focus_selector"
+                android:visibility="gone"
+                app:icon="@drawable/ic_expand_more"
+                app:iconTint="?attr/colorOnPrimary" />
+
+        </LinearLayout>
+
+    </com.sza.fastmediasorter.ui.common.widget.StandardToolbar>
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/externalControlScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:fillViewport="true">
 
         <androidx.constraintlayout.widget.ConstraintLayout

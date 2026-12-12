@@ -35,4 +35,10 @@ class WearExchangeKeepaliveTest {
         assertTrue("bad-credentials" in WearExchangeKeepalive.PERMANENT_REFUSALS)
         assertFalse("capacity" in WearExchangeKeepalive.PERMANENT_REFUSALS)
     }
+
+    @Test
+    fun `a stream is stable only after the minimum lifetime`() {
+        assertFalse(WearExchangeKeepalive.isStableSession(WearExchangeKeepalive.STABLE_SESSION_MS - 1))
+        assertTrue(WearExchangeKeepalive.isStableSession(WearExchangeKeepalive.STABLE_SESSION_MS))
+    }
 }

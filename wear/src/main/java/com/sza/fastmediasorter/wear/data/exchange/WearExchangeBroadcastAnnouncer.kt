@@ -188,7 +188,7 @@ class WearExchangeBroadcastAnnouncer @Inject constructor(
         }
     }
 
-    private fun end(announced: Announced) {
+    private suspend fun end(announced: Announced) {
         uploader.stop()
         keys.end()
         if (announced.sentGeneration != null) {

@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeClipboardEntryFailure.Cause
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardGetOutcome
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardKind
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardValue
+import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -79,6 +80,49 @@ class GetClipboardFromServerUseCaseTest {
         coEvery { repository.state(any()) } returns ExchangeClipboardState.Empty
 
         assertEquals(ExchangeClipboardGetOutcome.Empty(emptyList()), useCase {})
+    }
+
+    @Test
+    fun `one empty entry and one failing entry is NotReceived, never Empty`() = runTest {
+        coEvery { repository.candidates() } returns listOf(HOME, OFFICE)
+        coEvery { repository.state(HOME) } returns ExchangeClipboardState.Empty
+        coEvery { repository.state(OFFICE) } returns ExchangeClipboardState.SealedFailed
+
+        val expected = ExchangeClipboardGetOutcome.NotReceived(
+            listOf(
+                ExchangeClipboardEntryFailure(
+                    "office.example.net:443",
+                    Cause.Sealing(ExchangeMessage.SEALED_FAILED),
+                )
+            )
+        )
+        assertEquals(expected, useCase {})
+    }
+
+    @Test
+    fun `sender own value alone returns OwnValue`() = runTest {
+        coEvery { repository.candidates() } returns listOf(HOME)
+        coEvery { repository.state(HOME) } returns ExchangeClipboardState.OwnValue
+
+        assertEquals(ExchangeClipboardGetOutcome.OwnValue(emptyList()), useCase {})
+    }
+
+    @Test
+    fun `one empty entry and one own value returns OwnValue without empty headline`() = runTest {
+        coEvery { repository.candidates() } returns listOf(HOME, OFFICE)
+        coEvery { repository.state(HOME) } returns ExchangeClipboardState.Empty
+        coEvery { repository.state(OFFICE) } returns ExchangeClipboardState.OwnValue
+
+        assertEquals(ExchangeClipboardGetOutcome.OwnValue(emptyList()), useCase {})
+    }
+
+    @Test
+    fun `a value replaced by own value between state and get returns OwnValue`() = runTest {
+        coEvery { repository.candidates() } returns listOf(HOME)
+        coEvery { repository.state(HOME) } returns ExchangeClipboardState.Value(value("first", LATER))
+        coEvery { repository.get(HOME, "first", incoming, any()) } returns ExchangeClipboardGetResult.OwnValue
+
+        assertEquals(ExchangeClipboardGetOutcome.OwnValue(emptyList()), useCase {})
     }
 
     @Test

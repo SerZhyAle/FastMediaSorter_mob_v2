@@ -95,12 +95,12 @@
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/listCrossDevicePackets"
-            android:focusedByDefault="true"
             android:layout_width="match_parent"
             android:layout_height="@dimen/dialog_landscape_list_max_height"
             android:layout_marginBottom="@dimen/margin_small"
             android:nextFocusUp="@+id/btnDriveChannelPortal"
-            android:nextFocusDown="@+id/btnCrossDeviceSendSettings" />
+            android:nextFocusDown="@+id/btnCrossDeviceSendSettings"
+            android:visibility="gone" />
 
         <!-- S3040: runs while the settings packet upload (or any queue call) is in flight. -->
         <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -116,35 +116,46 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="end"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCrossDeviceSendSettings"
-                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/margin_small"
-                android:nextFocusRight="@+id/btnCrossDeviceRemoveExpired"
-                android:text="@string/cross_device_transfer_send_to_device" />
+                android:layout_marginBottom="@dimen/margin_small"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCrossDeviceRemoveExpired"
-                style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/margin_small"
-                android:nextFocusLeft="@+id/btnCrossDeviceSendSettings"
-                android:nextFocusRight="@+id/btnCrossDevicePacketsClose"
-                android:text="@string/cross_device_transfer_remove_expired" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCrossDeviceSendSettings"
+                    style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="@dimen/margin_small"
+                    android:nextFocusRight="@+id/btnCrossDeviceRemoveExpired"
+                    android:nextFocusDown="@+id/btnCrossDevicePacketsClose"
+                    android:text="@string/cross_device_transfer_send_to_device" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCrossDeviceRemoveExpired"
+                    style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:nextFocusLeft="@+id/btnCrossDeviceSendSettings"
+                    android:nextFocusDown="@+id/btnCrossDevicePacketsClose"
+                    android:text="@string/cross_device_transfer_remove_expired" />
+
+            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCrossDevicePacketsClose"
                 style="@style/Widget.FastMediaSorter.Button.DialogCancel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:nextFocusLeft="@+id/btnCrossDeviceRemoveExpired"
+                android:layout_gravity="end"
+                android:focusedByDefault="true"
+                android:nextFocusUp="@+id/btnCrossDeviceSendSettings"
                 android:text="@string/close" />
 
         </LinearLayout>

@@ -385,7 +385,9 @@ data class BackupSettings(
         val taskbarRows: Int? = null,
         // S5000: nullable for the same reason - an existing backup file carries no key, and a non-null
         // default would switch off a charging hold the user had turned on.
-        val keepScreenOnWhileCharging: Boolean? = null
+        val keepScreenOnWhileCharging: Boolean? = null,
+        // S5572: nullable for the same reason - a backup predating the opt-in toggle preserves the device's choice.
+        val offerIncomingLinksOnDesktop: Boolean? = null
     )
 
     /**

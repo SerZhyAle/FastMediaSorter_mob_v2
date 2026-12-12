@@ -172,6 +172,17 @@ class SftpRendezvousCodecTest {
         assertTrue(device.isFreshAt(WRITTEN_MS + 1_800_001L, modifiedMs = WRITTEN_MS + 1_000L))
     }
 
+    @Test
+    fun `decodeBody reads server lastSeen into device while encode keeps wire body unchanged`() {
+        val body = com.google.gson.JsonParser.parseString(
+            """{"deviceId":"w1","deviceName":"lab sister pc","product":"fms-windows","presence":"offline",""" +
+                """"lastSeen":"2026-10-07T12:00:00Z","updatedAt":"2026-10-07T12:00:00Z"}"""
+        ).asJsonObject
+        val decoded = SftpRendezvousCodec.decodeBody(SftpRendezvousCodec.TYPE_DEVICE, body) as SftpRendezvousDevice
+        assertEquals(WRITTEN_MS, decoded.lastSeenMs)
+        assertFalse(SftpRendezvousCodec.body(decoded).has("lastSeen"))
+    }
+
     private fun wrap(
         type: String,
         body: String,

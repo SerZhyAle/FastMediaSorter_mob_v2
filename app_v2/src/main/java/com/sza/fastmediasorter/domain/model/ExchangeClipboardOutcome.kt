@@ -21,11 +21,20 @@ data class ExchangeClipboardEntryFailure(val entryLabel: String, val cause: Caus
         /** The server was not reached or did not answer in time. */
         data object Unreachable : Cause
 
+        /** The server was reached and closed the stream without the answer it owed (25 item CZ, `unanswered`). */
+        data object Unanswered : Cause
+
         /** The stream broke after the value had started to flow. */
         data object Broken : Cause
 
-        /** A row of 27 item DR: the server carries no sealed value, nobody can open one, or this one did not open. */
-        data class Sealing(val message: ExchangeMessage) : Cause
+        /**
+         * A row of 27 item DR or `no-other-device`: the server carries no sealed value, nobody can open one,
+         * or this one did not open. [deviceNames] names the other devices when none can open a box yet.
+         */
+        data class Sealing(
+            val message: ExchangeMessage,
+            val deviceNames: List<String> = emptyList(),
+        ) : Cause
     }
 
     companion object {
@@ -57,6 +66,9 @@ sealed interface ExchangeClipboardGetOutcome {
     ) : ExchangeClipboardGetOutcome
 
     data class Empty(val failures: List<ExchangeClipboardEntryFailure>) : ExchangeClipboardGetOutcome
+
+    /** No peer value was found, and at least one server holds a value sent from this phone itself. */
+    data class OwnValue(val failures: List<ExchangeClipboardEntryFailure>) : ExchangeClipboardGetOutcome
 
     /** App storage cannot take [size] bytes; nothing was received. */
     data class NoRoom(val size: Long) : ExchangeClipboardGetOutcome

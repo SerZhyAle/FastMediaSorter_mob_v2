@@ -555,6 +555,29 @@ class BackupMapperTest {
     }
 
     @Test
+    fun `incoming links desktop share opt-in round-trips through the launcher extra group`() {
+        val current = createAppSettings().withLauncher { copy(offerIncomingLinksOnDesktop = true) }
+
+        val backup = BackupMapper.toBackupSettings(current)
+        val restored = BackupMapper.toAppSettings(backup, createAppSettings(), BackupPayload.CURRENT_VERSION)
+
+        assertEquals(true, restored.launcherOfferIncomingLinksOnDesktop)
+    }
+
+    // S5572: a backup written before the field existed carries no key, which Gson reads as null - the
+    // restore must keep what the device already has instead of turning the opt-in off.
+    @Test
+    fun `older backup without incoming links share field preserves the current launcher setting`() {
+        val current = createAppSettings().withLauncher { copy(offerIncomingLinksOnDesktop = true) }
+        val full = BackupMapper.toBackupSettings(current)
+        val backup = full.copy(launcherExtra = full.launcherExtra?.copy(offerIncomingLinksOnDesktop = null))
+
+        val restored = BackupMapper.toAppSettings(backup, current, BackupPayload.CURRENT_VERSION)
+
+        assertEquals(true, restored.launcherOfferIncomingLinksOnDesktop)
+    }
+
+    @Test
     fun `launcher cell round-trips through backup mapper`() {
         val cellEntity = com.sza.fastmediasorter.data.local.db.LauncherCellEntity(
             id = 100L,

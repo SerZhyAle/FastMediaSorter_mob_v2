@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +18,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -30,6 +34,8 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
+import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.helpers.DraftExitConfirmManager
 import com.sza.fastmediasorter.ui.common.widget.ButtonWidthReserver
@@ -72,8 +78,10 @@ class TicketComposerActivity : AppCompatActivity() {
     private var shownDestinations: FeedbackFolderChoice? = null
     private var handledSends = 0
     private var handledRestoreToken = 0L
+    private var handledDuplicateToken = 0L
     private var pendingRestoredProject: String? = null
     private var hasPendingRestoredProject = false
+    private var currentUpload: TicketUploadProgress? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))
@@ -132,12 +140,19 @@ class TicketComposerActivity : AppCompatActivity() {
             binding.target.ticketDestinationRow,
             binding.target.spinnerTicketDestination,
             binding.target.tvTicketDestinationAddHint,
+            binding.target.tvTicketDirectStatus,
             viewModel::chooseDestination,
         )
 
         collectOnLifecycle(viewModel.state, block = ::render)
         collectOnLifecycle(viewModel.outbox, block = ::renderOutbox)
         collectOnLifecycle(viewModel.folders, block = ::renderDestinations)
+        collectOnLifecycle(viewModel.uploadProgress, block = ::renderUploadProgress)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.pollActiveOutbox()
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -216,11 +231,11 @@ class TicketComposerActivity : AppCompatActivity() {
         if (state.projectsLoaded && (!projectsBound || shownProjects !== state.projects)) {
             bindProjects(state.projects)
         }
-        binding.target.tvTicketProjectsHint.isVisible = state.projectsLoaded && state.projects == null
+        updateProjectsHint(state, shownDestinations)
         renderDriveAccount(state)
         destinationPicker?.render(shownDestinations ?: FeedbackFolderChoice(), state.destination)
         val working = state.busy || state.buildingLogs
-        binding.outbox.progressTicket.isVisible = working || !state.projectsLoaded
+        updateProgressVisibility(state)
         form.btnTicketAttachLogs.isEnabled = !working
         binding.btnTicketSend.isEnabled = !working
         binding.outbox.btnTicketGrantDrive.isVisible = state.driveAccessNeeded
@@ -228,9 +243,52 @@ class TicketComposerActivity : AppCompatActivity() {
         if (state.sentCount != handledSends) {
             handledSends = state.sentCount
             form.etTicketText.text = null
+            hideKeyboard()
         }
         state.restoredForm?.let(::applyRestoredForm)
+        state.duplicatePrompt?.let(::showDuplicatePrompt)
         state.notice?.let(::showNotice)
+    }
+
+    private fun renderUploadProgress(progress: TicketUploadProgress?) {
+        currentUpload = progress
+        updateProgressVisibility(viewModel.state.value)
+        renderOutbox(viewModel.outbox.value)
+    }
+
+    private fun updateProgressVisibility(state: TicketComposerUiState) {
+        val working = state.busy || state.buildingLogs
+        binding.outbox.progressTicket.isVisible = working || !state.projectsLoaded || currentUpload != null
+    }
+
+    private fun showDuplicatePrompt(prompt: DuplicateSendPrompt) {
+        if (prompt.token == handledDuplicateToken) return
+        handledDuplicateToken = prompt.token
+        val isFiled = prompt.existing.state == TicketOutboxState.PROCESSED
+        val titleRes = if (isFiled) {
+            R.string.ticket_inbox_duplicate_filed_title
+        } else {
+            R.string.ticket_inbox_duplicate_pending_title
+        }
+        val message = if (isFiled) {
+            val tickets = TicketRefusalTextManager(this).formatTicketList(
+                prompt.existing.tickets,
+                prompt.existing.project,
+                shownProjects,
+            )
+            getString(R.string.ticket_inbox_duplicate_filed_message, tickets)
+        } else {
+            getString(R.string.ticket_inbox_duplicate_pending_message)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(message)
+            .setPositiveButton(R.string.ticket_inbox_duplicate_send_anyway) { _, _ ->
+                viewModel.confirmDuplicateSend()
+            }
+            .setNegativeButton(R.string.cancel) { _, _ -> viewModel.dismissDuplicatePrompt() }
+            .setOnCancelListener { viewModel.dismissDuplicatePrompt() }
+            .showBoundTo(this)
     }
 
     private fun renderDriveAccount(state: TicketComposerUiState) {
@@ -259,6 +317,10 @@ class TicketComposerActivity : AppCompatActivity() {
         val message = when (notice) {
             TicketComposerNotice.Queued -> getString(R.string.ticket_inbox_queued_notice)
             TicketComposerNotice.EmptyDraft -> getString(R.string.ticket_inbox_empty_draft)
+            is TicketComposerNotice.PacketTooLarge ->
+                getString(R.string.ticket_inbox_too_large, notice.maxMb, notice.excessMb)
+            is TicketComposerNotice.TooManyFiles ->
+                getString(R.string.ticket_inbox_too_many_files, notice.maxFiles, notice.excessFiles)
             is TicketComposerNotice.StageFailed -> getString(R.string.ticket_inbox_stage_failed, notice.reason)
             TicketComposerNotice.DriveAccessGranted -> getString(R.string.ticket_inbox_drive_access_granted)
             TicketComposerNotice.DriveAccessDeclined -> getString(R.string.ticket_inbox_drive_access_declined)
@@ -276,14 +338,30 @@ class TicketComposerActivity : AppCompatActivity() {
 
     private fun renderDestinations(choice: FeedbackFolderChoice) {
         shownDestinations = choice
-        destinationPicker?.render(choice, viewModel.state.value.destination)
+        val state = viewModel.state.value
+        updateProjectsHint(state, choice)
+        destinationPicker?.render(choice, state.destination)
+    }
+
+    private fun updateProjectsHint(state: TicketComposerUiState, choice: FeedbackFolderChoice?) {
+        val directUnready = state.destination == TicketDestination.ExchangeDirect &&
+            choice?.directStatus !is TicketDirectChannelStatus.Ready
+        binding.target.tvTicketProjectsHint.isVisible =
+            state.projectsLoaded && state.projects == null && !directUnready
+    }
+
+    private fun hideKeyboard() {
+        val target = currentFocus ?: binding.composer.etTicketText
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(target.windowToken, 0)
+        binding.composer.etTicketText.clearFocus()
     }
 
     private fun bindProjects(projects: List<TicketProject>?) {
         shownProjects = projects
         projectsBound = true
         val labels = listOf(getString(R.string.ticket_inbox_project_none)) +
-            projects.orEmpty().map { "${it.name} (${it.key})" }
+            TicketDestinationPickerManager.formatProjectLabels(projects.orEmpty())
         binding.target.spinnerTicketProject.adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
         binding.target.spinnerTicketProject.isEnabled = !projects.isNullOrEmpty()
@@ -292,6 +370,7 @@ class TicketComposerActivity : AppCompatActivity() {
             pendingRestoredProject = null
             hasPendingRestoredProject = false
         }
+        renderOutbox(viewModel.outbox.value)
     }
 
     private fun selectProjectKey(projectKey: String?) {
@@ -333,17 +412,25 @@ class TicketComposerActivity : AppCompatActivity() {
                     is TicketDestination.Folder ->
                         shownDestinations?.folders?.firstOrNull { it.resourceId == dest.resourceId }?.name
                     TicketDestination.ExchangeDirect ->
-                        getString(R.string.ticket_inbox_destination_exchange_direct)
+                        TicketDestinationPickerManager.formatDirectLabel(
+                            shownDestinations?.directReceiverNames.orEmpty(),
+                            getString(R.string.ticket_inbox_destination_exchange_direct),
+                        )
                     TicketDestination.Drive -> null
                 }
-                val title = listOfNotNull(destination, entry.project, entry.title.ifBlank { null })
+                val projectLabel = entry.project?.let {
+                    TicketRefusalTextManager.projectDisplayName(it, shownProjects)
+                }
+                val title = listOfNotNull(destination, projectLabel, entry.title.ifBlank { null })
                     .joinToString(" - ")
+                val showRetry = entry.state == TicketOutboxState.FAILED &&
+                    !TicketRefusalTextManager.isAlreadyFiled(entry.failure)
                 TicketRow(
                     id = entry.packetId,
                     title = title.ifBlank { entry.packetId },
                     subtitle = stateLine(entry),
                     removeLabel = getString(R.string.ticket_inbox_discard),
-                    retryLabel = if (entry.state == TicketOutboxState.FAILED) {
+                    retryLabel = if (showRetry) {
                         getString(R.string.ticket_inbox_resend)
                     } else {
                         null
@@ -355,6 +442,18 @@ class TicketComposerActivity : AppCompatActivity() {
     }
 
     private fun stateLine(entry: TicketOutboxEntry): String {
+        val upload = currentUpload?.takeIf { it.packetId == entry.packetId }
+        if (upload != null) {
+            return if (upload.totalBytes > 0L) {
+                getString(
+                    R.string.ticket_inbox_state_sending_progress,
+                    Formatter.formatShortFileSize(this, upload.sentBytes),
+                    Formatter.formatShortFileSize(this, upload.totalBytes),
+                )
+            } else {
+                getString(R.string.ticket_inbox_state_sending)
+            }
+        }
         val refusalText = TicketRefusalTextManager(this)
         return when (entry.state) {
             TicketOutboxState.QUEUED -> getString(R.string.ticket_inbox_state_queued)
@@ -380,10 +479,8 @@ class TicketComposerActivity : AppCompatActivity() {
                 TicketDestination.ExchangeDirect -> getString(R.string.ticket_inbox_state_direct_sent)
             }
             TicketOutboxState.RECEIVED -> getString(R.string.ticket_inbox_state_direct_received)
-            TicketOutboxState.PROCESSED ->
-                getString(R.string.ticket_inbox_state_processed, entry.tickets.joinToString(", "))
-            TicketOutboxState.FAILED ->
-                getString(R.string.ticket_inbox_state_failed, refusalText.line(entry.failure))
+            TicketOutboxState.PROCESSED -> refusalText.processedStateLine(entry, shownProjects)
+            TicketOutboxState.FAILED -> refusalText.failedStateLine(entry.failure, shownProjects)
         }
     }
 

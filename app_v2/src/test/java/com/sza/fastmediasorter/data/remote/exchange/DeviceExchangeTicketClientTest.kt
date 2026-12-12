@@ -396,28 +396,7 @@ class DeviceExchangeTicketClientTest {
     private fun serve(
         welcome: DeviceExchangeEnvelope,
         handle: (DeviceExchangeEnvelope, InputStream, OutputStream) -> Unit,
-    ): ArrayBlockingQueue<DeviceExchangeEnvelope> {
-        val seen = ArrayBlockingQueue<DeviceExchangeEnvelope>(1)
-        thread(isDaemon = true) {
-            server.accept().use { socket ->
-                val input = socket.getInputStream()
-                val output = socket.getOutputStream()
-                checkNotNull(DeviceExchangeFrameCodec.read(input))
-                DeviceExchangeFrameCodec.write(output, welcome)
-                var request = runCatching { DeviceExchangeFrameCodec.read(input, MAX_BODY) }.getOrNull()
-                if (request?.type == DeviceExchangeEnvelope.TYPE_LIST) {
-                    write(output, directoryWithPc())
-                    request = runCatching { DeviceExchangeFrameCodec.read(input, MAX_BODY) }.getOrNull()
-                }
-                if (request != null) {
-                    seen.put(request)
-                    handle(request, input, output)
-                    input.read()
-                }
-            }
-        }
-        return seen
-    }
+    ): ArrayBlockingQueue<DeviceExchangeEnvelope> = FakeExchangeServer(server, directoryWithPc()).serve(welcome, handle)
 
     private fun serveMulti(
         welcome: DeviceExchangeEnvelope,

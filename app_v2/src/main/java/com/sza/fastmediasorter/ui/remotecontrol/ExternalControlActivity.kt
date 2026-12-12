@@ -1,16 +1,20 @@
 package com.sza.fastmediasorter.ui.remotecontrol
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
 import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
+import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlScreenManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlTargetsManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -19,7 +23,17 @@ import dagger.hilt.android.AndroidEntryPoint
 class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
     private val viewModel: ExternalControlViewModel by viewModels()
     private val targetsViewModel: ExternalControlTargetsViewModel by viewModels()
+    private var collapsibleSections: CollapsibleSectionsManager? = null
     private var screen: ExternalControlScreenManager? = null
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        screen?.onNotificationPermissionResult(granted)
+    }
+
+    internal fun requestNotificationPermission() {
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     override fun getViewBinding(): ActivityExternalControlBinding = ActivityExternalControlBinding.inflate(
         layoutInflater
@@ -30,13 +44,32 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         if (savedInstanceState != null) intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshCommands()
+    }
+
+    override fun onDestroy() {
+        collapsibleSections?.clear()
+        collapsibleSections = null
+        super.onDestroy()
+    }
+
     override fun setupViews() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        screen = ExternalControlScreenManager(this, binding, viewModel).also {
+        val sections = CollapsibleSectionsManager(this).also { manager ->
+            manager.onAnyExpandedChanged = { binding.btnCollapseAllGroups.isVisible = it }
+            manager.onAnyCollapsedChanged = { binding.btnExpandAllGroups.isVisible = it }
+        }
+        collapsibleSections = sections
+        binding.btnCollapseAllGroups.setOnClickListener { sections.collapseAll() }
+        binding.btnExpandAllGroups.setOnClickListener { sections.expandAll() }
+
+        screen = ExternalControlScreenManager(this, binding, viewModel, sections).also {
             it.bind(intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false))
         }
-        ExternalControlTargetsManager(this, binding, targetsViewModel).bind()
+        ExternalControlTargetsManager(this, binding, targetsViewModel, sections).bind()
     }
 
     override fun observeData() = Unit

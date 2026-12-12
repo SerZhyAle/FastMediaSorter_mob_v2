@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -43,8 +44,41 @@ class RemoteControlDecisionStore @Inject constructor(
     val grants: Flow<List<RemoteControllerGrant>> =
         context.remoteControlDataStore.data.map { RemoteControllerGrantCodec.decode(it[KEY_GRANTS]) }
 
+    val firstSignInPrompted: Flow<Boolean> =
+        context.remoteControlDataStore.data.map { it[KEY_FIRST_SIGN_IN_PROMPTED] ?: false }
+
+    val refusalReofferDismissed: Flow<Boolean> =
+        context.remoteControlDataStore.data.map { it[KEY_REFUSAL_REOFFER_DISMISSED] ?: false }
+
+    val optedInViaPrompt: Flow<Boolean> =
+        context.remoteControlDataStore.data.map { it[KEY_OPTED_IN_VIA_PROMPT] ?: false }
+
+    val offeredDeviceIds: Flow<Set<String>> =
+        context.remoteControlDataStore.data.map { it[KEY_OFFERED_DEVICES].orEmpty() }
+
     suspend fun setListening(on: Boolean) {
         context.remoteControlDataStore.edit { it[KEY_LISTENING] = on }
+    }
+
+    suspend fun markFirstSignInPrompted(accepted: Boolean) {
+        context.remoteControlDataStore.edit { prefs ->
+            prefs[KEY_FIRST_SIGN_IN_PROMPTED] = true
+            if (accepted) {
+                prefs[KEY_OPTED_IN_VIA_PROMPT] = true
+                prefs[KEY_REFUSAL_REOFFER_DISMISSED] = true
+            }
+        }
+    }
+
+    suspend fun markRefusalReofferDismissed() {
+        context.remoteControlDataStore.edit { it[KEY_REFUSAL_REOFFER_DISMISSED] = true }
+    }
+
+    suspend fun markDevicesOffered(deviceIds: Set<String>) {
+        if (deviceIds.isEmpty()) return
+        context.remoteControlDataStore.edit { prefs ->
+            prefs[KEY_OFFERED_DEVICES] = prefs[KEY_OFFERED_DEVICES].orEmpty() + deviceIds
+        }
     }
 
     suspend fun updateGrants(transform: (List<RemoteControllerGrant>) -> List<RemoteControllerGrant>) {
@@ -58,6 +92,10 @@ class RemoteControlDecisionStore @Inject constructor(
         const val STORE_NAME = "remote_control"
         private val KEY_LISTENING = booleanPreferencesKey("listening")
         private val KEY_GRANTS = stringPreferencesKey("grants_v1")
+        private val KEY_FIRST_SIGN_IN_PROMPTED = booleanPreferencesKey("first_sign_in_prompted")
+        private val KEY_REFUSAL_REOFFER_DISMISSED = booleanPreferencesKey("refusal_reoffer_dismissed")
+        private val KEY_OPTED_IN_VIA_PROMPT = booleanPreferencesKey("opted_in_via_prompt")
+        private val KEY_OFFERED_DEVICES = stringSetPreferencesKey("offered_devices_v1")
     }
 }
 

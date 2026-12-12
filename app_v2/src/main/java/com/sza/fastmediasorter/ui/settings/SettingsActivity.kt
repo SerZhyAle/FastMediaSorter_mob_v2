@@ -38,6 +38,8 @@ import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager
 import com.sza.fastmediasorter.ui.common.input.FocusDirection
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
+import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
+import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.fragments.BaseSettingsFragment
 import com.sza.fastmediasorter.ui.settings.fragments.MediaSettingsFragment
@@ -241,6 +243,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 )
             )
         }
+
+        internal fun opensDirectlyFromSearch(viewId: Int): Boolean =
+            viewId == R.id.row_my_devices || viewId == R.id.btnOpenExternalControl
     }
 
     override fun shouldEnableEdgeToEdge(): Boolean = false
@@ -849,6 +854,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
     private fun onSearchResultSelected(item: SettingsSearchIndex) {
         closeSearchOverlay()
+        if (opensDirectlyFromSearch(item.viewId)) {
+            when (item.viewId) {
+                R.id.row_my_devices -> MyDevicesActivity.start(this)
+                R.id.btnOpenExternalControl -> startActivity(ExternalControlActivity.intent(this))
+            }
+            return
+        }
         binding.viewPager.currentItem = item.destination.tabIndex
 
         binding.viewPager.post { navigateToTarget(item, retryCount = 0) }

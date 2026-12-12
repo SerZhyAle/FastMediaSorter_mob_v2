@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +45,9 @@ import timber.log.Timber
 
 /** The empty-state line: item 1, under the title item. */
 private const val EMPTY_STATE_ITEM = 1
+private const val STATE_LINE_MAX_LINES = 2
+private val STATE_LINE_HORIZONTAL_PADDING = 16.dp
+private val STATE_LINE_VERTICAL_PADDING = 2.dp
 
 /**
  * S4158: the exchange servers this watch joined from the phone. One chip per server - its address, its login and
@@ -55,19 +60,19 @@ fun WearExchangeServersScreen(
     onOpenFolders: (WearExchangeEntry) -> Unit = {},
     viewModel: WearExchangeServersViewModel = hiltViewModel(),
 ) {
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
     // S4411: the shared opening anchor centres item 2, which on an empty list is the long paragraph after
     // the empty-state line - the screen opened on a wall of text with its own state off the glass. An empty
     // list opens on that line instead; a list with servers keeps the shared rule.
     val listState = rememberWearListState(
-        initialCenterItemIndex = if (entries?.isEmpty() == true) EMPTY_STATE_ITEM else WEAR_LIST_ANCHOR,
+        initialCenterItemIndex = if (rows?.isEmpty() == true) EMPTY_STATE_ITEM else WEAR_LIST_ANCHOR,
         positionKey = SettingsRoutes.EXCHANGE_SERVERS,
     )
     val overlay by viewModel.overlay.collectAsStateWithLifecycle()
 
     when (val shown = overlay) {
         WearExchangeServersOverlay.None -> ServerList(
-            entries = entries,
+            rows = rows,
             listState = listState,
             onOpen = viewModel::open,
             onOpenBroadcasts = onOpenBroadcasts,
@@ -106,7 +111,7 @@ fun WearExchangeServersScreen(
 
 @Composable
 private fun ServerList(
-    entries: List<WearExchangeEntry>?,
+    rows: List<WearExchangeServerRow>?,
     listState: ScalingLazyListState,
     onOpen: (WearExchangeEntry) -> Unit,
     onOpenBroadcasts: () -> Unit,
@@ -139,7 +144,7 @@ private fun ServerList(
                     )
                 }
             }
-            if (entries?.isEmpty() == true) {
+            if (rows?.isEmpty() == true) {
                 item {
                     Text(
                         text = stringResource(R.string.wear_exchange_servers_empty),
@@ -150,7 +155,7 @@ private fun ServerList(
                 }
             }
             // S4229: the account's broadcasts of every server, one screen; it needs at least one server to ask.
-            if (entries?.isNotEmpty() == true) {
+            if (rows?.isNotEmpty() == true) {
                 item(key = "broadcasts") {
                     Chip(
                         onClick = onOpenBroadcasts,
@@ -160,18 +165,8 @@ private fun ServerList(
                     )
                 }
             }
-            items(entries.orEmpty(), key = { it.identity }) { entry ->
-                Chip(
-                    onClick = { onOpen(entry) },
-                    label = { Text(text = addressOf(entry), maxLines = 1) },
-                    secondaryLabel = { Text(text = captionOf(entry), maxLines = 1) },
-                    colors = if (entry.outgoing) {
-                        ChipDefaults.primaryChipColors()
-                    } else {
-                        ChipDefaults.secondaryChipColors()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            items(rows.orEmpty(), key = { it.entry.identity }) { row ->
+                ServerRowItem(row = row, onOpen = onOpen)
             }
             // Contract DEVICE-EXCHANGE 27 item DE: what the server sees, in these words wherever it is described.
             item(key = "honest") {
@@ -184,6 +179,53 @@ private fun ServerList(
             }
         }
     }
+}
+
+// A Column keeps the chip and its short state line in one list slot so the state sits directly under the login.
+@Composable
+private fun ServerRowItem(
+    row: WearExchangeServerRow,
+    onOpen: (WearExchangeEntry) -> Unit,
+) {
+    val stateColor = when (row.state) {
+        WearExchangeServerState.CONNECTED -> MaterialTheme.colors.primary
+        WearExchangeServerState.NO_CONNECTION -> MaterialTheme.colors.onSurfaceVariant
+        WearExchangeServerState.REMOVED_FROM_ACCOUNT -> MaterialTheme.colors.error
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Chip(
+            onClick = { onOpen(row.entry) },
+            label = { Text(text = addressOf(row.entry), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            secondaryLabel = { Text(text = captionOf(row.entry), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            colors = if (row.entry.outgoing) {
+                ChipDefaults.primaryChipColors()
+            } else {
+                ChipDefaults.secondaryChipColors()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(stateLabelOf(row.state)),
+            style = MaterialTheme.typography.caption2,
+            color = stateColor,
+            textAlign = TextAlign.Center,
+            maxLines = STATE_LINE_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = STATE_LINE_HORIZONTAL_PADDING, vertical = STATE_LINE_VERTICAL_PADDING),
+        )
+    }
+}
+
+@StringRes
+private fun stateLabelOf(state: WearExchangeServerState): Int = when (state) {
+    WearExchangeServerState.CONNECTED -> R.string.wear_exchange_state_connected
+    WearExchangeServerState.NO_CONNECTION -> R.string.wear_exchange_state_no_connection
+    WearExchangeServerState.REMOVED_FROM_ACCOUNT -> R.string.wear_exchange_state_removed
 }
 
 @Composable

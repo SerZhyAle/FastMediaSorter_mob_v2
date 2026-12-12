@@ -128,6 +128,14 @@ class ExchangeKeepalivePacerTest {
         assertEquals(1, sent)
     }
 
+    @Test
+    fun `session becomes stable only after the minimum lifetime`() {
+        clock = ExchangeKeepalivePacer.STABLE_SESSION_MS - 1
+        assertFalse(pacer.isStableSession())
+        clock = ExchangeKeepalivePacer.STABLE_SESSION_MS
+        assertTrue(pacer.isStableSession())
+    }
+
     private companion object {
         const val INTERVAL_MS = 10_000L
     }

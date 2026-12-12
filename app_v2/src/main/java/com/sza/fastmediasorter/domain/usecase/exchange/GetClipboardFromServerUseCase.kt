@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.core.clipboard.ExchangeClipboardFiles
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeWireException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardGetResult
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardState
 import com.sza.fastmediasorter.data.repository.ExchangeClipboardRepository
@@ -43,14 +44,17 @@ class GetClipboardFromServerUseCase @Inject constructor(
         val failures = asked.mapNotNull { (entry, answer) ->
             (answer as? Asked.Failed)?.let { failure(entry, it.cause) }
         }
+        val hasOwnValue = asked.any { it.second == Asked.OwnValue }
+        val allEmpty = asked.all { it.second == Asked.Empty }
         val chosen = asked.mapNotNull { (entry, answer) -> (answer as? Asked.Holds)?.let { entry to it.value } }
             // maxWithOrNull keeps the first of equal elements, which is the entry listed first (22 item CA).
             .maxWithOrNull(compareBy { (_, value) -> value.storedAtInstant() ?: Instant.MIN })
         return when {
-            chosen == null && asked.any { it.second == Asked.Empty } -> ExchangeClipboardGetOutcome.Empty(failures)
+            chosen == null && allEmpty -> ExchangeClipboardGetOutcome.Empty(emptyList())
+            chosen == null && hasOwnValue -> ExchangeClipboardGetOutcome.OwnValue(failures)
             chosen == null -> ExchangeClipboardGetOutcome.NotReceived(failures)
             !files.hasRoomFor(chosen.second.size) -> ExchangeClipboardGetOutcome.NoRoom(chosen.second.size)
-            else -> fetch(chosen.first, chosen.second, failures, onProgress)
+            else -> fetch(chosen.first, chosen.second, failures, hasOwnValue, onProgress)
         }
     }
 
@@ -60,6 +64,7 @@ class GetClipboardFromServerUseCase @Inject constructor(
             null -> Asked.Failed(Cause.Unreachable)
             is ExchangeClipboardState.Value -> Asked.Holds(state.value)
             ExchangeClipboardState.Empty -> Asked.Empty
+            ExchangeClipboardState.OwnValue -> Asked.OwnValue
             is ExchangeClipboardState.Refused -> Asked.Failed(Cause.Refused(state.reason))
             ExchangeClipboardState.NotOffered -> Asked.Failed(Cause.NotOffered)
             ExchangeClipboardState.Guest -> Asked.Failed(Cause.Guest)
@@ -73,6 +78,7 @@ class GetClipboardFromServerUseCase @Inject constructor(
         entry: DeviceExchangeAccountEntry,
         value: ExchangeClipboardValue,
         failures: List<ExchangeClipboardEntryFailure>,
+        hasOwnValue: Boolean,
         onProgress: (Long) -> Unit,
     ): ExchangeClipboardGetOutcome {
         files.clearIncoming()
@@ -83,7 +89,12 @@ class GetClipboardFromServerUseCase @Inject constructor(
         }
         return when (result) {
             is Fetched.Got -> received(result.value, target, failures)
-            Fetched.Empty -> ExchangeClipboardGetOutcome.Empty(failures)
+            Fetched.Empty -> when {
+                hasOwnValue -> ExchangeClipboardGetOutcome.OwnValue(failures)
+                failures.isEmpty() -> ExchangeClipboardGetOutcome.Empty(emptyList())
+                else -> ExchangeClipboardGetOutcome.NotReceived(failures)
+            }
+            Fetched.OwnValue -> ExchangeClipboardGetOutcome.OwnValue(failures)
             Fetched.Damaged -> ExchangeClipboardGetOutcome.Damaged
             is Fetched.Failed -> ExchangeClipboardGetOutcome.NotReceived(failures + failure(entry, result.cause))
         }
@@ -114,10 +125,11 @@ class GetClipboardFromServerUseCase @Inject constructor(
             flowed = true
             onProgress(done)
         }
-        val outcome = guardedFetch({ if (flowed) Cause.Broken else Cause.Unreachable }) {
+        val outcome = guardedFetch({ if (flowed) Cause.Broken else lostCause(it) }) {
             when (val result = clipboard.get(entry, clipId, target, progress)) {
                 is ExchangeClipboardGetResult.Received -> Fetched.Got(result.value)
                 ExchangeClipboardGetResult.Empty -> Fetched.Empty
+                ExchangeClipboardGetResult.OwnValue -> Fetched.OwnValue
                 ExchangeClipboardGetResult.Damaged -> Fetched.Damaged
                 is ExchangeClipboardGetResult.Refused -> Fetched.Failed(Cause.Refused(result.reason))
                 ExchangeClipboardGetResult.NotOffered -> Fetched.Failed(Cause.NotOffered)
@@ -142,16 +154,19 @@ class GetClipboardFromServerUseCase @Inject constructor(
         Asked.Failed(Cause.Refused(REASON_NOT_ENROLLED))
     } catch (e: IOException) {
         Timber.w(e, "Exchange clipboard state failed on one entry")
-        Asked.Failed(Cause.Unreachable)
+        Asked.Failed(lostCause(e))
     }
 
-    private suspend fun guardedFetch(onBroken: () -> Cause, call: suspend () -> Fetched): Fetched = try {
+    private fun lostCause(error: IOException): Cause =
+        if (error is DeviceExchangeWireException) Cause.Unanswered else Cause.Unreachable
+
+    private suspend fun guardedFetch(onBroken: (IOException) -> Cause, call: suspend () -> Fetched): Fetched = try {
         call()
     } catch (e: DeviceExchangeRefusedException) {
         Fetched.Failed(Cause.Refused(e.reason))
     } catch (e: IOException) {
         Timber.w(e, "Exchange clipboard get failed")
-        Fetched.Failed(onBroken())
+        Fetched.Failed(onBroken(e))
     }
 
     private fun failure(entry: DeviceExchangeAccountEntry, cause: Cause) =
@@ -160,12 +175,14 @@ class GetClipboardFromServerUseCase @Inject constructor(
     private sealed interface Asked {
         data class Holds(val value: ExchangeClipboardValue) : Asked
         data object Empty : Asked
+        data object OwnValue : Asked
         data class Failed(val cause: Cause) : Asked
     }
 
     private sealed interface Fetched {
         data class Got(val value: ExchangeClipboardValue) : Fetched
         data object Empty : Fetched
+        data object OwnValue : Fetched
         data object Damaged : Fetched
         data class Failed(val cause: Cause) : Fetched
     }

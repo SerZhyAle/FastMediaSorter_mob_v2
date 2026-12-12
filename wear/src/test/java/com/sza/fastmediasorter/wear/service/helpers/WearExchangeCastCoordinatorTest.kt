@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntryStore
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEnvelope
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -48,7 +49,7 @@ class WearExchangeCastCoordinatorTest {
     private fun coordinator(scope: CoroutineScope, startsService: Boolean = true): WearExchangeCastCoordinator {
         val streams = mockk<WearExchangeControlStreams> {
             every { events } returns controlEvents
-            every { send(any(), any()) } returns true
+            coEvery { send(any(), any()) } returns true
         }
         val entries = mockk<WearExchangeEntryStore> {
             every { entries } returns flowOf(emptyList())

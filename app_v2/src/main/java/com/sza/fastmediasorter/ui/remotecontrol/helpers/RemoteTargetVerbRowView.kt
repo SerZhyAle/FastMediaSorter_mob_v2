@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.remotecontrol.helpers
 
 import android.content.Context
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -12,12 +13,15 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.color.MaterialColors
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetArg
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetVerb
 import com.sza.fastmediasorter.ui.remotecontrol.TargetVerbRun
+import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 
 /** Where a verb row reads and keeps what the person typed, so a rebuilt row shows it again. */
 internal interface TargetVerbValues {
@@ -25,32 +29,67 @@ internal interface TargetVerbValues {
     fun write(arg: String, value: String)
 }
 
-/** One remote verb of the chosen device (WINDOW.md C2): its summary, a field per argument, `Send` and the answer. */
+/**
+ * One remote verb of the chosen device (WINDOW.md C2): compact inline card (`summary` + `Send`) when
+ * parameter-free, or structured parameter card when arguments exist, with the answer directly below.
+ */
 internal class RemoteTargetVerbRowView(
     private val context: Context,
     private val verb: RemoteTargetVerb,
     private val values: TargetVerbValues,
+    private val targetProduct: String? = null,
     onSend: (RemoteTargetVerb, JsonObject) -> Unit,
 ) {
-    val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    val root = MaterialCardView(context).apply {
+        radius = context.resources.getDimension(R.dimen.card_corner_radius)
+        cardElevation = 0f
+        strokeWidth = (STROKE_WIDTH_DP * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        strokeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
+        val pad = context.resources.getDimensionPixelSize(R.dimen.margin_medium)
+        setContentPadding(pad, pad / HALF_DIVISOR, pad, pad / HALF_DIVISOR)
+    }
+
+    private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val button = MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-    private val answer = TextView(context).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+    private val answer = TextView(context).apply {
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+        isVisible = false
+    }
     private var waiting = false
 
     init {
-        root.addView(
-            TextView(context).apply {
-                text = verb.summary
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
-            }
-        )
-        verb.args.forEach(::addField)
+        val marginSmall = context.resources.getDimensionPixelSize(R.dimen.margin_small)
+        val displaySummary = RemoteCommandLogText.summary(context, verb.name, verb.summary)
+        val titleView = TextView(context).apply {
+            text = displaySummary
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+        }
         button.setText(R.string.external_control_send)
-        button.contentDescription = "${context.getString(R.string.external_control_send)}, ${verb.summary}"
+        button.isAllCaps = false
+        button.contentDescription = "${context.getString(R.string.external_control_send)}, $displaySummary"
         button.isFocusable = true
         button.setOnClickListener { arguments()?.let { onSend(verb, it) } }
-        root.addView(button, LinearLayout.LayoutParams(WRAP, WRAP))
-        root.addView(answer)
+
+        if (verb.args.isEmpty()) {
+            val inlineRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            inlineRow.addView(
+                titleView,
+                LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = marginSmall },
+            )
+            inlineRow.addView(button, LinearLayout.LayoutParams(WRAP, WRAP))
+            content.addView(inlineRow, LinearLayout.LayoutParams(MATCH, WRAP))
+        } else {
+            content.addView(titleView, LinearLayout.LayoutParams(MATCH, WRAP))
+            verb.args.forEach(::addField)
+            content.addView(button, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = marginSmall })
+        }
+
+        content.addView(answer, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = marginSmall })
+        root.addView(content)
         refreshButton()
     }
 
@@ -58,7 +97,7 @@ internal class RemoteTargetVerbRowView(
         waiting = run?.waiting == true
         val text = when {
             run != null && waiting -> RemoteDeviceWords.waiting(context, run.transport, run.driveWaitMinutes)
-            else -> run?.outcome?.let { RemoteTargetAnswerText.text(context, it) }
+            else -> run?.outcome?.let { RemoteTargetAnswerText.text(context, it, targetProduct) }
         }
         answer.isVisible = text != null
         answer.text = text.orEmpty()
@@ -70,7 +109,7 @@ internal class RemoteTargetVerbRowView(
     }
 
     private fun addField(arg: RemoteTargetArg) {
-        val label = listOf(arg.name, arg.description).filter(String::isNotBlank).joinToString(", ")
+        val label = RemoteCommandLogText.argLabel(context, arg)
         when (arg.kind) {
             RemoteTargetArg.KIND_BOOL -> addCheckBox(arg, label)
             RemoteTargetArg.KIND_ENUM -> addChoice(arg, label)
@@ -83,7 +122,7 @@ internal class RemoteTargetVerbRowView(
         box.text = label
         box.isChecked = held(arg) == true.toString()
         box.setOnCheckedChangeListener { _, checked -> keep(arg, checked.toString()) }
-        root.addView(box)
+        content.addView(box)
     }
 
     private fun addChoice(arg: RemoteTargetArg, label: String) {
@@ -93,6 +132,7 @@ internal class RemoteTargetVerbRowView(
         spinner.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, choices).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
+        spinner.minimumHeight = context.resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
         spinner.isFocusable = true
         spinner.contentDescription = label
         val start = choices.indexOf(held(arg)).coerceAtLeast(0)
@@ -105,8 +145,13 @@ internal class RemoteTargetVerbRowView(
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
-        root.addView(TextView(context).apply { text = label })
-        root.addView(spinner)
+        content.addView(
+            TextView(context).apply {
+                text = label
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+            }
+        )
+        content.addView(spinner)
     }
 
     private fun addText(arg: RemoteTargetArg, label: String) {
@@ -119,7 +164,7 @@ internal class RemoteTargetVerbRowView(
         }
         field.setText(held(arg).orEmpty())
         field.doAfterTextChanged { keep(arg, it?.toString().orEmpty()) }
-        root.addView(field, LinearLayout.LayoutParams(MATCH, WRAP))
+        content.addView(field, LinearLayout.LayoutParams(MATCH, WRAP))
     }
 
     private fun held(arg: RemoteTargetArg): String? = values.read(arg.name) ?: arg.default
@@ -151,6 +196,8 @@ internal class RemoteTargetVerbRowView(
     }
 
     private companion object {
+        const val STROKE_WIDTH_DP = 1
+        const val HALF_DIVISOR = 2
         const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
     }

@@ -22,12 +22,22 @@ import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceScreenshotRemote
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceStatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceVolumeGetRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceVolumeSetRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ExchangeStatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackNextRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackPlayPauseRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackPreviousRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackStartRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackStopRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.QuitRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ResourceListRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleAddRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleHistoryRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleListRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleRemoveRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleRunRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ShareAddRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ShareListRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ShareRemoveRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.StatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.VersionRemoteVerb
 import dagger.Binds
@@ -143,4 +153,44 @@ abstract class RemoteControlModule {
     @Binds
     @IntoSet
     abstract fun bindDeviceScreenshotVerb(verb: DeviceScreenshotRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindExchangeStatusVerb(verb: ExchangeStatusRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindResourceListVerb(verb: ResourceListRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindShareListVerb(verb: ShareListRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindShareAddVerb(verb: ShareAddRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindShareRemoveVerb(verb: ShareRemoveRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindScheduleListVerb(verb: ScheduleListRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindScheduleHistoryVerb(verb: ScheduleHistoryRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindScheduleRunVerb(verb: ScheduleRunRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindScheduleAddVerb(verb: ScheduleAddRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindScheduleRemoveVerb(verb: ScheduleRemoveRemoteVerb): RemoteVerbHandler
 }

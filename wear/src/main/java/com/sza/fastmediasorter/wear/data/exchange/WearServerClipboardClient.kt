@@ -14,14 +14,20 @@ import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardFailure
 import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardKind
 import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardOffer
 import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.IOException
 import java.io.InputStream
@@ -66,24 +72,36 @@ sealed interface WearServerClipboardGet {
 
 /**
  * S4227: the clipboard wire of contract DEVICE-EXCHANGE 22 for one entry - a `clipboard-info` question on a
- * short control stream, and `clipboard-put` / `clipboard-get` on data streams that switch to raw bytes after one
- * envelope. A value reaches gigabytes, so it streams through in pieces and never sits in memory.
+ * control stream, and `clipboard-put` / `clipboard-get` on data streams whose first envelope after `welcome` is
+ * the clipboard command (7.2). Recipient keys come from `list` on the watch's already-live control stream when
+ * one is up (avoiding replacing it under 7.3), or from a short stream of its own closed before the value stream
+ * opens. A value reaches gigabytes, so it streams through in pieces and never sits in memory.
  *
  * Every call checks for cancellation between pieces, and a cancel closes the socket under a blocked read, so
  * a cancelled send leaves the server's previous value (22 item BX) and a cancelled get leaves a sink the caller
  * discards. Nothing here logs a name, a hash or a clip id (22 item CC).
  */
 @Singleton
-class WearServerClipboardClient @Inject constructor(
+class WearServerClipboardClient internal constructor(
     private val opener: WearExchangeSessionOpener,
     private val e2e: WearExchangeE2e,
+    private val streams: WearExchangeControlStreams?,
+    private val controlTimeoutMs: Long = CONTROL_ANSWER_TIMEOUT_MS,
 ) {
+
+    @Inject
+    constructor(
+        opener: WearExchangeSessionOpener,
+        e2e: WearExchangeE2e,
+        streams: WearExchangeControlStreams,
+    ) : this(opener, e2e, streams, CONTROL_ANSWER_TIMEOUT_MS)
 
     suspend fun info(entry: WearExchangeEntry, network: Network?): WearServerClipboardInfo =
         withContext(Dispatchers.IO) {
             attempt({ WearServerClipboardInfo.Failed(it) }) {
-                opener.open(entry, WearExchangeKeepalive.KEEPALIVE_SECONDS, INFO_READ_TIMEOUT_MS, network)
-                    .use { session -> session.closingOnCancel { askInfo(session, entry) } }
+                askInfoOnLiveStream(entry)
+                    ?: opener.open(entry, WearExchangeKeepalive.KEEPALIVE_SECONDS, INFO_READ_TIMEOUT_MS, network)
+                        .use { session -> session.closingOnCancel { askInfo(session, entry) } }
             }
         }
 
@@ -97,9 +115,32 @@ class WearServerClipboardClient @Inject constructor(
         onProgress: (Long) -> Unit,
     ): WearServerClipboardPut = withContext(Dispatchers.IO) {
         attempt({ WearServerClipboardPut.Failed(it) }) {
-            opener.open(entry, null, DATA_READ_TIMEOUT_MS, network).use { session ->
-                val sealed = SealedOffer(offer, clearSha256)
-                session.closingOnCancel { sendValue(session, entry, sealed, source, onProgress) }
+            val prep = prepareSealing(entry, write = true, validOffer = offer.validate(), network = network)
+            val sealing = (prep as? SealingPrep.Ready)?.sealing
+            val self = sealing?.self
+            when {
+                prep is SealingPrep.Failed -> WearServerClipboardPut.Failed(prep.failure)
+                self == null || sealing.recipients.isEmpty() ->
+                    WearServerClipboardPut.Failed(WearServerClipboardFailure.E2E_MISSING)
+                else -> {
+                    val payload = E2eClipboard.payload(
+                        offer.kind.wire,
+                        offer.mimeType,
+                        offer.name,
+                        offer.size,
+                        clearSha256,
+                    )
+                    val (box, contentKey) = E2eSealedBox.sealWithKey(
+                        payload,
+                        E2eSealedBox.CLIPBOARD_CONTEXT,
+                        self,
+                        sealing.recipients,
+                    )
+                    val sealed = SealedPut(offer.size, box, E2eSegmentStream.valueKey(contentKey))
+                    opener.open(entry, null, DATA_READ_TIMEOUT_MS, network).use { session ->
+                        session.closingOnCancel { sendValue(session, sealed, source, onProgress) }
+                    }
+                }
             }
         }
     }
@@ -116,8 +157,29 @@ class WearServerClipboardClient @Inject constructor(
         onProgress: (Long) -> Unit,
     ): WearServerClipboardGet = withContext(Dispatchers.IO) {
         attempt({ WearServerClipboardGet.Failed(it) }) {
-            opener.open(entry, null, DATA_READ_TIMEOUT_MS, network).use { session ->
-                session.closingOnCancel { receiveValue(session, entry, clipId, prepareSink, onProgress) }
+            when (val prep = prepareSealing(entry, write = false, validOffer = true, network = network)) {
+                is SealingPrep.Failed -> WearServerClipboardGet.Failed(prep.failure)
+                is SealingPrep.Ready -> opener.open(entry, null, DATA_READ_TIMEOUT_MS, network).use { session ->
+                    session.closingOnCancel {
+                        receiveValue(session, prep.sealing, clipId, prepareSink, onProgress)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun askInfoOnLiveStream(entry: WearExchangeEntry): WearServerClipboardInfo? {
+        val welcome = streams?.live?.value?.get(entry.identity)?.welcome
+        val refusal = welcome?.let { featureRefusal(it, write = false) }
+        return when {
+            welcome == null -> null
+            refusal != null -> WearServerClipboardInfo.Failed(refusal)
+            else -> {
+                val directory = askOnLiveStream(entry.identity, LIST_ENVELOPE, DIRECTORY_ANSWERS)
+                val state = directory?.let {
+                    askOnLiveStream(entry.identity, CLIPBOARD_INFO_ENVELOPE, INFO_ANSWERS)
+                }
+                state?.let { parseInfoAnswer(it, sealingFrom(entry, directory)) }
             }
         }
     }
@@ -132,58 +194,87 @@ class WearServerClipboardClient @Inject constructor(
         entry: WearExchangeEntry,
     ): WearServerClipboardInfo {
         val sealing = sealingOf(session, entry)
-        session.send(WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_INFO))
+        session.send(CLIPBOARD_INFO_ENVELOPE)
         val state = awaitAnswer(session, WearExchangeEnvelope.TYPE_CLIPBOARD_STATE)
         sendByeQuietly(session)
-        if (state.type != WearExchangeEnvelope.TYPE_CLIPBOARD_STATE) {
-            return WearServerClipboardInfo.Failed(refusalOf(state))
-        }
-        val held = state.obj(KEY_VALUE)
-        return when (val read = held?.let { E2eClipboard.read(it, sealing?.self, trustOf(sealing)) }) {
-            null -> WearServerClipboardInfo.Answered(null)
-            is E2eClipboardRead.Opened -> valueOf(held, read.clear)
-                ?.let { WearServerClipboardInfo.Answered(it) }
-                ?: WearServerClipboardInfo.Failed(WearServerClipboardFailure.SEALED_FAILED)
-            E2eClipboardRead.Failed -> WearServerClipboardInfo.Failed(WearServerClipboardFailure.SEALED_FAILED)
-            E2eClipboardRead.Clear -> WearServerClipboardInfo.Failed(WearServerClipboardFailure.E2E_MISSING)
+        return parseInfoAnswer(state, sealing)
+    }
+
+    private fun parseInfoAnswer(state: WearExchangeEnvelope, sealing: WearSealing?): WearServerClipboardInfo {
+        val held = state.takeIf { it.type == WearExchangeEnvelope.TYPE_CLIPBOARD_STATE }?.obj(KEY_VALUE)
+        return if (state.type != WearExchangeEnvelope.TYPE_CLIPBOARD_STATE) {
+            WearServerClipboardInfo.Failed(refusalOf(state))
+        } else {
+            when (val read = held?.let { E2eClipboard.read(it, sealing?.self, trustOf(sealing)) }) {
+                null -> WearServerClipboardInfo.Answered(null)
+                is E2eClipboardRead.Opened -> valueOf(held, read.clear)
+                    ?.let { WearServerClipboardInfo.Answered(it) }
+                    ?: WearServerClipboardInfo.Failed(WearServerClipboardFailure.SEALED_FAILED)
+                E2eClipboardRead.OwnValue,
+                E2eClipboardRead.Failed -> WearServerClipboardInfo.Failed(WearServerClipboardFailure.SEALED_FAILED)
+                E2eClipboardRead.Clear -> WearServerClipboardInfo.Failed(WearServerClipboardFailure.E2E_MISSING)
+            }
         }
     }
 
-    /** What is about to be sealed: the offer and the SHA-256 of its clear bytes. */
-    private class SealedOffer(val offer: WearServerClipboardOffer, val clearSha256: String)
+    private sealed interface SealingPrep {
+        class Ready(val sealing: WearSealing?) : SealingPrep
+        class Failed(val failure: WearServerClipboardFailure) : SealingPrep
+    }
+
+    /** A sealed put ready to go on a fresh value stream whose first envelope is `clipboard-put`. */
+    private class SealedPut(val size: Long, val box: JsonObject, val valueKey: ByteArray)
+
+    // DEVICE-EXCHANGE 7.2/7.3: read `list` on the already-live control stream when one is up so the watch's own
+    // stream is not replaced; otherwise use a short stream of its own and close it before opening the value stream.
+    private suspend fun prepareSealing(
+        entry: WearExchangeEntry,
+        write: Boolean,
+        validOffer: Boolean,
+        network: Network?,
+    ): SealingPrep = prepareSealingOnLiveStream(entry, write, validOffer)
+        ?: opener.open(entry, null, INFO_READ_TIMEOUT_MS, network).use { session ->
+            session.closingOnCancel {
+                val refusal = featureRefusal(session.welcome, write)
+                    ?: WearServerClipboardFailure.SOURCE_UNREADABLE.takeUnless { validOffer }
+                if (refusal != null) {
+                    SealingPrep.Failed(refusal)
+                } else {
+                    SealingPrep.Ready(sealingOf(session, entry))
+                }
+            }
+        }
+
+    private suspend fun prepareSealingOnLiveStream(
+        entry: WearExchangeEntry,
+        write: Boolean,
+        validOffer: Boolean,
+    ): SealingPrep? {
+        val welcome = streams?.live?.value?.get(entry.identity)?.welcome
+        val refusal = welcome?.let {
+            featureRefusal(it, write) ?: WearServerClipboardFailure.SOURCE_UNREADABLE.takeUnless { validOffer }
+        }
+        return when {
+            welcome == null -> null
+            refusal != null -> SealingPrep.Failed(refusal)
+            else -> askOnLiveStream(entry.identity, LIST_ENVELOPE, DIRECTORY_ANSWERS)
+                ?.let { SealingPrep.Ready(sealingFrom(entry, it)) }
+        }
+    }
 
     private suspend fun sendValue(
         session: WearExchangeSession,
-        entry: WearExchangeEntry,
-        sealed: SealedOffer,
+        sealed: SealedPut,
         source: InputStream,
         onProgress: (Long) -> Unit,
     ): WearServerClipboardPut {
-        val offer = sealed.offer
-        val local = featureRefusal(session.welcome, write = true)
-            ?: WearServerClipboardFailure.SOURCE_UNREADABLE.takeUnless { offer.validate() }
-        val sealing = if (local == null) sealingOf(session, entry) else null
-        val self = sealing?.self
-        val failure = when {
-            local != null -> local
-            self == null || sealing.recipients.isEmpty() -> WearServerClipboardFailure.E2E_MISSING
-            else -> {
-                val payload = E2eClipboard.payload(
-                    offer.kind.wire,
-                    offer.mimeType,
-                    offer.name,
-                    offer.size,
-                    sealed.clearSha256,
-                )
-                val (box, contentKey) = E2eSealedBox.sealWithKey(
-                    payload,
-                    E2eSealedBox.CLIPBOARD_CONTEXT,
-                    self,
-                    sealing.recipients,
-                )
-                session.send(putEnvelope(E2eSegmentStream.sealedSize(offer.size), box))
-                transfer(session, source, offer.size, E2eSegmentStream.valueKey(contentKey), onProgress)
-            }
+        val refusal = featureRefusal(session.welcome, write = true)
+        val failure = if (refusal != null) {
+            refusal
+        } else {
+            // DEVICE-EXCHANGE 7.2: clipboard-put must be the first envelope on the value stream.
+            session.send(putEnvelope(E2eSegmentStream.sealedSize(sealed.size), sealed.box))
+            transfer(session, source, sealed.size, sealed.valueKey, onProgress)
         }
         return failure?.let { WearServerClipboardPut.Failed(it) } ?: WearServerClipboardPut.Stored
     }
@@ -214,14 +305,14 @@ class WearServerClipboardClient @Inject constructor(
 
     private suspend fun receiveValue(
         session: WearExchangeSession,
-        entry: WearExchangeEntry,
+        sealing: WearSealing?,
         clipId: String?,
         prepareSink: suspend (WearServerClipboardValue) -> OutputStream?,
         onProgress: (Long) -> Unit,
     ): WearServerClipboardGet {
         val refusal = featureRefusal(session.welcome, write = false)
         if (refusal != null) return WearServerClipboardGet.Failed(refusal)
-        val sealing = sealingOf(session, entry)
+        // DEVICE-EXCHANGE 7.2: clipboard-get must be the first envelope on the value stream.
         session.send(
             WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_GET) {
                 clipId?.let { addProperty(KEY_CLIP_ID, it) }
@@ -304,10 +395,49 @@ class WearServerClipboardClient @Inject constructor(
 
     // The stream's own `list` names whom a box goes to and whose key opens one, as the account stands right now.
     private suspend fun sealingOf(session: WearExchangeSession, entry: WearExchangeEntry): WearSealing? {
-        session.send(WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_LIST))
-        val answer = awaitAnswer(session, WearExchangeEnvelope.TYPE_DIRECTORY)
-        return answer.takeIf { it.type == WearExchangeEnvelope.TYPE_DIRECTORY }
+        session.send(LIST_ENVELOPE)
+        return sealingFrom(entry, awaitAnswer(session, WearExchangeEnvelope.TYPE_DIRECTORY))
+    }
+
+    private suspend fun sealingFrom(entry: WearExchangeEntry, answer: WearExchangeEnvelope): WearSealing? =
+        answer.takeIf { it.type == WearExchangeEnvelope.TYPE_DIRECTORY }
             ?.let { e2e.sealing(entry, WearExchangeDirectoryState.of(it).devices.values) }
+
+    // Subscribes before sending so the answer cannot race ahead; drops immediately if the control stream closes.
+    private suspend fun askOnLiveStream(
+        identity: String,
+        request: WearExchangeEnvelope,
+        answers: Set<String>,
+    ): WearExchangeEnvelope? {
+        val control = streams?.takeIf { identity in it.live.value } ?: return null
+        return withTimeoutOrNull(controlTimeoutMs) {
+            coroutineScope {
+                val reply = async(start = CoroutineStart.UNDISPATCHED) {
+                    control.events.first { it.identity == identity && it.envelope.type in answers }.envelope
+                }
+                val dropped = launch(start = CoroutineStart.UNDISPATCHED) {
+                    control.live.first { identity !in it }
+                    reply.cancel()
+                }
+                try {
+                    if (control.send(identity, request)) {
+                        awaitReplyOrNull(reply)
+                    } else {
+                        reply.cancel()
+                        null
+                    }
+                } finally {
+                    dropped.cancel()
+                }
+            }
+        }
+    }
+
+    private suspend fun awaitReplyOrNull(reply: Deferred<WearExchangeEnvelope>): WearExchangeEnvelope? = try {
+        reply.await()
+    } catch (cancelled: CancellationException) {
+        if (!currentCoroutineContext().isActive) throw cancelled
+        null
     }
 
     private fun trustOf(sealing: WearSealing?): (String, ByteArray) -> Boolean =
@@ -384,12 +514,17 @@ class WearServerClipboardClient @Inject constructor(
 
     companion object {
         private const val INFO_READ_TIMEOUT_MS = WearExchangeConnector.ENROLL_READ_TIMEOUT_MS
+        private const val CONTROL_ANSWER_TIMEOUT_MS = 5_000L
 
         // Above the server's own 60-second silence bound (22 item BW), so the server is the one that gives up.
         private const val DATA_READ_TIMEOUT_MS = 75_000
 
         private val BROKEN = WearServerClipboardFailure.TRANSFER_BROKEN
         private val PASSING_NOTICES = setOf(WearExchangeEnvelope.TYPE_KEEPALIVE, WearExchangeEnvelope.TYPE_CHANGED)
+        private val LIST_ENVELOPE = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_LIST)
+        private val CLIPBOARD_INFO_ENVELOPE = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_INFO)
+        private val DIRECTORY_ANSWERS = setOf(WearExchangeEnvelope.TYPE_DIRECTORY, WearExchangeEnvelope.TYPE_REFUSED)
+        private val INFO_ANSWERS = setOf(WearExchangeEnvelope.TYPE_CLIPBOARD_STATE, WearExchangeEnvelope.TYPE_REFUSED)
 
         private const val KEY_VALUE = "value"
         private const val KEY_KIND = "kind"

@@ -28,10 +28,13 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.WearAccountFolderRow
+import com.sza.fastmediasorter.wear.ui.common.EXCHANGE_DETAILS_ON_PHONE_RES
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
 import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
+import com.sza.fastmediasorter.wear.ui.common.messageRes
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
 import com.sza.fastmediasorter.wear.ui.settings.SettingsRoutes
+import timber.log.Timber
 
 /**
  * S4228: the folders the account of one exchange server shares, read by the watch itself (contract DEVICE-EXCHANGE
@@ -81,8 +84,18 @@ private fun ScalingLazyListScope.folderItems(
 ) {
     when (state) {
         WearAccountFoldersUiState.Loading -> item { StatusLine(R.string.exchange_account_folders_loading) }
-        WearAccountFoldersUiState.Failed -> {
-            item { StatusLine(R.string.exchange_account_folders_failed) }
+        is WearAccountFoldersUiState.Failed -> {
+            if (state.failure != null) {
+                item {
+                    LaunchedEffect(state.failure) {
+                        Timber.i("Exchange failure shown on account folders: code=%s", state.failure.code)
+                    }
+                    StatusLine(state.failure.messageRes())
+                }
+                item { StatusLine(EXCHANGE_DETAILS_ON_PHONE_RES) }
+            } else {
+                item { StatusLine(R.string.exchange_account_folders_failed) }
+            }
             item {
                 Chip(
                     onClick = onRetry,

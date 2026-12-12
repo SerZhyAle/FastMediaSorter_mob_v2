@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The failure panel of a failed exchange connection: what happened, what to try, a walk to the next step,
-     the code behind "Details" and the log export. Hidden until a dialog shows a state in it. -->
+<!-- The failure panel of an exchange dialog: a plain waiting line, an input refusal, or a server/connection
+     failure shown as what happened and what to try, with compact action buttons behind Details and Send the log. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/margin_small"
+    android:layout_marginTop="@dimen/margin_tiny"
+    android:layout_marginBottom="@dimen/margin_small"
     android:orientation="vertical"
     android:visibility="gone">
 
@@ -12,9 +14,9 @@
         android:id="@+id/headerExchangeFailure"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_small"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:layout_marginBottom="@dimen/margin_small">
+        android:orientation="horizontal">
 
         <ImageView
             android:layout_width="@dimen/icon_size_small"
@@ -24,6 +26,7 @@
             android:src="@drawable/ic_exchange_mark_small" />
 
         <TextView
+            android:id="@+id/textExchangeFailureTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/exchange_failure_dialog_title"
@@ -42,6 +45,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_small"
+        android:accessibilityLiveRegion="polite"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:visibility="gone" />
 
@@ -55,21 +59,37 @@
         android:textIsSelectable="true"
         android:visibility="gone" />
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layoutExchangeFailureActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_small"
-        android:orientation="vertical"
         android:visibility="gone">
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/flowExchangeFailureActions"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnExchangeFailureNext,btnExchangeFailureDetails,btnExchangeFailureSendLog"
+            app:flow_horizontalBias="0"
+            app:flow_horizontalGap="@dimen/token_spacing_8"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalAlign="top"
+            app:flow_verticalGap="@dimen/token_spacing_8"
+            app:flow_wrapMode="chain"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnExchangeFailureNext"
             style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true"
+            android:nextFocusRight="@+id/btnExchangeFailureDetails"
             android:nextFocusDown="@+id/btnExchangeFailureDetails"
             android:text="@string/exchange_failure_next_step"
             android:visibility="gone" />
@@ -77,24 +97,25 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnExchangeFailureDetails"
             style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
             android:clickable="true"
             android:focusable="true"
+            android:nextFocusLeft="@id/btnExchangeFailureNext"
             android:nextFocusUp="@id/btnExchangeFailureNext"
+            android:nextFocusRight="@+id/btnExchangeFailureSendLog"
             android:nextFocusDown="@+id/btnExchangeFailureSendLog"
             android:text="@string/exchange_failure_details" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnExchangeFailureSendLog"
             style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
             android:clickable="true"
             android:focusable="true"
+            android:nextFocusLeft="@id/btnExchangeFailureDetails"
             android:nextFocusUp="@id/btnExchangeFailureDetails"
             android:text="@string/exchange_failure_send_log" />
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

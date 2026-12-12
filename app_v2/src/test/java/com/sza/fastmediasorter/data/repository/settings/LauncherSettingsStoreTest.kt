@@ -49,6 +49,8 @@ class LauncherSettingsStoreTest {
         assertEquals(0, values.screenBlackoutTimeoutOnChargeSeconds)
         // S5000: the charging hold ships off, so an existing install keeps its current screen behaviour.
         assertFalse(values.keepScreenOnWhileCharging)
+        // S5572: offering incoming links for desktop ships off so sharing a link downloads directly.
+        assertFalse(values.offerIncomingLinksOnDesktop)
         // S2320: the shared launcher backdrop starts at 25% opacity, so a fresh install reads its
         // surfaces as plates over the wallpaper. Pinned as a literal - reading the constant the store
         // itself reads would compare it with itself and pin nothing.
@@ -259,6 +261,7 @@ class LauncherSettingsStoreTest {
                 screenBlackoutTimeoutSeconds = 45,
                 screenBlackoutTimeoutOnChargeSeconds = 120,
                 keepScreenOnWhileCharging = true,
+                offerIncomingLinksOnDesktop = true,
                 widgetBackdropAlpha = 0.25f,
                 weatherLastLocation = "50.45,30.52,Kyiv",
                 animationPalette = AppSettings.ANIMATION_PALETTE_GREEN,
@@ -303,6 +306,7 @@ class LauncherSettingsStoreTest {
             values.screenBlackoutTimeoutOnChargeSeconds,
         )
         assertEquals(settings.launcherKeepScreenOnWhileCharging, values.keepScreenOnWhileCharging)
+        assertEquals(settings.launcherOfferIncomingLinksOnDesktop, values.offerIncomingLinksOnDesktop)
         assertEquals(settings.launcherWidgetBackdropAlpha, values.widgetBackdropAlpha, 0.0f)
         assertEquals(settings.launcherTaskbarPlacement, values.taskbarPlacement)
         assertEquals(settings.launcherWallpaperMode, values.wallpaperMode)

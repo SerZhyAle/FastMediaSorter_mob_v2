@@ -2,10 +2,13 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Rect
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogExchangeSignInBinding
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
@@ -53,15 +56,36 @@ class ExchangeSignInIntakeManager(
         binding.checkExchangeSignInUseInvitationPassword.setOnCheckedChangeListener { shared ->
             if (shared) binding.checkExchangeSignInUseCode.setCheckedSilently(false)
             renderMode()
+            if (shared && usesInvitationPassword) revealInvitationPasswordField()
         }
         binding.btnExchangeSignInPaste.setOnClickListener { applyText(clipboardText()) }
         binding.btnExchangeSignInScan.setOnClickListener { launchers.scanQr() }
         binding.btnExchangeSignInFile.setOnClickListener { launchers.chooseFile() }
+        binding.btnExchangeSignInPinDetails.setOnClickListener {
+            binding.textExchangeSignInPinValue.isVisible = !binding.textExchangeSignInPinValue.isVisible
+        }
         binding.btnExchangePortalSignIn.setOnClickListener {
             MediaExchangePortalLinks.open(activity, MediaExchangePortalLinks.Page.MY_DEVICES)
         }
-        binding.etExchangeSignInIntake.setOnEditorActionListener { view, actionId, _ ->
-            if (actionId != EditorInfo.IME_ACTION_GO) return@setOnEditorActionListener false
+        binding.etExchangeSignInIntake.doAfterTextChanged { editable ->
+            val raw = editable?.toString()
+            if (!raw.isNullOrBlank()) {
+                val outcome = viewModel.intakeText(raw)
+                if (outcome is ExchangeIntakeOutcome.Filled) fill(outcome.value)
+            }
+        }
+        binding.etExchangeSignInIntake.setOnEditorActionListener { view, actionId, event ->
+            val isSubmitAction = actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_SEND ||
+                actionId == EditorInfo.IME_ACTION_NEXT
+            val isHardwareEnter = actionId == EditorInfo.IME_NULL && (
+                event == null || (
+                    event.action == KeyEvent.ACTION_DOWN &&
+                        (event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+                    )
+                )
+            if (!isSubmitAction && !isHardwareEnter) return@setOnEditorActionListener false
             applyText(view.text?.toString().orEmpty())
             true
         }
@@ -89,9 +113,16 @@ class ExchangeSignInIntakeManager(
         binding.etExchangeSignInIntake.text = null
         val server = value.name?.let { "$it (${value.endpoint})" } ?: value.endpoint.toString()
         binding.textExchangeSignInServer.text = activity.getString(R.string.exchange_signin_server_summary, server)
-        binding.textExchangeSignInPin.text = value.fingerprint?.let {
-            activity.getString(R.string.exchange_signin_fingerprint_present, it)
-        } ?: activity.getString(R.string.exchange_signin_fingerprint_absent)
+        binding.textExchangeSignInPin.setText(
+            if (value.fingerprint != null) {
+                R.string.exchange_signin_fingerprint_present
+            } else {
+                R.string.exchange_signin_fingerprint_absent
+            }
+        )
+        binding.textExchangeSignInPinValue.text = value.fingerprint.orEmpty()
+        binding.textExchangeSignInPinValue.isVisible = false
+        binding.btnExchangeSignInPinDetails.isVisible = value.fingerprint != null
         binding.textExchangeSignInServer.isVisible = true
         binding.textExchangeSignInPin.isVisible = true
         status.hide()
@@ -109,8 +140,21 @@ class ExchangeSignInIntakeManager(
         filled = null
         binding.textExchangeSignInServer.isVisible = false
         binding.textExchangeSignInPin.isVisible = false
-        status.showProgress(activity.getString(text))
+        binding.btnExchangeSignInPinDetails.isVisible = false
+        binding.textExchangeSignInPinValue.isVisible = false
+        status.showNotice(activity.getString(text), refuseTitle(text))
         renderMode()
+    }
+
+    private fun revealInvitationPasswordField() {
+        val fieldLayout = binding.tilExchangeSignInInvitationPassword
+        val input = binding.etExchangeSignInInvitationPassword
+        binding.root.post {
+            if (!fieldLayout.isVisible) return@post
+            input.requestFocus()
+            val rect = Rect(0, 0, fieldLayout.width, fieldLayout.height)
+            fieldLayout.requestRectangleOnScreen(rect, true)
+        }
     }
 
     private fun renderMode() {
@@ -131,5 +175,11 @@ class ExchangeSignInIntakeManager(
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString()
             .orEmpty()
+    }
+
+    companion object {
+        @StringRes
+        internal fun refuseTitle(@StringRes text: Int): Int? =
+            if (text == R.string.exchange_signin_refused) R.string.exchange_failure_input_title else null
     }
 }

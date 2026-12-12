@@ -116,6 +116,8 @@ class SettingsSearchCapabilityGate @Inject constructor(
         // owning fragment additionally hides it until launcher mode is actually on. Only the build axis
         // is mirrored here - the runtime one is a live user toggle, and this gate answers per build.
         "buttonAddLauncherWidget" -> launcherModeContract.isAvailableInBuild
+        // My devices - GeneralSettingsFragment hides rowMyDevices when local network sources are absent.
+        "row_my_devices" -> mediaCapabilities.supportsLocalNetworkSources
         else -> true
     }
 }

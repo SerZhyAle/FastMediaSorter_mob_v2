@@ -302,7 +302,7 @@
     <string name="wear_brand_wordmark">Fast Media Sorter</string>
     <string name="wear_select_all">Tout sélectionner</string>
     <string name="wear_file_selected">Choisi</string>
-    <string name="wear_state_back">Dos</string>
+    <string name="wear_state_back">Retour</string>
     <string name="wear_state_error">Impossible de charger ceci. Réessayez ou revenez en arrière.</string>
     <string name="wear_state_unavailable">C’est hors de portée pour le moment. Réessayez ou revenez en arrière.</string>
     <string name="wear_state_empty">Rien ici encore.</string>

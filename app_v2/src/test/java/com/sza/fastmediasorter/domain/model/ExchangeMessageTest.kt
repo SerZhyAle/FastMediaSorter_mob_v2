@@ -61,6 +61,7 @@ class ExchangeMessageTest {
             ExchangeMessage.COMMAND_DECLINED to null,
             ExchangeMessage.COMMAND_EXPIRED to null,
             ExchangeMessage.COMMAND_TIMEOUT to null,
+            ExchangeMessage.NO_OTHER_DEVICE to null,
             ExchangeMessage.TOKEN_NOT_STORED to null,
         )
         assertEquals(ExchangeMessage.entries.toSet(), expected.keys)

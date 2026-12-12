@@ -1,11 +1,14 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.ExchangeAdminReplyCode
 import com.sza.fastmediasorter.domain.model.ExchangeCheckStep
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExchangeMessageTextTest {
@@ -55,5 +58,76 @@ class ExchangeMessageTextTest {
         assertEquals(ExchangeMessage.BAD_CREDENTIALS, ExchangeMessageText.ofHandoverReason("bad-credentials"))
         assertEquals(ExchangeMessage.TOKEN_NOT_STORED, ExchangeMessageText.ofHandoverReason("token-not-stored"))
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessageText.ofHandoverReason("malformed"))
+    }
+
+    @Test
+    fun `connection failures carry the connection title`() {
+        val connectionFailures = listOf(
+            ExchangeMessage.UNREACHABLE_SERVER,
+            ExchangeMessage.UNREACHABLE_DEVICE,
+            ExchangeMessage.UNANSWERED,
+            ExchangeMessage.TLS_FAILED,
+            ExchangeMessage.CERTIFICATE_CHANGED,
+            ExchangeMessage.SERVER_OFFLINE,
+            ExchangeMessage.TLS_REQUIRED,
+            ExchangeMessage.UNAVAILABLE,
+            ExchangeMessage.PORT_UNAVAILABLE,
+            ExchangeMessage.TIMEOUT,
+            ExchangeMessage.COMMAND_UNAVAILABLE,
+            ExchangeMessage.COMMAND_TIMEOUT,
+            ExchangeMessage.VERSION_UNSUPPORTED,
+        )
+        connectionFailures.forEach { message ->
+            assertEquals(message.name, R.string.exchange_failure_dialog_title, ExchangeMessageText.title(message))
+        }
+    }
+
+    @Test
+    fun `password login and invitation refusals carry the input title and never the connection title`() {
+        val inputRefusals = listOf(
+            ExchangeMessage.BAD_CREDENTIALS,
+            ExchangeMessage.BAD_CREDENTIALS_ONE_TIME_CODE,
+            ExchangeMessage.BAD_CREDENTIALS_ADMIN,
+            ExchangeMessage.EMPTY_CREDENTIAL,
+            ExchangeMessage.PASSWORD_POLICY,
+            ExchangeMessage.LOGIN_TAKEN,
+            ExchangeMessage.INVITATION_INVALID,
+        )
+        inputRefusals.forEach { message ->
+            assertEquals(message.name, R.string.exchange_failure_input_title, ExchangeMessageText.title(message))
+        }
+    }
+
+    @Test
+    fun `format unsupported and non-connection state refusals carry no header`() {
+        val noHeaderRows = listOf(
+            ExchangeMessage.FORMAT_UNSUPPORTED,
+            ExchangeMessage.RATE_LIMITED,
+            ExchangeMessage.DEVICE_REVOKED,
+            ExchangeMessage.SIGNED_OUT,
+            ExchangeMessage.ADMIN_DISABLED,
+            ExchangeMessage.ADMIN_SESSION_ENDED,
+            ExchangeMessage.NO_OTHER_DEVICE,
+            ExchangeMessage.REFUSED,
+        )
+        noHeaderRows.forEach { message ->
+            assertNull(message.name, ExchangeMessageText.title(message))
+        }
+    }
+
+    @Test
+    fun `intake refusal title uses input title for invalid string and none for unsupported format`() {
+        assertEquals(
+            R.string.exchange_failure_input_title,
+            ExchangeSignInIntakeManager.refuseTitle(R.string.exchange_signin_refused),
+        )
+        assertNull(ExchangeSignInIntakeManager.refuseTitle(R.string.exchange_format_unsupported))
+    }
+
+    @Test
+    fun `outside touch guard detects any non-empty form field`() {
+        assertFalse(MyDevicesDialogManager.hasTypedText(listOf(null, "", "")))
+        assertTrue(MyDevicesDialogManager.hasTypedText(listOf("", "secret", null)))
+        assertTrue(MyDevicesDialogManager.hasTypedText(listOf(" ")))
     }
 }

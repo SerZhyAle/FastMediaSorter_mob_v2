@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeSettingsSaveResult
 import com.sza.fastmediasorter.domain.model.IntakeTextDispatch
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
+import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ApplyStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.DiagnoseExchangeFailureUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
@@ -35,6 +36,7 @@ import com.sza.fastmediasorter.domain.usecase.sftpserver.ExchangeProducerLeave
 import com.sza.fastmediasorter.domain.usecase.sftpserver.ManageExchangeProducerUseCase
 import com.sza.fastmediasorter.domain.usecase.wear.ConnectWatchToExchangeEntryUseCase
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
+import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeTimeFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -51,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
+import java.util.Locale
 import javax.inject.Inject
 
 /** What a server card says about its connection, read from one `list` of its account. */
@@ -61,12 +65,38 @@ sealed interface ExchangeServerStatus {
 
     /** The server did not answer; what the person added stays in the list (item CZ `server-offline`). */
     data object Offline : ExchangeServerStatus
+
+    companion object {
+        private val SIGN_IN_AGAIN_MESSAGES = setOf(
+            ExchangeMessage.SIGNED_OUT,
+            ExchangeMessage.DEVICE_REVOKED,
+            ExchangeMessage.BAD_CREDENTIALS,
+        )
+
+        /** True when signing in again can recover from this server refusal. */
+        fun requiresSignInAgain(message: ExchangeMessage): Boolean = message in SIGN_IN_AGAIN_MESSAGES
+    }
 }
 
-data class ExchangeServerCard(val entry: DeviceExchangeAccountEntry, val status: ExchangeServerStatus)
+data class ExchangeServerCard(val entry: DeviceExchangeAccountEntry, val status: ExchangeServerStatus) {
+    val needsSignInAgain: Boolean
+        get() = status is ExchangeServerStatus.Failed && ExchangeServerStatus.requiresSignInAgain(status.message)
+}
+
+/** Optional action button shown inside a closable My devices message dialog. */
+enum class MyDevicesMessageAction {
+    OPEN_WEAR_SETTINGS,
+}
 
 /** A text the screen shows once; [args] fill its placeholders, a nested message resolved first. */
-data class MyDevicesMessage(@StringRes val text: Int, val args: List<Any> = emptyList())
+data class MyDevicesMessage(
+    @StringRes val text: Int,
+    val args: List<Any> = emptyList(),
+    val staysOnScreen: Boolean = false,
+    val action: MyDevicesMessageAction? = null,
+    @StringRes val title: Int? = null,
+    val isProgress: Boolean = false,
+)
 
 /**
  * What the user typed into the sign-in dialog; the secrets leave memory with the dialog. With [invitation] (from
@@ -79,6 +109,7 @@ class ExchangeSignInRequest(
     val pairingCode: Boolean,
     val invitation: String? = null,
     val invitationPassword: String? = null,
+    val stringPin: String? = null,
 ) {
     val registers: Boolean get() = invitation != null || invitationPassword != null
 
@@ -97,8 +128,36 @@ sealed interface ExchangeSignInState {
         val pinned: String?,
     ) : ExchangeSignInState
 
-    data class Done(val endpoint: ExchangeEndpoint, val registered: Boolean = false) : ExchangeSignInState
+    /**
+     * A connection string named [expected] on a first contact, and the server presented [presented] instead
+     * (contract DEVICE-EXCHANGE 5.5 "Trust"): refused with both fingerprints shown and no option to pin.
+     */
+    data class CertificateRefused(
+        val expected: String,
+        val presented: String,
+    ) : ExchangeSignInState
+
+    /**
+     * Sign-in or registration succeeded. [askRemoteControl] flags the one-time REMOTE-CONTROL 0.15 rule 8 prompt
+     * so the caller confirms the account first and asks about external control second.
+     */
+    data class Done(
+        val endpoint: ExchangeEndpoint,
+        val registered: Boolean = false,
+        val login: String = "",
+        val askRemoteControl: Boolean = false,
+    ) : ExchangeSignInState {
+        val entryIdentity: String
+            get() = endpoint.host.lowercase(Locale.ROOT) + ":" + endpoint.port + "/" + login.lowercase(Locale.ROOT)
+    }
 }
+
+/** Account-ready confirmation card shown at the top of My devices after an external sign-in or registration. */
+data class ExchangePostSignInBanner(
+    val endpoint: String,
+    val identity: String,
+    val registered: Boolean,
+)
 
 /** A password change or an account deletion asked from its own dialog, which stays open until it ends. */
 sealed interface ExchangeAccountActionState {
@@ -117,6 +176,15 @@ sealed interface ExchangeIntakeOutcome {
     data class Refused(@StringRes val text: Int) : ExchangeIntakeOutcome
 }
 
+/** An issued one-time pairing code with parsed local-formatting expiry; the code itself is omitted from logs. */
+data class ExchangePairingCodeDisplay(
+    val code: String,
+    val expiresAtMs: Long?,
+    val rawExpiresAt: String?,
+) {
+    override fun toString(): String = "ExchangePairingCodeDisplay(expiresAtMs=$expiresAtMs)"
+}
+
 /** The device list of the server card the user opened. */
 sealed interface ExchangeDevicesState {
     data object Closed : ExchangeDevicesState
@@ -130,6 +198,8 @@ sealed interface ExchangeDevicesState {
     data class Failed(val diagnosis: ExchangeDiagnosis) : ExchangeDevicesState
 }
 
+// Adding remoteControl puts this existing 9-parameter ViewModel constructor at the detekt threshold of 10.
+@Suppress("LongParameterList")
 @HiltViewModel
 class MyDevicesViewModel @Inject constructor(
     private val accounts: ManageExchangeAccountsUseCase,
@@ -140,6 +210,7 @@ class MyDevicesViewModel @Inject constructor(
     private val saveStandardSettingsUseCase: SaveStandardSettingsUseCase,
     private val applyStandardSettingsUseCase: ApplyStandardSettingsUseCase,
     private val resolveStandardSettingsSeal: ResolveStandardSettingsSealUseCase,
+    private val remoteControl: ManageRemoteControlUseCase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -148,8 +219,12 @@ class MyDevicesViewModel @Inject constructor(
     private val failureChannel = Channel<ExchangeDiagnosis>(Channel.BUFFERED)
     private val signInState = MutableStateFlow<ExchangeSignInState>(ExchangeSignInState.Idle)
     private val devicesState = MutableStateFlow<ExchangeDevicesState>(ExchangeDevicesState.Closed)
-    private val pairingState = MutableStateFlow<MyDevicesMessage?>(null)
+    private val pairingState = MutableStateFlow<ExchangePairingCodeDisplay?>(null)
     private val accountActionState = MutableStateFlow<ExchangeAccountActionState>(ExchangeAccountActionState.Idle)
+    private val postSignInBannerState = MutableStateFlow<ExchangePostSignInBanner?>(null)
+    private val pendingRemoteControlPromptState = MutableStateFlow(false)
+    private var postSignInInitialized = false
+    private var remoteControlPromptShown = false
 
     val cards: StateFlow<List<ExchangeServerCard>> = combine(accounts.entries, statuses) { entries, known ->
         entries.map { entry -> ExchangeServerCard(entry, known[entry.identity] ?: ExchangeServerStatus.Checking) }
@@ -161,8 +236,10 @@ class MyDevicesViewModel @Inject constructor(
     val failures: Flow<ExchangeDiagnosis> = failureChannel.receiveAsFlow()
     val signIn: StateFlow<ExchangeSignInState> = signInState.asStateFlow()
     val devices: StateFlow<ExchangeDevicesState> = devicesState.asStateFlow()
-    val pairingCode: StateFlow<MyDevicesMessage?> = pairingState.asStateFlow()
+    val pairingCode: StateFlow<ExchangePairingCodeDisplay?> = pairingState.asStateFlow()
     val accountAction: StateFlow<ExchangeAccountActionState> = accountActionState.asStateFlow()
+    val postSignInBanner: StateFlow<ExchangePostSignInBanner?> = postSignInBannerState.asStateFlow()
+    val pendingRemoteControlPrompt: StateFlow<Boolean> = pendingRemoteControlPromptState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -227,6 +304,8 @@ class MyDevicesViewModel @Inject constructor(
     }
 
     fun signIn(request: ExchangeSignInRequest, acceptedPin: String? = null) {
+        val pin = acceptedPin ?: request.stringPin
+        val pinFromString = acceptedPin == null && request.stringPin != null
         signInState.value = ExchangeSignInState.InProgress
         viewModelScope.launch {
             val result = if (request.registers) {
@@ -236,10 +315,18 @@ class MyDevicesViewModel @Inject constructor(
                     request.secret,
                     request.invitation,
                     request.invitationPassword,
-                    acceptedPin,
+                    pin,
+                    pinFromString,
                 )
             } else {
-                accounts.signIn(request.endpoint, request.login, request.secret, request.pairingCode, acceptedPin)
+                accounts.signIn(
+                    request.endpoint,
+                    request.login,
+                    request.secret,
+                    request.pairingCode,
+                    pin,
+                    pinFromString,
+                )
             }
             Timber.d("My devices sign-in result: %s registers=%s", result.javaClass.simpleName, request.registers)
             // A card refused as signed-out or revoked keeps its status until it is read again after a sign-in.
@@ -247,11 +334,24 @@ class MyDevicesViewModel @Inject constructor(
                 cards.value.filter { it.status is ExchangeServerStatus.Failed }.forEach { refreshStatus(it.entry) }
             }
             signInState.value = when (result) {
-                is DeviceExchangeEnrollResult.Enrolled -> ExchangeSignInState.Done(request.endpoint, request.registers)
+                is DeviceExchangeEnrollResult.Enrolled -> {
+                    val shouldAsk = !remoteControl.firstSignInPrompted.first() &&
+                        !remoteControl.listening.first() &&
+                        result.welcome.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST &&
+                        DeviceExchangeAccountEntry.carriesCommands(result.welcome.features)
+                    ExchangeSignInState.Done(
+                        endpoint = request.endpoint,
+                        registered = request.registers,
+                        login = request.login,
+                        askRemoteControl = shouldAsk,
+                    )
+                }
                 is DeviceExchangeEnrollResult.CertificateUntrusted ->
                     ExchangeSignInState.NeedsTrust(request, result.presented, pinned = null)
                 is DeviceExchangeEnrollResult.CertificateChanged ->
                     ExchangeSignInState.NeedsTrust(request, result.presented, result.pinned)
+                is DeviceExchangeEnrollResult.CertificateNotNamed ->
+                    ExchangeSignInState.CertificateRefused(result.expected, result.presented)
                 is DeviceExchangeEnrollResult.Refused -> ExchangeSignInState.Failed(
                     diagnose(
                         ExchangeMessage.ofWire(result.reason, oneTimeCode = request.pairingCode),
@@ -268,6 +368,35 @@ class MyDevicesViewModel @Inject constructor(
 
     fun resetSignIn() {
         signInState.value = ExchangeSignInState.Idle
+    }
+
+    fun initPostSignIn(endpoint: String, identity: String, registered: Boolean, askRemoteControl: Boolean) {
+        if (postSignInInitialized) return
+        postSignInInitialized = true
+        postSignInBannerState.value = ExchangePostSignInBanner(endpoint, identity, registered)
+        if (askRemoteControl) {
+            showRemoteControlPrompt()
+        }
+    }
+
+    fun showRemoteControlPrompt() {
+        if (remoteControlPromptShown) return
+        remoteControlPromptShown = true
+        pendingRemoteControlPromptState.value = true
+        // Record exposure up front so leaving via Back or Home counts as Not now (REMOTE-CONTROL 0.15 rule 8).
+        viewModelScope.launch { remoteControl.declineFirstSignInPrompt() }
+    }
+
+    fun acceptFirstSignInRemoteControl() {
+        if (!pendingRemoteControlPromptState.value) return
+        pendingRemoteControlPromptState.value = false
+        viewModelScope.launch { remoteControl.enableWithCurrentDevices() }
+    }
+
+    fun declineFirstSignInRemoteControl() {
+        if (!pendingRemoteControlPromptState.value) return
+        pendingRemoteControlPromptState.value = false
+        viewModelScope.launch { remoteControl.declineFirstSignInPrompt() }
     }
 
     /** The held address, pin and login that refill the sign-in form after `signed-out` (19 item AT). */
@@ -319,13 +448,19 @@ class MyDevicesViewModel @Inject constructor(
             when (val call = accounts.revokeDevice(entry, device.deviceId)) {
                 is ExchangeServerCall.Done -> {
                     post(MyDevicesMessage(R.string.exchange_devices_revoked))
+                    var updatedCount: Int? = null
                     devicesState.update { state ->
                         if (state is ExchangeDevicesState.Loaded) {
-                            state.copy(devices = state.devices.filterNot { it.deviceId == device.deviceId })
+                            val remaining = state.devices.filterNot { it.deviceId == device.deviceId }
+                            updatedCount = remaining.size
+                            state.copy(devices = remaining)
                         } else {
                             state
                         }
                     }
+                    updatedCount?.let { count ->
+                        statuses.update { it + (entry.identity to ExchangeServerStatus.Online(count)) }
+                    } ?: refreshStatus(entry)
                 }
                 else -> failureChannel.trySend(callFailure(call, entry))
             }
@@ -335,9 +470,11 @@ class MyDevicesViewModel @Inject constructor(
     fun issuePairingCode(entry: DeviceExchangeAccountEntry) {
         viewModelScope.launch {
             pairingState.value = when (val call = accounts.issuePairingCode(entry)) {
-                is ExchangeServerCall.Done -> call.value.expiresAt?.let { expires ->
-                    MyDevicesMessage(R.string.exchange_devices_pairing_code, listOf(call.value.code, expires))
-                } ?: MyDevicesMessage(R.string.exchange_devices_pairing_code_no_expiry, listOf(call.value.code))
+                is ExchangeServerCall.Done -> ExchangePairingCodeDisplay(
+                    code = call.value.code,
+                    expiresAtMs = ExchangeTimeFormatter.parseIsoInstantMs(call.value.expiresAt),
+                    rawExpiresAt = call.value.expiresAt,
+                )
                 else -> {
                     failureChannel.trySend(callFailure(call, entry))
                     null
@@ -348,15 +485,17 @@ class MyDevicesViewModel @Inject constructor(
 
     fun changeAddress(entry: DeviceExchangeAccountEntry, endpoint: ExchangeEndpoint) {
         viewModelScope.launch {
-            val text = when (val change = accounts.changeAddress(entry, endpoint)) {
+            val message = when (val change = accounts.changeAddress(entry, endpoint)) {
                 is DeviceExchangeAddressChange.Changed -> {
                     refreshStatus(change.entry)
-                    R.string.exchange_devices_edit_done
+                    MyDevicesMessage(R.string.exchange_devices_edit_done)
                 }
-                DeviceExchangeAddressChange.IdentityTaken -> R.string.exchange_devices_edit_identity_taken
-                DeviceExchangeAddressChange.TokenNotMoved -> R.string.exchange_devices_edit_token_not_moved
+                DeviceExchangeAddressChange.IdentityTaken ->
+                    MyDevicesMessage(R.string.exchange_devices_edit_identity_taken, staysOnScreen = true)
+                DeviceExchangeAddressChange.TokenNotMoved ->
+                    MyDevicesMessage(R.string.exchange_devices_edit_token_not_moved, staysOnScreen = true)
             }
-            post(MyDevicesMessage(text))
+            post(message)
         }
     }
 
@@ -365,7 +504,7 @@ class MyDevicesViewModel @Inject constructor(
             val left = producer.makeOutgoing(entry)
             post(MyDevicesMessage(R.string.exchange_devices_outgoing_done, listOf(entry.host)))
             if (left == ExchangeProducerLeave.LEFT_LOCALLY) {
-                post(MyDevicesMessage(R.string.exchange_devices_left_locally))
+                post(MyDevicesMessage(R.string.exchange_devices_left_locally, staysOnScreen = true))
             }
         }
     }
@@ -380,18 +519,25 @@ class MyDevicesViewModel @Inject constructor(
 
     fun remove(entry: DeviceExchangeAccountEntry) {
         viewModelScope.launch {
-            val text = when (accounts.remove(entry)) {
-                DeviceExchangeRemoval.REVOKED -> R.string.exchange_devices_removed
-                DeviceExchangeRemoval.FORGOTTEN_LOCALLY -> R.string.exchange_devices_removed_locally
+            val message = when (accounts.remove(entry)) {
+                DeviceExchangeRemoval.REVOKED -> MyDevicesMessage(R.string.exchange_devices_removed)
+                DeviceExchangeRemoval.FORGOTTEN_LOCALLY ->
+                    MyDevicesMessage(R.string.exchange_devices_removed_locally, staysOnScreen = true)
             }
             statuses.update { it - entry.identity }
-            post(MyDevicesMessage(text))
+            post(message)
         }
     }
 
     fun connectWatch(entry: DeviceExchangeAccountEntry) {
-        post(MyDevicesMessage(R.string.exchange_devices_watch_progress))
-        viewModelScope.launch { post(watchMessage(connectWatchToEntry(entry))) }
+        post(MyDevicesMessage(R.string.exchange_devices_watch_progress, isProgress = true))
+        viewModelScope.launch {
+            val outcome = connectWatchToEntry(entry)
+            if (outcome == WatchExchangeHandoverOutcome.Enrolled) {
+                refreshStatus(entry)
+            }
+            post(watchMessage(outcome))
+        }
     }
 
     private fun refreshStatus(entry: DeviceExchangeAccountEntry) {
@@ -418,7 +564,15 @@ class MyDevicesViewModel @Inject constructor(
                 }.toMap()
                 ExchangeDevicesState.Loaded(entry, devices, notices)
             }
-            else -> ExchangeDevicesState.Failed(callFailure(call, entry))
+            is ExchangeServerCall.Refused -> {
+                val status = ExchangeServerStatus.Failed(ExchangeMessage.ofWire(call.reason))
+                statuses.update { it + (entry.identity to status) }
+                ExchangeDevicesState.Failed(callFailure(call, entry))
+            }
+            is ExchangeServerCall.Unreachable -> {
+                statuses.update { it + (entry.identity to ExchangeServerStatus.Offline) }
+                ExchangeDevicesState.Failed(callFailure(call, entry))
+            }
         }
     }
 
@@ -430,17 +584,37 @@ class MyDevicesViewModel @Inject constructor(
         }
 
     private fun watchMessage(outcome: WatchExchangeHandoverOutcome): MyDevicesMessage = when (outcome) {
-        WatchExchangeHandoverOutcome.Enrolled -> MyDevicesMessage(R.string.exchange_devices_watch_enrolled)
+        WatchExchangeHandoverOutcome.Enrolled ->
+            watchDialogMessage(R.string.exchange_devices_watch_enrolled)
         is WatchExchangeHandoverOutcome.WatchRefused ->
-            MyDevicesMessage(R.string.exchange_devices_watch_refused, listOf(reasonText(outcome.reason)))
-        WatchExchangeHandoverOutcome.WatchDidNotAnswer -> MyDevicesMessage(R.string.exchange_devices_watch_no_answer)
+            watchDialogMessage(R.string.exchange_devices_watch_refused, listOf(reasonText(outcome.reason)))
+        WatchExchangeHandoverOutcome.WatchDidNotAnswer ->
+            watchDialogMessage(R.string.exchange_devices_watch_no_answer)
         is WatchExchangeHandoverOutcome.CodeRefused ->
-            MyDevicesMessage(R.string.exchange_devices_watch_code_refused, listOf(reasonText(outcome.reason)))
+            watchDialogMessage(R.string.exchange_devices_watch_code_refused, listOf(reasonText(outcome.reason)))
         WatchExchangeHandoverOutcome.ServerUnreachable ->
-            MyDevicesMessage(ExchangeMessageText.what(ExchangeMessage.UNREACHABLE_SERVER))
-        WatchExchangeHandoverOutcome.NoConnectedWatch -> MyDevicesMessage(R.string.exchange_devices_watch_none)
-        WatchExchangeHandoverOutcome.CompanionOff -> MyDevicesMessage(R.string.exchange_devices_watch_companion_off)
+            watchDialogMessage(ExchangeMessageText.what(ExchangeMessage.UNREACHABLE_SERVER))
+        WatchExchangeHandoverOutcome.NoConnectedWatch -> watchDialogMessage(
+            R.string.exchange_devices_watch_none_guidance,
+            listOf(MyDevicesMessage(R.string.exchange_devices_watch_none)),
+        )
+        WatchExchangeHandoverOutcome.CompanionOff -> watchDialogMessage(
+            R.string.exchange_devices_watch_companion_off,
+            action = MyDevicesMessageAction.OPEN_WEAR_SETTINGS,
+        )
     }
+
+    private fun watchDialogMessage(
+        @StringRes text: Int,
+        args: List<Any> = emptyList(),
+        action: MyDevicesMessageAction? = null,
+    ) = MyDevicesMessage(
+        text = text,
+        args = args,
+        staysOnScreen = true,
+        action = action,
+        title = R.string.exchange_devices_menu_connect_watch,
+    )
 
     private fun reasonText(reason: String) =
         MyDevicesMessage(ExchangeMessageText.what(ExchangeMessageText.ofHandoverReason(reason)))

@@ -61,6 +61,9 @@ class SettingsSearchRegistry @Inject constructor(
         // S0880: the per-type registration buttons + toggles moved into DefaultAppsDialogFragment (not
         // scanned by the layout source); only the launcher remains searchable in the settings screen.
         "btnOpenDefaultAppsDialog" -> mediaCapabilities.supportsDefaultPlayer
+        // Secondary jump button inside the SFTP-exchange card duplicates row_my_devices and
+        // routed search hits into the technical SFTP section instead of My devices.
+        "btnSftpExchangeMyDevices" -> false
         else -> true
     }
 
@@ -80,9 +83,31 @@ class SettingsSearchRegistry @Inject constructor(
     fun search(query: String): List<SettingsSearchIndex> {
         val normalized = query.trim().lowercase()
         if (normalized.isEmpty()) return entries
-        return entries.filter { entry ->
-            entry.title.lowercase().contains(normalized) ||
-                entry.keywords.any { keyword -> keyword.contains(normalized) }
+        return entries
+            .mapNotNull { entry ->
+                val rank = matchRank(entry, normalized)
+                if (rank == NO_MATCH) null else entry to rank
+            }
+            .sortedBy { it.second }
+            .map { it.first }
+    }
+
+    private fun matchRank(entry: SettingsSearchIndex, normalizedQuery: String): Int {
+        val titleLower = entry.title.trim().lowercase()
+        return when {
+            titleLower == normalizedQuery -> RANK_EXACT_TITLE
+            titleLower.startsWith(normalizedQuery) -> RANK_TITLE_PREFIX
+            titleLower.contains(normalizedQuery) -> RANK_TITLE_CONTAINS
+            entry.keywords.any { keyword -> keyword.contains(normalizedQuery) } -> RANK_KEYWORD
+            else -> NO_MATCH
         }
+    }
+
+    private companion object {
+        const val NO_MATCH = -1
+        const val RANK_EXACT_TITLE = 0
+        const val RANK_TITLE_PREFIX = 1
+        const val RANK_TITLE_CONTAINS = 2
+        const val RANK_KEYWORD = 3
     }
 }

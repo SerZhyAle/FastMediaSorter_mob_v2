@@ -82,6 +82,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -358,6 +361,11 @@ class AudioPlaybackService : MediaSessionService() {
         var hasQueuedMedia: Boolean = false
             private set
 
+        private val mutablePlaybackActive = MutableStateFlow(false)
+
+        /** True while background audio playback or active buffering keeps the process and control stream alive. */
+        val playbackActive: StateFlow<Boolean> = mutablePlaybackActive.asStateFlow()
+
         /**
          * S2810 / S2941: the Wear OS companion packages that bridge the phone's active MediaSession
          * to the watch's system "now playing" surface. Refused in
@@ -464,6 +472,9 @@ class AudioPlaybackService : MediaSessionService() {
         exoPlayer.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 Timber.d("AudioPlaybackService: playbackState=$playbackState")
+                val p = player
+                mutablePlaybackActive.value = p != null &&
+                    (p.isPlaying || (p.playWhenReady && playbackState == Player.STATE_BUFFERING))
                 when (playbackState) {
                     Player.STATE_ENDED -> if (
                         !judgeBroadcastStop(BroadcastStopSignal.StreamEnded) && !reconnectEndedLiveStream()
@@ -495,6 +506,9 @@ class AudioPlaybackService : MediaSessionService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 LoggingHelper.recordAudioServicePlayback(isPlaying)
+                val p = player
+                mutablePlaybackActive.value = p != null &&
+                    (isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING))
                 if (isPlaying) {
                     startListenClock()
                 } else {
@@ -707,6 +721,7 @@ class AudioPlaybackService : MediaSessionService() {
         Timber.d("AudioPlaybackService: onDestroy")
         isRunning = false
         hasQueuedMedia = false
+        mutablePlaybackActive.value = false
         stopListenClock()
         autoStopHandler.removeCallbacks(autoStopRunnable)
         autoStopHandler.removeCallbacks(streamRetryRunnable)

@@ -5,7 +5,6 @@ import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.isHostUnreachable
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
-import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
@@ -13,6 +12,7 @@ import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
+import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
 import com.sza.fastmediasorter.worker.TicketInboxDeliveryWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,20 +45,34 @@ class TicketInboxRepositoryImpl @Inject constructor(
 
     private val mutex = Mutex()
     private val entries = MutableStateFlow<List<TicketOutboxEntry>>(emptyList())
+    private val activeUpload = MutableStateFlow<TicketUploadProgress?>(null)
 
     @Volatile private var driveSignedOutNoted: Boolean = false
 
     override val outbox: StateFlow<List<TicketOutboxEntry>> = entries.asStateFlow()
+    override val uploadProgress: StateFlow<TicketUploadProgress?> = activeUpload.asStateFlow()
 
     override suspend fun stage(draft: TicketDraft): Result<String> = locked {
-        runCatching { store.stage(draft).manifest.packetId }
+        val needsBinding = draft.destination == TicketDestination.ExchangeDirect &&
+            draft.exchangeAccountIdentity == null
+        val boundDraft = if (needsBinding) {
+            draft.copy(exchangeAccountIdentity = exchangeInbox.currentAccountIdentity())
+        } else {
+            draft
+        }
+        runCatching { store.stage(boundDraft).manifest.packetId }
             .onFailure { it.rethrowIfCancellation() }
             .onSuccess { TicketInboxDeliveryWorker.enqueue(context) }
             .also { publish() }
     }
 
+    override suspend fun findDuplicate(draft: TicketDraft): TicketOutboxEntry? = locked {
+        store.findMatchingActive(draft)
+    }
+
     override suspend fun resend(packetId: String): Result<String> = locked {
-        runCatching { store.restage(packetId).manifest.packetId }
+        val fallbackAccount = exchangeInbox.currentAccountIdentity()
+        runCatching { store.restage(packetId, fallbackAccount).manifest.packetId }
             .onFailure { it.rethrowIfCancellation() }
             .onSuccess { TicketInboxDeliveryWorker.enqueue(context) }
             .also { publish() }
@@ -92,20 +106,46 @@ class TicketInboxRepositoryImpl @Inject constructor(
             }
             val unreachableFolders = mutableMapOf<Long, String>()
             pending.forEach { packet ->
-                val failure = uploadFailure(packet, signedIn, unreachableFolders)
+                val effectiveAccount = if (packet.entry.destination == TicketDestination.ExchangeDirect) {
+                    packet.entry.exchangeAccountIdentity ?: exchangeInbox.currentAccountIdentity()
+                } else {
+                    null
+                }
+                activeUpload.value = TicketUploadProgress(packet.entry.packetId, 0L, packet.manifest.totalSizeBytes)
+                val failure = try {
+                    uploadFailure(packet, signedIn, unreachableFolders, effectiveAccount)
+                } finally {
+                    activeUpload.value = null
+                }
                 val next = if (failure == null) {
                     delivered++
                     Timber.i("Ticket packet delivered: ${packet.entry.packetId}")
-                    packet.entry.copy(state = TicketOutboxState.SENT, failure = null)
+                    packet.entry.copy(
+                        state = TicketOutboxState.SENT,
+                        failure = null,
+                        exchangeAccountIdentity = effectiveAccount,
+                    )
                 } else {
-                    if (failure in USER_BLOCKED_FAILURES) blocked++
-                    packet.entry.copy(state = TicketOutboxState.WAITING, failure = failure)
+                    if (failure in TicketOutboxEntry.USER_BLOCKED_FAILURES) blocked++
+                    packet.entry.copy(
+                        state = TicketOutboxState.WAITING,
+                        failure = failure,
+                        exchangeAccountIdentity = effectiveAccount,
+                    )
                 }
                 store.update(packet, next)
             }
         }
         publish()
-        TicketDeliveryReport(delivered = delivered, waiting = pending.size - delivered, blocked = blocked)
+        val awaitingVerdict = entries.value.count {
+            it.state == TicketOutboxState.SENT || it.state == TicketOutboxState.RECEIVED
+        }
+        TicketDeliveryReport(
+            delivered = delivered,
+            waiting = pending.size - delivered,
+            blocked = blocked,
+            awaitingVerdict = awaitingVerdict,
+        )
     }
 
     override suspend fun syncStatuses(): Result<Unit> = locked {
@@ -136,7 +176,10 @@ class TicketInboxRepositoryImpl @Inject constructor(
                         }
                     }
                     TicketDestination.ExchangeDirect ->
-                        applyVerdict(packet, exchangeInbox.readVerdict(packet.entry.packetId))
+                        applyVerdict(
+                            packet,
+                            exchangeInbox.readVerdict(packet.entry.packetId, packet.entry.exchangeAccountIdentity),
+                        )
                     TicketDestination.Drive -> Unit
                 }
             }
@@ -214,7 +257,8 @@ class TicketInboxRepositoryImpl @Inject constructor(
     private suspend fun uploadFailure(
         packet: StagedTicketPacket,
         driveSignedIn: Boolean,
-        unreachableFolders: MutableMap<Long, String>
+        unreachableFolders: MutableMap<Long, String>,
+        accountIdentity: String?,
     ): String? {
         return when (val destination = packet.entry.destination) {
             TicketDestination.Drive ->
@@ -228,7 +272,11 @@ class TicketInboxRepositoryImpl @Inject constructor(
                     onUnreachable = { reason -> unreachableFolders.putIfAbsent(destination.resourceId, reason) }
                 ) { folderInbox.upload(destination.resourceId, packet.folder, packet.manifest) }
             TicketDestination.ExchangeDirect ->
-                attemptUpload { exchangeInbox.upload(packet.folder, packet.manifest) }
+                attemptUpload {
+                    exchangeInbox.upload(packet.folder, packet.manifest, accountIdentity) { sent, total ->
+                        activeUpload.value = TicketUploadProgress(packet.entry.packetId, sent, total)
+                    }
+                }
         }
     }
 
@@ -252,15 +300,18 @@ class TicketInboxRepositoryImpl @Inject constructor(
         entries.value = store.list().map { it.entry }
     }
 
-    private suspend fun <T> locked(block: suspend () -> T): T = withContext(io) { mutex.withLock { block() } }
-
-    private companion object {
-        // S4909: only user action (Drive grant, reducing packet size, or switching account/server) clears these.
-        val USER_BLOCKED_FAILURES = setOf(
-            TicketOutboxEntry.NOT_SIGNED_IN_FAILURE,
-            TicketDirectFailureCodes.LIMIT_REACHED,
-            TicketDirectFailureCodes.GUEST,
-            TicketDirectFailureCodes.NOT_SUPPORTED,
-        )
+    override suspend fun lastDestination(): TicketDestination? = locked {
+        store.readLastDestination()
     }
+
+    override suspend fun saveLastDestination(destination: TicketDestination) = locked {
+        runCatching { store.writeLastDestination(destination) }
+            .onFailure { error ->
+                error.rethrowIfCancellation()
+                Timber.w(error, "Could not save ticket composer destination")
+            }
+        Unit
+    }
+
+    private suspend fun <T> locked(block: suspend () -> T): T = withContext(io) { mutex.withLock { block() } }
 }

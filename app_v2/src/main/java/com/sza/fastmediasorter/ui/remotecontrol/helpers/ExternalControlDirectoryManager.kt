@@ -93,9 +93,9 @@ internal class ExternalControlDirectoryManager @Inject constructor(
         val driveOnly = drive.filterNot { it.device.deviceId in serverIds }
         if (driveOnly.isEmpty()) return server
         return server.copy(
-            targets = (server.targets + driveOnly)
-                .distinctBy { it.device.deviceId }
-                .sortedBy { it.device.deviceName.lowercase() },
+            targets = ExternalControlUiPolicy.sortTargets(
+                (server.targets + driveOnly).distinctBy { it.device.deviceId }
+            ),
         )
     }
 
@@ -128,10 +128,11 @@ internal class ExternalControlDirectoryManager @Inject constructor(
         val reachable = parts.filterNotNull().filter { it !== AccountDirectory.UNREACHABLE }
         val changed = reachable.flatMap(AccountDirectory::changedKeys).toSet()
         return ExternalControlDirectory(
-            devices = reachable.flatMap(AccountDirectory::devices)
-                .filterNot { it.deviceId in ownIds || it.deviceId in changed }
-                .distinctBy(SftpRendezvousDevice::deviceId)
-                .sortedBy { it.deviceName.lowercase() },
+            devices = ExternalControlUiPolicy.sortDevices(
+                reachable.flatMap(AccountDirectory::devices)
+                    .filterNot { it.deviceId in ownIds || it.deviceId in changed }
+                    .distinctBy(SftpRendezvousDevice::deviceId)
+            ),
             checked = parts.none { it == null },
             reachable = reachable.isNotEmpty(),
             supported = true,
@@ -139,10 +140,11 @@ internal class ExternalControlDirectoryManager @Inject constructor(
             changedKeys = changed,
             signInAgain = reachable.firstOrNull { it.needsSignIn }?.signInAgain,
             // A changed key stays listed here: the controller shows why that device cannot be asked (item GD).
-            targets = reachable.flatMap(AccountDirectory::targets)
-                .filterNot { it.device.deviceId in ownIds }
-                .distinctBy { it.device.deviceId }
-                .sortedBy { it.device.deviceName.lowercase() },
+            targets = ExternalControlUiPolicy.sortTargets(
+                reachable.flatMap(AccountDirectory::targets)
+                    .filterNot { it.device.deviceId in ownIds }
+                    .distinctBy { it.device.deviceId }
+            ),
         )
     }
 

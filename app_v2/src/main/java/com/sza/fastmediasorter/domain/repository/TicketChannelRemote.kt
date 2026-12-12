@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketPacketRefusal
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketResult
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.io.File
 
 /** Result of putting one sealed ticket packet onto the account's exchange server (S4806). */
@@ -30,6 +31,14 @@ sealed interface TicketChannelResultOutcome {
     data object Unavailable : TicketChannelResultOutcome
 }
 
+/** S5554: readiness of the direct sealed exchange ticket channel for the active account. */
+sealed interface TicketDirectChannelStatus {
+    data object NotConfigured : TicketDirectChannelStatus
+    data class Ready(val receiverNames: List<String>) : TicketDirectChannelStatus
+    data object NoReceiver : TicketDirectChannelStatus
+    data object Unreachable : TicketDirectChannelStatus
+}
+
 /**
  * S4806: domain port for the sealed ticket channel on the exchange server. Allows the delivery repository
  * to send packets and read verdicts and projects without depending on wire or E2E data types.
@@ -42,9 +51,22 @@ interface TicketChannelRemote {
      */
     val available: Flow<Boolean>
 
-    suspend fun put(packetFolder: File, manifestBytes: ByteArray): TicketChannelPutOutcome
+    /** S5554: distinguishes an unconfigured account from a configured one without a receiver or offline. */
+    val status: Flow<TicketDirectChannelStatus>
+        get() = available.map { ready ->
+            if (ready) TicketDirectChannelStatus.Ready(emptyList()) else TicketDirectChannelStatus.NotConfigured
+        }
 
-    suspend fun readResult(packetId: String): TicketChannelResultOutcome
+    suspend fun currentAccountIdentity(): String? = null
+
+    suspend fun put(
+        packetFolder: File,
+        manifestBytes: ByteArray,
+        accountIdentity: String? = null,
+        onProgress: ((Long, Long) -> Unit)? = null,
+    ): TicketChannelPutOutcome
+
+    suspend fun readResult(packetId: String, accountIdentity: String? = null): TicketChannelResultOutcome
 
     suspend fun readProjects(): List<TicketProject>?
 }

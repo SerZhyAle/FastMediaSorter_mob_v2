@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.remote.exchange
 
+import android.os.SystemClock
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
@@ -17,7 +18,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,6 +54,8 @@ class ExchangeReceiverControlStreams internal constructor(
     private val ioDispatcher: CoroutineDispatcher,
     private val internetAvailable: StateFlow<Boolean> = ALWAYS_ONLINE,
     private val onLoopStart: () -> Unit = {},
+    private val networkReconnectSignal: StateFlow<Long> = NO_SIGNAL,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
 
     @Inject
@@ -61,6 +68,7 @@ class ExchangeReceiverControlStreams internal constructor(
         ioDispatcher = ioDispatcher,
         internetAvailable = networkStateMonitor.internetAvailable,
         onLoopStart = networkStateMonitor::ensureMonitoring,
+        networkReconnectSignal = networkStateMonitor.reconnectSignal,
     )
 
     private val mutableEvents = MutableSharedFlow<ExchangeControlEvent>(extraBufferCapacity = EVENT_BUFFER)
@@ -70,7 +78,18 @@ class ExchangeReceiverControlStreams internal constructor(
 
     private val sessions = ConcurrentHashMap<String, DeviceExchangeSession>()
     private val lent = ConcurrentHashMap<String, DeviceExchangeSession>()
+    private val connectedSince = ConcurrentHashMap<String, Long>()
+    private val connectedEntries = ConcurrentHashMap<String, DeviceExchangeAccountEntry>()
     private val lentIds = MutableStateFlow<Set<String>>(emptySet())
+    private val manualWake = MutableStateFlow(0L)
+
+    /**
+     * Interrupts any running reconnect backoff across receive-only control streams and resets it to
+     * [INITIAL_BACKOFF_MS], so they reopen immediately when the app returns to the foreground (item BM).
+     */
+    fun wakeReconnect() {
+        manualWake.update { it + 1L }
+    }
 
     /** Holds a stream for every entry [entries] lists; returns only when the caller is cancelled. */
     suspend fun run(entries: Flow<List<DeviceExchangeAccountEntry>>) = coroutineScope {
@@ -90,6 +109,17 @@ class ExchangeReceiverControlStreams internal constructor(
     fun send(identity: String, envelope: DeviceExchangeEnvelope): Boolean =
         (lent[identity] ?: sessions[identity])?.let { sendQuietly(it, envelope) } ?: false
 
+    /** First live welcomed receive-only or lent stream and its connect epoch millis; null when none is live. */
+    fun liveConnection(): Pair<DeviceExchangeAccountEntry, Long>? {
+        for ((identity, entry) in connectedEntries) {
+            if (sessions.containsKey(identity) || lent.containsKey(identity)) {
+                val since = connectedSince[identity] ?: continue
+                return entry to since
+            }
+        }
+        return null
+    }
+
     /** Whether the stream [send] would use for [identity] was welcomed with `command` and `sealed` (item GC). */
     fun carriesCommands(identity: String): Boolean =
         DeviceExchangeAccountEntry.carriesCommands((lent[identity] ?: sessions[identity])?.welcome?.features)
@@ -100,12 +130,18 @@ class ExchangeReceiverControlStreams internal constructor(
      */
     fun lend(entry: DeviceExchangeAccountEntry, session: DeviceExchangeSession) {
         lent[entry.identity] = session
+        connectedEntries[entry.identity] = entry
+        connectedSince.putIfAbsent(entry.identity, System.currentTimeMillis())
         lentIds.update { it + entry.identity }
         sessions.remove(entry.identity)?.close()
     }
 
     fun giveBack(entry: DeviceExchangeAccountEntry, session: DeviceExchangeSession) {
-        if (lent.remove(entry.identity, session)) lentIds.update { it - entry.identity }
+        if (lent.remove(entry.identity, session)) {
+            lentIds.update { it - entry.identity }
+            connectedSince.remove(entry.identity)
+            connectedEntries.remove(entry.identity)
+        }
     }
 
     /**
@@ -145,21 +181,54 @@ class ExchangeReceiverControlStreams internal constructor(
                 backoffMs = INITIAL_BACKOFF_MS
                 Timber.i("ExchangeReceiverControlStreams: network restored, resuming control stream")
             } else {
+                val wakeBefore = wakeToken()
                 outcome = attempt(entry)
                 // A lent entry is not a failure: the wait above resumes the moment the lender gives the stream back.
                 if (outcome != Outcome.TERMINAL && outcome != Outcome.LENT && internetAvailable.value) {
-                    if (outcome == Outcome.WELCOMED) backoffMs = INITIAL_BACKOFF_MS
-                    // End backoff early if connectivity drops so the loop pauses and resumes promptly on restore.
-                    withTimeoutOrNull(backoffMs) { internetAvailable.first { !it } }
-                    backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+                    backoffMs = pauseBeforeRetry(outcome, backoffMs, wakeBefore)
                 }
             }
         }
     }
 
+    private suspend fun pauseBeforeRetry(outcome: Outcome, currentBackoffMs: Long, wakeBefore: Long): Long = when {
+        outcome == Outcome.WELCOMED -> {
+            val woken = awaitBackoffOrWake(INITIAL_BACKOFF_MS, wakeToken())
+            if (woken) INITIAL_BACKOFF_MS else (INITIAL_BACKOFF_MS * 2).coerceAtMost(MAX_BACKOFF_MS)
+        }
+        outcome == Outcome.RETRY && wakeToken() != wakeBefore -> {
+            Timber.i("ExchangeReceiverControlStreams: control stream woken during failed attempt, retrying now")
+            INITIAL_BACKOFF_MS
+        }
+        else -> {
+            val sinceToken = if (outcome == Outcome.SHORT_WELCOMED) wakeToken() else wakeBefore
+            val woken = awaitBackoffOrWake(currentBackoffMs, sinceToken)
+            if (woken) INITIAL_BACKOFF_MS else (currentBackoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+        }
+    }
+
+    private fun wakeToken(): Long = manualWake.value + networkReconnectSignal.value
+
+    // End backoff early if connectivity drops (so the outer loop pauses until online) or if a foreground/network
+    // wake arrives (so backoff resets and the stream reopens immediately).
+    private suspend fun awaitBackoffOrWake(backoffMs: Long, sinceToken: Long): Boolean {
+        val woken = withTimeoutOrNull(backoffMs) {
+            merge(
+                internetAvailable.filter { !it }.map { false },
+                manualWake.combine(networkReconnectSignal) { manual, net -> manual + net }
+                    .filter { it != sinceToken }
+                    .map { true },
+            ).first()
+        }
+        if (woken == true) {
+            Timber.i("ExchangeReceiverControlStreams: backoff interrupted by foreground/network wake, reopening now")
+        }
+        return woken == true
+    }
+
     private suspend fun attempt(entry: DeviceExchangeAccountEntry): Outcome {
         val session = try {
-            client.openAuthenticated(entry, ExchangeKeepalivePacer.PROPOSED_SECONDS)
+            client.openAuthenticated(entry, ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
         } catch (e: IOException) {
             return openOutcome(e)
         }
@@ -209,21 +278,32 @@ class ExchangeReceiverControlStreams internal constructor(
 
     private suspend fun serveRegistered(entry: DeviceExchangeAccountEntry, session: DeviceExchangeSession): Outcome =
         coroutineScope {
-            val intervalMs = (session.welcome.keepaliveSeconds ?: ExchangeKeepalivePacer.PROPOSED_SECONDS).toLong() *
-                MILLIS_PER_SECOND
-            val pacer = ExchangeKeepalivePacer(intervalMs)
-            val keepalive = launch { keepalive(session, pacer) }
-            // DEVICE-EXCHANGE 1.13 item FM: a connected entry is a moment the notes sync runs; no envelope of the
-            // stream says so, so the welcome marker does.
-            deliver(entry, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
+            val intervalMs = (session.welcome.keepaliveSeconds ?: ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
+                .toLong() * MILLIS_PER_SECOND
+            val pacer = ExchangeKeepalivePacer(intervalMs, clock)
+            var keepalive: Job? = null
             val outcome = try {
-                receiveAll(entry, session, pacer)
+                // Server enforces FirstFrameTimeout after welcome and counts a device online from the first envelope.
+                if (!sendQuietly(session, KEEPALIVE)) {
+                    Outcome.SHORT_WELCOMED
+                } else {
+                    Timber.d("S5563: receiver control stream sent initial keepalive")
+                    keepalive = launch { keepalive(session, pacer) }
+                    connectedEntries[entry.identity] = entry
+                    connectedSince[entry.identity] = System.currentTimeMillis()
+                    // DEVICE-EXCHANGE 1.13 item FM: a connected entry is a moment the notes sync runs; no envelope of
+                    // the stream says so, so the welcome marker does.
+                    deliver(entry, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
+                    receiveAll(entry, session, pacer)
+                }
             } finally {
-                keepalive.cancel()
+                keepalive?.cancel()
                 sessions.remove(entry.identity, session)
+                connectedSince.remove(entry.identity)
+                connectedEntries.remove(entry.identity)
                 session.close()
             }
-            outcome
+            if (outcome == Outcome.WELCOMED && !pacer.isStableSession()) Outcome.SHORT_WELCOMED else outcome
         }
 
     // Blocking reads; closing the session from release(), lend() or the keepalive is what ends this loop.
@@ -263,6 +343,8 @@ class ExchangeReceiverControlStreams internal constructor(
 
     private fun release(identity: String) {
         val session = sessions.remove(identity) ?: return
+        connectedSince.remove(identity)
+        connectedEntries.remove(identity)
         sendQuietly(session, BYE)
         session.close()
     }
@@ -280,10 +362,11 @@ class ExchangeReceiverControlStreams internal constructor(
         constructor(entry: DeviceExchangeAccountEntry) : this(entry.identity, entry.deviceId, entry.pinnedCertificate)
     }
 
-    private enum class Outcome { WELCOMED, RETRY, TERMINAL, LENT }
+    private enum class Outcome { WELCOMED, SHORT_WELCOMED, RETRY, TERMINAL, LENT }
 
     private companion object {
         private val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
+        private val NO_SIGNAL: StateFlow<Long> = MutableStateFlow(0L)
         const val INITIAL_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 120_000L
         const val MILLIS_PER_SECOND = 1_000L

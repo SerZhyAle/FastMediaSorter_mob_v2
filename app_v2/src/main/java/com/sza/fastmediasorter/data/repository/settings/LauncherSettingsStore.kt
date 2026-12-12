@@ -102,6 +102,8 @@ object LauncherSettingsStore {
         intPreferencesKey("launcher_screen_blackout_timeout_on_charge_seconds")
     private val KEY_LAUNCHER_KEEP_SCREEN_ON_WHILE_CHARGING =
         booleanPreferencesKey("launcher_keep_screen_on_while_charging")
+    private val KEY_LAUNCHER_OFFER_INCOMING_LINKS_ON_DESKTOP =
+        booleanPreferencesKey("launcher_offer_incoming_links_on_desktop")
     private val KEY_LAUNCHER_WIDGET_BACKDROP_ALPHA = floatPreferencesKey("launcher_widget_backdrop_alpha")
     private val KEY_LAUNCHER_WEATHER_LAST_LOCATION =
         stringPreferencesKey("launcher_weather_last_location")
@@ -147,10 +149,19 @@ object LauncherSettingsStore {
             .withWallpaperTuning(preferences)
             .withTaskbarRows(preferences)
             .withChargingHold(preferences)
+            .withIncomingLinkShare(preferences)
 
     /** S5000: the charging hold, applied on top of the core read because [readCoreValues] is at the length ceiling. */
     private fun LauncherSettings.withChargingHold(preferences: Preferences): LauncherSettings = copy(
         keepScreenOnWhileCharging = preferences.getOrDefault(KEY_LAUNCHER_KEEP_SCREEN_ON_WHILE_CHARGING, false),
+    )
+
+    /** S5572: opt-in launcher share target for incoming links, separated for the same length ceiling. */
+    private fun LauncherSettings.withIncomingLinkShare(preferences: Preferences): LauncherSettings = copy(
+        offerIncomingLinksOnDesktop = preferences.getOrDefault(
+            KEY_LAUNCHER_OFFER_INCOMING_LINKS_ON_DESKTOP,
+            false,
+        ),
     )
 
     /**
@@ -366,6 +377,8 @@ object LauncherSettingsStore {
         preferences[KEY_LAUNCHER_SCREEN_BLACKOUT_TIMEOUT_ON_CHARGE_SECONDS] =
             settings.launcherScreenBlackoutTimeoutOnChargeSeconds
         preferences[KEY_LAUNCHER_KEEP_SCREEN_ON_WHILE_CHARGING] = settings.launcherKeepScreenOnWhileCharging
+        preferences[KEY_LAUNCHER_OFFER_INCOMING_LINKS_ON_DESKTOP] =
+            settings.launcherOfferIncomingLinksOnDesktop
         preferences[KEY_LAUNCHER_WIDGET_BACKDROP_ALPHA] = settings.launcherWidgetBackdropAlpha
         preferences[KEY_LAUNCHER_WEATHER_LAST_LOCATION] = settings.launcherWeatherLastLocation
         preferences[KEY_LAUNCHER_STEPS_RESET_COUNT] = settings.launcherStepsResetCount

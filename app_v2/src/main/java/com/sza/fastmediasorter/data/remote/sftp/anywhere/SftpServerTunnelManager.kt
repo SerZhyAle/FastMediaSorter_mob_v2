@@ -39,7 +39,12 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -84,6 +89,7 @@ class SftpServerTunnelManager internal constructor(
     private val broadcastGrants: ExchangeBroadcastGrants,
     private val internetAvailable: StateFlow<Boolean> = ALWAYS_ONLINE,
     private val onLoopStart: () -> Unit = {},
+    private val networkReconnectSignal: StateFlow<Long> = NO_SIGNAL,
 ) {
 
     @Inject
@@ -102,12 +108,18 @@ class SftpServerTunnelManager internal constructor(
         broadcastGrants = broadcastGrants,
         internetAvailable = networkStateMonitor.internetAvailable,
         onLoopStart = networkStateMonitor::ensureMonitoring,
+        networkReconnectSignal = networkStateMonitor.reconnectSignal,
     )
 
     private val mutableState = MutableStateFlow<SftpTunnelState>(SftpTunnelState.Off)
 
     /** The share's registration; a broadcast-only control stream leaves it [SftpTunnelState.Off]. */
     val state: StateFlow<SftpTunnelState> = mutableState.asStateFlow()
+
+    private val mutableHasActiveProducer = MutableStateFlow(false)
+
+    /** True while an SFTP share or live broadcast keeps the producer control stream needed in the background. */
+    val hasActiveProducer: StateFlow<Boolean> = mutableHasActiveProducer.asStateFlow()
 
     private var job: Job? = null
 
@@ -150,10 +162,21 @@ class SftpServerTunnelManager internal constructor(
     // Blocking socket reads ignore coroutine cancellation; closing the sockets is what ends them.
     private val openStreams: MutableSet<Closeable> = Collections.synchronizedSet(mutableSetOf())
 
+    private val manualWake = MutableStateFlow(0L)
+
+    /**
+     * Interrupts any running reconnect backoff and resets it to [INITIAL_BACKOFF_MS], so the control stream
+     * reopens immediately when the app returns to the foreground (DEVICE-EXCHANGE item BM).
+     */
+    fun wakeReconnect() {
+        manualWake.update { it + 1L }
+    }
+
     /** Starts (or restarts) publishing a server listening on [localPort] and reachable directly at [hosts]. */
     @Synchronized
     fun start(localPort: Int, hosts: List<String>) {
         share = ShareTarget(localPort, hosts)
+        syncActiveProducerLocked()
         // No farewell on a restart: the new control stream replaces the old one on the server (7.3) and sends
         // the same records again, which a late unpublish on the old stream could undo.
         detachLocked(farewell = false)
@@ -167,6 +190,10 @@ class SftpServerTunnelManager internal constructor(
     /** Whether the welcomed control stream may carry command frames (1.18 item GC); false while none is. */
     val liveCarriesCommands: Boolean
         get() = live.get()?.serverCommands == true
+
+    /** Epoch millis when the current control stream finished `welcome`; null while none is welcomed. */
+    val liveConnectedSinceMillis: Long?
+        get() = live.get()?.connectedSinceMillis
 
     /**
      * Holds the control stream of the outgoing entry [outgoingIdentity] even with nothing published, so a cast
@@ -229,6 +256,7 @@ class SftpServerTunnelManager internal constructor(
     @Synchronized
     fun stop() {
         share = null
+        syncActiveProducerLocked()
         if (broadcast == null && !receiving) {
             detachLocked(farewell = true)?.let { left -> appScope.launch(ioDispatcher) { farewell(left) } }
             return
@@ -246,6 +274,7 @@ class SftpServerTunnelManager internal constructor(
         val left = synchronized(this) {
             share = null
             broadcast = null
+            syncActiveProducerLocked()
             mutableWire.value = BroadcastWire.None
             detachLocked(farewell = true)
         } ?: return false
@@ -262,6 +291,7 @@ class SftpServerTunnelManager internal constructor(
         var left: Detached? = null
         val control = synchronized(this) {
             share = null
+            syncActiveProducerLocked()
             if (broadcast == null && !receiving) {
                 left = detachLocked(farewell = true)
                 left?.control
@@ -280,6 +310,7 @@ class SftpServerTunnelManager internal constructor(
     @Synchronized
     fun announceBroadcast(publication: ExchangeBroadcastPublication) {
         broadcast = publication
+        syncActiveProducerLocked()
         val control = live.get()
         when {
             // Item DT: the outgoing entry changed or was removed, so the old server is left as a producer and the
@@ -310,6 +341,7 @@ class SftpServerTunnelManager internal constructor(
                 null
             } else {
                 broadcast = null
+                syncActiveProducerLocked()
                 mutableWire.value = BroadcastWire.None
                 if (share == null && !receiving) {
                     detachLocked(farewell = true)?.let { left -> { farewell(left) } }
@@ -320,6 +352,10 @@ class SftpServerTunnelManager internal constructor(
         }
         val pending = write?.let { appScope.async(ioDispatcher) { it() } }
         return pending != null && waitMs > 0 && runBlocking { withTimeoutOrNull(waitMs) { pending.await() } } == true
+    }
+
+    private fun syncActiveProducerLocked() {
+        mutableHasActiveProducer.value = share != null || broadcast != null
     }
 
     /**
@@ -356,18 +392,47 @@ class SftpServerTunnelManager internal constructor(
                 backoffMs = INITIAL_BACKOFF_MS
                 Timber.i("SftpServerTunnelManager: network restored, resuming control stream")
             } else {
+                val wakeBefore = wakeToken()
                 val outcome = attempt(this)
                 terminal = outcome.terminalState
                 if (terminal == null && internetAvailable.value) {
-                    backoffMs = if (outcome.wasWelcomed) INITIAL_BACKOFF_MS else backoffMs
-                    Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
-                    // End backoff early if connectivity drops so the loop pauses and resumes promptly on restore.
-                    withTimeoutOrNull(backoffMs) { internetAvailable.first { !it } }
-                    backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+                    if (outcome.wasWelcomed && outcome.stableSession) {
+                        backoffMs = INITIAL_BACKOFF_MS
+                        Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
+                        val woken = awaitBackoffOrWake(backoffMs, wakeToken())
+                        backoffMs = if (woken) INITIAL_BACKOFF_MS else (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+                    } else if (!outcome.wasWelcomed && wakeToken() != wakeBefore) {
+                        backoffMs = INITIAL_BACKOFF_MS
+                        Timber.i("SftpServerTunnelManager: control stream woken during failed attempt, retrying now")
+                    } else {
+                        val sinceToken = if (outcome.wasWelcomed) wakeToken() else wakeBefore
+                        Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
+                        val woken = awaitBackoffOrWake(backoffMs, sinceToken)
+                        backoffMs = if (woken) INITIAL_BACKOFF_MS else (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+                    }
                 }
             }
         }
         terminal?.let { mutableState.value = it }
+    }
+
+    private fun wakeToken(): Long = manualWake.value + networkReconnectSignal.value
+
+    // End backoff early if connectivity drops (so the outer loop pauses until online) or if a foreground/network
+    // wake arrives (so backoff resets and the stream reopens immediately).
+    private suspend fun awaitBackoffOrWake(backoffMs: Long, sinceToken: Long): Boolean {
+        val woken = withTimeoutOrNull(backoffMs) {
+            merge(
+                internetAvailable.filter { !it }.map { false },
+                manualWake.combine(networkReconnectSignal) { manual, net -> manual + net }
+                    .filter { it != sinceToken }
+                    .map { true },
+            ).first()
+        }
+        if (woken == true) {
+            Timber.i("SftpServerTunnelManager: backoff interrupted by foreground/network wake, reopening now")
+        }
+        return woken == true
     }
 
     private suspend fun attempt(tunnels: CoroutineScope): SessionOutcome {
@@ -408,7 +473,7 @@ class SftpServerTunnelManager internal constructor(
         entry: DeviceExchangeAccountEntry,
         onFailure: (IOException) -> Unit,
     ): DeviceExchangeSession? = try {
-        client.openAuthenticated(entry, ExchangeKeepalivePacer.PROPOSED_SECONDS)
+        client.openAuthenticated(entry, keepaliveSecondsFor(share != null))
     } catch (e: IOException) {
         onFailure(e)
         null
@@ -469,7 +534,7 @@ class SftpServerTunnelManager internal constructor(
         sharePort: Int?,
     ): SessionOutcome {
         val session = control.session
-        val intervalMs = (session.welcome.keepaliveSeconds ?: ExchangeKeepalivePacer.PROPOSED_SECONDS).toLong() *
+        val intervalMs = (session.welcome.keepaliveSeconds ?: keepaliveSecondsFor(record != null)).toLong() *
             MILLIS_PER_SECOND
         val pacer = ExchangeKeepalivePacer(intervalMs)
         val keepalive = tunnels.launch(ioDispatcher) { keepalive(session, pacer) }
@@ -499,6 +564,10 @@ class SftpServerTunnelManager internal constructor(
             }
             val started = broadcast?.let { announce(control, it, sealedPublication(control, it)) } == true
             if (started) sendGrants(control, folders = false)
+            // Server enforces FirstFrameTimeout after welcome; send a keepalive if nothing else went out yet.
+            if (record == null && !control.serverSeals && !started) {
+                sendQuietly(session, KEEPALIVE)
+            }
             var envelope = session.receive()
             var refusedHere = false
             while (envelope != null) {
@@ -525,7 +594,7 @@ class SftpServerTunnelManager internal constructor(
                 mutableState.value = SftpTunnelState.Connecting
             }
         }
-        return outcome
+        return outcome.copy(stableSession = pacer.isStableSession())
     }
 
     /** Acts on one control-stream envelope; a non-null outcome ends the session. */
@@ -563,7 +632,9 @@ class SftpServerTunnelManager internal constructor(
                     port == null -> Timber.i("SftpServerTunnelManager: open for nothing this device serves now")
                     broadcastId != null && tls == null ->
                         Timber.i("SftpServerTunnelManager: broadcast open refused, no tunnel identity")
-                    else -> tunnels.launch(ioDispatcher) { tunnel(entry, id, port, tls) }
+                    else -> tunnels.launch(ioDispatcher) {
+                        runTunnel(client, entry, id, port, tls, ioDispatcher, ::track, ::close)
+                    }
                 }
             }
         }
@@ -746,32 +817,6 @@ class SftpServerTunnelManager internal constructor(
         }
     }
 
-    /** [tls] answers a broadcast tunnel inside its own TLS (27 item DM); null splices the stream as it is. */
-    private suspend fun tunnel(entry: DeviceExchangeAccountEntry, tunnelId: String, localPort: Int, tls: SSLContext?) {
-        var data: ExchangeConnection? = null
-        var secure: Socket? = null
-        var local: Socket? = null
-        try {
-            val stream = track(client.attach(entry, tunnelId))
-            data = stream
-            val clear: Socket = tls?.let { context ->
-                track(BroadcastTunnelTls.serve(context, stream.input, stream.output, stream)).also { secure = it }
-            } ?: stream.socket
-            val server = track(Socket(LOOPBACK, localPort))
-            local = server
-            coroutineScope {
-                launch(ioDispatcher) { pump(clear.getInputStream(), server.getOutputStream(), clear, server, ::close) }
-                launch(ioDispatcher) { pump(server.getInputStream(), clear.getOutputStream(), clear, server, ::close) }
-            }
-        } catch (e: IOException) {
-            Timber.i(e, "SftpServerTunnelManager: tunnel could not be opened")
-        } finally {
-            secure?.let(::close)
-            data?.let(::close)
-            local?.let(::close)
-        }
-    }
-
     private fun <T : Closeable> track(stream: T): T = stream.also(openStreams::add)
 
     private fun close(stream: Closeable) {
@@ -804,6 +849,7 @@ class SftpServerTunnelManager internal constructor(
 }
 
 private val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
+private val NO_SIGNAL: StateFlow<Long> = MutableStateFlow(0L)
 private const val LOOPBACK = "127.0.0.1"
 private const val KEY_RESOURCE = "resource"
 private const val KEY_BROADCAST = "broadcast"
@@ -840,6 +886,51 @@ private val PERMANENT_REFUSALS = setOf(
     DeviceExchangeEnvelope.REASON_VERSION_UNSUPPORTED,
     DeviceExchangeEnvelope.REASON_ID_COLLISION,
 )
+
+private fun keepaliveSecondsFor(publishing: Boolean): Int = if (publishing) {
+    ExchangeKeepalivePacer.PROPOSED_SECONDS
+} else {
+    ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS
+}
+
+/** [tls] answers a broadcast tunnel inside its own TLS (27 item DM); null splices the stream as it is. */
+@Suppress("LongParameterList")
+private suspend fun runTunnel(
+    client: DeviceExchangeAccountClient,
+    entry: DeviceExchangeAccountEntry,
+    tunnelId: String,
+    localPort: Int,
+    tls: SSLContext?,
+    ioDispatcher: CoroutineDispatcher,
+    track: (Closeable) -> Closeable,
+    close: (Closeable) -> Unit,
+) {
+    var data: ExchangeConnection? = null
+    var secure: Socket? = null
+    var local: Socket? = null
+    try {
+        val stream = client.attach(entry, tunnelId).also { track(it) }
+        data = stream
+        val clear: Socket = tls?.let { context ->
+            BroadcastTunnelTls.serve(context, stream.input, stream.output, stream).also {
+                track(it)
+                secure = it
+            }
+        } ?: stream.socket
+        val server = Socket(LOOPBACK, localPort).also { track(it) }
+        local = server
+        coroutineScope {
+            launch(ioDispatcher) { pump(clear.getInputStream(), server.getOutputStream(), clear, server, close) }
+            launch(ioDispatcher) { pump(server.getInputStream(), clear.getOutputStream(), clear, server, close) }
+        }
+    } catch (e: IOException) {
+        Timber.i(e, "SftpServerTunnelManager: tunnel could not be opened")
+    } finally {
+        secure?.let(close)
+        data?.let(close)
+        local?.let(close)
+    }
+}
 
 private fun sendQuietly(control: DeviceExchangeSession, envelope: DeviceExchangeEnvelope): Boolean = try {
     control.send(envelope)
@@ -906,7 +997,10 @@ private data class ShareTarget(val localPort: Int, val hosts: List<String>)
 /** A control stream taken off for its farewell, with the streams to close once the farewell is written. */
 private class Detached(val control: LiveControl, val others: List<Closeable>)
 
-private class LiveControl(val session: DeviceExchangeSession) {
+private class LiveControl(
+    val session: DeviceExchangeSession,
+    val connectedSinceMillis: Long = System.currentTimeMillis(),
+) {
     @Volatile
     var resourceId: String? = null
 
@@ -985,8 +1079,10 @@ private class LiveControl(val session: DeviceExchangeSession) {
 private data class SentGrant(val grantId: String, val broadcast: Boolean)
 
 private data class SessionOutcome(
-    /** A `welcome` was received, so the next attempt starts from the shortest backoff again. */
+    /** A `welcome` was received. */
     val wasWelcomed: Boolean = false,
+    /** The stream lived long enough to reset reconnect backoff to its initial step. */
+    val stableSession: Boolean = false,
     /** Non-null when retrying cannot help; the manager stops in this state. */
     val terminalState: SftpTunnelState? = null,
 )

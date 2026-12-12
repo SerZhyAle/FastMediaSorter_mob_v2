@@ -350,6 +350,15 @@
                     app:str_subtitle="@string/launcher_settings_keep_screen_on_charging_subtitle"
                     app:str_title="@string/launcher_settings_keep_screen_on_charging_title" />
 
+                <!-- S5572: opt-in share-sheet target for placing incoming links on the launcher desktop. -->
+                <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                    android:id="@+id/rowLauncherOfferIncomingLinksOnDesktop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    app:str_subtitle="@string/launcher_settings_offer_incoming_links_subtitle"
+                    app:str_title="@string/launcher_settings_offer_incoming_links_title" />
+
             </LinearLayout>
 
             <!-- 5. Gestures group -->

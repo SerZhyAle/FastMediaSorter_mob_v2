@@ -920,14 +920,14 @@
     "uk": "Вимикає 9-зонову сенсорну сітку; повноекранний плеєр переходить на спрощену розкладку з 3 зон (попередній / зум / наступний) з областю командної панелі біля лівого краю."
   },
   "rowDriveChannelBackground": {
-    "en": "Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders and receive answers. Works only while Files via Google Drive is on. Off by default.",
-    "ru": "Проверяет очередь Google Drive каждые 15 минут, пока приложение закрыто, чтобы другие ваши устройства могли открывать общие папки этого телефона и получать ответы. Работает только при включённых файлах через Google Drive. По умолчанию выключено.",
-    "uk": "Перевіряє чергу Google Drive кожні 15 хвилин, поки застосунок закрито, щоб інші ваші пристрої могли відкривати спільні теки цього телефона й отримувати відповіді. Працює лише з увімкненими файлами через Google Drive. Типово вимкнено."
+    "en": "Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default.",
+    "ru": "Проверяет очередь Google Drive каждые 15 минут, пока приложение закрыто, чтобы другие ваши устройства могли открывать общие папки этого телефона или отправлять команды и получать ответы. Работает только при включённых файлах через Google Drive. По умолчанию выключено.",
+    "uk": "Перевіряє чергу Google Drive кожні 15 хвилин, поки застосунок закрито, щоб інші ваші пристрої могли відкривати спільні теки цього телефона або надсилати команди й отримувати відповіді. Працює лише з увімкненими файлами через Google Drive. Типово вимкнено."
   },
   "rowDriveChannelEnabled": {
-    "en": "Turns on the path via Google Drive: your own devices on the same Google account exchange files and open each other's shared folders through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default.",
-    "ru": "Включает путь через Google Drive: ваши устройства с одним аккаунтом Google обмениваются файлами и открывают общие папки друг друга через скрытую папку приложения на вашем Drive, без сервера обмена и без прямого адреса. Использует место в вашем хранилище Google. По умолчанию выключено.",
-    "uk": "Вмикає шлях через Google Drive: ваші пристрої з одним акаунтом Google обмінюються файлами та відкривають спільні теки один одного через приховану теку застосунку на вашому Drive, без сервера обміну й без прямої адреси. Використовує місце у вашому сховищі Google. Типово вимкнено."
+    "en": "Turns on the path via Google Drive: your own devices on the same Google account exchange files, open each other's shared folders, announce broadcasts, and accept External control commands through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default.",
+    "ru": "Включает путь через Google Drive: ваши устройства с одним аккаунтом Google обмениваются файлами, открывают общие папки друг друга, анонсируют трансляции и принимают команды внешнего управления через скрытую папку приложения на вашем Drive, без сервера обмена и без прямого адреса. Использует место в вашем хранилище Google. По умолчанию выключено.",
+    "uk": "Вмикає шлях через Google Drive: ваші пристрої з одним акаунтом Google обмінюються файлами, відкривають спільні теки один одного, анонсують трансляції та приймають команди зовнішнього керування через приховану теку застосунку на вашому Drive, без сервера обміну й без прямої адреси. Використовує місце у вашому сховищі Google. Типово вимкнено."
   },
   "rowDynamicBackground": {
     "en": "Extends the image edges into a blurred background to fill the screen without cropping.",
@@ -1373,6 +1373,11 @@
     "en": "Blocks long-press entry into desktop edit mode; the Start-menu entry stays reachable.",
     "ru": "Блокирует вход в режим редактирования рабочего стола долгим нажатием; вход через меню «Пуск» остаётся доступным.",
     "uk": "Блокує вхід у режим редагування робочого стола довгим натисканням; вхід через меню «Пуск» лишається доступним."
+  },
+  "rowLauncherOfferIncomingLinksOnDesktop": {
+    "en": "Adds the launcher desktop place target to the Android share sheet for incoming links. Off by default, so sharing a link skips the target submenu and downloads media files immediately.",
+    "ru": "Добавляет пункт размещения на рабочий стол в системное меню «Поделиться» для входящих ссылок. По умолчанию выключено: подменю выбора не показывается, а ссылка сразу уходит на загрузку медиафайлов.",
+    "uk": "Додає пункт розміщення на робочий стіл у системне меню «Поділитися» для вхідних посилань. Типово вимкнено: підменю вибору не показується, а посилання одразу переходить до завантаження медіафайлів."
   },
   "rowLauncherPrimaryWindow": {
     "en": "Selects what opens when Fast Media Sorter & Organizer launches or when the Home button is pressed: the device home screen, the in-app desktop without replacing the system home screen, or the resource list. On a Googlebook the device home screen is not offered and the in-app desktop is the default.",
@@ -1840,9 +1845,9 @@
     "uk": "Обмежує попереднє завантаження мініатюр з'єднанням по Wi-Fi, щоб не витрачати мобільний трафік."
   },
   "rowTicketInbox": {
-    "en": "Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive.",
-    "ru": "Отправляет вам же задачу с голосовой заметкой, скриншотами и логами; она приходит на ваш компьютер через ваш Google Диск.",
-    "uk": "Надсилає вам же задачу з голосовою заміткою, скриншотами й логами; вона приходить на ваш комп'ютер через ваш Google Диск."
+    "en": "Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your account, a shared folder, or Google Drive.",
+    "ru": "Отправляет вам же задачу с голосовой заметкой, скриншотами и логами; она приходит на ваш компьютер через аккаунт обмена, общую папку или Google Диск.",
+    "uk": "Надсилає вам же задачу з голосовою заміткою, скриншотами й логами; вона приходить на ваш комп'ютер через акаунт обміну, спільну теку або Google Диск."
   },
   "rowWatchCameraStandby": {
     "en": "Arms the phone camera for the paired watch: turning it on starts a camera session while the app is on screen, so a request from the watch meets a stream that already exists and needs no tap on the phone. Available in the sideload build only, which is the one allowed to keep the camera on air after the app leaves the screen.",
@@ -2145,9 +2150,9 @@
     "uk": "Обʼєднує способи дістатися до папок телефона поза домашньою мережею: через Google Drive та через обмінний сервер."
   },
   "rowSftpServerEnabled": {
-    "en": "Starts or stops the SFTP server; while it runs a notification with a Stop action stays in the shade.",
-    "ru": "Запускает или останавливает SFTP-сервер; пока он работает, в шторке висит уведомление с кнопкой остановки.",
-    "uk": "Запускає або зупиняє SFTP-сервер; поки він працює, у шторці є сповіщення з кнопкою зупинки."
+    "en": "Starts or stops sharing folders from this phone; while it runs a notification with a Stop action stays in the shade.",
+    "ru": "Запускает или останавливает доступ к папкам этого телефона; пока он работает, в шторке висит уведомление с кнопкой остановки.",
+    "uk": "Запускає або зупиняє доступ до тек цього телефона; поки він працює, у шторці є сповіщення з кнопкою зупинки."
   },
   "btnSftpServerAddRoot": {
     "en": "Picks a folder through the system picker and adds it to the folders the server shares.",

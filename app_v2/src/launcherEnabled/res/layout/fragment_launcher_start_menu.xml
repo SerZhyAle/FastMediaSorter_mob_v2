@@ -57,6 +57,40 @@
             app:iconTint="?attr/launcherStartRowGroup1" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/rowMyDevices"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:gravity="start|center_vertical"
+            android:nextFocusDown="@id/rowExternalControl"
+            android:nextFocusUp="@id/rowCreateResource"
+            android:text="@string/exchange_devices_title"
+            android:textColor="?attr/launcherStartRowGroup1"
+            app:icon="@drawable/ic_exchange_mono"
+            app:iconGravity="start"
+            app:iconTint="?attr/launcherStartRowGroup1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rowExternalControl"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:gravity="start|center_vertical"
+            android:nextFocusDown="@id/rowAllApps"
+            android:nextFocusUp="@id/rowMyDevices"
+            android:text="@string/external_control_name"
+            android:textColor="?attr/launcherStartRowGroup1"
+            app:icon="@drawable/ic_exchange_mono"
+            app:iconGravity="start"
+            app:iconTint="?attr/launcherStartRowGroup1" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/rowAllApps"
             style="@style/Widget.FastMediaSorter.Button.Text"
             android:layout_width="wrap_content"
@@ -66,7 +100,7 @@
             android:foreground="@drawable/focus_button_background"
             android:gravity="start|center_vertical"
             android:nextFocusDown="@id/rowAndroidSettings"
-            android:nextFocusUp="@id/rowCreateResource"
+            android:nextFocusUp="@id/rowExternalControl"
             android:text="@string/launcher_menu_all_apps"
             android:textColor="?attr/launcherStartRowGroup1"
             app:icon="@drawable/ic_apps"

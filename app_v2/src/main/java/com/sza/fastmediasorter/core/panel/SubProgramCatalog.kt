@@ -430,12 +430,13 @@ object SubProgramCatalog {
             widgetKey = "scheduled_tasks",
             disable = { it.copy(enableScheduledOperations = false) },
         ),
-        // S4974: cloud-gated ticket composer surfaced on the launcher desktop App-functions section;
+        // S4974 / S5554: cloud-gated ticket composer surfaced on the launcher, shortcuts, and programs menu;
         // appended after existing entries so no familiar position shifts, with no runtime off-switch.
         SubProgramEntry(
             routeKey = InternalRouteCatalog.KEY_TICKET_COMPOSER,
             order = 170,
             surfaces = setOf(
+                SubProgramSurface.PROGRAMS_MENU,
                 SubProgramSurface.QUICK_ACCESS_PANEL,
                 SubProgramSurface.LAUNCHER_SHORTCUT,
                 SubProgramSurface.OS_APP_SHORTCUT,

@@ -1,0 +1,139 @@
+package com.sza.fastmediasorter.ui.settings.helpers
+
+import android.content.Context
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbManifestGenerator
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetArg
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RemoteCommandLogTextTest {
+
+    private val context: Context
+        get() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun `every manifest verb resolves to a capitalized period-free summary`() {
+        RemoteVerbManifestGenerator.specs.forEach { spec ->
+            val summary = RemoteCommandLogText.summary(context, spec.name, spec.summary)
+            assertTrue("blank summary for ${spec.name}", summary.isNotBlank())
+            assertTrue("expected uppercase start for ${spec.name}: '$summary'", summary.first().isUpperCase())
+            assertFalse("unexpected trailing period for ${spec.name}: '$summary'", summary.endsWith('.'))
+            assertFalse(
+                "unexpected internal phrase for ${spec.name}: '$summary'",
+                summary.contains("nothing ever stands", ignoreCase = true),
+            )
+        }
+    }
+
+    @Test
+    fun `broadcast-start uses sentence summary instead of raw label`() {
+        assertEquals(
+            "Start the prepared broadcast",
+            RemoteCommandLogText.summary(context, "broadcast-start", "fallback"),
+        )
+    }
+
+    @Test
+    fun `device power-cancel uses clean summary`() {
+        assertEquals(
+            "Cancel this device's power countdown",
+            RemoteCommandLogText.summary(context, "device power-cancel", "fallback"),
+        )
+    }
+
+    @Test
+    fun `unmapped fallback trims trailing period`() {
+        assertEquals(
+            "Some future command",
+            RemoteCommandLogText.summary(context, "future-verb", "Some future command."),
+        )
+    }
+
+    @Test
+    fun `every manifest verb has a dedicated summary without falling back`() {
+        RemoteVerbManifestGenerator.specs.forEach { spec ->
+            val summary = RemoteCommandLogText.summary(context, spec.name, "UNKNOWN")
+            assertFalse("missing summary mapping for ${spec.name}", summary == "UNKNOWN")
+        }
+    }
+
+    @Test
+    fun `line resolves unticked controller name from knownNames when controllerName is null`() {
+        val entry = RemoteCommandLogEntry(
+            timeMillis = 1_700_000_000_000L,
+            controllerName = null,
+            deviceId = "tu8d-ag",
+            verified = true,
+            verb = "status",
+            riskClass = RemoteRiskClass.SAFE,
+            status = RemoteCommandAnswer.STATUS_REFUSED,
+            reason = RemoteCommandAnswer.REASON_NOT_PERMITTED,
+        )
+        val line = RemoteCommandLogText.line(context, entry, mapOf("tu8d-ag" to "lab agent"))
+        assertTrue("expected directory name in '$line'", line.contains("lab agent"))
+        assertFalse("unexpected raw device id in '$line'", line.contains("tu8d-ag"))
+    }
+
+    @Test
+    fun `windows and common contract verbs resolve to controller words without manifest fallback`() {
+        val verbs = listOf(
+            "device lock",
+            "device screen-off",
+            "device sleep",
+            "device hibernate",
+            "device restart",
+            "device shutdown",
+            "device exec",
+            "show",
+            "schedule",
+            "schedule open",
+            "broadcast",
+            "broadcast open",
+        )
+        verbs.forEach { verb ->
+            val summary = RemoteCommandLogText.summary(context, verb, "MANIFEST_FALLBACK")
+            assertFalse("missing summary mapping for $verb", summary == "MANIFEST_FALLBACK")
+            assertTrue("blank summary for $verb", summary.isNotBlank())
+        }
+        assertEquals("Restart", RemoteCommandLogText.summary(context, "device restart", "fallback"))
+        assertEquals("Shut down", RemoteCommandLogText.summary(context, "device shutdown", "fallback"))
+        assertFalse(
+            "commands verb should not say phone",
+            RemoteCommandLogText.summary(context, "commands", "fallback").contains("phone", ignoreCase = true),
+        )
+    }
+
+    @Test
+    fun `argLabel returns compact localized hint for delay-seconds and avoids long manifest prose`() {
+        val delayArg = RemoteTargetArg(
+            name = "delay-seconds",
+            kind = RemoteTargetArg.KIND_INT,
+            required = false,
+            default = "0",
+            values = emptyList(),
+            description = "Wait this many seconds (0 to 600) before the action. The wait is never shorter than 15s.",
+        )
+        assertEquals("In how many seconds (0-600)", RemoteCommandLogText.argLabel(context, delayArg))
+
+        val unknownLong = RemoteTargetArg(
+            name = "custom-flag",
+            kind = "string",
+            required = false,
+            default = null,
+            values = emptyList(),
+            description = "A very long English manifest description that would overflow a single-line hint on a phone.",
+        )
+        assertEquals("custom-flag", RemoteCommandLogText.argLabel(context, unknownLong))
+    }
+}

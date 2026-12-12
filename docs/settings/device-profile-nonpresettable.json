@@ -67,6 +67,7 @@
 
     { "field": "launcherDesktopDoubleTapLockEnabled", "reason": "gesture availability preference - a profile presetting it would fight the user's own launcher settings choice" },
     { "field": "launcherKeepScreenOnWhileCharging", "reason": "charging-hold preference - a profile presetting it would fight the user's own launcher settings choice" },
+    { "field": "launcherOfferIncomingLinksOnDesktop", "reason": "share-sheet target opt-in - a profile presetting it would fight the user's own launcher settings choice" },
 
     { "field": "rendererMigrationEnabled", "reason": "migration flag - owned by the upgrade path, not by a profile" },
 

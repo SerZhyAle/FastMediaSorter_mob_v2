@@ -107,8 +107,8 @@ _Generated from the app. Do not edit by hand._
 | Open browse in grid view | Opens the file browser in grid view by default instead of list view. |
 | Device profile | Selects the device profile that adapts the interface and controls to your device type. |
 | Disable animations | Disables screen transitions, group expanding and collapsing, settings-tab effects, decorative animations, and image crossfades. Audio visualizers, the camera focus ring, and filename auto-hide still run because they convey state. |
-| Check via Google Drive in the background | Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders and receive answers. Works only while Files via Google Drive is on. Off by default. |
-| Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files and open each other's shared folders through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |
+| Check via Google Drive in the background | Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default. |
+| Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files, open each other's shared folders, announce broadcasts, and accept External control commands through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |
 | Enable background sync | Lets the app sync remote resources in the background when the device is idle. |
 | Enable Favorites | Enables the Favorites feature so you can mark and quickly access starred files. |
 | Statistics collection | Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters. |
@@ -131,7 +131,7 @@ _Generated from the app. Do not edit by hand._
 | Secure sensitive screens | Blocks screenshots and the Recents preview on screens that show passwords (add/edit resource, credentials in Settings, the login WebView, and the credential QR). On by default. |
 | Share access through Google Drive | Puts the SFTP server's address, login and password in your Google Drive app folder so your devices on the same Google account can connect; off by default, and while off those devices see the share but cannot connect to it. |
 | Exchange server | Publishes the SFTP share through your outgoing exchange server so your devices in any network can reach it; with no server that may publish it leads to My devices to add one, and off keeps the share local-network only. |
-| SFTP server | Starts or stops the SFTP server; while it runs a notification with a Stop action stays in the shade. |
+| Share folders from this phone | Starts or stops sharing folders from this phone; while it runs a notification with a Stop action stays in the shade. |
 | Show hidden files | Shows files and folders whose names begin with a dot (hidden by convention). |
 | Programs panel | Shows a horizontal panel of programs and scenarios above the resource list, mirroring the programs menu. |
 | Show streams panel in the resource list | Shows a horizontal panel of pinned stream channels above the resource list, with a shortcut to the Streams section. |
@@ -140,7 +140,7 @@ _Generated from the app. Do not edit by hand._
 | Computer on the internet (S)FTP | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
 | Local network (SMB) | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
 | Wi-Fi only preload | Restricts thumbnail preloading to Wi-Fi connections only, saving mobile data. |
-| File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive. |
+| File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your account, a shared folder, or Google Drive. |
 | Unit system | Chooses the measurement system the desktop weather and dew-point gadgets read: metric shows degrees Celsius, US shows degrees Fahrenheit. Metric by default; changing it refreshes the reading rather than converting the one already shown. |
 | My devices | Opens My devices: your exchange servers, the devices of each account, revoking a lost device and issuing a pairing code. |
 | Saved authorizations | Opens the list of saved sign-ins to remote sources so you can review or remove them. |

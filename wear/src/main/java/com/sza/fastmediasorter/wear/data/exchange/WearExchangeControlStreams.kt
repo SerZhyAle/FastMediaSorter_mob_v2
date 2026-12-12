@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.data.exchange
 
 import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -31,6 +33,7 @@ data class WearExchangeLiveStream(
     val identity: String,
     val generation: Long,
     val publicEndpoint: String?,
+    val welcome: WearExchangeWelcome? = null,
 )
 
 /** One envelope the server sent on the control stream of the entry named by [identity]. */
@@ -44,10 +47,18 @@ data class WearExchangeControlEvent(val identity: String, val envelope: WearExch
  * at once instead of after the window.
  */
 @Singleton
-class WearExchangeControlStreams @Inject constructor(
+class WearExchangeControlStreams internal constructor(
     private val store: WearExchangeEntryStore,
     private val opener: WearExchangeSessionOpener,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
 ) {
+
+    @Inject
+    constructor(
+        store: WearExchangeEntryStore,
+        opener: WearExchangeSessionOpener,
+    ) : this(store = store, opener = opener, ioDispatcher = Dispatchers.IO)
 
     private val mutableEvents = MutableSharedFlow<WearExchangeControlEvent>(extraBufferCapacity = EVENT_BUFFER)
     val events: SharedFlow<WearExchangeControlEvent> = mutableEvents.asSharedFlow()
@@ -62,47 +73,70 @@ class WearExchangeControlStreams @Inject constructor(
 
     private val sessions = ConcurrentHashMap<String, WearExchangeSession>()
     private val generations = AtomicLong()
+    private val restarts = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    /** Clears any recorded failure for [identity] and forces its control loop to start again. */
+    fun restart(identity: String) {
+        Timber.d("S5566: control stream restart queued")
+        mutableFailures.update { it - identity }
+        restarts.update { current ->
+            current + (identity to (current[identity] ?: INITIAL_RESTART_TOKEN) + RESTART_TOKEN_STEP)
+        }
+    }
 
     /** Holds a stream for every entry while [wanted] is true; returns only when the caller is cancelled. */
     suspend fun run(wanted: Flow<Boolean>) = coroutineScope {
-        val loops = mutableMapOf<String, Pair<WearExchangeEntry, Job>>()
+        val loops = mutableMapOf<String, RunningLoop>()
         try {
-            combine(wanted, store.entries) { isWanted, entries -> if (isWanted) entries else emptyList() }
-                .collect { entries -> reconcile(this, loops, entries.associateBy(WearExchangeEntry::identity)) }
+            combine(wanted, store.entries, restarts) { isWanted, entries, restartTokens ->
+                val storedIdentities = entries.mapTo(HashSet()) { it.identity }
+                val active = if (isWanted) entries else emptyList()
+                ReconcileSnapshot(storedIdentities, active.associateBy(WearExchangeEntry::identity), restartTokens)
+            }.collect { snapshot ->
+                mutableFailures.update { current -> current.filterKeys { it in snapshot.storedIdentities } }
+                reconcile(this, loops, snapshot.wantedEntries, snapshot.restartTokens)
+            }
         } finally {
             // A blocked read ignores cancellation; closing the socket is what lets each loop end.
             loops.keys.forEach(::release)
         }
     }
 
-    /** Sends on the live stream of [identity]; false when there is none or the write failed. */
-    fun send(identity: String, envelope: WearExchangeEnvelope): Boolean =
-        sessions[identity]?.let { sendQuietly(it, envelope) } ?: false
+    /** Sends on the live stream of [identity] off the caller's thread; false when none is up or the write failed. */
+    suspend fun send(identity: String, envelope: WearExchangeEnvelope): Boolean =
+        sessions[identity]?.let { withContext(ioDispatcher) { sendQuietly(it, envelope) } } ?: false
 
     // The outgoing mark is not a connection property: moving it must not drop the stream a cast may be on.
     private fun reconcile(
         scope: CoroutineScope,
-        loops: MutableMap<String, Pair<WearExchangeEntry, Job>>,
+        loops: MutableMap<String, RunningLoop>,
         wantedEntries: Map<String, WearExchangeEntry>,
+        restartTokens: Map<String, Long>,
     ) {
         loops.entries.removeAll { (identity, running) ->
-            val stale = wantedEntries[identity]?.copy(outgoing = false) != running.first.copy(outgoing = false)
+            val restartToken = restartTokens[identity] ?: INITIAL_RESTART_TOKEN
+            val stale = wantedEntries[identity]?.copy(outgoing = false) != running.entry.copy(outgoing = false) ||
+                restartToken != running.restartToken
             if (stale) {
                 release(identity)
-                running.second.cancel()
+                running.job.cancel()
             }
             stale
         }
         wantedEntries.forEach { (identity, entry) ->
-            if (identity !in loops) loops[identity] = entry to scope.launch(Dispatchers.IO) { loop(entry) }
+            if (identity !in loops) {
+                val restartToken = restartTokens[identity] ?: INITIAL_RESTART_TOKEN
+                val job = scope.launch(ioDispatcher) { loop(entry, restartToken) }
+                loops[identity] = RunningLoop(entry, restartToken, job)
+            }
         }
     }
 
-    private suspend fun loop(entry: WearExchangeEntry) {
+    private suspend fun loop(entry: WearExchangeEntry, restartToken: Long) {
         var backoffMs = WearExchangeKeepalive.INITIAL_BACKOFF_MS
         var outcome = Outcome.RETRY
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
-            outcome = attempt(entry)
+            outcome = attempt(entry, restartToken)
             if (outcome != Outcome.TERMINAL) {
                 if (outcome == Outcome.WELCOMED) backoffMs = WearExchangeKeepalive.INITIAL_BACKOFF_MS
                 delay(backoffMs)
@@ -111,20 +145,27 @@ class WearExchangeControlStreams @Inject constructor(
         }
     }
 
-    private suspend fun attempt(entry: WearExchangeEntry): Outcome {
+    private suspend fun attempt(entry: WearExchangeEntry, restartToken: Long): Outcome {
         val session = try {
             opener.open(entry, WearExchangeKeepalive.KEEPALIVE_SECONDS, WearExchangeConnector.NO_READ_TIMEOUT)
         } catch (e: IOException) {
-            return openFailure(entry.identity, e)
+            return if (currentCoroutineContext().isActive) {
+                openFailure(entry.identity, restartToken, e)
+            } else {
+                Outcome.TERMINAL
+            }
         }
         // Released while the connect was in flight: the read below would otherwise block on a stream nobody wants.
         if (!currentCoroutineContext().isActive) session.close()
         return serve(entry.identity, session)
     }
 
-    private fun openFailure(identity: String, failure: IOException): Outcome {
+    private fun openFailure(identity: String, restartToken: Long, failure: IOException): Outcome {
         val message = WearExchangeFailureClassifier.of(failure)
-        mutableFailures.update { it + (identity to message) }
+        val currentToken = restarts.value[identity] ?: INITIAL_RESTART_TOKEN
+        if (currentToken == restartToken) {
+            mutableFailures.update { it + (identity to message) }
+        }
         Timber.i("WearExchangeControlStreams: stream did not open, code=%s", message.code)
         return openOutcome(failure)
     }
@@ -146,25 +187,33 @@ class WearExchangeControlStreams @Inject constructor(
     }
 
     private suspend fun serve(identity: String, session: WearExchangeSession): Outcome = coroutineScope {
+        val startedAt = clock()
+        val lastHeard = AtomicLong(startedAt)
+        val intervalMs = WearExchangeKeepalive.intervalMs(session.welcome.keepaliveSeconds)
         val generation = generations.incrementAndGet()
         sessions[identity] = session
-        val stream = WearExchangeLiveStream(identity, generation, session.welcome.publicEndpoint)
-        mutableLive.update { it + (identity to stream) }
-        mutableFailures.update { it - identity }
-        val lastHeard = AtomicLong(nowMs())
-        val intervalMs = WearExchangeKeepalive.intervalMs(session.welcome.keepaliveSeconds)
-        val keepalive = launch { keepalive(session, intervalMs, lastHeard) }
+        var keepalive: Job? = null
         try {
-            receiveAll(identity, session, lastHeard)
+            // Server enforces FirstFrameTimeout after welcome and counts a device online from the first envelope.
+            if (sendQuietly(session, KEEPALIVE)) {
+                Timber.d("S5563: watch control stream sent initial keepalive")
+                val stream =
+                    WearExchangeLiveStream(identity, generation, session.welcome.publicEndpoint, session.welcome)
+                mutableLive.update { it + (identity to stream) }
+                mutableFailures.update { it - identity }
+                keepalive = launch { keepalive(session, intervalMs, lastHeard) }
+                receiveAll(identity, session, lastHeard)
+            }
         } finally {
-            keepalive.cancel()
+            keepalive?.cancel()
             sessions.remove(identity, session)
             mutableLive.update { current ->
                 if (current[identity]?.generation == generation) current - identity else current
             }
             session.close()
         }
-        Outcome.WELCOMED
+        val livedMs = clock() - startedAt
+        if (WearExchangeKeepalive.isStableSession(livedMs)) Outcome.WELCOMED else Outcome.SHORT_WELCOMED
     }
 
     // Blocking reads; closing the session from release() or the keepalive is what ends this loop.
@@ -172,7 +221,7 @@ class WearExchangeControlStreams @Inject constructor(
         try {
             var envelope = session.receive()
             while (envelope != null) {
-                lastHeard.set(nowMs())
+                lastHeard.set(clock())
                 if (envelope.type != WearExchangeEnvelope.TYPE_KEEPALIVE) {
                     mutableEvents.tryEmit(WearExchangeControlEvent(identity, envelope))
                 }
@@ -187,7 +236,7 @@ class WearExchangeControlStreams @Inject constructor(
         var alive = true
         while (alive) {
             delay(intervalMs)
-            val silentForMs = nowMs() - lastHeard.get()
+            val silentForMs = clock() - lastHeard.get()
             alive = !WearExchangeKeepalive.isDead(silentForMs, intervalMs) && sendQuietly(session, KEEPALIVE)
         }
         Timber.i("WearExchangeControlStreams: keepalive window missed or write failed")
@@ -208,12 +257,20 @@ class WearExchangeControlStreams @Inject constructor(
         false
     }
 
-    private fun nowMs(): Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime())
+    private data class RunningLoop(val entry: WearExchangeEntry, val restartToken: Long, val job: Job)
 
-    private enum class Outcome { WELCOMED, RETRY, TERMINAL }
+    private data class ReconcileSnapshot(
+        val storedIdentities: Set<String>,
+        val wantedEntries: Map<String, WearExchangeEntry>,
+        val restartTokens: Map<String, Long>,
+    )
+
+    private enum class Outcome { WELCOMED, SHORT_WELCOMED, RETRY, TERMINAL }
 
     private companion object {
         const val EVENT_BUFFER = 16
+        const val INITIAL_RESTART_TOKEN = 0L
+        const val RESTART_TOKEN_STEP = 1L
         val KEEPALIVE = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_KEEPALIVE)
         val BYE = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_BYE)
     }

@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSentCommand
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetArg
 import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 
@@ -15,10 +16,99 @@ internal object RemoteCommandLogText {
     private const val VERB_COMMANDS = "commands"
     private const val REASON_POWER_CANCELLED = "power-cancelled"
 
-    fun line(context: Context, entry: RemoteCommandLogEntry): String {
+    private val VERB_SUMMARY_RES: Map<String, Int> = mapOf(
+        VERB_COMMANDS to R.string.remote_command_verb_commands,
+        "version" to R.string.remote_command_verb_version,
+        "status" to R.string.remote_command_verb_status,
+        "quit" to R.string.remote_command_verb_quit,
+        "playback-stop" to R.string.remote_command_verb_playback_stop,
+        "playback-play-pause" to R.string.remote_command_verb_playback_play_pause,
+        "playback-next" to R.string.remote_command_verb_playback_next,
+        "playback-previous" to R.string.remote_command_verb_playback_previous,
+        "playback-start" to R.string.remote_command_verb_playback_start_summary,
+        "cast-stop" to R.string.remote_command_verb_cast_stop,
+        "broadcast-stop" to R.string.remote_command_verb_broadcast_stop,
+        "broadcast-start" to R.string.remote_control_log_verb_broadcast_start,
+        "device status" to R.string.remote_command_verb_device_status,
+        "device volume-get" to R.string.remote_command_verb_device_volume_get,
+        "device volume-set" to R.string.remote_command_verb_device_volume_set,
+        "device media-control" to R.string.remote_command_verb_device_media_control,
+        "device keep-awake" to R.string.remote_command_verb_device_keep_awake,
+        "device brightness-set" to R.string.remote_command_verb_device_brightness_set,
+        "device dnd-set" to R.string.remote_command_verb_device_dnd_set,
+        "device flashlight" to R.string.remote_command_verb_device_flashlight,
+        "device ring" to R.string.remote_command_verb_device_ring,
+        "device notify" to R.string.remote_command_verb_device_notify,
+        "device power-cancel" to R.string.remote_command_verb_device_power_cancel,
+        "device screenshot" to R.string.remote_command_verb_device_screenshot,
+        "device lock" to R.string.remote_command_verb_device_lock,
+        "device screen-off" to R.string.remote_command_verb_device_screen_off,
+        "device sleep" to R.string.remote_command_verb_device_sleep,
+        "device hibernate" to R.string.remote_command_verb_device_hibernate,
+        "device restart" to R.string.remote_command_verb_device_restart,
+        "device shutdown" to R.string.remote_command_verb_device_shutdown,
+        "device exec" to R.string.remote_command_verb_device_exec,
+        "show" to R.string.remote_command_verb_show,
+        "schedule" to R.string.remote_command_verb_schedule,
+        "schedule open" to R.string.remote_command_verb_schedule,
+        "broadcast" to R.string.remote_command_verb_broadcast,
+        "broadcast open" to R.string.remote_command_verb_broadcast,
+        "exchange status" to R.string.remote_command_verb_exchange_status,
+        "resource list" to R.string.remote_command_verb_resource_list,
+        "share list" to R.string.remote_command_verb_share_list,
+        "share add" to R.string.remote_command_verb_share_add,
+        "share remove" to R.string.remote_command_verb_share_remove,
+        "broadcast list" to R.string.remote_command_verb_broadcast_list,
+        "broadcast stop" to R.string.remote_command_verb_broadcast_stop_id,
+        "schedule list" to R.string.remote_command_verb_schedule_list,
+        "schedule history" to R.string.remote_command_verb_schedule_history,
+        "schedule run" to R.string.remote_command_verb_schedule_run,
+        "schedule add" to R.string.remote_command_verb_schedule_add,
+        "schedule remove" to R.string.remote_command_verb_schedule_remove,
+    )
+
+    private val ARG_LABEL_RES: Map<String, Int> = mapOf(
+        "delay-seconds" to R.string.remote_command_arg_delay_seconds,
+        "delaySeconds" to R.string.remote_command_arg_delay_seconds,
+        "command" to R.string.remote_command_arg_command,
+        "timeout" to R.string.remote_command_arg_timeout,
+        "stream" to R.string.remote_command_arg_stream,
+        "level" to R.string.remote_command_arg_level,
+        "delta" to R.string.remote_command_arg_delta,
+        "mute" to R.string.remote_command_arg_mute,
+        "action" to R.string.remote_command_arg_action,
+        "enabled" to R.string.remote_command_arg_enabled,
+        "minutes" to R.string.remote_command_arg_minutes,
+        "title" to R.string.remote_command_arg_title,
+        "text" to R.string.remote_command_arg_text,
+        "sound" to R.string.remote_command_arg_sound,
+        "seconds" to R.string.remote_command_arg_seconds,
+        "stop" to R.string.remote_command_arg_stop,
+        "folder" to R.string.remote_command_arg_folder,
+        "path" to R.string.remote_command_arg_path,
+        "for" to R.string.remote_command_arg_for,
+        "target" to R.string.remote_command_arg_target,
+        "name" to R.string.remote_command_arg_name,
+        "id" to R.string.remote_command_arg_id,
+        "url" to R.string.remote_command_arg_url,
+        "mode" to R.string.remote_command_arg_mode,
+        "page" to R.string.remote_command_arg_page,
+        "all" to R.string.remote_command_arg_all,
+        "wait" to R.string.remote_command_arg_wait,
+        "stop-jobs" to R.string.remote_command_arg_stop_jobs,
+        "json" to R.string.remote_command_arg_json,
+        "result" to R.string.remote_command_arg_result,
+    )
+
+    fun line(
+        context: Context,
+        entry: RemoteCommandLogEntry,
+        knownNames: Map<String, String> = emptyMap(),
+    ): String {
         val time = AdapterFileInfoFormatter.formatTimestamp(context, entry.timeMillis)
         val outcome = context.getString(outcomeRes(entry.status, entry.reason))
-        val deviceName = BidiFormatter.getInstance().unicodeWrap(entry.controllerName ?: entry.deviceId)
+        val rawName = entry.controllerName?.takeIf { it.isNotBlank() } ?: knownNames[entry.deviceId] ?: entry.deviceId
+        val deviceName = BidiFormatter.getInstance().unicodeWrap(rawName)
         if (!entry.verified) {
             return context.getString(R.string.external_control_log_sealed_line, time, deviceName, outcome)
         }
@@ -27,20 +117,15 @@ internal object RemoteCommandLogText {
     }
 
     fun summary(context: Context, verb: String?, fallback: String): String =
-        verbRes(verb)?.let(context::getString) ?: fallback
+        (VERB_SUMMARY_RES[verb]?.let(context::getString) ?: fallback).trimEnd('.')
 
-    @StringRes
-    private fun verbRes(verb: String?): Int? = when (verb) {
-        "commands" -> R.string.remote_command_verb_commands
-        "version" -> R.string.remote_command_verb_version
-        "status" -> R.string.remote_command_verb_status
-        "quit" -> R.string.remote_command_verb_quit
-        "playback-stop" -> R.string.remote_command_verb_playback_stop
-        "cast-stop" -> R.string.remote_command_verb_cast_stop
-        "broadcast-stop" -> R.string.remote_command_verb_broadcast_stop
-        "broadcast-start" -> R.string.remote_control_log_verb_broadcast_start
-        else -> null
-    }
+    /** Short localized label for a remote verb argument; avoids overflowing single-line hints with manifest prose. */
+    fun argLabel(context: Context, arg: RemoteTargetArg): String =
+        ARG_LABEL_RES[arg.name]?.let(context::getString)
+            ?: arg.description.takeIf { it.isNotBlank() && it.length <= MAX_FALLBACK_ARG_LEN }
+            ?: arg.name
+
+    private const val MAX_FALLBACK_ARG_LEN = 48
 
     /** One line of the controller's sent record: the T5 line shape with the target's name (WINDOW.md C3). */
     fun sentLine(context: Context, command: RemoteSentCommand): String {
@@ -48,7 +133,7 @@ internal object RemoteCommandLogText {
         val verb = if (command.verb == VERB_COMMANDS) {
             context.getString(R.string.external_control_c2)
         } else {
-            command.summary.ifEmpty { command.verb }
+            summary(context, command.verb, command.summary.ifEmpty { command.verb })
         }
         val outcome = if (command.status == RemoteSentCommand.STATUS_PENDING) {
             RemoteDeviceWords.waiting(context, command.transport)
@@ -70,6 +155,7 @@ internal object RemoteCommandLogText {
         status == RemoteSentCommand.STATUS_PENDING -> R.string.external_control_waiting
         reason == RemoteSentCommand.REASON_TIMEOUT -> R.string.external_control_outcome_timeout
         reason == REASON_POWER_CANCELLED -> R.string.external_control_outcome_power_cancelled
+        reason == RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN -> R.string.external_control_outcome_prompt_not_shown
         else -> statusRes(status, reason)
     }
 

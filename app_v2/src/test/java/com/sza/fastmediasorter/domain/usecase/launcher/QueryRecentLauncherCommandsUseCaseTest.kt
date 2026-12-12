@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import android.content.Context
+import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.data.local.db.LauncherLaunchStatsDao
 import com.sza.fastmediasorter.data.local.db.LauncherLaunchStatsEntity
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
@@ -36,6 +37,8 @@ class QueryRecentLauncherCommandsUseCaseTest {
     private val commandB = LauncherCellCommand.Feature("route_b")
     private val commandC = LauncherCellCommand.Feature("route_c")
     private val commandD = LauncherCellCommand.Feature("route_d")
+    private val clipboardSend = LauncherCellCommand.Feature(InternalRouteCatalog.KEY_CLIPBOARD_SEND)
+    private val clipboardGet = LauncherCellCommand.Feature(InternalRouteCatalog.KEY_CLIPBOARD_GET)
 
     @Before
     fun setUp() {
@@ -185,6 +188,72 @@ class QueryRecentLauncherCommandsUseCaseTest {
         val result = useCase(limit = 10).first()
 
         assertEquals(listOf(commandB), result.map { it.command })
+    }
+
+    @Test
+    fun `clipboard send always precedes clipboard get even when get was used more often`() = runBlocking {
+        every { journal.recentCommands(any()) } returns flowOf(listOf(clipboardGet, clipboardSend))
+        every { pins.observePins() } returns flowOf(emptyList())
+        every { statsDao.observeAll() } returns flowOf(
+            listOf(
+                LauncherLaunchStatsEntity(clipboardGet.encode(), launchCount = 5, lastLaunchedAt = 3000L),
+                LauncherLaunchStatsEntity(clipboardSend.encode(), launchCount = 1, lastLaunchedAt = 1000L),
+            )
+        )
+
+        val result = useCase(limit = 10).first()
+
+        assertEquals(listOf(clipboardSend, clipboardGet), result.map { it.command })
+    }
+
+    @Test
+    fun `clipboard send stays before clipboard get when get is more recent on equal count`() = runBlocking {
+        every { journal.recentCommands(any()) } returns flowOf(listOf(clipboardGet, clipboardSend))
+        every { pins.observePins() } returns flowOf(emptyList())
+        every { statsDao.observeAll() } returns flowOf(
+            listOf(
+                LauncherLaunchStatsEntity(clipboardGet.encode(), launchCount = 1, lastLaunchedAt = 2000L),
+                LauncherLaunchStatsEntity(clipboardSend.encode(), launchCount = 1, lastLaunchedAt = 1000L),
+            )
+        )
+
+        val result = useCase(limit = 10).first()
+
+        assertEquals(listOf(clipboardSend, clipboardGet), result.map { it.command })
+    }
+
+    @Test
+    fun `clipboard pair stays adjacent in send-get order at the higher-ranked slot`() = runBlocking {
+        every { journal.recentCommands(any()) } returns flowOf(listOf(commandA, clipboardGet, commandB, clipboardSend))
+        every { pins.observePins() } returns flowOf(emptyList())
+        every { statsDao.observeAll() } returns flowOf(
+            listOf(
+                LauncherLaunchStatsEntity(commandA.encode(), launchCount = 10, lastLaunchedAt = 1000L),
+                LauncherLaunchStatsEntity(clipboardGet.encode(), launchCount = 6, lastLaunchedAt = 4000L),
+                LauncherLaunchStatsEntity(commandB.encode(), launchCount = 3, lastLaunchedAt = 2000L),
+                LauncherLaunchStatsEntity(clipboardSend.encode(), launchCount = 1, lastLaunchedAt = 1500L),
+            )
+        )
+
+        val result = useCase(limit = 10).first()
+
+        assertEquals(listOf(commandA, clipboardSend, clipboardGet, commandB), result.map { it.command })
+    }
+
+    @Test
+    fun `a single clipboard command without its pair keeps its normal rank`() = runBlocking {
+        every { journal.recentCommands(any()) } returns flowOf(listOf(commandA, clipboardGet))
+        every { pins.observePins() } returns flowOf(emptyList())
+        every { statsDao.observeAll() } returns flowOf(
+            listOf(
+                LauncherLaunchStatsEntity(commandA.encode(), launchCount = 5, lastLaunchedAt = 2000L),
+                LauncherLaunchStatsEntity(clipboardGet.encode(), launchCount = 1, lastLaunchedAt = 1000L),
+            )
+        )
+
+        val result = useCase(limit = 10).first()
+
+        assertEquals(listOf(commandA, clipboardGet), result.map { it.command })
     }
 
     private companion object {

@@ -201,23 +201,40 @@ class LauncherRoleManager @Inject constructor(
             ?.createRequestRoleIntent(RoleManager.ROLE_HOME)
     }
 
+    /**
+     * S5572: Reconciles the .LauncherPlaceShare share-sheet alias against both launcher mode and the
+     * user's opt-in preference. Safe no-op on flavors that omit launcher components.
+     */
+    fun applyPlaceShareState(offerIncomingLinksOnDesktop: Boolean) {
+        if (contract.homeComponent(context) == null) return
+        val enabled = isModeEnabled() && offerIncomingLinksOnDesktop
+        setComponentEnabled(ComponentName(context.packageName, PLACE_SHARE_ALIAS), enabled)
+    }
+
     private fun setComponentEnabled(component: ComponentName, enabled: Boolean) {
         val state = if (enabled) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         } else {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         }
-        context.packageManager.setComponentEnabledSetting(
-            component,
-            state,
-            PackageManager.DONT_KILL_APP,
-        )
+        runCatching {
+            context.packageManager.setComponentEnabledSetting(
+                component,
+                state,
+                PackageManager.DONT_KILL_APP,
+            )
+        }.onFailure { Timber.w(it, "Launcher mode: failed to set state for %s", component.shortClassName) }
     }
 
-    /** The Share-sheet entry follows HOME availability so it cannot create an invisible desktop cell. */
+    /**
+     * Disabling HOME mode always disables the Share-sheet place entry so it cannot create an invisible
+     * desktop cell. Enabling HOME mode leaves the place entry to [applyPlaceShareState] (S5572).
+     */
     private fun setLauncherComponentsEnabled(homeComponent: ComponentName, enabled: Boolean) {
         setComponentEnabled(homeComponent, enabled)
-        setComponentEnabled(ComponentName(context.packageName, PLACE_SHARE_ALIAS), enabled)
+        if (!enabled) {
+            setComponentEnabled(ComponentName(context.packageName, PLACE_SHARE_ALIAS), enabled = false)
+        }
     }
 
     private fun resolves(intent: Intent): Boolean =

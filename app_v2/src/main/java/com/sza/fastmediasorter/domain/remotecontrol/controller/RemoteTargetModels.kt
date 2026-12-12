@@ -26,6 +26,7 @@ data class RemoteTargetVerb(
     val risk: String,
     val args: List<RemoteTargetArg>,
     val timeoutMs: Long,
+    val returns: String? = null,
 ) {
     val riskClass: RemoteRiskClass? get() = RemoteRiskClass.fromWire(risk)
 
@@ -44,6 +45,10 @@ data class RemoteTargetVerb(
             RemoteRiskClass.RUNS_CODE,
             null -> true
         }
+
+    companion object {
+        const val RETURNS_AFTER_SIGN_IN = "after-sign-in"
+    }
 }
 
 /**

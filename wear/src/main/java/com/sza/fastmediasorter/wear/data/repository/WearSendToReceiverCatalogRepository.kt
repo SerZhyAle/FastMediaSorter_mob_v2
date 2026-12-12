@@ -21,8 +21,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * S4227, S4230: the «Send to..» list the watch shows - the phone's receivers unchanged, followed by the receivers
- * the watch serves itself: the clipboard on the exchange server, then every network resource it can write to.
+ * S4227, S4230: the «Send to..» list the watch shows - the clipboard on the exchange server first when an eligible
+ * server entry is configured (it needs no phone), followed by the phone's receivers unchanged, then every network
+ * resource the watch can write to.
  *
  * The phone's list is never written here: [WearSendToReceiversRepository.replaceAll] replaces it whole on every
  * push, and is empty while the phone is away - exactly when the watch must still send on its own (contract
@@ -45,7 +46,7 @@ class WearSendToReceiverCatalogRepository @Inject constructor(
         pins.changes.onStart { emit(Unit) },
     ) { phone, eligible, networkSources, _ ->
         val own = if (eligible) listOf(serverClipboardEntry()) else emptyList()
-        phone + own + resourceEntries(networkSources)
+        own + phone + resourceEntries(networkSources)
     }.stateIn(scope, SharingStarted.Eagerly, phoneReceivers.observe().value)
 
     fun observe(): StateFlow<List<WearSendToReceiverEntry>> = shown

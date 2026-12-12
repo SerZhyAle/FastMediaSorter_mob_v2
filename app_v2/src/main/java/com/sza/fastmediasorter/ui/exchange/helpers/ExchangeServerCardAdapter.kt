@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.ui.exchange.ExchangeServerStatus
 /** One card per exchange account entry on the "My devices" screen (S4156 strategic 6.3). */
 class ExchangeServerCardAdapter(
     private val onOpen: (DeviceExchangeAccountEntry) -> Unit,
+    private val onSignInAgain: (DeviceExchangeAccountEntry) -> Unit,
     private val onMenu: (View, DeviceExchangeAccountEntry) -> Unit,
 ) : ListAdapter<ExchangeServerCard, ExchangeServerCardAdapter.Holder>(Diff) {
 
@@ -41,7 +42,14 @@ class ExchangeServerCardAdapter(
                     context.getString(ExchangeMessageText.what(ExchangeMessage.SERVER_OFFLINE))
             }
             binding.textExchangeServerOutgoing.isVisible = entry.outgoing
+            val signInAgain = card.needsSignInAgain
+            binding.btnExchangeServerDevices.isVisible = !signInAgain
+            binding.btnExchangeServerSignInAgain.isVisible = signInAgain
+            binding.btnExchangeServerMenu.nextFocusLeftId =
+                if (signInAgain) R.id.btnExchangeServerSignInAgain else R.id.btnExchangeServerDevices
             binding.root.setOnClickListener { onOpen(entry) }
+            binding.btnExchangeServerDevices.setOnClickListener { onOpen(entry) }
+            binding.btnExchangeServerSignInAgain.setOnClickListener { onSignInAgain(entry) }
             binding.btnExchangeServerMenu.setOnClickListener { onMenu(it, entry) }
         }
     }

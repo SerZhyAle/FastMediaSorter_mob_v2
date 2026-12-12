@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.launcher.helpers
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
 import com.sza.fastmediasorter.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,6 +101,33 @@ class LauncherTaskbarIconAdapterTest {
 
         assertTrue("slot along-bar extent ($slotAlong) below touch floor ($floor)", slotAlong >= floor)
         assertTrue("slot across-bar extent ($slotAcross) below touch floor ($floor)", slotAcross >= floor)
+    }
+
+    @Test
+    fun `long-press menu adapter renders header row disabled with hidden icon and resets recycled action rows`() {
+        val context = themedContext()
+        val headerLabel = context.getString(R.string.exchange_clipboard_send_label)
+        val launchLabel = context.getString(R.string.launcher_app_action_launch)
+        val adapter = LauncherAppShortcutAdapter(
+            context,
+            listOf(
+                LauncherAppMenuRow.Header(headerLabel),
+                LauncherAppMenuRow.Action(launchLabel, R.drawable.ic_open_in_browse) {},
+            ),
+        )
+        val parent = FrameLayout(context)
+
+        assertFalse(adapter.areAllItemsEnabled())
+        assertFalse(adapter.isEnabled(0))
+        assertTrue(adapter.isEnabled(1))
+
+        val headerView = adapter.getView(0, null, parent)
+        assertEquals(View.GONE, headerView.findViewById<View>(R.id.shortcutIcon).visibility)
+        assertEquals(headerLabel, headerView.findViewById<TextView>(R.id.shortcutLabel).text)
+
+        val recycledActionView = adapter.getView(1, headerView, parent)
+        assertEquals(View.VISIBLE, recycledActionView.findViewById<View>(R.id.shortcutIcon).visibility)
+        assertEquals(launchLabel, recycledActionView.findViewById<TextView>(R.id.shortcutLabel).text)
     }
 
     private fun themedContext(): ContextThemeWrapper =

@@ -16,6 +16,7 @@ data class RemoteDecision(
     val answer: RemoteCommandAnswer,
     val replayed: Boolean = false,
     val afterAnswer: (suspend () -> Unit)? = null,
+    val logReason: String? = answer.reason,
 )
 
 /**
@@ -56,7 +57,7 @@ class DecideRemoteCommandUseCase internal constructor(
         if (!decision.replayed) {
             repository.recordAnswered(request.fromDeviceId, request.requestId, decision.answer, keepUntil(request))
         }
-        repository.appendLog(logEntry(request, grant, handler, decision.answer))
+        repository.appendLog(logEntry(request, grant, handler, decision.answer, decision.logReason))
         return decision
     }
 
@@ -110,10 +111,15 @@ class DecideRemoteCommandUseCase internal constructor(
             handler.spec.confirm == RemoteConfirm.DEVICE
         return when {
             !argumentsValid(handler.spec.args, request.args) -> RemoteDecision(RemoteCommandAnswer.badArgument())
-            asks && !prompter.ask(grant.deviceName, handler, request.args) ->
-                RemoteDecision(RemoteCommandAnswer.declined())
-            asks -> execute(handler, request.args).also { prompter.ran() }
-            else -> execute(handler, request.args)
+            !asks -> execute(handler, request.args)
+            else -> when (prompter.askOutcome(grant.deviceName, handler, request.args)) {
+                RemoteConsentOutcome.ACCEPTED -> execute(handler, request.args).also { prompter.ran() }
+                RemoteConsentOutcome.DECLINED -> RemoteDecision(RemoteCommandAnswer.declined())
+                RemoteConsentOutcome.NOT_SHOWN -> RemoteDecision(
+                    RemoteCommandAnswer.declined(),
+                    logReason = RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN,
+                )
+            }
         }
     }
 
@@ -149,6 +155,7 @@ class DecideRemoteCommandUseCase internal constructor(
         grant: RemoteControllerGrant?,
         handler: RemoteVerbHandler?,
         answer: RemoteCommandAnswer,
+        logReason: String?,
     ) = RemoteCommandLogEntry(
         timeMillis = now(),
         controllerName = grant?.deviceName,
@@ -157,7 +164,7 @@ class DecideRemoteCommandUseCase internal constructor(
         verb = request.verb.take(MAX_LOGGED_VERB_LENGTH),
         riskClass = handler?.spec?.riskClass,
         status = answer.status,
-        reason = answer.reason,
+        reason = logReason,
     )
 
     companion object {

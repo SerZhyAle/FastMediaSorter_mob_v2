@@ -29,13 +29,14 @@ import com.sza.fastmediasorter.core.notification.NotificationIcons
 import com.sza.fastmediasorter.core.notification.NotificationIds
 import com.sza.fastmediasorter.core.screencapture.RemoteScreenshotResult
 import com.sza.fastmediasorter.core.screencapture.ScreenshotGestureActionDispatcher
+import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.model.ScreenshotGestureAction
 import com.sza.fastmediasorter.domain.model.ScreenshotGestureDirection
 import com.sza.fastmediasorter.domain.model.ScreenshotGestureZone
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.SaveScreenshotUseCase
-import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.ScreenshotDestinationPolicy
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,9 +48,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -177,9 +175,9 @@ class ScreenCaptureService : Service() {
         try {
             val bitmap = withContext(Dispatchers.Default) { imageToBitmap(image) }
 
-            // Remote single-frame mode (REMOTE-CONTROL rule 26): one PNG into the app's own
-            // exported files folder; the gallery destination, the clipboard copy and every
-            // post-capture action belong to the person-initiated path only.
+            // Remote single-frame mode (REMOTE-CONTROL rule 26): save via the shared screenshot
+            // destination policy and SaveScreenshotUseCase; clipboard copy and post-capture
+            // gesture actions belong to the person-initiated path only.
             if (remoteCapture) {
                 processRemoteCapture(bitmap)
                 return
@@ -212,27 +210,15 @@ class ScreenCaptureService : Service() {
                 return
             }
 
-            val resources = resourceRepository.get().getAllResourcesSync()
-            val target = ScreenshotDestinationPolicy().resolve(
-                selectedResourceId = settings.screenshotDestinationResourceId,
-                resources = resources,
-                isResourceReachable = { networkStateMonitor.get().canReach(it.type) }
-            )
-            val selectedResourceName = resources
-                .firstOrNull { it.id.toString() == settings.screenshotDestinationResourceId }
-                ?.name.orEmpty()
-
-            when (val result = saveScreenshotUseCase.get().invoke(bitmap, target)) {
+            val destination = resolveScreenshotDestination(settings)
+            when (val result = saveScreenshotUseCase.get().invoke(bitmap, destination.target)) {
                 is SaveScreenshotUseCase.SaveResult.Success -> {
                     toast(getString(R.string.screen_capture_saved_to, result.destinationLabel, result.fileName))
-                    result.fallbackReason?.let { reason ->
-                        saveFallbackNotifier.get().notify(
-                            reason = reason,
-                            folderLabel = result.destinationLabel,
-                            resourceName = selectedResourceName,
-                            background = true
-                        )
-                    }
+                    notifyFallbackIfNeeded(
+                        result.fallbackReason,
+                        result.destinationLabel,
+                        destination.selectedResourceName
+                    )
                     actionDispatcher.get().runPostSave(applicationContext, action, result.savedUri)
                     finishSuccessfully()
                 }
@@ -250,45 +236,63 @@ class ScreenCaptureService : Service() {
     }
 
     /**
-     * The remote capture's own completion: publish the file to the performer, then stop the
-     * projection either way (rule 26 - no capture outlives its answer).
+     * Remote single-frame completion (REMOTE-CONTROL rule 26): save via the shared screenshot
+     * destination policy and [SaveScreenshotUseCase] so the PNG lands in the selected screenshot
+     * folder or public MediaStore screenshot folder with a CAPTURE-OUTPUT tIME chunk, publish its
+     * path to the performer, and stop the projection either way (no capture outlives its answer).
      */
     private suspend fun processRemoteCapture(bitmap: Bitmap) {
-        val file = withContext(Dispatchers.IO) { saveRemoteFrame(bitmap) }
-        if (file != null) {
-            remotePerformer.get().publish(RemoteScreenshotResult.Saved(file))
-            finishSuccessfully()
-        } else {
-            Timber.e("ScreenCaptureService: remote screenshot save failed")
-            finishWithError()
+        try {
+            val settings = settingsRepository.get().getSettings().first()
+            val destination = resolveScreenshotDestination(settings)
+            when (val result = saveScreenshotUseCase.get().invoke(bitmap, destination.target)) {
+                is SaveScreenshotUseCase.SaveResult.Success -> {
+                    toast(getString(R.string.screen_capture_saved_to, result.destinationLabel, result.fileName))
+                    notifyFallbackIfNeeded(
+                        result.fallbackReason,
+                        result.destinationLabel,
+                        destination.selectedResourceName
+                    )
+                    remotePerformer.get().publish(RemoteScreenshotResult.Saved(result.savedPath))
+                    finishSuccessfully()
+                }
+                is SaveScreenshotUseCase.SaveResult.Failure -> {
+                    Timber.e(result.error, "ScreenCaptureService: remote screenshot save failed")
+                    finishWithError()
+                }
+            }
+        } finally {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
         }
     }
 
-    /**
-     * One PNG into the folder the app's file feature exports (`context.filesDir`), named by the
-     * shared capture grammar so the capture time is in the name (rule 26). A failed write returns
-     * null, which the caller answers as a failed capture with no file left behind.
-     */
-    private fun saveRemoteFrame(bitmap: Bitmap): File? {
-        val dir = File(applicationContext.filesDir, REMOTE_SCREENSHOT_DIR)
-        if (!dir.exists() && !dir.mkdirs()) return null
-        val fileName = CaptureFileNamer.shared.allocate(CaptureFileNamer.CaptureKind.SCREENSHOT, PNG_EXTENSION)
-        return try {
-            val file = File(dir, fileName)
-            val written = FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_FULL, out)
-            }
-            if (written) {
-                file
-            } else {
-                file.delete()
-                null
-            }
-        } catch (e: IOException) {
-            Timber.w(e, "ScreenCaptureService: remote screenshot write failed")
-            null
-        } finally {
-            bitmap.recycle()
+    private suspend fun resolveScreenshotDestination(settings: AppSettings): ResolvedDestination {
+        val resources = resourceRepository.get().getAllResourcesSync()
+        val target = ScreenshotDestinationPolicy().resolve(
+            selectedResourceId = settings.screenshotDestinationResourceId,
+            resources = resources,
+            isResourceReachable = { networkStateMonitor.get().canReach(it.type) }
+        )
+        val selectedResourceName = resources
+            .firstOrNull { it.id.toString() == settings.screenshotDestinationResourceId }
+            ?.name.orEmpty()
+        return ResolvedDestination(target = target, selectedResourceName = selectedResourceName)
+    }
+
+    private fun notifyFallbackIfNeeded(
+        fallbackReason: SaveFallbackReason?,
+        folderLabel: String,
+        selectedResourceName: String
+    ) {
+        fallbackReason?.let { reason ->
+            saveFallbackNotifier.get().notify(
+                reason = reason,
+                folderLabel = folderLabel,
+                resourceName = selectedResourceName,
+                background = true
+            )
         }
     }
 
@@ -427,6 +431,11 @@ class ScreenCaptureService : Service() {
             getParcelableExtra(EXTRA_RESULT_DATA)
         }
 
+    private data class ResolvedDestination(
+        val target: ScreenshotDestinationPolicy.Target,
+        val selectedResourceName: String
+    )
+
     private data class CaptureSpec(
         val width: Int,
         val height: Int,
@@ -444,10 +453,7 @@ class ScreenCaptureService : Service() {
         private const val CHANNEL_ID = "screen_capture_service"
         private const val NOTIFICATION_ID = NotificationIds.SCREEN_CAPTURE
         private const val VIRTUAL_DISPLAY_NAME = "screen_capture_service"
-        private const val REMOTE_SCREENSHOT_DIR = "remote-screenshots"
         private const val REMOTE_FAILED_MESSAGE = "The screenshot was not saved."
-        private const val PNG_EXTENSION = ".png"
-        private const val PNG_QUALITY_FULL = 100
 
         fun start(
             context: Context,

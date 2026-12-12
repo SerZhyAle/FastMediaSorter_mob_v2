@@ -1217,6 +1217,14 @@
       "sha256": "de1653062d82eb847b0e168a64693e7f32f2149db08ff373bf026c63f0b4e800"
     },
     {
+      "surface": "other.watchface-emblem",
+      "path": "watchface/src/main/res/drawable/brand_emblem.png",
+      "format": "png",
+      "width": 128,
+      "height": 128,
+      "sha256": "de1653062d82eb847b0e168a64693e7f32f2149db08ff373bf026c63f0b4e800"
+    },
+    {
       "surface": "other.identity-colors",
       "path": "app_v2/src/main/res/values/identity_colors.xml",
       "format": "xml",

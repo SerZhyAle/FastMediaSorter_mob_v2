@@ -1,7 +1,10 @@
 package com.sza.fastmediasorter.ui.settings
 
 import android.os.Build
+import com.sza.fastmediasorter.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,5 +92,12 @@ class SettingsActivityStateTest {
         )
 
         assertEquals(48, bottom)
+    }
+
+    @Test
+    fun opensDirectlyFromSearch_forMyDevicesAndExternalControlOnly() {
+        assertTrue(SettingsActivity.opensDirectlyFromSearch(R.id.row_my_devices))
+        assertTrue(SettingsActivity.opensDirectlyFromSearch(R.id.btnOpenExternalControl))
+        assertFalse(SettingsActivity.opensDirectlyFromSearch(R.id.row_saved_authorizations))
     }
 }

@@ -1,8 +1,88 @@
 {
   "schemaVersion": 1,
   "product": "FastMediaSorter",
-  "cliVersion": "1.0",
+  "cliVersion": "1.1",
   "commands": [
+    {
+      "name": "broadcast list",
+      "aliases": [],
+      "summary": "List active broadcasts running from this phone.",
+      "synopsis": "broadcast list",
+      "args": [],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of active broadcasts"
+        },
+        {
+          "name": "broadcasts",
+          "kind": "string",
+          "description": "JSON array of active broadcasts"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "broadcast stop",
+      "aliases": [],
+      "summary": "Stop the live broadcast of this phone, optionally matching a broadcast id.",
+      "synopsis": "broadcast stop [--id]",
+      "args": [
+        {
+          "name": "id",
+          "kind": "string",
+          "required": false,
+          "description": "broadcast id to stop; omit to stop the active broadcast"
+        }
+      ],
+      "returns": [
+        {
+          "name": "stopped",
+          "kind": "bool",
+          "description": "whether a live broadcast was stopped"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        },
+        {
+          "code": 11,
+          "meaning": "no broadcast with that id is live"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
     {
       "name": "broadcast-start",
       "aliases": [],
@@ -344,7 +424,7 @@
     {
       "name": "device power-cancel",
       "aliases": [],
-      "summary": "Cancel this device's pending power countdown; nothing ever stands on this phone.",
+      "summary": "Cancel a pending power countdown on this device.",
       "synopsis": "device power-cancel",
       "args": [],
       "returns": [],
@@ -600,6 +680,53 @@
       }
     },
     {
+      "name": "exchange status",
+      "aliases": [],
+      "summary": "Tell whether this device is connected to an exchange server and which functions are active.",
+      "synopsis": "exchange status",
+      "args": [],
+      "returns": [
+        {
+          "name": "connected",
+          "kind": "bool",
+          "description": "whether a live control stream is welcomed"
+        },
+        {
+          "name": "server",
+          "kind": "string",
+          "description": "the host and port of the exchange server"
+        },
+        {
+          "name": "since",
+          "kind": "string",
+          "description": "UTC timestamp when the session started"
+        },
+        {
+          "name": "functions",
+          "kind": "string",
+          "description": "active exchange functions on this device"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "oneshot",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
       "name": "playback-next",
       "aliases": [],
       "summary": "Skip to the next item of the list playing on this phone; done also when nothing plays.",
@@ -774,6 +901,459 @@
       "remote": {
         "confirm": "grant",
         "since": "1.0"
+      }
+    },
+    {
+      "name": "resource list",
+      "aliases": [],
+      "summary": "List the folders and network sources configured in this app.",
+      "synopsis": "resource list",
+      "args": [],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of listed resources"
+        },
+        {
+          "name": "resources",
+          "kind": "string",
+          "description": "JSON array of resources"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule add",
+      "aliases": [],
+      "summary": "Create a scheduled file operation after the person on the device confirms it.",
+      "synopsis": "schedule add --type <enum> --sourceId <int> [--targetId] [--intervalMinutes] [--startHour] [--startMinute] [--overwrite]",
+      "args": [
+        {
+          "name": "type",
+          "kind": "enum",
+          "required": true,
+          "values": [
+            "copy",
+            "move",
+            "delete",
+            "archive"
+          ],
+          "description": "operation kind: copy, move, delete or archive"
+        },
+        {
+          "name": "sourceId",
+          "kind": "int",
+          "required": true,
+          "description": "id of the source resource"
+        },
+        {
+          "name": "targetId",
+          "kind": "int",
+          "required": false,
+          "description": "id of the destination resource for copy, move or archive"
+        },
+        {
+          "name": "intervalMinutes",
+          "kind": "int",
+          "required": false,
+          "description": "repeat interval in minutes (15 to 86400)"
+        },
+        {
+          "name": "startHour",
+          "kind": "int",
+          "required": false,
+          "description": "start hour (0 to 23)"
+        },
+        {
+          "name": "startMinute",
+          "kind": "int",
+          "required": false,
+          "description": "start minute (0 to 59)"
+        },
+        {
+          "name": "overwrite",
+          "kind": "bool",
+          "required": false,
+          "description": "true to overwrite existing files at the target"
+        }
+      ],
+      "returns": [
+        {
+          "name": "id",
+          "kind": "int",
+          "description": "id of the created schedule"
+        },
+        {
+          "name": "type",
+          "kind": "string",
+          "description": "created operation kind"
+        }
+      ],
+      "risk": "writes-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the schedule was added"
+        },
+        {
+          "code": 11,
+          "meaning": "source or target resource was not found"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule history",
+      "aliases": [],
+      "summary": "Read the recent run history of one scheduled task or all of them.",
+      "synopsis": "schedule history [--id] [--limit]",
+      "args": [
+        {
+          "name": "id",
+          "kind": "int",
+          "required": false,
+          "description": "optional schedule id; omit for the recent combined log"
+        },
+        {
+          "name": "limit",
+          "kind": "int",
+          "required": false,
+          "description": "maximum entries to return (1 to 50)"
+        }
+      ],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of returned history entries"
+        },
+        {
+          "name": "entries",
+          "kind": "string",
+          "description": "JSON array of history entries"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule list",
+      "aliases": [],
+      "summary": "List the scheduled operations configured on this device.",
+      "synopsis": "schedule list",
+      "args": [],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of scheduled tasks"
+        },
+        {
+          "name": "schedules",
+          "kind": "string",
+          "description": "JSON array of scheduled tasks"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule remove",
+      "aliases": [],
+      "summary": "Remove a scheduled operation after the person on the device confirms it.",
+      "synopsis": "schedule remove --id <int>",
+      "args": [
+        {
+          "name": "id",
+          "kind": "int",
+          "required": true,
+          "description": "id of the scheduled operation to remove"
+        }
+      ],
+      "returns": [
+        {
+          "name": "removedId",
+          "kind": "int",
+          "description": "id of the removed schedule"
+        }
+      ],
+      "risk": "writes-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the schedule was removed"
+        },
+        {
+          "code": 11,
+          "meaning": "no schedule with this id exists"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule run",
+      "aliases": [],
+      "summary": "Queue a scheduled operation to run now.",
+      "synopsis": "schedule run --id <int>",
+      "args": [
+        {
+          "name": "id",
+          "kind": "int",
+          "required": true,
+          "description": "id of the scheduled operation to run now"
+        }
+      ],
+      "returns": [
+        {
+          "name": "id",
+          "kind": "int",
+          "description": "id of the queued schedule"
+        },
+        {
+          "name": "queued",
+          "kind": "bool",
+          "description": "whether the immediate run was queued"
+        }
+      ],
+      "risk": "writes-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the run was queued"
+        },
+        {
+          "code": 11,
+          "meaning": "no schedule with this id exists"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "share add",
+      "aliases": [],
+      "summary": "Share a folder from this device after the person on the device confirms it.",
+      "synopsis": "share add --folder <string> [--for]",
+      "args": [
+        {
+          "name": "folder",
+          "kind": "string",
+          "required": true,
+          "description": "name, id or persisted URI of a local folder to share"
+        },
+        {
+          "name": "for",
+          "kind": "string",
+          "required": false,
+          "description": "optional guest login on the exchange server to grant access to"
+        }
+      ],
+      "returns": [
+        {
+          "name": "name",
+          "kind": "string",
+          "description": "display name of the shared folder"
+        },
+        {
+          "name": "uri",
+          "kind": "string",
+          "description": "persisted tree URI of the share"
+        }
+      ],
+      "risk": "leaves-machine",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the folder is shared"
+        },
+        {
+          "code": 11,
+          "meaning": "no matching folder was found"
+        },
+        {
+          "code": 1,
+          "meaning": "the guest grant could not be saved"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "share list",
+      "aliases": [],
+      "summary": "List the shared folders of this device and whether sharing is active.",
+      "synopsis": "share list",
+      "args": [],
+      "returns": [
+        {
+          "name": "running",
+          "kind": "bool",
+          "description": "whether the share server is running"
+        },
+        {
+          "name": "publishing",
+          "kind": "bool",
+          "description": "whether sharing through the exchange is on"
+        },
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of shared folders"
+        },
+        {
+          "name": "shares",
+          "kind": "string",
+          "description": "JSON array of shared folders"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "share remove",
+      "aliases": [],
+      "summary": "Stop sharing a folder after the person on the device confirms it.",
+      "synopsis": "share remove --name <string>",
+      "args": [
+        {
+          "name": "name",
+          "kind": "string",
+          "required": true,
+          "description": "name or URI of the shared folder to remove"
+        }
+      ],
+      "returns": [
+        {
+          "name": "removed",
+          "kind": "string",
+          "description": "name of the removed share"
+        }
+      ],
+      "risk": "leaves-machine",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the share was removed"
+        },
+        {
+          "code": 11,
+          "meaning": "no matching share was found"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
       }
     },
     {

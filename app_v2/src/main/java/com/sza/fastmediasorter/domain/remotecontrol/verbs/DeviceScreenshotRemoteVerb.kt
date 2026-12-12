@@ -41,7 +41,7 @@ class DeviceScreenshotRemoteVerb @Inject constructor(
         performer.reset()
         return if (result is RemoteScreenshotResult.Saved) {
             RemoteCommandAnswer.done(
-                JsonObject().apply { addProperty(KEY_PATH, result.file.absolutePath) },
+                JsonObject().apply { addProperty(KEY_PATH, result.path) },
             )
         } else {
             failed()

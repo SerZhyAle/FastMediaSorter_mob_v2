@@ -275,9 +275,9 @@
     <string name="setting_mic_recording_destination_default_recordings">Default: Recordings folder (Music on Android 11 and older)</string>
     <string name="setting_screen_recording_destination_default_movies">Default: Movies folder</string>
     <string name="drive_channel_enabled_title">Files via Google Drive</string>
-    <string name="drive_channel_enabled_subtitle">Send and receive files between your own devices through your Google Drive and announce your broadcasts to them, without the exchange server</string>
+    <string name="drive_channel_enabled_subtitle">Send and receive files, announce broadcasts, and control your own devices through your Google Drive, without the exchange server</string>
     <string name="drive_channel_background_title">Check via Google Drive in the background</string>
-    <string name="drive_channel_background_subtitle">Every 15 minutes, so your other devices can open this phone\'s shared folders while the app is closed</string>
+    <string name="drive_channel_background_subtitle">Every 15 minutes, so your other devices can open this phone\'s shared folders or send commands while the app is closed</string>
     <string name="drive_channel_row_from">From %1$s</string>
     <string name="drive_channel_row_for_device">For %1$s</string>
     <string name="drive_channel_row_for_any">For any of my devices</string>

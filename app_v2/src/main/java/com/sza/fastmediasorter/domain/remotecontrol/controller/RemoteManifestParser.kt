@@ -25,6 +25,7 @@ object RemoteManifestParser {
             risk = entry.text(KEY_RISK).orEmpty(),
             args = entry.objects(KEY_ARGS).mapNotNull(::arg),
             timeoutMs = entry.wholeNumber(KEY_TIMEOUT)?.takeIf { it > 0 } ?: DEFAULT_TIMEOUT_MS,
+            returns = entry.text(KEY_RETURNS)?.takeIf(String::isNotBlank),
         )
     }
 
@@ -65,4 +66,5 @@ object RemoteManifestParser {
     private const val KEY_VALUES = "values"
     private const val KEY_DESCRIPTION = "description"
     private const val KEY_TIMEOUT = "timeoutMs"
+    private const val KEY_RETURNS = "returns"
 }

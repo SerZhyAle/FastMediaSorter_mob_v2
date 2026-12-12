@@ -65,6 +65,14 @@ class ManageRemoteControlUseCase @Inject constructor(
 
     val recentLog: Flow<List<RemoteCommandLogEntry>> get() = repository.recentLog
 
+    val firstSignInPrompted: Flow<Boolean> get() = repository.firstSignInPrompted
+
+    val refusalReofferDismissed: Flow<Boolean> get() = repository.refusalReofferDismissed
+
+    val optedInViaPrompt: Flow<Boolean> get() = repository.optedInViaPrompt
+
+    val offeredDeviceIds: Flow<Set<String>> get() = repository.offeredDeviceIds
+
     /** Whether a held exchange entry can carry commands at all; without one the switch has nothing to listen to. */
     val canListen: Flow<Boolean>
         get() = accounts.entries.map { entries -> entries.any(DeviceExchangeAccountEntry::acceptsCommands) }
@@ -106,4 +114,27 @@ class ManageRemoteControlUseCase @Inject constructor(
 
     suspend fun setMode(deviceId: String, riskClass: RemoteRiskClass, mode: RemoteConsentMode) =
         repository.setClassMode(deviceId, riskClass, mode)
+
+    /**
+     * REMOTE-CONTROL 0.15 rule 8 "Yes": turns listening on and grants current `e2e-v1` devices `safe` / `always`
+     * only, recording each offered id so only devices joining later can trigger a one-time follow-up offer.
+     */
+    suspend fun enableWithCurrentDevices() {
+        repository.setListening(true)
+        repository.markFirstSignInPrompted(accepted = true)
+        val found = candidates().devices
+        found.forEach { repository.grant(it.deviceId, it.deviceName) }
+        repository.markDevicesOffered(found.mapTo(HashSet(), RemoteControllerCandidate::deviceId))
+    }
+
+    suspend fun declineFirstSignInPrompt() = repository.markFirstSignInPrompted(accepted = false)
+
+    suspend fun dismissRefusalReoffer() = repository.markRefusalReofferDismissed()
+
+    suspend fun acceptNewDeviceOffer(deviceId: String, deviceName: String) {
+        repository.grant(deviceId, deviceName)
+        repository.markDevicesOffered(setOf(deviceId))
+    }
+
+    suspend fun dismissNewDeviceOffer(deviceId: String) = repository.markDevicesOffered(setOf(deviceId))
 }

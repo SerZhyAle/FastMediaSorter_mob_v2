@@ -23,9 +23,7 @@ import java.io.ByteArrayInputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * Replays the four DEVICE-EXCHANGE server frame transcript corpora:
@@ -166,33 +164,18 @@ class ServerTranscriptFrameReplayTest {
         val server = ServerSocket(0)
         try {
             val (client, entry) = buildClipboardClient(server.localPort)
-            val queue = ArrayBlockingQueue<Boolean>(1)
-            thread(isDaemon = true) {
-                server.accept().use { socket ->
-                    val input = socket.getInputStream()
-                    val output = socket.getOutputStream()
-                    checkNotNull(DeviceExchangeFrameCodec.read(input))
-                    sendWelcome(output)
-                    handleDirectoryList(input, output)
-                    val getReq = DeviceExchangeFrameCodec.read(
-                        input,
-                        DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
-                    )
-                    if (getReq?.type == DeviceExchangeEnvelope.TYPE_CLIPBOARD_GET) {
-                        DeviceExchangeFrameCodec.write(
-                            output,
-                            valueEnvelope,
-                            DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
-                        )
-                        output.write(rawBytes)
-                        output.flush()
-                        queue.put(true)
-                    }
-                }
+            val seen = FakeExchangeServer(server, emptyDirectory()).serve(clipboardWelcome()) { _, _, output ->
+                DeviceExchangeFrameCodec.write(
+                    output,
+                    valueEnvelope,
+                    DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
+                )
+                output.write(rawBytes)
+                output.flush()
             }
             val targetFile = folder.newFile("clipboard_received.txt")
             val answer = client.get(entry, null, targetFile, keySource) {}
-            assertTrue(checkNotNull(queue.poll(3, TimeUnit.SECONDS)))
+            assertEquals(DeviceExchangeEnvelope.TYPE_CLIPBOARD_GET, seen.poll(3, TimeUnit.SECONDS)?.type)
             assertTrue("result should be Received", answer.result is ExchangeClipboardGetResult.Received)
             assertEquals(
                 "decrypted text must match fmsw-234 sealed-clipboard",
@@ -210,37 +193,22 @@ class ServerTranscriptFrameReplayTest {
         val server = ServerSocket(0)
         try {
             val (client, entry) = buildClipboardClient(server.localPort)
-            val queue = ArrayBlockingQueue<Boolean>(1)
-            thread(isDaemon = true) {
-                server.accept().use { socket ->
-                    val input = socket.getInputStream()
-                    val output = socket.getOutputStream()
-                    checkNotNull(DeviceExchangeFrameCodec.read(input))
-                    sendWelcome(output)
-                    handleDirectoryList(input, output)
-                    val getReq = DeviceExchangeFrameCodec.read(
-                        input,
-                        DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
-                    )
-                    if (getReq?.type == DeviceExchangeEnvelope.TYPE_CLIPBOARD_GET) {
-                        val clearEnvelope = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CLIPBOARD_VALUE) {
-                            addProperty("clipId", "legacy-clip")
-                            addProperty("kind", "text")
-                            addProperty("size", 12)
-                            addProperty("sha256", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
-                            addProperty("storedAt", "2026-10-14T10:00:00Z")
-                        }
-                        DeviceExchangeFrameCodec.write(
-                            output,
-                            clearEnvelope,
-                            DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
-                        )
-                        queue.put(true)
-                    }
-                }
+            val clearEnvelope = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CLIPBOARD_VALUE) {
+                addProperty("clipId", "legacy-clip")
+                addProperty("kind", "text")
+                addProperty("size", 12)
+                addProperty("sha256", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+                addProperty("storedAt", "2026-10-14T10:00:00Z")
+            }
+            val seen = FakeExchangeServer(server, emptyDirectory()).serve(clipboardWelcome()) { _, _, output ->
+                DeviceExchangeFrameCodec.write(
+                    output,
+                    clearEnvelope,
+                    DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
+                )
             }
             val clearAnswer = client.get(entry, null, folder.newFile("clear.txt"), keySource) {}
-            assertTrue(checkNotNull(queue.poll(3, TimeUnit.SECONDS)))
+            assertEquals(DeviceExchangeEnvelope.TYPE_CLIPBOARD_GET, seen.poll(3, TimeUnit.SECONDS)?.type)
             assertEquals(ExchangeClipboardGetResult.Unsealed, clearAnswer.result)
         } finally {
             server.close()
@@ -298,28 +266,15 @@ class ServerTranscriptFrameReplayTest {
         return DeviceExchangeClipboardClient(accounts) to entry
     }
 
-    private fun sendWelcome(output: java.io.OutputStream) {
-        DeviceExchangeFrameCodec.write(
-            output,
-            DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME) {
-                val feats = JsonArray().apply {
-                    add("clipboard")
-                    add("sealed")
-                }
-                add("features", feats)
-            },
-        )
+    private fun clipboardWelcome() = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME) {
+        val feats = JsonArray().apply {
+            add("clipboard")
+            add("sealed")
+        }
+        add("features", feats)
     }
 
-    private fun handleDirectoryList(input: java.io.InputStream, output: java.io.OutputStream) {
-        val listReq = DeviceExchangeFrameCodec.read(input, DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED)
-        if (listReq?.type == DeviceExchangeEnvelope.TYPE_LIST) {
-            DeviceExchangeFrameCodec.write(
-                output,
-                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
-                    addProperty("revision", 1)
-                },
-            )
-        }
+    private fun emptyDirectory() = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+        addProperty("revision", 1)
     }
 }

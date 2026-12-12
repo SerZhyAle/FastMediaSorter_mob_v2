@@ -88,6 +88,12 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     COMMAND_EXPIRED("expired", Kind.COMMAND, null),
     COMMAND_TIMEOUT("timeout", Kind.COMMAND, null),
 
+    /**
+     * Proposed row of DEVICE-EXCHANGE (PROPOSAL-2026-12-12-message-words-first-contact-shared-word-tls, point 4):
+     * the account directory lists no other device yet. Stays [Kind.PRODUCT] until folded into the contract table.
+     */
+    NO_OTHER_DEVICE("no-other-device", Kind.PRODUCT, null),
+
     /** This device's secret store refused the token it was given; not a table row. */
     TOKEN_NOT_STORED("token-not-stored", Kind.PRODUCT, null);
 

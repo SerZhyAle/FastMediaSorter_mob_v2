@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">Створити тікет</string>
-    <string name="ticket_inbox_row_subtitle">Надішліть собі завдання з голосовою нотаткою, знімками екрана та журналами - воно прийде на ваш комп’ютер через ваш Google Диск</string>
+    <string name="ticket_inbox_row_subtitle">Надішліть собі завдання з голосовою нотаткою, знімками екрана та журналами - воно прийде на ваш комп’ютер через акаунт обміну, спільну теку або Google Диск</string>
     <string name="ticket_inbox_text_hint">Що потрібно зробити</string>
     <string name="ticket_inbox_project_label">Проєкт</string>
     <string name="ticket_inbox_project_none">Без проєкту - розібрати на ПК</string>
@@ -19,7 +19,7 @@
     <string name="ticket_inbox_state_queued">У черзі - піде, щойно з\'явиться мережа</string>
     <string name="ticket_inbox_state_waiting">Чекає надсилання на Диск: %1$s</string>
     <string name="ticket_inbox_state_sent">На Диску - чекає на ПК</string>
-    <string name="ticket_inbox_state_processed">оброблено: %1$s</string>
+    <string name="ticket_inbox_state_processed">Оформлено: %1$s</string>
     <string name="ticket_inbox_state_failed">ПК відхилив: %1$s</string>
     <string name="ticket_inbox_empty_draft">Спочатку напишіть текст або прикріпіть файл</string>
     <string name="ticket_inbox_queued_notice">Тікет поставлено в чергу на надсилання</string>
@@ -56,7 +56,7 @@
     <string name="ticket_inbox_voice_caption">Запис</string>
     <string name="ticket_inbox_attach_caption">Файл</string>
     <string name="ticket_inbox_logs_caption">Лог</string>
-    <string name="ticket_inbox_destination_exchange_direct">Цей комп\'ютер (акаунт обміну)</string>
+    <string name="ticket_inbox_destination_exchange_direct">Мій комп\'ютер</string>
     <string name="ticket_inbox_state_direct_sent">На сервері - чекає комп\'ютер</string>
     <string name="ticket_inbox_state_direct_received">Отримано комп\'ютером</string>
     <string name="ticket_inbox_state_direct_waiting">Чекає на надсилання на комп\'ютер: %1$s</string>
@@ -65,9 +65,24 @@
     <string name="ticket_inbox_direct_reason_capacity">Сервер зараз зайнятий. Тікет залишається на телефоні й буде надіслано знову.</string>
     <string name="ticket_inbox_direct_reason_not_supported">Цей сервер обміну поки не підтримує прямі тікети. Оновіть сервер або виберіть інше призначення.</string>
     <string name="ticket_inbox_direct_reason_guest">Гостьовий акаунт не може надсилати прямі тікети. Увійдіть у свій акаунт або виберіть інше призначення.</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">Сервер обміну цього разу не прийняв тікет. Тікет залишається на телефоні й буде надісланий знову.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Не вдалося зв\'язатися з сервером обміну - перевірте підключення та спробуйте пізніше.</string>
     <string name="ticket_inbox_refusal_expired">строк дії тікета сплив до того, як комп\'ютер його відкрив - натисніть «Надіслати ще раз»</string>
     <string name="ticket_inbox_intro">Завдання для себе: воно доставляється на ваш комп’ютер. Щоб написати комусь іншому, скористайтеся «Надіслати відгук».</string>
     <string name="ticket_inbox_account">Обліковий запис Google: %1$s</string>
     <string name="ticket_inbox_account_none">Вхід в обліковий запис Google ще не виконано. Тікет почекає на телефоні, доки ви не дозволите доступ до Google Диска.</string>
+    <string name="ticket_inbox_too_large">Нотатка завелика (ліміт %1$d МБ) - приберіть принаймні %2$d МБ вкладень</string>
+    <string name="ticket_inbox_too_many_files">Забагато файлів у нотатці (ліміт %1$d) - приберіть принаймні %2$d</string>
+    <string name="ticket_inbox_state_processed_triage">Чекає розбору на комп\'ютері (%1$s)</string>
+    <string name="ticket_inbox_triage_label">Розбір на комп\'ютері</string>
+    <string name="ticket_inbox_refusal_not_found">Не оформлено - сервер більше не зберігає цю нотатку. Натисніть «Надіслати знову».</string>
+    <string name="ticket_inbox_refusal_already_filed">Цю нотатку вже оформлено на комп\'ютері</string>
+    <string name="ticket_inbox_refusal_already_filed_as">Цю нотатку вже оформлено як %1$s</string>
+    <string name="ticket_inbox_duplicate_filed_title">Вже оформлено</string>
+    <string name="ticket_inbox_duplicate_filed_message">Цю нотатку вже оформлено як %1$s. Змініть текст, якщо хочете оформити окрему нотатку.</string>
+    <string name="ticket_inbox_duplicate_pending_title">Вже у списку</string>
+    <string name="ticket_inbox_duplicate_pending_message">Ця нотатка вже надсилається. Повторне надсилання створить дублікат.</string>
+    <string name="ticket_inbox_duplicate_send_anyway">Надіслати все одно</string>
+    <string name="ticket_inbox_state_sending">Надсилається..</string>
+    <string name="ticket_inbox_state_sending_progress">Надсилається: %1$s із %2$s</string>
 </resources>

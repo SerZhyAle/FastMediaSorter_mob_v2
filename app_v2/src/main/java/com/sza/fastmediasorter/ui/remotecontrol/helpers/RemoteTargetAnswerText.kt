@@ -15,15 +15,24 @@ import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
  */
 internal object RemoteTargetAnswerText {
 
-    fun text(context: Context, outcome: RemoteSendOutcome): String = when (outcome) {
-        is RemoteSendOutcome.Answered -> answered(context, outcome)
-        is RemoteSendOutcome.ServerRefused -> row(context, serverRow(outcome.reason))
-        RemoteSendOutcome.TimedOut -> row(context, ExchangeMessage.COMMAND_TIMEOUT)
-        RemoteSendOutcome.NotSent -> row(context, ExchangeMessage.UNREACHABLE_SERVER)
-        RemoteSendOutcome.SealedFailed -> row(context, ExchangeMessage.SEALED_FAILED)
+    fun text(context: Context, outcome: RemoteSendOutcome, targetProduct: String? = null): String = when (outcome) {
+        is RemoteSendOutcome.Answered -> answered(context, outcome, targetProduct)
+        is RemoteSendOutcome.ServerRefused -> row(context, serverRow(outcome.reason), targetProduct)
+        RemoteSendOutcome.TimedOut -> row(context, ExchangeMessage.COMMAND_TIMEOUT, targetProduct)
+        RemoteSendOutcome.NotSent -> row(context, ExchangeMessage.UNREACHABLE_SERVER, targetProduct)
+        RemoteSendOutcome.SealedFailed -> row(context, ExchangeMessage.SEALED_FAILED, targetProduct)
     }
 
-    private fun row(context: Context, message: ExchangeMessage): String = ExchangeMessageText.twoParts(context, message)
+    private fun row(context: Context, message: ExchangeMessage, targetProduct: String?): String {
+        val base = ExchangeMessageText.twoParts(context, message)
+        return if (message == ExchangeMessage.COMMAND_UNAVAILABLE &&
+            RemoteDeviceWords.isWindowsProduct(targetProduct)
+        ) {
+            base + "\n" + context.getString(R.string.external_control_unavailable_windows_signin)
+        } else {
+            base
+        }
+    }
 
     // A clear `not-permitted` is the server refusing a guest account, which item CZ already words (item GE).
     private fun serverRow(reason: String): ExchangeMessage =
@@ -33,17 +42,17 @@ internal object RemoteTargetAnswerText {
             ExchangeMessage.ofCommand(reason)
         }
 
-    private fun answered(context: Context, answer: RemoteSendOutcome.Answered): String {
+    private fun answered(context: Context, answer: RemoteSendOutcome.Answered, targetProduct: String?): String {
         val word = context.getString(RemoteCommandLogText.outcomeRes(answer.status, answer.reason))
         val done = answer.status == RemoteCommandAnswer.STATUS_DONE ||
             answer.status == RemoteCommandAnswer.STATUS_ACCEPTED
-        return if (done) dataLines(context, word, answer) else refusal(context, answer)
+        return if (done) dataLines(context, word, answer) else refusal(context, answer, targetProduct)
     }
 
     // A reason without a row of its own is the generic refusal with the word of the answer's status (item GE).
-    private fun refusal(context: Context, answer: RemoteSendOutcome.Answered): String {
+    private fun refusal(context: Context, answer: RemoteSendOutcome.Answered, targetProduct: String?): String {
         val message = ExchangeMessage.ofCommand(answer.reason)
-        if (message != ExchangeMessage.REFUSED) return row(context, message)
+        if (message != ExchangeMessage.REFUSED) return row(context, message, targetProduct)
         return context.getString(
             R.string.external_control_answer_refused,
             context.getString(ExchangeMessageText.what(message)),

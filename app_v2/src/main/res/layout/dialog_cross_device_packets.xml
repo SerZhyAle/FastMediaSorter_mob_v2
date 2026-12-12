@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S3040: the pending cross-device packet queue (Settings -> Data / Cloud transfer).
      Every view id must mirror layout-land/dialog_cross_device_packets.xml (one ViewBinding). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="@dimen/padding_normal">
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/padding_normal">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -90,12 +94,12 @@
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/listCrossDevicePackets"
-        android:focusedByDefault="true"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dialog_list_max_height"
         android:layout_marginBottom="@dimen/margin_small"
         android:nextFocusUp="@+id/btnDriveChannelPortal"
-        android:nextFocusDown="@+id/btnCrossDeviceSendSettings" />
+        android:nextFocusDown="@+id/btnCrossDeviceSendSettings"
+        android:visibility="gone" />
 
     <!-- S3040: runs while the settings packet upload (or any queue call) is in flight. -->
     <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -111,27 +115,26 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:gravity="end"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCrossDeviceSendSettings"
             style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/margin_small"
-            android:nextFocusRight="@+id/btnCrossDeviceRemoveExpired"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:nextFocusUp="@+id/listCrossDevicePackets"
+            android:nextFocusDown="@+id/btnCrossDeviceRemoveExpired"
             android:text="@string/cross_device_transfer_send_to_device" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCrossDeviceRemoveExpired"
             style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/margin_small"
-            android:nextFocusLeft="@+id/btnCrossDeviceSendSettings"
-            android:nextFocusRight="@+id/btnCrossDevicePacketsClose"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:nextFocusUp="@+id/btnCrossDeviceSendSettings"
+            android:nextFocusDown="@+id/btnCrossDevicePacketsClose"
             android:text="@string/cross_device_transfer_remove_expired" />
 
         <com.google.android.material.button.MaterialButton
@@ -139,9 +142,13 @@
             style="@style/Widget.FastMediaSorter.Button.DialogCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:nextFocusLeft="@+id/btnCrossDeviceRemoveExpired"
+            android:layout_gravity="end"
+            android:focusedByDefault="true"
+            android:nextFocusUp="@+id/btnCrossDeviceRemoveExpired"
             android:text="@string/close" />
 
     </LinearLayout>
 
-</LinearLayout>
+    </LinearLayout>
+
+</ScrollView>

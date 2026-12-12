@@ -1233,9 +1233,9 @@
 
         <!-- Text/Link share receiver: handles plain-text from Instagram, browsers, etc.
              Downloads a shared link, otherwise creates a .txt file in temp cache and shows the Copy-to dialog.
-             S5093: no label or icon of its own - while it is enabled it is the one text row of the application
-             and must look like the application. -->
-        <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:targetActivity=".ui.share.ReceiveShareActivity">
+             S5572: labelled "Download media file(s)" so the IntentResolver menu clearly distinguishes it
+             from .LauncherPlaceShare when the optional desktop-place share target is enabled. -->
+        <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:label="@string/share_target_download_media_label" android:targetActivity=".ui.share.ReceiveShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

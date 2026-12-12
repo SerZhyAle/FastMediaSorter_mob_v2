@@ -150,6 +150,62 @@ class DeviceExchangeAccountRepositoryTest {
     }
 
     @Test
+    fun `first contact string pin mismatch returns CertificateNotNamed and stores nothing`() = runTest {
+        enrollAnswers(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN))
+
+        val result = repository().enroll(SERVER_A, LOGIN, PIN, password, enrollment, pinFromString = true)
+
+        assertEquals(DeviceExchangeEnrollResult.CertificateNotNamed(PIN, OTHER_PIN), result)
+        assertTrue(store.snapshot().isEmpty())
+    }
+
+    @Test
+    fun `first contact registration string pin mismatch returns CertificateNotNamed and stores nothing`() = runTest {
+        val invitation = DeviceExchangeInvitation.OneTime("q3Vb7YtK0xP2mN9s-_R4wA")
+        coEvery { client.register(any(), any(), any(), any()) } returns
+            DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN)
+
+        val result = repository().register(
+            SERVER_A,
+            LOGIN,
+            PIN,
+            password,
+            invitation,
+            enrollment,
+            pinFromString = true,
+        )
+
+        assertEquals(DeviceExchangeEnrollResult.CertificateNotNamed(PIN, OTHER_PIN), result)
+        assertTrue(store.snapshot().isEmpty())
+    }
+
+    @Test
+    fun `a string pin for a held entry keeps the held pin and returns CertificateChanged on mismatch`() = runTest {
+        store.put(held(SERVER_A).copy(pinnedCertificate = PIN, pinnedKey = KEY))
+        val sent = mutableListOf<DeviceExchangeAccountEntry>()
+        coEvery { client.enroll(any(), any(), any()) } answers {
+            sent += firstArg<DeviceExchangeAccountEntry>()
+            DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN)
+        }
+
+        val result = repository().enroll(SERVER_A, LOGIN, OTHER_PIN, password, enrollment, pinFromString = true)
+
+        assertEquals(PIN, sent.single().pinnedCertificate)
+        assertEquals(KEY, sent.single().pinnedKey)
+        assertEquals(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN), result)
+    }
+
+    @Test
+    fun `a held entry pin mismatch without a string pin stays CertificateChanged`() = runTest {
+        store.put(held(SERVER_A).copy(pinnedCertificate = PIN, pinnedKey = KEY))
+        enrollAnswers(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN))
+
+        val result = repository().enroll(SERVER_A, LOGIN, null, password, enrollment)
+
+        assertEquals(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN), result)
+    }
+
+    @Test
     fun `a guest outgoing entry is no producer`() = runTest {
         store.put(held(SERVER_A).copy(outgoing = true, accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST))
         val repository = repository()

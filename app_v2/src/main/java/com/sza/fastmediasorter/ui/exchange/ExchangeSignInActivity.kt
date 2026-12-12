@@ -42,6 +42,9 @@ class ExchangeSignInActivity : AppCompatActivity() {
         MyDevicesDialogManager(this, viewModel, launchers)
     }
 
+    private val openMyDevicesOnSuccess: Boolean
+        get() = intent?.getBooleanExtra(EXTRA_OPEN_MY_DEVICES, true) ?: true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) {
@@ -50,13 +53,37 @@ class ExchangeSignInActivity : AppCompatActivity() {
         }
 
         collectOnLifecycle(viewModel.signIn) { state ->
-            dialogs.renderSignIn(state)
             if (state is ExchangeSignInState.Done) {
-                finish()
+                finishAfterSignIn(state)
+            } else {
+                dialogs.renderSignIn(state)
             }
         }
 
         handleIncomingIntent(intent)
+    }
+
+    private fun finishAfterSignIn(state: ExchangeSignInState.Done) {
+        if (openMyDevicesOnSuccess) {
+            dialogs.dismissSignInQuietly()
+            // Stay in the calling task so Back from My devices returns directly to the launching app.
+            startActivity(
+                MyDevicesActivity.createPostSignInIntent(
+                    context = this,
+                    endpoint = state.endpoint.toString(),
+                    identity = state.entryIdentity,
+                    registered = state.registered,
+                    askRemoteControl = state.askRemoteControl,
+                )
+            )
+        } else {
+            dialogs.renderSignIn(state)
+            setResult(
+                RESULT_OK,
+                Intent().putExtra(EXTRA_ASK_REMOTE_CONTROL, state.askRemoteControl),
+            )
+        }
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -111,13 +138,19 @@ class ExchangeSignInActivity : AppCompatActivity() {
     companion object {
         const val ACTION_SIGN_IN_PREFILL = "com.sza.fastmediasorter.action.EXCHANGE_SIGN_IN"
         const val EXTRA_CONNECTION_STRING = "extra_connection_string"
+        const val EXTRA_OPEN_MY_DEVICES = "extra_open_my_devices"
+        const val EXTRA_ASK_REMOTE_CONTROL = "extra_ask_remote_control"
 
-        fun createIntent(context: Context, connectionString: String? = null): Intent =
-            Intent(context, ExchangeSignInActivity::class.java).apply {
-                if (connectionString != null) {
-                    action = ACTION_SIGN_IN_PREFILL
-                    putExtra(EXTRA_CONNECTION_STRING, connectionString)
-                }
+        fun createIntent(
+            context: Context,
+            connectionString: String? = null,
+            openMyDevicesOnSuccess: Boolean = true,
+        ): Intent = Intent(context, ExchangeSignInActivity::class.java).apply {
+            putExtra(EXTRA_OPEN_MY_DEVICES, openMyDevicesOnSuccess)
+            if (connectionString != null) {
+                action = ACTION_SIGN_IN_PREFILL
+                putExtra(EXTRA_CONNECTION_STRING, connectionString)
             }
+        }
     }
 }

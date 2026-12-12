@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeResourceAccess
 import com.sza.fastmediasorter.ui.exchange.ExchangeDirectoryRow
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 
 /**
  * The rows of "From my devices": a device line with presence in words, never colour alone (S4116 3.3), then its
@@ -72,7 +73,13 @@ class ExchangeDirectoryAdapter(
                 if (row.online) R.string.exchange_devices_device_online else R.string.exchange_devices_device_offline
             )
             binding.textExchangeDirectoryDetails.text = row.product
-                ?.let { context.getString(R.string.exchange_devices_device_details, it, presence) }
+                ?.let {
+                    context.getString(
+                        R.string.exchange_devices_device_details,
+                        RemoteDeviceWords.program(context, it),
+                        presence,
+                    )
+                }
                 ?: presence
         }
 

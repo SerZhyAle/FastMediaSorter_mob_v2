@@ -2456,9 +2456,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "SFTP server",
-      "titleRu": "SFTP-сервер",
-      "titleUk": "SFTP-сервер"
+      "titleEn": "Share folders from this phone",
+      "titleRu": "Делиться папками с телефона",
+      "titleUk": "Ділитися теками з телефона"
     },
     {
       "key": "rowShowHiddenFiles",

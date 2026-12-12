@@ -59,6 +59,29 @@
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 android:textColor="?attr/colorPrimary"
                 android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExchangeServerDevices"
+                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:clickable="true"
+                android:focusable="true"
+                android:nextFocusRight="@id/btnExchangeServerMenu"
+                android:text="@string/exchange_devices_menu_devices" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExchangeServerSignInAgain"
+                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:clickable="true"
+                android:focusable="true"
+                android:nextFocusRight="@id/btnExchangeServerMenu"
+                android:text="@string/exchange_devices_menu_sign_in_again"
+                android:visibility="gone" />
         </LinearLayout>
 
         <ImageButton
@@ -69,6 +92,7 @@
             android:clickable="true"
             android:contentDescription="@string/exchange_devices_card_menu"
             android:focusable="true"
+            android:nextFocusLeft="@id/btnExchangeServerDevices"
             android:src="@drawable/ic_more_vert" />
     </LinearLayout>
 </com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>

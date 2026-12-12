@@ -281,6 +281,11 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.withLauncher { copy(desktopDoubleTapLockEnabled = isChecked) } }
         }
+        binding.rowLauncherOfferIncomingLinksOnDesktop.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            launcherRoleManager.applyPlaceShareState(isChecked)
+            viewModel.updateSettings { it.withLauncher { copy(offerIncomingLinksOnDesktop = isChecked) } }
+        }
         requireNotNull(screenTimeoutSettingsManager).setupRow()
         setupWidgetBackdropAlphaRow()
         binding.rowLauncherOpenHomeSettings.isVisible = launcherRoleManager.isHomeRoleOfferable()
@@ -473,6 +478,9 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             binding.rowLauncherDesktopDoubleTapLock.setCheckedSilently(
                 settings.launcherDesktopDoubleTapLockEnabled,
             )
+            binding.rowLauncherOfferIncomingLinksOnDesktop.setCheckedSilently(
+                settings.launcherOfferIncomingLinksOnDesktop,
+            )
             val densityIndex = AppSettings.LAUNCHER_DENSITY_OPTIONS.indexOf(settings.launcherDensityFactor)
             binding.rowLauncherDensity.setSelection(if (densityIndex >= 0) densityIndex else DENSITY_DEFAULT_INDEX)
             // S2730: the row leads to the launcher screens screen, so it states that screen's subject -
@@ -483,6 +491,9 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             isUpdatingFromSettings = false
         }
         collectOnLifecycle(launcherViewModel.resetResult) { succeeded ->
+            if (succeeded) {
+                launcherRoleManager.applyPlaceShareState(false)
+            }
             Snackbar.make(
                 binding.root,
                 if (succeeded) {

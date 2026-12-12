@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.model.feedback
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
+import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 
 /** S4573: one folder the feedback can be delivered into; [viaExchange] = reached through the exchange server. */
 data class FeedbackFolder(val resourceId: Long, val name: String, val viaExchange: Boolean)
@@ -19,8 +20,17 @@ data class FeedbackFolderChoice(
     val selectedId: Long? = null,
     val directAvailable: Boolean = false,
     val directSelected: Boolean = false,
-    val lastPacket: TicketOutboxEntry? = null
+    val lastPacket: TicketOutboxEntry? = null,
+    val directStatus: TicketDirectChannelStatus = TicketDirectChannelStatus.NotConfigured
 ) {
+    /** S5554: true when an exchange ticket account is configured even if no receiver is online yet. */
+    val directConfigured: Boolean
+        get() = directStatus !is TicketDirectChannelStatus.NotConfigured
+
+    /** S5554: display names of ready ticket-inbox computers on the exchange account. */
+    val directReceiverNames: List<String>
+        get() = (directStatus as? TicketDirectChannelStatus.Ready)?.receiverNames.orEmpty()
+
     /** S4806: the active feedback destination, or null for "None - Send to.. only". */
     val selectedDestination: TicketDestination?
         get() = when {

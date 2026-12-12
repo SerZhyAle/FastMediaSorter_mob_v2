@@ -1044,7 +1044,7 @@
     <string name="wear_exchange_servers_title">Серверы обмена</string>
     <string name="wear_exchange_servers_empty">Серверов пока нет. На телефоне откройте сервер в «Моих устройствах» и выберите «Подключить часы».</string>
     <string name="wear_exchange_login">Логин: %1$s</string>
-    <string name="wear_exchange_outgoing_label">Исходящий</string>
+    <string name="wear_exchange_outgoing_label">Исходящая</string>
     <string name="wear_exchange_make_outgoing">Сделать исходящим</string>
     <string name="wear_exchange_remove">Убрать</string>
     <string name="wear_exchange_remove_confirm">Убрать этот сервер с часов?</string>
@@ -1218,4 +1218,7 @@
     <string name="wear_battery_just_now">только что</string>
     <string name="wear_image_decode_format_failed">%1$s не удалось показать на часах. Откройте его на телефоне.</string>
     <string name="wear_image_decode_failed">Не удалось показать это изображение. Откройте его на телефоне.</string>
+    <string name="wear_exchange_state_connected">Подключено</string>
+    <string name="wear_exchange_state_no_connection">Нет связи</string>
+    <string name="wear_exchange_state_removed">Удалено из аккаунта</string>
 </resources>

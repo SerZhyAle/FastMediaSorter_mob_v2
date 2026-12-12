@@ -14,25 +14,34 @@ class LauncherTaskbarRecentMenuManager(
 
     private var window: ListPopupWindow? = null
 
-    /** Shows the same modal action-list presentation as other launcher long-press menus. */
-    fun show(anchor: View, command: LauncherCellCommand): Boolean {
+    /** Shows the same modal action-list presentation as other launcher long-press menus, naming [title] at top. */
+    fun show(anchor: View, command: LauncherCellCommand, title: String? = null): Boolean {
         if (!anchor.isAttachedToWindow) return false
         dismiss()
         val context = anchor.context
-        val rows = listOf(
-            LauncherAppMenuRow.Action(
-                context.getString(R.string.launcher_app_action_launch),
-                R.drawable.ic_open_in_browse,
-            ) { launchCommand(command) },
-            LauncherAppMenuRow.Action(
-                context.getString(R.string.launcher_app_action_pin_taskbar),
-                R.drawable.ic_pin,
-            ) { pinCommand(command) },
-            LauncherAppMenuRow.Action(
-                context.getString(R.string.launcher_recent_action_remove),
-                R.drawable.ic_clear,
-            ) { removeFromRecents(command) },
-        )
+        val rows = buildList {
+            if (!title.isNullOrBlank()) {
+                add(LauncherAppMenuRow.Header(title))
+            }
+            add(
+                LauncherAppMenuRow.Action(
+                    context.getString(R.string.launcher_app_action_launch),
+                    R.drawable.ic_open_in_browse,
+                ) { launchCommand(command) },
+            )
+            add(
+                LauncherAppMenuRow.Action(
+                    context.getString(R.string.launcher_app_action_pin_taskbar),
+                    R.drawable.ic_pin,
+                ) { pinCommand(command) },
+            )
+            add(
+                LauncherAppMenuRow.Action(
+                    context.getString(R.string.launcher_recent_action_remove),
+                    R.drawable.ic_clear,
+                ) { removeFromRecents(command) },
+            )
+        }
         val popup = ListPopupWindow(context).apply {
             anchorView = anchor
             isModal = true
@@ -42,8 +51,9 @@ class LauncherTaskbarRecentMenuManager(
             )
             setAdapter(LauncherAppShortcutAdapter(context, rows))
             setOnItemClickListener { _, _, position, _ ->
+                val action = rows.getOrNull(position) as? LauncherAppMenuRow.Action ?: return@setOnItemClickListener
                 dismiss()
-                rows[position].onSelected()
+                action.onSelected()
             }
             setOnDismissListener { window = null }
         }

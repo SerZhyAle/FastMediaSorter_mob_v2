@@ -13,9 +13,13 @@ import com.sza.fastmediasorter.data.security.e2e.E2eSelf
 import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardFailure
 import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardKind
 import com.sza.fastmediasorter.wear.domain.model.WearServerClipboardOffer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -24,16 +28,20 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
+import java.io.IOException
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /**
  * S4227: the clipboard wire of contract DEVICE-EXCHANGE 22, sealed by 27 item DN, against a fake server on
- * loopback, plain frames.
+ * loopback enforcing the 7.2 first-envelope stream rule (a stream that asked `list` closes on `clipboard-put` or
+ * `clipboard-get`).
  */
 class WearServerClipboardClientTest {
 
@@ -50,13 +58,12 @@ class WearServerClipboardClientTest {
     }
     private val entry = WearExchangeEntry("127.0.0.1", server.localPort, "owner", DEVICE_ID, null)
     private val store = TokenStore(entry.identity)
+    private val opener = WearExchangeSessionOpener(connector, store, WearExchangeDeviceProfile("Watch", "2.6.0"))
     private val watch = E2eSelf(DEVICE_ID, E2eDeviceKey.generate())
     private val phone = E2eSelf(PHONE_ID, E2eDeviceKey.generate())
     private val keys = FakeWearExchangeE2eStore().apply { keys[DEVICE_ID] = watch.key }
-    private val client = WearServerClipboardClient(
-        WearExchangeSessionOpener(connector, store, WearExchangeDeviceProfile("Watch", "2.6.0")),
-        WearExchangeE2e(keys),
-    )
+    private val e2e = WearExchangeE2e(keys)
+    private val client = WearServerClipboardClient(opener, e2e, streams = null)
     private val content = "a picture of a cat".toByteArray()
     private val offer = WearServerClipboardOffer(
         kind = WearServerClipboardKind.IMAGE,
@@ -71,10 +78,9 @@ class WearServerClipboardClientTest {
     }
 
     @Test
-    fun `a put seals the value for the account's phone`() {
+    fun `a put seals the value for the account's phone and sends clipboard-put first on the value stream`() {
         val received = ArrayBlockingQueue<Pair<WearExchangeEnvelope, ByteArray>>(1)
-        serve { socket ->
-            val put = checkNotNull(read(socket))
+        val firstEnvelopes = serve { put, socket ->
             write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_READY))
             val size = checkNotNull(put.long("size")).toInt()
             received.offer(put to ByteArray(size).also { DataInputStream(socket.getInputStream()).readFully(it) })
@@ -84,6 +90,10 @@ class WearServerClipboardClientTest {
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Stored, result)
+        assertEquals(
+            listOf(WearExchangeEnvelope.TYPE_LIST, WearExchangeEnvelope.TYPE_CLIPBOARD_PUT),
+            firstEnvelopes.toList(),
+        )
         val (put, bytes) = checkNotNull(received.poll(WAIT_SECONDS, TimeUnit.SECONDS))
         assertEquals("sealed", put.string("kind"))
         assertNull(put.string("mimeType"))
@@ -101,8 +111,7 @@ class WearServerClipboardClientTest {
     @Test
     fun `a refused put sends no bytes`() {
         val afterRefusal = ArrayBlockingQueue<Int>(1)
-        serve { socket ->
-            read(socket)
+        serve { _, socket ->
             write(socket, refused("limit-reached"))
             afterRefusal.offer(socket.getInputStream().read())
         }
@@ -115,42 +124,38 @@ class WearServerClipboardClientTest {
 
     @Test
     fun `a guest put is refused before the envelope`() {
-        val asked = ArrayBlockingQueue<String>(1)
-        serve(accountKind = "guest") { socket -> asked.offer(read(socket)?.type ?: "closed") }
+        val firstEnvelopes = serve(accountKind = "guest") { _, _ -> }
 
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NOT_PERMITTED), result)
-        assertEquals("closed", asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(listOf(CLOSED), firstEnvelopes.toList())
     }
 
     @Test
     fun `a server without the clipboard feature is never asked`() {
-        val asked = ArrayBlockingQueue<String>(1)
-        serve(features = emptyList()) { socket -> asked.offer(read(socket)?.type ?: "closed") }
+        val firstEnvelopes = serve(features = emptyList()) { _, _ -> }
 
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NO_CLIPBOARD_FEATURE), result)
-        assertEquals("closed", asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(listOf(CLOSED), firstEnvelopes.toList())
     }
 
     @Test
     fun `a server without sealed is sent nothing`() {
-        val asked = ArrayBlockingQueue<String>(1)
-        serve(features = listOf("clipboard")) { socket -> asked.offer(read(socket)?.type ?: "closed") }
+        val firstEnvelopes = serve(features = listOf("clipboard")) { _, _ -> }
 
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NO_SEALED_FEATURE), result)
-        assertEquals("closed", asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(listOf(CLOSED), firstEnvelopes.toList())
     }
 
     @Test
-    fun `a get opens a sealed value whole`() {
+    fun `a get opens a sealed value whole and sends clipboard-get first on the value stream`() {
         val value = sealedValue(content)
-        serve { socket ->
-            read(socket)
+        val firstEnvelopes = serve { _, socket ->
             write(socket, WearExchangeEnvelope(WearExchangeEnvelope.TYPE_CLIPBOARD_VALUE, value.first))
             socket.getOutputStream().write(value.second)
             socket.getOutputStream().flush()
@@ -160,6 +165,10 @@ class WearServerClipboardClientTest {
         val result = runBlocking { client.get(entry, null, null, { sink }) {} }
 
         assertEquals(WearServerClipboardKind.IMAGE, (result as WearServerClipboardGet.Received).value.kind)
+        assertEquals(
+            listOf(WearExchangeEnvelope.TYPE_LIST, WearExchangeEnvelope.TYPE_CLIPBOARD_GET),
+            firstEnvelopes.toList(),
+        )
         assertArrayEquals(content, sink.toByteArray())
     }
 
@@ -168,8 +177,7 @@ class WearServerClipboardClientTest {
         val value = sealedValue(content)
         value.second[0] = (value.second[0].toInt() xor 1).toByte()
         value.first.addProperty("sha256", sha256Of(value.second))
-        serve { socket ->
-            read(socket)
+        serve { _, socket ->
             write(socket, WearExchangeEnvelope(WearExchangeEnvelope.TYPE_CLIPBOARD_VALUE, value.first))
             socket.getOutputStream().write(value.second)
             socket.getOutputStream().flush()
@@ -182,8 +190,7 @@ class WearServerClipboardClientTest {
 
     @Test
     fun `a clear value is never received`() {
-        serve { socket ->
-            read(socket)
+        serve { _, socket ->
             write(socket, WearExchangeEnvelope(WearExchangeEnvelope.TYPE_CLIPBOARD_VALUE, clearMembers()))
         }
 
@@ -194,8 +201,7 @@ class WearServerClipboardClientTest {
 
     @Test
     fun `an empty clipboard is answered empty`() {
-        serve { socket ->
-            read(socket)
+        serve { _, socket ->
             write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_EMPTY))
         }
 
@@ -207,8 +213,8 @@ class WearServerClipboardClientTest {
     @Test
     fun `info opens the state value and reads an empty state`() {
         val value = sealedValue(content)
-        serve { socket ->
-            read(socket)
+        serve { request, socket ->
+            assertEquals(WearExchangeEnvelope.TYPE_CLIPBOARD_INFO, request.type)
             write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_KEEPALIVE))
             val state = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_STATE) { add("value", value.first) }
             write(socket, state)
@@ -220,13 +226,92 @@ class WearServerClipboardClientTest {
         assertEquals("Phone", answered.value?.sourceDeviceName)
         assertEquals(content.size.toLong(), answered.value?.size)
 
-        serve { socket ->
-            read(socket)
+        serve { request, socket ->
+            assertEquals(WearExchangeEnvelope.TYPE_CLIPBOARD_INFO, request.type)
             write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_STATE))
             read(socket)
         }
 
         assertNull((runBlocking { client.info(entry, null) } as WearServerClipboardInfo.Answered).value)
+    }
+
+    @Test
+    fun `put reuses the live control stream for list and sends clipboard-put first on the value stream`() {
+        val liveStore = TokenStore(entry.identity, listOf(entry))
+        val liveOpener = WearExchangeSessionOpener(connector, liveStore, WearExchangeDeviceProfile("Watch", "2.6.0"))
+        val streams = WearExchangeControlStreams(liveStore, liveOpener)
+        val liveClient = WearServerClipboardClient(liveOpener, e2e, streams)
+        val controlLists = AtomicInteger()
+        val dataFirstEnvelopes = CopyOnWriteArrayList<String>()
+        serveMulti(
+            onControlList = { controlLists.incrementAndGet() },
+            onData = { first, socket ->
+                dataFirstEnvelopes.add(first.type)
+                write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_READY))
+                val size = checkNotNull(first.long("size")).toInt()
+                DataInputStream(socket.getInputStream()).readFully(ByteArray(size))
+                write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_STORED))
+            },
+        )
+
+        runBlocking {
+            val runner = launch(Dispatchers.IO) { streams.run(MutableStateFlow(true)) }
+            try {
+                val initialGen = withTimeout(WAIT_MS) { streams.live.first { entry.identity in it } }
+                    .getValue(entry.identity).generation
+                val result = liveClient.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {}
+                assertEquals(WearServerClipboardPut.Stored, result)
+                assertEquals(1, controlLists.get())
+                assertEquals(listOf(WearExchangeEnvelope.TYPE_CLIPBOARD_PUT), dataFirstEnvelopes.toList())
+                assertEquals(initialGen, streams.live.value[entry.identity]?.generation)
+            } finally {
+                runner.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun `get and info reuse the live control stream without replacing it`() {
+        val liveStore = TokenStore(entry.identity, listOf(entry))
+        val liveOpener = WearExchangeSessionOpener(connector, liveStore, WearExchangeDeviceProfile("Watch", "2.6.0"))
+        val streams = WearExchangeControlStreams(liveStore, liveOpener)
+        val liveClient = WearServerClipboardClient(liveOpener, e2e, streams)
+        val value = sealedValue(content)
+        val controlLists = AtomicInteger()
+        val dataFirstEnvelopes = CopyOnWriteArrayList<String>()
+        serveMulti(
+            onControlList = { controlLists.incrementAndGet() },
+            onControlInfo = {
+                WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CLIPBOARD_STATE) { add("value", value.first) }
+            },
+            onData = { first, socket ->
+                dataFirstEnvelopes.add(first.type)
+                write(socket, WearExchangeEnvelope(WearExchangeEnvelope.TYPE_CLIPBOARD_VALUE, value.first))
+                socket.getOutputStream().write(value.second)
+                socket.getOutputStream().flush()
+            },
+        )
+
+        runBlocking {
+            val runner = launch(Dispatchers.IO) { streams.run(MutableStateFlow(true)) }
+            try {
+                val initialGen = withTimeout(WAIT_MS) { streams.live.first { entry.identity in it } }
+                    .getValue(entry.identity).generation
+                val info = liveClient.info(entry, null) as WearServerClipboardInfo.Answered
+                assertEquals("Phone", info.value?.sourceDeviceName)
+                assertEquals(emptyList<String>(), dataFirstEnvelopes.toList())
+
+                val sink = ByteArrayOutputStream()
+                val got = liveClient.get(entry, null, null, { sink }) {}
+                assertEquals(WearServerClipboardKind.IMAGE, (got as WearServerClipboardGet.Received).value.kind)
+                assertArrayEquals(content, sink.toByteArray())
+                assertEquals(EXPECTED_CONTROL_LISTS, controlLists.get())
+                assertEquals(listOf(WearExchangeEnvelope.TYPE_CLIPBOARD_GET), dataFirstEnvelopes.toList())
+                assertEquals(initialGen, streams.live.value[entry.identity]?.generation)
+            } finally {
+                runner.cancel()
+            }
+        }
     }
 
     // What the phone put: the box over the clear members and the segments, the server's members outside.
@@ -272,30 +357,103 @@ class WearServerClipboardClientTest {
         add("devices", JsonArray().apply { add(device) })
     }
 
-    // Answers `hello` with a welcome and the client's `list` with the account's phone, then runs [script].
+    private fun welcome(
+        features: List<String> = listOf("clipboard", "sealed"),
+        accountKind: String = "member",
+    ) = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_WELCOME) {
+        add("features", JsonArray().apply { features.forEach(::add) })
+        addProperty("accountKind", accountKind)
+    }
+
+    // Enforces DEVICE-EXCHANGE 7.2: after `list` makes a stream a control stream, a data envelope closes it without
+    // answering; closing after `list` lets the client open a second stream whose first envelope reaches [script].
     private fun serve(
         features: List<String> = listOf("clipboard", "sealed"),
         accountKind: String = "member",
-        script: (Socket) -> Unit,
-    ) {
+        script: (WearExchangeEnvelope, Socket) -> Unit,
+    ): CopyOnWriteArrayList<String> {
+        val firstEnvelopes = CopyOnWriteArrayList<String>()
         thread(isDaemon = true) {
-            server.accept().use { socket ->
-                read(socket)
-                write(
-                    socket,
-                    WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_WELCOME) {
-                        add("features", JsonArray().apply { features.forEach(::add) })
-                        addProperty("accountKind", accountKind)
-                    }
-                )
-                val sealedServer = "sealed" in features && "clipboard" in features && accountKind != "guest"
-                if (sealedServer) {
-                    read(socket)
-                    write(socket, directory())
-                }
-                script(socket)
+            var awaitNext = true
+            while (awaitNext) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                awaitNext = socket.use { serveStream(it, welcome(features, accountKind), firstEnvelopes, script) }
             }
         }
+        return firstEnvelopes
+    }
+
+    private fun serveStream(
+        socket: Socket,
+        welcomeEnvelope: WearExchangeEnvelope,
+        firstEnvelopes: CopyOnWriteArrayList<String>,
+        script: (WearExchangeEnvelope, Socket) -> Unit,
+    ): Boolean {
+        read(socket)
+        write(socket, welcomeEnvelope)
+        val first = safeRead(socket)
+        firstEnvelopes.add(first?.type ?: CLOSED)
+        val listed = first?.type == WearExchangeEnvelope.TYPE_LIST
+        if (listed) write(socket, directory())
+        val request = if (listed) safeRead(socket) else first
+        val closedForSecondStream = listed && request == null
+        val invalidOnControl = listed && request?.type in DATA_ENVELOPES
+        if (request != null && !invalidOnControl) script(request, socket)
+        return closedForSecondStream
+    }
+
+    // Multi-connection fake server for tests with a persistent control stream alongside short value streams.
+    private fun serveMulti(
+        onControlList: () -> Unit = {},
+        onControlInfo: () -> WearExchangeEnvelope = {
+            WearExchangeEnvelope.of(
+                WearExchangeEnvelope.TYPE_CLIPBOARD_STATE
+            )
+        },
+        onData: (WearExchangeEnvelope, Socket) -> Unit,
+    ) {
+        thread(isDaemon = true) {
+            while (!server.isClosed) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                thread(isDaemon = true) {
+                    socket.use { handleMultiStream(it, onControlList, onControlInfo, onData) }
+                }
+            }
+        }
+    }
+
+    private fun handleMultiStream(
+        socket: Socket,
+        onControlList: () -> Unit,
+        onControlInfo: () -> WearExchangeEnvelope,
+        onData: (WearExchangeEnvelope, Socket) -> Unit,
+    ) {
+        read(socket)
+        write(socket, welcome())
+        val first = safeRead(socket) ?: return
+        if (first.type in DATA_ENVELOPES) {
+            onData(first, socket)
+            return
+        }
+        var current: WearExchangeEnvelope? = first
+        while (current != null && current.type !in DATA_ENVELOPES && current.type != WearExchangeEnvelope.TYPE_BYE) {
+            when (current.type) {
+                WearExchangeEnvelope.TYPE_KEEPALIVE ->
+                    write(socket, WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_KEEPALIVE))
+                WearExchangeEnvelope.TYPE_LIST -> {
+                    onControlList()
+                    write(socket, directory())
+                }
+                WearExchangeEnvelope.TYPE_CLIPBOARD_INFO -> write(socket, onControlInfo())
+            }
+            current = safeRead(socket)
+        }
+    }
+
+    private fun safeRead(socket: Socket): WearExchangeEnvelope? = try {
+        read(socket)
+    } catch (_: IOException) {
+        null
     }
 
     private fun read(socket: Socket): WearExchangeEnvelope? =
@@ -313,8 +471,11 @@ class WearServerClipboardClientTest {
     private fun sha256Of(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private class TokenStore(private val identity: String) : WearExchangeEntryStore {
-        override val entries: Flow<List<WearExchangeEntry>> = MutableStateFlow(emptyList())
+    private class TokenStore(
+        private val identity: String,
+        initialEntries: List<WearExchangeEntry> = emptyList(),
+    ) : WearExchangeEntryStore {
+        override val entries: Flow<List<WearExchangeEntry>> = MutableStateFlow(initialEntries)
         override suspend fun all(): List<WearExchangeEntry> = emptyList()
         override suspend fun put(entry: WearExchangeEntry) = Unit
         override suspend fun remove(identity: String) = Unit
@@ -328,6 +489,13 @@ class WearServerClipboardClientTest {
         const val DEVICE_ID = "d3ViZGV2aWNlaWQxMjM0"
         const val PHONE_ID = "cGhvbmVwaG9uZXBob25l"
         const val TOKEN = "token-1"
+        const val CLOSED = "closed"
         const val WAIT_SECONDS = 5L
+        const val WAIT_MS = 5_000L
+        const val EXPECTED_CONTROL_LISTS = 2
+        val DATA_ENVELOPES = setOf(
+            WearExchangeEnvelope.TYPE_CLIPBOARD_PUT,
+            WearExchangeEnvelope.TYPE_CLIPBOARD_GET,
+        )
     }
 }

@@ -339,6 +339,8 @@
       "reason": "Shown when a broadcast link is ready to send; the broadcast page explains links." },
     { "id": "dialog_exchange_sign_in", "name": "Sign in to the exchange server", "form": "inherit", "parent": "MyDevicesActivity",
       "reason": "Opened from My devices or a sign-in link; the My devices page explains the sign-in fields." },
+    { "id": "dialog_exchange_trust", "name": "Confirm this server", "form": "none",
+      "reason": "Confirmation when connecting to an unknown or changed exchange server; its message and expandable Details are the whole explanation (CONTEXT-HELP rule 4)." },
     { "id": "dialog_exchange_edit_address", "name": "Server address", "form": "inherit", "parent": "MyDevicesActivity",
       "reason": "Opened from a server card of My devices; the My devices page explains the address." },
     { "id": "dialog_exchange_share_server", "name": "Share the server", "form": "inherit", "parent": "MyDevicesActivity",

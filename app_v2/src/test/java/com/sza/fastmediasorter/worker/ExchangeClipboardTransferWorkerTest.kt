@@ -9,13 +9,20 @@ import androidx.work.ProgressUpdater
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.google.common.util.concurrent.Futures
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.ExchangeClipboardFiles
 import com.sza.fastmediasorter.core.clipboard.ExchangeClipboardPlacer
 import com.sza.fastmediasorter.core.format.QuantityFormatter
+import com.sza.fastmediasorter.domain.model.ExchangeClipboardEntryFailure
+import com.sza.fastmediasorter.domain.model.ExchangeClipboardEntryFailure.Cause
+import com.sza.fastmediasorter.domain.model.ExchangeClipboardGetOutcome
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardKind
+import com.sza.fastmediasorter.domain.model.ExchangeClipboardSendOutcome
+import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
 import com.sza.fastmediasorter.domain.usecase.exchange.GetClipboardFromServerUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.SendClipboardToServerUseCase
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
@@ -101,13 +108,103 @@ class ExchangeClipboardTransferWorkerTest {
         assertFalse("the cancelled staging must remove its partial output", staged.exists())
     }
 
-    private fun transferWorker(context: Context, uri: Uri, staged: File): ExchangeClipboardTransferWorker {
+    @Test
+    fun `send with no other device reports the no-other-device wording`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val stagedText = File(temp.newFolder("outgoing-alone"), "clip.txt").apply { writeText("hello") }
+        val sendUseCase = mockk<SendClipboardToServerUseCase>()
+        coEvery { sendUseCase(any(), any(), any()) } returns ExchangeClipboardSendOutcome.NotSent(
+            listOf(ExchangeClipboardEntryFailure(SERVER_LABEL, Cause.Sealing(ExchangeMessage.NO_OTHER_DEVICE)))
+        )
+        val worker = transferWorker(
+            context = context,
+            input = sendTextInputData(stagedText),
+            staged = stagedText,
+            sendClipboard = sendUseCase,
+        )
+
+        val result = worker.doWork() as ListenableWorker.Result.Success
+
+        assertEquals(
+            ExchangeClipboardTransferWorker.OUTCOME_NOT_SENT,
+            result.outputData.getString(ExchangeClipboardTransferWorker.KEY_OUTCOME),
+        )
+        val detail = result.outputData.getString(ExchangeClipboardTransferWorker.KEY_DETAIL).orEmpty()
+        assertTrue(detail.contains(context.getString(R.string.exchange_failure_no_other_device)))
+        assertFalse(detail.contains(context.getString(R.string.exchange_failure_e2e_missing)))
+    }
+
+    @Test
+    fun `send with non-capable peer names that device beside the E2E message`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val stagedText = File(temp.newFolder("outgoing-peer"), "clip.txt").apply { writeText("hello") }
+        val sendUseCase = mockk<SendClipboardToServerUseCase>()
+        coEvery { sendUseCase(any(), any(), any()) } returns ExchangeClipboardSendOutcome.NotSent(
+            listOf(
+                ExchangeClipboardEntryFailure(
+                    SERVER_LABEL,
+                    Cause.Sealing(ExchangeMessage.E2E_MISSING, listOf("Old Laptop")),
+                )
+            )
+        )
+        val worker = transferWorker(
+            context = context,
+            input = sendTextInputData(stagedText),
+            staged = stagedText,
+            sendClipboard = sendUseCase,
+        )
+
+        val result = worker.doWork() as ListenableWorker.Result.Success
+
+        val detail = result.outputData.getString(ExchangeClipboardTransferWorker.KEY_DETAIL).orEmpty()
+        assertTrue(detail.contains("Old Laptop"))
+        assertTrue(detail.contains(context.getString(R.string.exchange_failure_e2e_missing)))
+    }
+
+    @Test
+    fun `get with own value reports own-value message and never empty clipboard`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val getUseCase = mockk<GetClipboardFromServerUseCase>()
+        coEvery { getUseCase(any()) } returns ExchangeClipboardGetOutcome.OwnValue(emptyList())
+        val worker = transferWorker(
+            context = context,
+            input = getInputData(),
+            staged = File(temp.newFolder("unused-get"), "noop.part"),
+            getClipboard = getUseCase,
+        )
+
+        val result = worker.doWork() as ListenableWorker.Result.Success
+
+        assertEquals(
+            ExchangeClipboardTransferWorker.OUTCOME_OWN_VALUE,
+            result.outputData.getString(ExchangeClipboardTransferWorker.KEY_OUTCOME),
+        )
+        assertEquals(
+            context.getString(R.string.exchange_clipboard_own_value),
+            result.outputData.getString(ExchangeClipboardTransferWorker.KEY_HEADLINE),
+        )
+        assertEquals(null, result.outputData.getString(ExchangeClipboardTransferWorker.KEY_DETAIL))
+    }
+
+    private fun transferWorker(
+        context: Context,
+        uri: Uri,
+        staged: File,
+    ): ExchangeClipboardTransferWorker = transferWorker(context, sendInputData(uri), staged)
+
+    private fun transferWorker(
+        context: Context,
+        input: Data,
+        staged: File,
+        sendClipboard: SendClipboardToServerUseCase = mockk(relaxed = true),
+        getClipboard: GetClipboardFromServerUseCase = mockk(relaxed = true),
+    ): ExchangeClipboardTransferWorker {
         val files = mockk<ExchangeClipboardFiles> {
             every { newOutgoingFile(any()) } returns staged
         }
         val params = mockk<WorkerParameters> {
             every { id } returns UUID.randomUUID()
-            every { inputData } returns sendInputData(uri)
+            every { inputData } returns input
             every { foregroundUpdater } returns mockk<ForegroundUpdater> {
                 every { setForegroundAsync(any(), any(), any()) } returns Futures.immediateFuture(null)
             }
@@ -118,8 +215,8 @@ class ExchangeClipboardTransferWorkerTest {
         return ExchangeClipboardTransferWorker(
             context = context,
             params = params,
-            sendClipboard = mockk<SendClipboardToServerUseCase>(relaxed = true),
-            getClipboard = mockk<GetClipboardFromServerUseCase>(relaxed = true),
+            sendClipboard = sendClipboard,
+            getClipboard = getClipboard,
             files = files,
             placer = mockk<ExchangeClipboardPlacer>(relaxed = true),
             quantityFormatter = mockk<QuantityFormatter>(relaxed = true),
@@ -127,6 +224,16 @@ class ExchangeClipboardTransferWorkerTest {
             ioDispatcher = Dispatchers.IO,
         )
     }
+
+    private fun sendTextInputData(staged: File): Data = workDataOf(
+        ExchangeClipboardTransferWorker.KEY_DIRECTION to ExchangeClipboardTransferWorker.DIRECTION_SEND,
+        ExchangeClipboardTransferWorker.KEY_KIND to ExchangeClipboardKind.TEXT.wire,
+        ExchangeClipboardTransferWorker.KEY_STAGED_PATH to staged.absolutePath,
+    )
+
+    private fun getInputData(): Data = workDataOf(
+        ExchangeClipboardTransferWorker.KEY_DIRECTION to ExchangeClipboardTransferWorker.DIRECTION_GET,
+    )
 
     private fun sendInputData(uri: Uri): Data = workDataOf(
         ExchangeClipboardTransferWorker.KEY_DIRECTION to ExchangeClipboardTransferWorker.DIRECTION_SEND,
@@ -138,6 +245,7 @@ class ExchangeClipboardTransferWorkerTest {
     private companion object {
         const val CHUNKS_BEFORE_GATE = 3
         const val LATCH_TIMEOUT_SECONDS = 5L
+        const val SERVER_LABEL = "exchange.example.org:8443"
     }
 }
 

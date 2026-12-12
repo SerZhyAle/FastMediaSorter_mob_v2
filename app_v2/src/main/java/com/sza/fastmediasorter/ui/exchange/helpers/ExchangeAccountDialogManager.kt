@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -41,6 +42,14 @@ class ExchangeAccountDialogManager(
             binding.exchangeFailurePanel,
         ) ?: return
         DialogHelpEntryManager.attach(shown, "dialog_exchange_change_password")
+        MyDevicesDialogManager.bindOutsideTouchGuard(
+            shown,
+            listOf(
+                binding.etExchangePasswordOld,
+                binding.etExchangePasswordNew,
+                binding.etExchangePasswordRepeat,
+            ),
+        )
         shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val old = binding.etExchangePasswordOld.text?.toString().orEmpty()
             val new = binding.etExchangePasswordNew.text?.toString().orEmpty()
@@ -49,7 +58,11 @@ class ExchangeAccountDialogManager(
             binding.tilExchangePasswordNew.error = emptyError(new)
             binding.tilExchangePasswordRepeat.error =
                 if (repeat != new) activity.getString(R.string.exchange_signin_password_mismatch) else null
-            if (old.isNotEmpty() && new.isNotEmpty() && repeat == new) viewModel.changePassword(entry, old, new)
+            if (old.isNotEmpty() && new.isNotEmpty() && repeat == new) {
+                viewModel.changePassword(entry, old, new)
+            } else {
+                clearAccountActionFailure()
+            }
         }
     }
 
@@ -67,10 +80,15 @@ class ExchangeAccountDialogManager(
                 .setPositiveButton(R.string.exchange_delete_submit, null),
             binding.exchangeFailurePanel,
         ) ?: return
+        MyDevicesDialogManager.bindOutsideTouchGuard(shown, listOf(binding.etExchangeDeletePassword))
         shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val password = binding.etExchangeDeletePassword.text?.toString().orEmpty()
             binding.tilExchangeDeletePassword.error = emptyError(password)
-            if (password.isNotEmpty()) viewModel.deleteAccount(entry, password)
+            if (password.isNotEmpty()) {
+                viewModel.deleteAccount(entry, password)
+            } else {
+                clearAccountActionFailure()
+            }
         }
     }
 
@@ -104,10 +122,17 @@ class ExchangeAccountDialogManager(
                 lastState = null
                 viewModel.resetAccountAction()
             }
+            .create()
+            .apply { window?.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) }
             .showBoundTo(activity) ?: return null
         dialog = shown
         panel = ExchangeFailurePanel(panelBinding, activity)
         return shown
+    }
+
+    private fun clearAccountActionFailure() {
+        panel?.hide()
+        viewModel.resetAccountAction()
     }
 
     private fun emptyError(value: String): String? =

@@ -5,11 +5,15 @@ import com.google.gson.JsonObject
 import com.sza.fastmediasorter.data.security.e2e.E2eOpenResult
 import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
 import com.sza.fastmediasorter.wear.domain.model.WearAccountFolder
+import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
 import com.sza.fastmediasorter.wear.domain.model.WearSftpPairingCode
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import javax.inject.Inject
@@ -31,6 +35,14 @@ class WearExchangeDirectoryClient @Inject constructor(
     private val streams: WearExchangeControlStreams,
     private val e2e: WearExchangeE2e,
 ) {
+
+    /** Stream failure currently held for [entryIdentity], or null when live or unfailed. */
+    fun failure(entryIdentity: String): Flow<WearExchangeMessage?> =
+        streams.failures.map { it[entryIdentity] }.distinctUntilChanged()
+
+    /** Current stream failure for [entryIdentity], if not live. */
+    fun currentFailure(entryIdentity: String): WearExchangeMessage? =
+        if (entryIdentity in streams.live.value) null else streams.failures.value[entryIdentity]
 
     /**
      * Waits up to [ANSWER_TIMEOUT_MS] for the entry's control stream and the answer to `list`.

@@ -135,6 +135,9 @@ data class LauncherSettings(
     // black-out countdown; this one also keeps the system from sleeping the window, which is the part
     // the global prevent-sleep setting and the power-saving level can otherwise withdraw.
     val keepScreenOnWhileCharging: Boolean = false,
+    // S5572: controls whether the .LauncherPlaceShare share-sheet target is enabled alongside launcher
+    // mode. Off by default so sharing a link goes straight to media download without Android's submenu.
+    val offerIncomingLinksOnDesktop: Boolean = false,
     // S1748/S2253: launcher shared-surface opacity (0.0f = fully transparent, 1.0f = fully opaque).
     val widgetBackdropAlpha: Float = AppSettings.DEFAULT_LAUNCHER_WIDGET_BACKDROP_ALPHA,
     // S2213: the place last picked for a weather gadget, in `WeatherLocation.encode` form. It lives here

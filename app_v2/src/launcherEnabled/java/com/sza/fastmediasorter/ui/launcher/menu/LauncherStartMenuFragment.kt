@@ -19,6 +19,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.launcher.LauncherRoleManager
 import com.sza.fastmediasorter.core.panel.OsShortcutCatalog
 import com.sza.fastmediasorter.core.screencapture.AccessibilityServiceControl
@@ -27,12 +28,14 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
 import com.sza.fastmediasorter.ui.applaunchpanel.edit.ResourcePickerDialogFragment
 import com.sza.fastmediasorter.ui.common.dialog.BaseAppBottomSheet
+import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
 import com.sza.fastmediasorter.ui.launcher.LauncherHomeActivity
 import com.sza.fastmediasorter.ui.launcher.LauncherHomeViewModel
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherModalSurfaceManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResourceCreateManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarEdge
 import com.sza.fastmediasorter.ui.main.MainActivity
+import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.settings.LauncherSettingsDialogFragment
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundTo
@@ -55,6 +58,9 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
 
     @Inject
     lateinit var accessibilityServiceControl: AccessibilityServiceControl
+
+    @Inject
+    lateinit var mediaCapabilities: MediaCapabilities
 
     private val viewModel: LauncherHomeViewModel by activityViewModels()
 
@@ -164,6 +170,16 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
         binding.rowResources.setOnClickListener { openResourcePicker() }
         binding.rowCreateResource.setOnClickListener {
             resourceCreateManager.startCreateResource(requireContext())
+            dismiss()
+        }
+        binding.rowMyDevices.isVisible = mediaCapabilities.supportsLocalNetworkSources
+        binding.rowMyDevices.setOnClickListener {
+            startActivity(inOwnTask(Intent(requireContext(), MyDevicesActivity::class.java)))
+            dismiss()
+        }
+        binding.rowExternalControl.isVisible = mediaCapabilities.supportsLocalNetworkSources
+        binding.rowExternalControl.setOnClickListener {
+            startActivity(inOwnTask(ExternalControlActivity.intent(requireContext())))
             dismiss()
         }
         binding.rowAllApps.setOnClickListener {

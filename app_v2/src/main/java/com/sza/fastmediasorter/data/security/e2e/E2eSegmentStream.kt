@@ -44,6 +44,7 @@ object E2eSegmentStream {
         output: OutputStream,
         valueKey: ByteArray,
         checkActive: () -> Unit = {},
+        onProgress: (Long) -> Unit = {},
     ): Long {
         var index = 0L
         var total = 0L
@@ -55,6 +56,7 @@ object E2eSegmentStream {
             val last = next.isEmpty()
             output.write(E2eAead.seal(valueKey, nonce(index, last), ByteArray(0), current))
             total += current.size
+            onProgress(total)
             if (last) {
                 break
             }

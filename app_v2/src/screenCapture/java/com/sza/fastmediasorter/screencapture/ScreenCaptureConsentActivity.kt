@@ -2,7 +2,10 @@ package com.sza.fastmediasorter.screencapture
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,7 +87,9 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
     }
 
     private suspend fun maybeStartConsentFlow() {
-        if (consentManager.isDisclosureAccepted()) {
+        // Remote capture already passed REMOTE-CONTROL rule 10 consent and opens the OS dialog
+        // next, so showing the local gesture disclosure repeats what both prompts already state.
+        if (remoteCapture || consentManager.isDisclosureAccepted()) {
             launchSystemConsent()
         } else {
             showDisclosureDialog()
@@ -127,8 +132,19 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
             return
         }
         consentLaunched = true
-        consentLauncher.launch(projectionManager.createScreenCaptureIntent())
+        consentLauncher.launch(consentIntent(projectionManager))
     }
+
+    /**
+     * Request the whole display directly on API 34+ instead of Android's "A single app" default
+     * (REMOTE-CONTROL rule 26 captures the whole screen; local full-screen capture expects it too).
+     */
+    private fun consentIntent(manager: MediaProjectionManager): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            manager.createScreenCaptureIntent()
+        }
 
     companion object {
         const val EXTRA_GESTURE_DIRECTION = "gesture_direction"

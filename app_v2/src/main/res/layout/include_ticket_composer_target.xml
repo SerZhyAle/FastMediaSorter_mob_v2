@@ -61,6 +61,13 @@
             android:text="@string/compose_destination_add_hint"
             android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvTicketDirectStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

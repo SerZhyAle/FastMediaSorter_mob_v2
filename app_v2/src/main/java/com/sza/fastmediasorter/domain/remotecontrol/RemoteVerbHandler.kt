@@ -35,11 +35,13 @@ data class RemoteVerbSpec(
     val timeoutMs: Int = DEFAULT_TIMEOUT_MS,
     val idempotent: Boolean = true,
     val exitCodes: List<RemoteVerbExit> = listOf(RemoteVerbExit(RemoteCommandAnswer.EXIT_OK, "done")),
+    val since: String = DEFAULT_SINCE,
 ) {
     companion object {
         const val COLD_START_REFUSE = "refuse"
         const val COLD_START_ONESHOT = "oneshot"
         const val DEFAULT_TIMEOUT_MS = 5_000
+        const val DEFAULT_SINCE = "1.0"
     }
 }
 

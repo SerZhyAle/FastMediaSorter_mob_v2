@@ -29,7 +29,7 @@ class DevicePowerCancelRemoteVerb @Inject constructor() : RemoteVerbHandler {
         const val KEY_CANCELLED = "cancelled"
         val SPEC = RemoteVerbSpec(
             name = NAME,
-            summary = "Cancel this device's pending power countdown; nothing ever stands on this phone.",
+            summary = "Cancel a pending power countdown on this device.",
             riskClass = RemoteRiskClass.SAFE,
             confirm = RemoteConfirm.GRANT,
         )

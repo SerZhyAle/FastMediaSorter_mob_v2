@@ -196,6 +196,20 @@ class SettingsSearchCapabilityGateTest {
         assertFalse(gate(launcherAvailable = false).isAvailable(entry(key = "rowLauncherSettings")))
     }
 
+    @Test
+    fun `suppresses my-devices row when local network sources capability absent`() {
+        val gate = gate(media = mediaCaps(supportsLocalNetworkSources = false))
+
+        assertFalse(gate.isAvailable(entry(key = "row_my_devices")))
+    }
+
+    @Test
+    fun `keeps my-devices row when local network sources capability present`() {
+        val gate = gate(media = mediaCaps(supportsLocalNetworkSources = true))
+
+        assertTrue(gate.isAvailable(entry(key = "row_my_devices")))
+    }
+
     private fun gate(
         controllers: Set<ScreenGestureOverlayController> = nonEmptyControllers(),
         launchers: Set<MenuScreenshotLauncher> = emptySet(),
@@ -230,7 +244,8 @@ class SettingsSearchCapabilityGateTest {
     private fun mediaCaps(
         supportsMicRecording: Boolean = true,
         supportsCloud: Boolean = true,
-        supportsDefaultPlayer: Boolean = true
+        supportsDefaultPlayer: Boolean = true,
+        supportsLocalNetworkSources: Boolean = true
     ): MediaCapabilities = MediaCapabilities(
         supportsVideo = true,
         supportsAudio = true,
@@ -238,7 +253,7 @@ class SettingsSearchCapabilityGateTest {
         supportsDocuments = true,
         supportsEpub = true,
         supportsCloud = supportsCloud,
-        supportsLocalNetworkSources = true,
+        supportsLocalNetworkSources = supportsLocalNetworkSources,
         supportsDefaultPlayer = supportsDefaultPlayer,
         supportsCast = true,
         supportsMicRecording = supportsMicRecording,

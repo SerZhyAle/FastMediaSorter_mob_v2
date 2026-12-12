@@ -11,7 +11,8 @@ import com.google.gson.JsonObject
 object RemoteVerbManifest {
     const val SCHEMA_VERSION = 1
     const val PRODUCT = "FastMediaSorter"
-    const val CLI_VERSION = "1.0"
+    const val CLI_VERSION = "1.1"
+    const val SINCE_EXCHANGE_VERBS = CLI_VERSION
 
     fun render(specs: List<RemoteVerbSpec>): JsonObject = JsonObject().apply {
         addProperty("schemaVersion", SCHEMA_VERSION)
@@ -35,12 +36,12 @@ object RemoteVerbManifest {
         addProperty("idempotent", spec.idempotent)
         add("exitCodes", JsonArray().apply { spec.exitCodes.forEach { add(exit(it)) } })
         add("examples", JsonArray())
-        addProperty("since", CLI_VERSION)
+        addProperty("since", spec.since)
         add(
             "remote",
             JsonObject().apply {
                 addProperty("confirm", spec.confirm.wire)
-                addProperty("since", CLI_VERSION)
+                addProperty("since", spec.since)
             },
         )
     }

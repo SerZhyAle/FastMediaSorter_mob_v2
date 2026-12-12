@@ -111,6 +111,16 @@ class DecideRemoteCommandUseCaseTest {
     }
 
     @Test
+    fun `R3b unshown consent prompt still answers declined on wire but logs prompt-not-shown`() {
+        listenWithController()
+        prompter.outcome = RemoteConsentOutcome.NOT_SHOWN
+        val answer = decide(request("device-verb")).answer
+        assertEquals(RemoteCommandAnswer.REASON_DECLINED, answer.reason)
+        assertEquals(RemoteCommandAnswer.EXIT_STOPPED, answer.exit)
+        assertEquals(RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN, repository.log.last().reason)
+    }
+
+    @Test
     fun `R4 an unknown verb is unknown-verb and commands lists only remote handlers`() {
         listenWithController()
         assertEquals(RemoteCommandAnswer.REASON_UNKNOWN_VERB, decide(request("delete-all")).answer.reason)
@@ -202,12 +212,27 @@ class DecideRemoteCommandUseCaseTest {
 
     private class FakePrompter : RemoteConsentPrompter {
         var accept = false
+        var outcome: RemoteConsentOutcome? = null
         var asked = 0
         var lastController: String? = null
         override suspend fun ask(controllerName: String, handler: RemoteVerbHandler, args: JsonObject): Boolean {
             asked++
             lastController = controllerName
             return accept
+        }
+
+        override suspend fun askOutcome(
+            controllerName: String,
+            handler: RemoteVerbHandler,
+            args: JsonObject,
+        ): RemoteConsentOutcome {
+            val fixed = outcome
+            if (fixed != null) {
+                asked++
+                lastController = controllerName
+                return fixed
+            }
+            return super.askOutcome(controllerName, handler, args)
         }
     }
 

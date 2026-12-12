@@ -20,8 +20,18 @@ class RemoteControlRepositoryImpl @Inject constructor(
     override val listening: Flow<Boolean> = decisions.listening
     override val grants: Flow<List<RemoteControllerGrant>> = decisions.grants
     override val recentLog: Flow<List<RemoteCommandLogEntry>> = log.entries.onStart { log.refresh() }
+    override val firstSignInPrompted: Flow<Boolean> = decisions.firstSignInPrompted
+    override val refusalReofferDismissed: Flow<Boolean> = decisions.refusalReofferDismissed
+    override val optedInViaPrompt: Flow<Boolean> = decisions.optedInViaPrompt
+    override val offeredDeviceIds: Flow<Set<String>> = decisions.offeredDeviceIds
 
     override suspend fun setListening(on: Boolean) = decisions.setListening(on)
+
+    override suspend fun markFirstSignInPrompted(accepted: Boolean) = decisions.markFirstSignInPrompted(accepted)
+
+    override suspend fun markRefusalReofferDismissed() = decisions.markRefusalReofferDismissed()
+
+    override suspend fun markDevicesOffered(deviceIds: Set<String>) = decisions.markDevicesOffered(deviceIds)
 
     override suspend fun grant(deviceId: String, deviceName: String) = decisions.updateGrants { current ->
         if (current.any { it.deviceId == deviceId }) current else current + RemoteControllerGrant(deviceId, deviceName)

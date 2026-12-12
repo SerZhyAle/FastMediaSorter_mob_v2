@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.net.SocketException
@@ -82,6 +83,14 @@ class NetworkStateMonitor @Inject constructor(
      */
     val internetAvailable: StateFlow<Boolean> = mutableInternetAvailable.asStateFlow()
 
+    private val mutableReconnectSignal = MutableStateFlow(0L)
+
+    /**
+     * Monotonic counter advanced when connectivity becomes available, changes, or is unblocked by the OS
+     * (API 29+ [ConnectivityManager.NetworkCallback.onBlockedStatusChanged]), waking sleeping reconnect loops.
+     */
+    val reconnectSignal: StateFlow<Long> = mutableReconnectSignal.asStateFlow()
+
     // S1892: carries no behaviour - it only suppresses re-logging a link whose identity did not change.
     @Volatile
     private var lastLoggedLinkSignature: String? = null
@@ -107,6 +116,7 @@ class NetworkStateMonitor @Inject constructor(
         override fun onAvailable(network: Network) {
             Timber.d("NetworkStateMonitor: Network available - ${network.networkHandle}")
             mutableInternetAvailable.value = true
+            mutableReconnectSignal.update { it + 1L }
             handleNetworkChange(network)
         }
 
@@ -168,6 +178,14 @@ class NetworkStateMonitor @Inject constructor(
                 Timber.d("NetworkStateMonitor: Link properties changed - ${linkProperties.interfaceName}")
             }
             handleNetworkChange(network)
+        }
+
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+            if (!blocked) {
+                Timber.d("NetworkStateMonitor: Network unblocked - ${network.networkHandle}")
+                mutableInternetAvailable.value = true
+                mutableReconnectSignal.update { it + 1L }
+            }
         }
     }
 
@@ -272,6 +290,7 @@ class NetworkStateMonitor @Inject constructor(
      * Notify all callbacks that network has changed.
      */
     private fun notifyNetworkChanged() {
+        mutableReconnectSignal.update { it + 1L }
         synchronized(callbacks) {
             Timber.d("NetworkStateMonitor: Notifying ${callbacks.size} callbacks of network change")
             callbacks.forEach { callback ->

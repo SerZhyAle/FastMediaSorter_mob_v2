@@ -279,6 +279,15 @@ sealed interface DeviceExchangeEnrollResult {
         override fun toString(): String = "CertificateChanged(pinned=$REDACTED, presented=$REDACTED)"
     }
 
+    /**
+     * A connection string named [expected] on a first contact with no held pin, and the server presented
+     * [presented] instead (contract DEVICE-EXCHANGE 5.5 "Trust"): refused with both fingerprints shown and no
+     * option to pin.
+     */
+    data class CertificateNotNamed(val expected: String, val presented: String) : DeviceExchangeEnrollResult {
+        override fun toString(): String = "CertificateNotNamed(expected=$REDACTED, presented=$REDACTED)"
+    }
+
     data class Unreachable(val cause: IOException) : DeviceExchangeEnrollResult
 
     /**

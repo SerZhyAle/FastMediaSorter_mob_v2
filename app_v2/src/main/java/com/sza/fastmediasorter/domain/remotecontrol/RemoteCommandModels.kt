@@ -134,5 +134,6 @@ data class RemoteCommandLogEntry(
 ) {
     companion object {
         const val STATUS_SEALED_FAILED = "sealed-failed"
+        const val REASON_PROMPT_NOT_SHOWN = "prompt-not-shown"
     }
 }
