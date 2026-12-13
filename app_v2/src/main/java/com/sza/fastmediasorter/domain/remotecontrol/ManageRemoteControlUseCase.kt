@@ -73,11 +73,19 @@ class ManageRemoteControlUseCase @Inject constructor(
 
     val offeredDeviceIds: Flow<Set<String>> get() = repository.offeredDeviceIds
 
+    val lastView: Flow<String> get() = repository.lastView
+
+    val lastPickedTargetId: Flow<String?> get() = repository.lastPickedTargetId
+
     /** Whether a held exchange entry can carry commands at all; without one the switch has nothing to listen to. */
     val canListen: Flow<Boolean>
         get() = accounts.entries.map { entries -> entries.any(DeviceExchangeAccountEntry::acceptsCommands) }
 
     suspend fun setListening(on: Boolean) = repository.setListening(on)
+
+    suspend fun setLastView(view: String) = repository.setLastView(view)
+
+    suspend fun setLastPickedTargetId(deviceId: String?) = repository.setLastPickedTargetId(deviceId)
 
     /** The account's other devices that hold a key, read from each entry that carries commands. */
     suspend fun candidates(): RemoteControllerCandidates {
@@ -106,14 +114,11 @@ class ManageRemoteControlUseCase @Inject constructor(
 
     suspend fun revoke(deviceId: String) = repository.revoke(deviceId)
 
-    suspend fun allowClass(deviceId: String, riskClass: RemoteRiskClass) =
-        repository.setClassMode(deviceId, riskClass, RemoteControllerGrant.defaultMode(riskClass))
+    suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) =
+        repository.applyCommandLevels(updates)
 
-    suspend fun denyClass(deviceId: String, riskClass: RemoteRiskClass) =
-        repository.setClassMode(deviceId, riskClass, null)
-
-    suspend fun setMode(deviceId: String, riskClass: RemoteRiskClass, mode: RemoteConsentMode) =
-        repository.setClassMode(deviceId, riskClass, mode)
+    suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>) =
+        repository.restoreGrants(snapshots)
 
     /**
      * REMOTE-CONTROL 0.15 rule 8 "Yes": turns listening on and grants current `e2e-v1` devices `safe` / `always`

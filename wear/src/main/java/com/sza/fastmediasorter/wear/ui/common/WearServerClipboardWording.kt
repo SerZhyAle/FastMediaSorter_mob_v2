@@ -37,6 +37,7 @@ private val MESSAGES: Map<WearServerClipboardFailure, Int> = mapOf(
     WearServerClipboardFailure.NO_ENTRY to R.string.wear_server_clipboard_no_feature,
     WearServerClipboardFailure.NO_SEALED_FEATURE to WearExchangeMessage.SERVER_NO_E2E.messageRes(),
     WearServerClipboardFailure.E2E_MISSING to WearExchangeMessage.E2E_MISSING.messageRes(),
+    WearServerClipboardFailure.NO_OTHER_DEVICE to WearExchangeMessage.NO_OTHER_DEVICE.messageRes(),
     WearServerClipboardFailure.SEALED_FAILED to WearExchangeMessage.SEALED_FAILED.messageRes(),
     WearServerClipboardFailure.OTHER_REFUSAL to WearExchangeMessage.REFUSED.messageRes(),
 )

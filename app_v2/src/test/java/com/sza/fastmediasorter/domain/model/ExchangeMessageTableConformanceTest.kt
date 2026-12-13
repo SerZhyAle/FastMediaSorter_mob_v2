@@ -278,6 +278,6 @@ class ExchangeMessageTableConformanceTest {
         // The later-major refusal kept the name of its intake string (S4353) instead of the exchange_failure_ prefix.
         val KEY_BY_CODE = mapOf("format-unsupported" to "exchange_format_unsupported")
         val ITEM_HEADING = Regex("""^\*\*([A-Z]{1,2})(?: \[[^\]]*])? - """)
-        val CONTRACT_ITEMS = listOf("CV", "CW", "CX", "CY", "CZ", "DA", "DR")
+        val CONTRACT_ITEMS = listOf("CV", "CW", "CX", "CY", "CZ", "DA", "DR", "HQ")
     }
 }

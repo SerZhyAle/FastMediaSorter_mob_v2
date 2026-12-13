@@ -1221,4 +1221,6 @@
     <string name="wear_exchange_state_connected">Подключено</string>
     <string name="wear_exchange_state_no_connection">Нет связи</string>
     <string name="wear_exchange_state_removed">Удалено из аккаунта</string>
+    <string name="wear_exchange_reason_certificate_not_named">Это не тот сервер, для которого сделано это подключение.</string>
+    <string name="wear_exchange_reason_no_other_device">В этом аккаунте пока нет других ваших устройств. Сначала войдите в него на другом устройстве.</string>
 </resources>

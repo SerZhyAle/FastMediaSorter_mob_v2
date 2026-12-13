@@ -46,7 +46,7 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refreshCommands()
+        screen?.onResume()
     }
 
     override fun onDestroy() {
@@ -66,17 +66,20 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         binding.btnCollapseAllGroups.setOnClickListener { sections.collapseAll() }
         binding.btnExpandAllGroups.setOnClickListener { sections.expandAll() }
 
-        screen = ExternalControlScreenManager(this, binding, viewModel, sections).also {
-            it.bind(intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false))
+        val targetsManager = ExternalControlTargetsManager(this, binding, targetsViewModel, sections)
+        screen = ExternalControlScreenManager(this, binding, viewModel, sections).also { screenManager ->
+            targetsManager.onPanelAvailabilityChanged = screenManager::syncTargetPanelVisibility
+            targetsManager.bind()
+            screenManager.bind(intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false), targetsManager)
         }
-        ExternalControlTargetsManager(this, binding, targetsViewModel, sections).bind()
     }
 
     override fun observeData() = Unit
 
     override fun getMouseScrollTargetView(): View = binding.externalControlScroll
 
-    override fun getInitialFocusView(): View = binding.externalControlSections.rowExternalControlListening
+    override fun getInitialFocusView(): View =
+        screen?.initialFocusView() ?: binding.externalControlSections.headerExternalControlTargets
 
     override fun getHelpSurfaceId(): String = screen?.focusedHelpSurface() ?: "ExternalControlActivity"
 

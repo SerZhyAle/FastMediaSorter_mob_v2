@@ -15,8 +15,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.EOFException
 import java.io.IOException
 import java.net.ConnectException
+import java.net.SocketException
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 
 class WearExchangeMessageTest {
@@ -101,6 +104,36 @@ class WearExchangeMessageTest {
         )
         assertEquals(WearExchangeMessage.UNREACHABLE_SERVER, WearExchangeFailureClassifier.of(IOException("x")))
         assertEquals(WearExchangeMessage.UNREACHABLE_SERVER, WearExchangeFailureClassifier.of(null))
+    }
+
+    @Test
+    fun `a dropped or reset tls handshake without alert is unanswered`() {
+        val peerClosed = SSLHandshakeException("Connection closed by peer")
+        val eofCause = SSLHandshakeException("Remote host terminated the handshake").apply {
+            initCause(EOFException("SSL peer shut down incorrectly"))
+        }
+        val resetCause = SSLException("Read error: Connection reset by peer", SocketException("Connection reset"))
+        listOf(peerClosed, eofCause, resetCause).forEach { failure ->
+            assertEquals(failure.message, WearExchangeMessage.UNANSWERED, WearExchangeFailureClassifier.of(failure))
+        }
+        assertEquals(
+            WearExchangeMessage.TLS_FAILED,
+            WearExchangeFailureClassifier.of(SSLHandshakeException("Received fatal alert: handshake_failure")),
+        )
+    }
+
+    @Test
+    fun `hq messages map to their own string resources`() {
+        assertEquals("certificate-not-named", WearExchangeMessage.CERTIFICATE_NOT_NAMED.code)
+        assertEquals("no-other-device", WearExchangeMessage.NO_OTHER_DEVICE.code)
+        assertEquals(
+            R.string.wear_exchange_reason_certificate_not_named,
+            WearExchangeMessage.CERTIFICATE_NOT_NAMED.messageRes(),
+        )
+        assertEquals(
+            R.string.wear_exchange_reason_no_other_device,
+            WearExchangeMessage.NO_OTHER_DEVICE.messageRes(),
+        )
     }
 
     @Test

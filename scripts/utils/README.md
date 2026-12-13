@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.10 13:10</sub>
+<sub class="doc-stamp">26.12.12 22:53</sub>
 
 # Utility Scripts
 
@@ -103,3 +103,4 @@ Test logs and reports are saved to `temp/`.
 ## Delivery
 
 - `get-delivery-version.ps1` - prints the version of the last noLegal debug APK for the canon's `build-deliver`.
+- `export-anywhere-descriptor-vectors.ps1` - generates deterministic `ANYWHERE-ACCESS` `descriptor-v2` conformance vectors for the test resource and shared contracts catalog.

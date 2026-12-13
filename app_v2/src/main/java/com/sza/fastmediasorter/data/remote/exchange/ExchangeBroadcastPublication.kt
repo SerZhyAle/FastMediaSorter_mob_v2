@@ -18,6 +18,8 @@ data class ExchangeBroadcastPublication(
     val verifiers: List<BroadcastVerifier> = emptyList(),
     /** S4440: what the announcer knew about the link's protection when it made this publication; logged only. */
     val link: BroadcastLinkTrace? = null,
+    /** DEVICE-EXCHANGE 1.34 item HR / LIVE-BROADCAST 1.11 item AC: true for video producers. */
+    val keyframeHint: Boolean = false,
 ) {
 
     companion object {

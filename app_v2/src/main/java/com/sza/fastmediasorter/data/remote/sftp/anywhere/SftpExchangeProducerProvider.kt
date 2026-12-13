@@ -4,6 +4,7 @@ import android.os.Build
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastSealMaterial
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeBroadcastGrants
+import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeVideoRelayFeed
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.sftp.server.SftpServerIdentityStore
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
@@ -134,6 +135,9 @@ interface SftpExchangeProducerSource {
      * broadcast has no tunnel identity, and such a stream is never served in clear.
      */
     fun tunnelTls(broadcastId: String): SSLContext? = null
+
+    /** DEVICE-EXCHANGE 1.34 item HR: asks the active video encoder for one sync frame on a hint from the server. */
+    fun onBroadcastKeyframeHint(broadcastId: String) = Unit
 }
 
 /** A broadcast record with its box; [recipientsKey] names who the box was sealed to and with which own key. */
@@ -145,6 +149,7 @@ class SealedBroadcastRecord(val record: SftpRendezvousBroadcast, val recipientsK
  * stores (contract DEVICE-EXCHANGE section 4).
  */
 @Singleton
+@Suppress("LongParameterList")
 class SftpExchangeProducerProvider @Inject constructor(
     private val settings: SftpExchangeSettingsStore,
     private val accounts: DeviceExchangeAccountStore,
@@ -155,6 +160,7 @@ class SftpExchangeProducerProvider @Inject constructor(
     private val e2e: ExchangeE2eRepository,
     private val seals: BroadcastSealMaterial,
     private val broadcastGrants: ExchangeBroadcastGrants,
+    private val videoFeed: ExchangeVideoRelayFeed,
 ) : SftpExchangeProducerSource {
 
     override suspend fun broadcastGrantEnvelopes(sealing: ExchangeGrantSealing): List<DeviceExchangeEnvelope> {
@@ -219,6 +225,10 @@ class SftpExchangeProducerProvider @Inject constructor(
             record.copy(sealed = E2eSealedBox.seal(payload, context, self, sealing.recipients).toString())
         }
         return SealedBroadcastRecord(sealed, key)
+    }
+
+    override fun onBroadcastKeyframeHint(broadcastId: String) {
+        videoFeed.requestKeyframe()
     }
 
     override suspend fun sealedRecord(

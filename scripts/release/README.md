@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.12 05:35</sub>
+<sub class="doc-stamp">26.12.12 19:00</sub>
 
 # scripts/release - Operator Handbook
 
@@ -103,7 +103,7 @@ pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1
 | `-Status <status>` | Track release status. Default: `completed`. A live call commits both `completed` and `draft` edits. |
 | `-Batch <file>` | JSON plan for one application. List each track, its AAB, version and notes. Include `listingRoot` to stage the listing in the same edit. |
 | `-Preflight <file>` | Approved operation list and release evidence. Required before opening a publishing edit. |
-| `-Go <Sxxxx or file>` | Release ticket or plan file carrying [the owner's go](#the-owners-go). Required for a publication. |
+| `-Go <FMSAND-#### or file>` | Release ticket or plan file carrying [the owner's go](#the-owners-go). Required for a publication. |
 | `-WhatIf` | Resolve the local release inputs and exit before opening a Play edit. |
 
 ### `retain-deobfuscation.ps1`
@@ -224,7 +224,7 @@ pwsh -NoProfile -File scripts/release/publish-play-listing.ps1 -WhatIf
 
 ### The owner's go
 
-Every run that can commit takes `-Go <Sxxxx or file>`: the id of the release ticket (its spec under `PLAN/` or `PLAN/archive/`) or the path of a release plan file. That file carries this line, outside any code block, one per application:
+Every run that can commit takes `-Go <FMSAND-#### or file>`: the id of the release ticket (its spec under `PLAN/` or `PLAN/archive/`) or the path of a release plan file. That file carries this line, outside any code block, one per application:
 
 ```text
 Owner go: <package> | <targets> | <yyyy-MM-dd> | <the owner's words>

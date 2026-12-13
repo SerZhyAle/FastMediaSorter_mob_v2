@@ -20,7 +20,6 @@
     <string name="external_control_t3_empty">आपके खाते का कोई दूसरा डिवाइस अभी कमांड नहीं भेज सकता। उस पर इसी खाते से साइन इन करें।</string>
     <string name="external_control_online">ऑनलाइन</string>
     <string name="external_control_offline_since">%1$s से ऑफ़लाइन</string>
-    <string name="external_control_allow_device">इस डिवाइस को अनुमति दें</string>
     <string name="external_control_class_safe">सुरक्षित कमांड</string>
     <string name="external_control_class_reads_user_data">आपका डेटा पढ़ने वाले कमांड</string>
     <string name="external_control_class_writes_user_data">आपका डेटा बदलने वाले कमांड</string>
@@ -60,7 +59,6 @@
     <string name="external_control_program_streamsplayer_windows">Windows के लिए StreamsPlayer</string>
     <string name="external_control_program_cyrflip_windows">Windows के लिए CyrFlip</string>
     <string name="external_control_program_other">कोई और प्रोग्राम</string>
-    <string name="external_control_allow_all">सभी डिवाइस को अनुमति दें</string>
     <string name="external_control_c1">वे डिवाइस जिन्हें आप नियंत्रित कर सकते हैं</string>
     <string name="external_control_c1_empty">आपके खाते का कोई भी डिवाइस अभी कमांड स्वीकार नहीं करता। उस डिवाइस पर बाहरी नियंत्रण खोलें और सुनना चालू करें।</string>
     <string name="external_control_c2">कमांड</string>
@@ -123,4 +121,25 @@
     <string name="external_control_controller_class_runs_code">डिवाइस पर टर्मिनल कमांड चलाने वाले कमांड</string>
     <string name="external_control_restart_returns_after_sign_in">पुनरारंभ के बाद यह तब तक पहुँच से बाहर रहेगा जब तक कोई इस पर साइन इन न कर ले।</string>
     <string name="external_control_unavailable_windows_signin">यदि इसे पुनरारंभ किया गया था, तो उस पर Windows में साइन इन करें।</string>
+    <string name="external_control_bulk_copy">सभी डिवाइस के लिए समान</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">कभी नहीं</string>
+    <string name="external_control_bulk_safe">केवल सुरक्षित</string>
+    <string name="external_control_all_devices">सभी डिवाइस (%1$d)</string>
+    <string name="external_control_col_ask">पूछें</string>
+    <string name="external_control_col_always">हमेशा</string>
+    <string name="external_control_sum_safe">केवल सुरक्षित</string>
+    <string name="external_control_bulk_ask">सभी के लिए पूछें</string>
+    <string name="external_control_col_command">कमांड</string>
+    <string name="external_control_mixed">अलग-अलग</string>
+    <string name="external_control_sum_all">सब अनुमत</string>
+    <string name="external_control_bulk_always">सभी अनुमति दें</string>
+    <string name="external_control_sum_custom">मैन्युअल रूप से सेट</string>
+    <string name="external_control_bulk_none">सभी अस्वीकार करें</string>
+    <string name="external_control_t3_for">इसके लिए सेट करें</string>
+    <string name="external_control_undo">पहले जैसा करें</string>
+    <string name="external_control_row_basics">देखें कि यह प्रोग्राम चालू है और क्या कर सकता है</string>
+    <string name="external_control_bulk_done">बदला गया: %1$d</string>
+    <string name="external_control_sum_none">कोई पहुँच नहीं</string>
+    <string name="external_control_bulk_always_body">%1$s: ये कमांड आपसे पूछे बिना इस डिवाइस पर चलेंगे: %2$s।</string>
 </resources>

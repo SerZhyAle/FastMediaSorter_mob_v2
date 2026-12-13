@@ -149,6 +149,9 @@ enum class WearServerClipboardFailure {
     /** No other device of the account can open a box, or the value came in clear (`e2e-missing`). */
     E2E_MISSING,
 
+    /** No other device is signed in to this account yet (`no-other-device`, 1.34 item HQ). */
+    NO_OTHER_DEVICE,
+
     /** The box or a segment did not open, or the clear size or SHA-256 differed; nothing was placed. */
     SEALED_FAILED,
 

@@ -238,7 +238,7 @@
     <string name="exchange_step_port_forward">У налаштуваннях роутера пробросіть порт сервера на комп\'ютер, на якому він працює.</string>
     <string name="exchange_step_certificate">Якщо ви цього не чекали, не продовжуйте: запитайте того, хто керує сервером. Якщо сервер перевстановили, підтвердьте його новий відбиток.</string>
     <string name="exchange_step_credentials">Перевірте логін і введіть пароль ще раз. Якщо ви вводили одноразовий код, попросіть новий.</string>
-    <string name="exchange_step_invitation">Перевірте запрошення або попросіть нове: кожне працює один раз, а це може бути неправильним, уже використаним або відкликаним.</string>
+    <string name="exchange_step_invitation">Перевірте запрошення або попросіть нове: це може бути неправильним, уже використаним або відкликаним.</string>
     <string name="exchange_step_device_removed">Увійдіть в акаунт знову, щоб додати цей пристрій назад.</string>
     <string name="exchange_step_operator">Зверніться до того, хто керує сервером: виправити це можна лише на боці сервера.</string>
     <string name="exchange_failure_dialog_title">Не вдалося підключитися</string>
@@ -427,7 +427,6 @@
     <string name="exchange_devices_list_title">Пристрої: %1$s</string>
     <string name="exchange_failure_input_title">Перевірте введені дані</string>
     <string name="exchange_failure_certificate_not_named">Це не той сервер, для якого створено це підключення.</string>
-    <string name="exchange_failure_certificate_not_named_advice">Попросіть того, хто надіслав запрошення, надіслати нове.</string>
     <string name="exchange_failure_certificate_not_named_fingerprints">У запрошенні вказано: %1$s\nСервер показує: %2$s</string>
     <string name="exchange_signin_ready_next_step">Увійдіть у той самий акаунт на інших своїх пристроях, і вони побачать один одного.</string>
     <string name="exchange_devices_watch_none_guidance">%1$s. Підключіть годинник до цього телефона, тримайте його поруч і розблокованим, потім спробуйте знову.</string>

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.data.network.ftp
 
 import android.net.Network
 import android.net.Uri
+import com.sza.fastmediasorter.wear.data.network.RemoteFileStream
 import com.sza.fastmediasorter.wear.data.network.WearEndpointResolver
 import com.sza.fastmediasorter.wear.domain.files.WearFileNameConflictResolver
 import com.sza.fastmediasorter.wear.domain.files.WearRemoteFileNames
@@ -104,6 +105,33 @@ class FtpDataSource @Inject constructor(
      * connection is torn down with it.
      */
     suspend fun getFileStream(source: NetworkSource, path: String): Result<InputStream> =
+        openForReading(source, path) { client -> streamClosingClient(retrieve(client, path), client, path) }
+
+    /**
+     * FMSAND-4490: [getFileStream] for a copy that is played while it runs - it knows the length the server states for
+     * the file, and closing it early drops both connections: the server's closing reply to a transfer broken off from
+     * this side may never come.
+     */
+    suspend fun getSizedFileStream(source: NetworkSource, path: String): Result<RemoteFileStream> =
+        openForReading(source, path) { client ->
+            // Asked before the transfer opens: after that the next reply on the control connection is the transfer's.
+            val length = client.getSize(path)?.trim()?.toLongOrNull()?.takeIf { it > 0 }
+            val stream = retrieve(client, path)
+            RemoteFileStream(streamClosingClient(stream, client, path), length) {
+                runCatching { stream.close() }
+                runCatching { client.disconnect() }
+            }
+        }
+
+    private fun retrieve(client: FTPClient, path: String): InputStream =
+        client.retrieveFileStream(path)
+            ?: error("FTP retrieveFileStream returned null for path=$path (code=${client.replyCode})")
+
+    private suspend fun <T : InputStream> openForReading(
+        source: NetworkSource,
+        path: String,
+        open: (FTPClient) -> T
+    ): Result<T> =
         handingOffCloseable { handOff ->
             withContext(Dispatchers.IO) {
                 val client = FTPClient()
@@ -114,10 +142,7 @@ class FtpDataSource @Inject constructor(
                     client.setFileType(FTP.BINARY_FILE_TYPE)
                     Timber.d("Opening FTP file: $path")
 
-                    val stream = client.retrieveFileStream(path)
-                        ?: error("FTP retrieveFileStream returned null for path=$path (code=${client.replyCode})")
-
-                    Result.success(handOff.track(streamClosingClient(stream, client, path)))
+                    Result.success(handOff.track(open(client)))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IOException) {
@@ -217,7 +242,7 @@ class FtpDataSource @Inject constructor(
         cause: Exception,
         client: FTPClient,
         path: String
-    ): Result<InputStream> {
+    ): Result<Nothing> {
         Timber.e(cause, "Failed to open FTP file stream for path=$path")
         runCatching { if (client.isConnected) client.disconnect() }
         return Result.failure(cause)

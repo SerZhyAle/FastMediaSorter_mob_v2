@@ -20,7 +20,6 @@
     <string name="external_control_t3_empty">Nenhum outro dispositivo da sua conta pode enviar comandos ainda. Entre nele com a mesma conta.</string>
     <string name="external_control_online">Conectado</string>
     <string name="external_control_offline_since">Desconectado desde %1$s</string>
-    <string name="external_control_allow_device">Permitir este dispositivo</string>
     <string name="external_control_class_safe">Comandos seguros</string>
     <string name="external_control_class_reads_user_data">Comandos que leem seus dados</string>
     <string name="external_control_class_writes_user_data">Comandos que alteram seus dados</string>
@@ -60,7 +59,6 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer para Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip para Windows</string>
     <string name="external_control_program_other">Outro programa</string>
-    <string name="external_control_allow_all">Permitir todos os dispositivos</string>
     <string name="external_control_c1">Dispositivos que você pode controlar</string>
     <string name="external_control_c1_empty">Nenhum dispositivo da sua conta aceita comandos ainda. Nesse dispositivo, abra Controle externo e ative a escuta.</string>
     <string name="external_control_c2">Comandos</string>
@@ -123,4 +121,25 @@
     <string name="external_control_controller_class_runs_code">Comandos que executam comandos de terminal no dispositivo</string>
     <string name="external_control_restart_returns_after_sign_in">Após reiniciar, o dispositivo ficará inacessível até que alguém entre nele.</string>
     <string name="external_control_unavailable_windows_signin">Se foi reiniciado, entre no Windows nele.</string>
+    <string name="external_control_bulk_copy">Igual para todos os dispositivos</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">Nunca</string>
+    <string name="external_control_bulk_safe">Apenas seguros</string>
+    <string name="external_control_all_devices">Todos os dispositivos (%1$d)</string>
+    <string name="external_control_col_ask">Perguntar</string>
+    <string name="external_control_col_always">Sempre</string>
+    <string name="external_control_sum_safe">apenas seguros</string>
+    <string name="external_control_bulk_ask">Perguntar sobre tudo</string>
+    <string name="external_control_col_command">Comando</string>
+    <string name="external_control_mixed">difere</string>
+    <string name="external_control_sum_all">tudo permitido</string>
+    <string name="external_control_bulk_always">Permitir tudo</string>
+    <string name="external_control_sum_custom">definido manualmente</string>
+    <string name="external_control_bulk_none">Negar tudo</string>
+    <string name="external_control_t3_for">Configurar para</string>
+    <string name="external_control_undo">Desfazer</string>
+    <string name="external_control_row_basics">Ver que este programa está ativo e o que pode fazer</string>
+    <string name="external_control_bulk_done">Alterados: %1$d</string>
+    <string name="external_control_sum_none">sem acesso</string>
+    <string name="external_control_bulk_always_body">%1$s: estes comandos serão executados neste dispositivo sem perguntar: %2$s.</string>
 </resources>

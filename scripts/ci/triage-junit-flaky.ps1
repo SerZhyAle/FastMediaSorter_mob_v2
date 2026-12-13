@@ -23,7 +23,7 @@
       test     fully qualified class plus method, exactly as the JUnit report spells it
                (classname + "." + name), because that is the only form the comparison can use.
       symptom  what the flake looks like, in one sentence a reader can match against a new failure.
-      ticket   a live Sxxxx. A quarantine with no ticket is a deletion with extra steps.
+      ticket   a live FMSAND-####. A quarantine with no ticket is a deletion with extra steps.
       entered  the date the row was written, so an old quarantine is visibly old.
 
     An empty ledger is the correct state of a healthy repository, and it is how this file ships.
@@ -122,7 +122,7 @@ function Get-QuarantineRow {
 
         $problem = ''
         if (-not $script:TicketPattern.IsMatch([string]$parsed.ticket)) {
-            $problem = "the ticket '$($parsed.ticket)' is not an Sxxxx id - a quarantine with no ticket is a deletion with extra steps"
+            $problem = "the ticket '$($parsed.ticket)' is not a ticket id (FMSAND-####) - a quarantine with no ticket is a deletion with extra steps"
         }
 
         $rows.Add([pscustomobject]@{

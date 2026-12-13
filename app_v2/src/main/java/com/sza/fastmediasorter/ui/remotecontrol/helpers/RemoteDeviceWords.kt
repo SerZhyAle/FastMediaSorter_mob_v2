@@ -47,13 +47,30 @@ internal object RemoteDeviceWords {
         )
     }
 
+    /** DEVICE-EXCHANGE 1.34 item HN: offline presence reads lastSeen only and never falls back to updatedAt. */
+    internal fun offlineSeenMs(device: SftpRendezvousDevice): Long? = device.lastSeenMs?.takeIf { it > 0L }
+
+    /** REMOTE-CONTROL 0.22 (WINDOW.md 6): devices without command-v1 are controllers, not failed targets. */
+    @StringRes
+    internal fun offlinePresenceStringRes(device: SftpRendezvousDevice): Int =
+        if (SftpRendezvousDevice.CAPABILITY_COMMAND_V1 in device.capabilities) {
+            R.string.external_control_offline_since
+        } else {
+            R.string.external_control_last_seen
+        }
+
     fun presence(context: Context, device: SftpRendezvousDevice): String = if (device.isOnline) {
         context.getString(R.string.external_control_online)
     } else {
-        context.getString(
-            R.string.external_control_offline_since,
-            AdapterFileInfoFormatter.formatTimestamp(context, device.updatedAtMs),
-        )
+        val seenMs = offlineSeenMs(device)
+        if (seenMs != null) {
+            context.getString(
+                offlinePresenceStringRes(device),
+                AdapterFileInfoFormatter.formatTimestamp(context, seenMs),
+            )
+        } else {
+            context.getString(R.string.exchange_devices_device_offline)
+        }
     }
 
     /** True when the remote target runs on Windows (or is unknown, so Windows sign-in advice remains helpful). */
@@ -65,7 +82,7 @@ internal object RemoteDeviceWords {
     fun controllerClassLabel(riskClass: RemoteRiskClass): Int = when (riskClass) {
         RemoteRiskClass.SAFE -> R.string.external_control_class_safe
         RemoteRiskClass.READS_USER_DATA -> R.string.external_control_class_reads_user_data
-        RemoteRiskClass.WRITES_USER_DATA -> R.string.external_control_controller_class_writes_user_data
+        RemoteRiskClass.WRITES_USER_DATA -> R.string.external_control_class_writes_user_data
         RemoteRiskClass.LEAVES_MACHINE -> R.string.external_control_controller_class_leaves_machine
         RemoteRiskClass.DEVICE_POWER -> R.string.external_control_controller_class_device_power
         RemoteRiskClass.RUNS_CODE -> R.string.external_control_controller_class_runs_code

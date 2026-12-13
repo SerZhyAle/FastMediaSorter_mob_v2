@@ -295,8 +295,7 @@ class MyDevicesDialogManager(
     private fun showCertificateRefused(state: ExchangeSignInState.CertificateRefused) {
         val binding = DialogExchangeTrustBinding.inflate(LayoutInflater.from(activity))
         binding.textExchangeTrustMessage.text =
-            activity.getString(R.string.exchange_failure_certificate_not_named) +
-            "\n" + activity.getString(R.string.exchange_failure_certificate_not_named_advice)
+            ExchangeMessageText.twoParts(activity, ExchangeMessage.CERTIFICATE_NOT_NAMED)
         binding.textExchangeTrustDetails.text = activity.getString(
             R.string.exchange_failure_certificate_not_named_fingerprints,
             state.expected,
@@ -306,8 +305,10 @@ class MyDevicesDialogManager(
         binding.btnExchangeTrustDetails.setOnClickListener {
             binding.textExchangeTrustDetails.isVisible = !binding.textExchangeTrustDetails.isVisible
         }
+        val titleRes = ExchangeMessageText.title(ExchangeMessage.CERTIFICATE_NOT_NAMED)
+            ?: R.string.exchange_failure_dialog_title
         MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.exchange_failure_dialog_title)
+            .setTitle(titleRes)
             .setView(binding.root)
             .setNegativeButton(R.string.close) { _, _ -> viewModel.resetSignIn() }
             .setOnCancelListener { viewModel.resetSignIn() }

@@ -120,6 +120,8 @@ class WearServerClipboardClient internal constructor(
             val self = sealing?.self
             when {
                 prep is SealingPrep.Failed -> WearServerClipboardPut.Failed(prep.failure)
+                self != null && sealing.recipients.isEmpty() && !sealing.hasOtherDevices ->
+                    WearServerClipboardPut.Failed(WearServerClipboardFailure.NO_OTHER_DEVICE)
                 self == null || sealing.recipients.isEmpty() ->
                     WearServerClipboardPut.Failed(WearServerClipboardFailure.E2E_MISSING)
                 else -> {
@@ -539,7 +541,13 @@ class WearServerClipboardClient internal constructor(
             is WearExchangeNotEnrolledException -> WearServerClipboardFailure.NOT_ENROLLED
             is WearExchangeRefusedException -> WearServerClipboardFailure.fromReason(e.reason)
             is WearExchangeCertificateChangedException -> WearServerClipboardFailure.CERTIFICATE_CHANGED
-            is WearExchangeCertificateUntrustedException, is SSLException -> WearServerClipboardFailure.TLS_FAILED
+            is WearExchangeWireException -> WearServerClipboardFailure.UNANSWERED
+            is WearExchangeCertificateUntrustedException -> WearServerClipboardFailure.TLS_FAILED
+            is SSLException -> if (WearExchangeFailureClassifier.isDroppedHandshakeWithoutAlert(e)) {
+                WearServerClipboardFailure.UNANSWERED
+            } else {
+                WearServerClipboardFailure.TLS_FAILED
+            }
             is SocketTimeoutException -> WearServerClipboardFailure.UNANSWERED
             is ConnectException, is NoRouteToHostException, is UnknownHostException ->
                 WearServerClipboardFailure.UNREACHABLE

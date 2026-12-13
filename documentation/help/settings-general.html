@@ -149,7 +149,7 @@
 </details>
 <h3>Share from phone</h3>
 <details class="el" id="sftp-server">
-<summary><span class="mk">19</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2zm2 5c1.1 0 2 .9 2 2v1h1v4h-6v-4h1v-1c0-1.1.9-2 2-2zm-1 3v-1c0-.55.45-1 1-1s1 .45 1 1v1h-2z" fill="currentColor"/></svg>SFTP server</span><span class="one">Lets other devices open folders from this one over SFTP.</span></span></summary>
+<summary><span class="mk">19</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2zm2 5c1.1 0 2 .9 2 2v1h1v4h-6v-4h1v-1c0-1.1.9-2 2-2zm-1 3v-1c0-.55.45-1 1-1s1 .45 1 1v1h-2z" fill="currentColor"/></svg>Share folders from this phone</span><span class="one">Lets other devices open folders from this one over SFTP.</span></span></summary>
 <div class="full">
 <p>Add at least one shared folder, choose password or SSH key sign-in and a port from 1024 to 65535, then turn the server on. Another device connects with the address shown here, or by scanning the pairing code in Fast Media Sorter &amp; Organizer. After you change its settings, turn the server off and on again to apply them.</p>
 </div>
@@ -334,12 +334,13 @@
 </div>
 </details>
 <details class="el" id="external-control-devices">
-<summary><span class="mk">46</span><span><span class="name">Who can control this device</span><span class="one">Which of your devices may send commands, and what each of them may do.</span></span></summary>
+<summary><span class="mk">46</span><span><span class="name">Who can control this device</span><span class="one">Which of your devices may send commands, and which commands each of them may run.</span></span></summary>
 <div class="full">
-<p>With listening on, the section lists the other devices of your account that can send commands, with the program on each and whether it is online. Allow this device lets one in. A newly allowed device may run safe commands without asking; every other kind stays closed.</p>
-<p>For each kind of command choose No access, Ask each time or Always allow. The kinds are safe commands and commands that read your data, change it or send it off this device. Always allow for any kind but safe asks you to confirm first. Allow all devices lets in every listed device that has no access yet, with safe commands only. If a change cannot be saved, the screen says so and keeps the earlier choice.</p>
+<p>With listening on, the section shows a command access table. Pick All devices at the top of Set up for to view or change every listed device together, or pick one device with its current summary (no access, safe only, everything allowed, or set by hand).</p>
+<p>Use the buttons above the table (Deny everything, Safe only, Ask about everything, Allow everything, or Same for all devices) for whole-table changes, and Put it back to undo the last bulk, group, or All devices change.</p>
+<p>Each row is one command (with the four basic status commands sharing one row) and three columns: Never, Ask, Always. Rows are grouped by kind, and each group header sets its whole group. Commands marked Asks on this device every time never offer Always. Raising any command outside Safe commands to Always asks once to confirm first. If a change cannot be saved, the screen says so and restores the earlier levels.</p>
 <dl class="facts">
-<dt>Undo</dt><dd>Clear the Allow this device tick to take the access away.</dd>
+<dt>Undo</dt><dd>Use Put it back right after a bulk or All devices change, or choose Never / Deny everything.</dd>
 </dl>
 </div>
 </details>

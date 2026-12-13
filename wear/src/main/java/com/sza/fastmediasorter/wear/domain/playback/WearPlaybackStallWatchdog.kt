@@ -16,10 +16,15 @@ import kotlinx.coroutines.launch
  * stream that recovers on its own costs nothing. Re-arming is deliberately a no-op while a timer is
  * already running: repeated stall reports are one stall, and restarting the countdown on each of them
  * is how a session that reports every retry would postpone its own deadline forever.
+ *
+ * FMSAND-4490: silence is not a stall while the bytes still come. A track whose index sits at the end of the file makes
+ * no sound until its copy ends, which over the Bluetooth proxy outlasts the timeout, so the session ends only after a
+ * whole timeout in which [progressMark] did not move. A source without such a mark keeps the plain timer.
  */
 class WearPlaybackStallWatchdog(
     private val scope: CoroutineScope,
     private val stallTimeoutMs: Long,
+    private val progressMark: () -> Long = { 0L },
     private val onStalled: () -> Unit
 ) {
 
@@ -43,7 +48,10 @@ class WearPlaybackStallWatchdog(
             return
         }
         timer = scope.launch {
-            delay(stallTimeoutMs)
+            do {
+                val before = progressMark()
+                delay(stallTimeoutMs)
+            } while (progressMark() != before)
             onStalled()
         }
     }

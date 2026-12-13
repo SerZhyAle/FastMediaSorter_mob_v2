@@ -16,12 +16,13 @@ import com.sza.fastmediasorter.data.security.e2e.FixedRandom
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandAnswerManager
 import com.sza.fastmediasorter.domain.remotecontrol.DecideRemoteCommandUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentPrompter
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerVerbUpdate
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
@@ -48,14 +49,25 @@ internal class InMemoryRemoteControlRepository : RemoteControlRepository {
         grants.value = grants.value.filterNot { it.deviceId == deviceId }
     }
 
-    override suspend fun setClassMode(deviceId: String, riskClass: RemoteRiskClass, mode: RemoteConsentMode?) {
-        grants.value = grants.value.map { grant ->
-            when {
-                grant.deviceId != deviceId -> grant
-                mode == null -> grant.copy(classes = grant.classes - riskClass)
-                else -> grant.copy(classes = grant.classes + (riskClass to mode))
-            }
+    override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) {
+        val byId = grants.value.associateBy(RemoteControllerGrant::deviceId).toMutableMap()
+        updates.forEach { update ->
+            val updated = RemoteCommandGrantTable.applyVerbUpdates(
+                byId[update.deviceId],
+                update.deviceId,
+                update.deviceName,
+                update.changes,
+                emptyList(),
+            )
+            if (updated == null) byId.remove(update.deviceId) else byId[update.deviceId] = updated
         }
+        grants.value = byId.values.toList()
+    }
+
+    override suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>) {
+        val byId = grants.value.associateBy(RemoteControllerGrant::deviceId).toMutableMap()
+        snapshots.forEach { (id, snap) -> if (snap == null) byId.remove(id) else byId[id] = snap }
+        grants.value = byId.values.toList()
     }
 
     override suspend fun findAnswered(controllerId: String, requestId: String) = ring["$controllerId/$requestId"]?.first

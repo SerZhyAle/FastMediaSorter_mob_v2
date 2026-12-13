@@ -239,7 +239,7 @@
     <string name="exchange_step_port_forward">В настройках роутера пробросьте порт сервера на компьютер, на котором он работает.</string>
     <string name="exchange_step_certificate">Если вы этого не ждали, не продолжайте: спросите того, кто управляет сервером. Если сервер переустановили, подтвердите его новый отпечаток.</string>
     <string name="exchange_step_credentials">Проверьте логин и введите пароль ещё раз. Если вы вводили одноразовый код, попросите новый.</string>
-    <string name="exchange_step_invitation">Проверьте приглашение или попросите новое: каждое работает один раз, а это может быть неверным, уже использованным или отозванным.</string>
+    <string name="exchange_step_invitation">Проверьте приглашение или попросите новое: это может быть неверным, уже использованным или отозванным.</string>
     <string name="exchange_step_device_removed">Войдите в аккаунт заново, чтобы снова добавить это устройство.</string>
     <string name="exchange_step_operator">Обратитесь к тому, кто управляет сервером: исправить это можно только на стороне сервера.</string>
     <string name="exchange_failure_dialog_title">Не удалось подключиться</string>
@@ -427,7 +427,6 @@
     <string name="exchange_devices_list_title">Устройства: %1$s</string>
     <string name="exchange_failure_input_title">Проверьте введённые данные</string>
     <string name="exchange_failure_certificate_not_named">Это не тот сервер, для которого сделано это подключение.</string>
-    <string name="exchange_failure_certificate_not_named_advice">Попросите того, кто прислал приглашение, отправить новое.</string>
     <string name="exchange_failure_certificate_not_named_fingerprints">В приглашении указан: %1$s\nСервер показывает: %2$s</string>
     <string name="exchange_signin_ready_next_step">Войдите в тот же аккаунт на других своих устройствах, и они увидят друг друга.</string>
     <string name="exchange_devices_watch_none_guidance">%1$s. Подключите часы к этому телефону, держите их рядом и разблокированными, затем попробуйте снова.</string>

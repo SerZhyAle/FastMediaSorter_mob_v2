@@ -239,7 +239,7 @@
     <string name="exchange_step_certificate">If you did not expect this, do not go on: ask whoever runs the server. If the server was reinstalled, confirm its new fingerprint.</string>
     <string name="exchange_step_credentials">Check the login and type the password again. If you used a one-time code, ask for a new one.</string>
     <string name="exchange_step_sign_in_rate">Wait a few seconds and try again: the server takes about one attempt per second.</string>
-    <string name="exchange_step_invitation">Check the invitation or ask for a new one: each works once, and this one may be wrong, used or withdrawn.</string>
+    <string name="exchange_step_invitation">Check the invitation or ask for a new one: this one may be wrong, already used or withdrawn.</string>
     <string name="exchange_step_device_removed">Sign in to the account again to add this device back.</string>
     <string name="exchange_step_operator">Ask whoever runs the server: this can be fixed only on the server\'s side.</string>
     <string name="exchange_failure_dialog_title">The connection did not work</string>
@@ -423,7 +423,6 @@
     <string name="exchange_devices_list_title">Devices: %1$s</string>
     <string name="exchange_failure_input_title">Check what you typed</string>
     <string name="exchange_failure_certificate_not_named">This is not the server the connection was made for.</string>
-    <string name="exchange_failure_certificate_not_named_advice">Ask the person who sent the invitation for a new one.</string>
     <string name="exchange_failure_certificate_not_named_fingerprints">The invitation names: %1$s\nThe server shows: %2$s</string>
     <string name="exchange_signin_ready_next_step">Sign in to the same account on your other devices and they will see each other.</string>
     <string name="exchange_devices_watch_none_guidance">%1$s. Pair your watch with this phone, keep it nearby and unlocked, and try again.</string>

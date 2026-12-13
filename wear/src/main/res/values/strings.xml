@@ -1219,4 +1219,6 @@
     <string name="wear_exchange_state_connected">Connected</string>
     <string name="wear_exchange_state_no_connection">No connection</string>
     <string name="wear_exchange_state_removed">Removed from the account</string>
+    <string name="wear_exchange_reason_certificate_not_named">This is not the server the connection was made for.</string>
+    <string name="wear_exchange_reason_no_other_device">You have no other device in this account yet. Sign in to it on another device first.</string>
 </resources>

@@ -33,7 +33,6 @@ _Generated from the app. Do not edit by hand._
 | Export resources to file | Saves all configured resources (folders, network connections) to an export file. |
 | Export All Settings to File | Saves all app settings to a file so you can restore or transfer them later. |
 | Allow | Allows the current request. |
-| Allow all devices | Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
 | Open exchange settings | Opens exchange settings or opens sign-in again, depending on what the connection needs. |
@@ -81,7 +80,7 @@ _Generated from the app. Do not edit by hand._
 | Authorization and accounts | Settings for linked accounts and authorization with cloud and remote services. |
 | Debug logs and test tools | Tools for viewing logs, running integration tests, and diagnosing app issues. |
 | Commands this program accepts | Lists the commands this app accepts and their kinds. |
-| Who can control this device | Lists account devices and the kinds of commands each can send. |
+| Who can control this device | Sets per-command access levels (Never, Ask, Always) per device or across all devices. |
 | Recent requests | Shows the latest 20 requests on this phone. |
 | Sent commands | Shows the commands this phone sent and how each one ended. |
 | Commands | Lists the commands you can send to the device chosen above. |

@@ -135,7 +135,7 @@ function Find-MissingDocumentedScript {
                 $token = $h.Value.Trim('`', '"', "'", '(', ')', ',', ';')
                 if ([string]::IsNullOrWhiteSpace($token)) { continue }
                 # Skip globs / placeholders.
-                if ($token -match '[\*<>]' -or $token -match 'Sxxxx' -or $token -match '\$\{') { continue }
+                if ($token -match '[\*<>]' -or $token -match 'FMSAND-####|Sxxxx' -or $token -match '\$\{') { continue }
                 $normalized = ($token -replace '^\./', '') -replace '\\', '/'
                 # Bare basenames (no directory separator) are narrative mentions or teaching
                 # placeholders (foo.ps1, b.ps1); only path-like references assert a real file.
@@ -206,7 +206,7 @@ $script:RulePromptAbolishedTokens = @(
     @{
         name        = 'spec-filename-segment'
         pattern     = '_spec_'
-        replacement = 'PLAN/Sxxxx_<slug>.md (the id identifies the artefact)'
+        replacement = 'PLAN/FMSAND-####_<slug>.md (the id identifies the artefact)'
     },
     @{
         name        = 'separate-audit-fix-file'

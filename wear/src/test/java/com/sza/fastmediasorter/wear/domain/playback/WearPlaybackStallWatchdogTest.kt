@@ -100,4 +100,24 @@ class WearPlaybackStallWatchdogTest {
 
         assertEquals(1, fired)
     }
+
+    @Test
+    fun `a silence in which the bytes still come is not a stall`() = runTest {
+        var fired = 0
+        var copied = 0L
+        val watchdog = WearPlaybackStallWatchdog(this, TIMEOUT_MS, progressMark = { copied }) { fired++ }
+
+        watchdog.onActivityChanged(BackgroundPlaybackActivity.Stalled)
+        runCurrent()
+        repeat(3) {
+            copied += 1
+            advanceTimeBy(TIMEOUT_MS)
+            runCurrent()
+        }
+        assertEquals(0, fired)
+
+        advanceTimeBy(TIMEOUT_MS)
+        runCurrent()
+        assertEquals("the bytes stopped coming", 1, fired)
+    }
 }

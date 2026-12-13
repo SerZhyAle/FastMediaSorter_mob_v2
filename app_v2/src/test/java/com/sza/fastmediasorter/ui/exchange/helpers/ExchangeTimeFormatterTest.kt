@@ -127,11 +127,43 @@ class ExchangeTimeFormatterTest {
         assertNotEquals(firstCue.detailSuffix, secondCue.detailSuffix)
     }
 
+    @Test
+    fun `disambiguateDevices ignores updatedAtMs when offline device has null lastSeenMs`() {
+        val offlineWithUpdatedAtOnly = device(
+            id = "offline-1",
+            name = "lab sister pc",
+            online = false,
+            lastSeenMs = null,
+            updatedAtMs = NON_ZERO_UPDATED_AT_MS,
+        )
+        val duplicate = device(
+            id = "offline-2",
+            name = "lab sister pc",
+            online = false,
+            lastSeenMs = null,
+            updatedAtMs = NON_ZERO_UPDATED_AT_MS,
+        )
+
+        val formatted = mutableListOf<Long>()
+        val result = ExchangeTimeFormatter.disambiguateDevices(
+            listOf(offlineWithUpdatedAtOnly, duplicate),
+            "own",
+        ) { ms ->
+            formatted.add(ms)
+            "seen $ms"
+        }
+
+        assertTrue(formatted.isEmpty())
+        assertNull(result.getValue(offlineWithUpdatedAtOnly.deviceId).lastSeenLabel)
+        assertNull(result.getValue(duplicate.deviceId).lastSeenLabel)
+    }
+
     private fun device(
         id: String,
         name: String,
         online: Boolean,
         lastSeenMs: Long?,
+        updatedAtMs: Long = 0L,
     ) = SftpRendezvousDevice(
         deviceId = id,
         deviceName = name,
@@ -140,7 +172,7 @@ class ExchangeTimeFormatterTest {
         platform = "windows",
         roles = emptyList(),
         presence = if (online) SftpRendezvousDevice.PRESENCE_ONLINE else SftpRendezvousDevice.PRESENCE_OFFLINE,
-        updatedAtMs = 0L,
+        updatedAtMs = updatedAtMs,
         writtenAtMs = 0L,
         ttlSeconds = 0L,
         lastSeenMs = lastSeenMs,
@@ -155,5 +187,6 @@ class ExchangeTimeFormatterTest {
         const val CUSHION_MS = 50L
         const val NINE_MIN_HALF_MS = 9L * ONE_MINUTE_MS + THIRTY_SECONDS_MS
         const val NINE_MIN_TWENTY_MS = 9L * ONE_MINUTE_MS + TWENTY_SECONDS_MS
+        const val NON_ZERO_UPDATED_AT_MS = 1_700_000_000_000L
     }
 }

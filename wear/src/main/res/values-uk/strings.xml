@@ -1221,4 +1221,6 @@
     <string name="wear_exchange_state_connected">Підключено</string>
     <string name="wear_exchange_state_no_connection">Немає зв\'язку</string>
     <string name="wear_exchange_state_removed">Видалено з акаунта</string>
+    <string name="wear_exchange_reason_certificate_not_named">Це не той сервер, для якого створено це підключення.</string>
+    <string name="wear_exchange_reason_no_other_device">У цьому акаунті ще немає інших ваших пристроїв. Спочатку увійдіть у нього на іншому пристрої.</string>
 </resources>

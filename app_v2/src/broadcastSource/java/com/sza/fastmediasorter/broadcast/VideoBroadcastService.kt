@@ -373,7 +373,10 @@ class VideoBroadcastService : Service(), ConnectChecker, ClientListener {
             camera.startPreview(BroadcastLensOption.logicalIdOf(lensId))
         }
         // Set before the encoders start, so the tap sees the format that carries the SPS and PPS.
-        val tap = RelayTapRecordController(relayFeed, hasAudio = currentMode != BroadcastMode.VIDEO_ONLY)
+        val tap = RelayTapRecordController(
+            relayFeed,
+            hasAudio = currentMode != BroadcastMode.VIDEO_ONLY,
+        ) { cameraServer?.requestKeyFrame() }
         camera.setRecordController(tap)
         relayTap = tap
         camera.startStream()
@@ -637,7 +640,7 @@ class VideoBroadcastService : Service(), ConnectChecker, ClientListener {
     // The library calls this inside its PLAY handling, before the client may send. Without a fresh IDR the
     // listener sees nothing until the encoder's next scheduled keyframe (LIVE-BROADCAST consumer rule 1).
     override fun onClientConnected(client: ServerClient) {
-        cameraServer?.requestKeyFrame()
+        relayFeed.requestKeyframe()
         publishListenerCount()
     }
 

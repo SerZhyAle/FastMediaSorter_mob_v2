@@ -7,12 +7,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.EOFException
 import java.io.IOException
 import java.net.ConnectException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.security.cert.CertificateExpiredException
 import java.security.cert.CertificateNotYetValidException
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 
 class ExchangeLocalFailureClassifierTest {
@@ -43,6 +46,30 @@ class ExchangeLocalFailureClassifierTest {
         val result = ExchangeLocalFailureClassifier.of(SSLHandshakeException("handshake failed"))
         assertEquals(ExchangeMessage.TLS_FAILED, result.message)
         assertFalse(result.certificateTimeInvalid)
+    }
+
+    @Test
+    fun `a dropped or reset tls handshake without alert is unanswered`() {
+        val peerClosed = SSLHandshakeException("Connection closed by peer")
+        val eofCause = SSLHandshakeException("Remote host terminated the handshake").apply {
+            initCause(EOFException("SSL peer shut down incorrectly"))
+        }
+        val resetCause = SSLException("Read error: Connection reset by peer", SocketException("Connection reset"))
+        listOf(peerClosed, eofCause, resetCause).forEach { failure ->
+            val result = ExchangeLocalFailureClassifier.of(failure)
+            assertEquals(failure.message, ExchangeMessage.UNANSWERED, result.message)
+            assertFalse(result.certificateTimeInvalid)
+        }
+    }
+
+    @Test
+    fun `a tls alert or unsupported protocol remains tls-failed`() {
+        val fatalAlert = SSLHandshakeException("Received fatal alert: handshake_failure")
+        val unsupportedProtocol = SSLHandshakeException("neither TLSv1.3 nor TLSv1.2 is supported")
+        listOf(fatalAlert, unsupportedProtocol).forEach { failure ->
+            val result = ExchangeLocalFailureClassifier.of(failure)
+            assertEquals(failure.message, ExchangeMessage.TLS_FAILED, result.message)
+        }
     }
 
     @Test

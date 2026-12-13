@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.25 23:33</sub>
+<sub class="doc-stamp">26.12.12 19:00</sub>
 
 # Code Audit Protocol
 
@@ -467,15 +467,15 @@ Useful local commands:
 .\a.ps1 mb
 .\a.ps1 gbp
 .\a.ps1 adb launch
-.\a.ps1 adb log -Tail 400 -Grep "FATAL|ANR|Sxxxx"
+.\a.ps1 adb log -Tail 400 -Grep "FATAL|ANR|FMSAND-####"
 pwsh -NoProfile -File scripts/quality/assert-globalscope.ps1 -Gate
 pwsh -NoProfile -File scripts/quality/assert-unsafe-collect.ps1 -Gate
 pwsh -NoProfile -File scripts/quality/assert-listener-symmetry.ps1 -Gate
 pwsh -NoProfile -File scripts/quality/measure-hotspots.ps1
 pwsh -NoProfile -File scripts/quality/audit-shared-state-writers.ps1
-pwsh -NoProfile -File scripts/quality/partition-audit-slices.ps1 -Id Sxxxx -OutMarkdown PLAN/Sxxxx_<slug>/research/03__audit-slices.md
-pwsh -NoProfile -File scripts/quality/fanout-audit-slices.ps1 -Manifest <audit-slices.json> -Parent Sxxxx -WhatIf
-pwsh -NoProfile -File scripts/quality/summarize-audit-slices.ps1 -Manifest <audit-slices.json> -Parent Sxxxx
+pwsh -NoProfile -File scripts/quality/partition-audit-slices.ps1 -Id FMSAND-#### -OutMarkdown PLAN/FMSAND-####_<slug>/research/03__audit-slices.md
+pwsh -NoProfile -File scripts/quality/fanout-audit-slices.ps1 -Manifest <audit-slices.json> -Parent FMSAND-#### -WhatIf
+pwsh -NoProfile -File scripts/quality/summarize-audit-slices.ps1 -Manifest <audit-slices.json> -Parent FMSAND-####
 ```
 
 Important code anchors:

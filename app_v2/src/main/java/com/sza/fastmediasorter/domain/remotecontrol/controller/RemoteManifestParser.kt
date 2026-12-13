@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.domain.remotecontrol.controller
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbManifest
 
 /**
  * Reads the `data` of a target's `commands` answer: the APP-COMMANDS manifest object (rule 18), whose entries the
@@ -12,20 +14,33 @@ object RemoteManifestParser {
 
     const val DEFAULT_TIMEOUT_MS = 30_000L
 
-    fun parse(data: JsonObject?): List<RemoteTargetVerb> =
-        data?.objects(KEY_COMMANDS).orEmpty().mapNotNull(::verb)
+    fun parse(data: JsonObject?): List<RemoteTargetVerb> = parseManifest(data).verbs
+
+    fun parseManifest(data: JsonObject?): RemoteTargetManifest = RemoteTargetManifest(
+        cliVersion = data?.text(KEY_CLI_VERSION)?.takeIf(String::isNotBlank),
+        verbs = data?.objects(KEY_COMMANDS).orEmpty().mapNotNull(::verb),
+    )
 
     // Only entries marked `remote` can be asked for (rule 7); a conforming target lists no other.
     private fun verb(entry: JsonObject): RemoteTargetVerb? {
         val name = entry.text(KEY_NAME)?.takeIf(String::isNotBlank)
-        if (name == null || entry.get(KEY_REMOTE)?.isJsonObject != true) return null
+        val remote = entry.get(KEY_REMOTE)?.takeIf { it.isJsonObject }?.asJsonObject
+        if (name == null || remote == null) return null
+        val access = remote.text(KEY_ACCESS)?.let { wire ->
+            RemoteAccessLevel.entries.firstOrNull { it.wire == wire }
+        }
         return RemoteTargetVerb(
             name = name,
             summary = entry.text(KEY_SUMMARY)?.takeIf(String::isNotBlank) ?: name,
             risk = entry.text(KEY_RISK).orEmpty(),
-            args = entry.objects(KEY_ARGS).mapNotNull(::arg),
+            args = entry.objects(KEY_ARGS)
+                .mapNotNull(::arg)
+                .filterNot { it.name in RemoteVerbManifest.LOCAL_ONLY_OPTIONS },
             timeoutMs = entry.wholeNumber(KEY_TIMEOUT)?.takeIf { it > 0 } ?: DEFAULT_TIMEOUT_MS,
-            returns = entry.text(KEY_RETURNS)?.takeIf(String::isNotBlank),
+            returns = remote.text(KEY_RETURNS)?.takeIf(String::isNotBlank)
+                ?: entry.text(KEY_RETURNS)?.takeIf(String::isNotBlank),
+            remoteTitle = remote.text(KEY_TITLE)?.takeIf(String::isNotBlank),
+            access = access,
         )
     }
 
@@ -40,6 +55,7 @@ object RemoteManifestParser {
                 ?.mapNotNull { value -> value.takeIf(JsonElement::isJsonPrimitive)?.asString }
                 .orEmpty(),
             description = entry.text(KEY_DESCRIPTION).orEmpty(),
+            title = entry.text(KEY_TITLE)?.takeIf(String::isNotBlank),
         )
     }
 
@@ -54,11 +70,14 @@ object RemoteManifestParser {
     private fun JsonObject.wholeNumber(key: String): Long? =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
 
+    private const val KEY_CLI_VERSION = "cliVersion"
     private const val KEY_COMMANDS = "commands"
     private const val KEY_NAME = "name"
     private const val KEY_SUMMARY = "summary"
     private const val KEY_RISK = "risk"
     private const val KEY_REMOTE = "remote"
+    private const val KEY_ACCESS = "access"
+    private const val KEY_TITLE = "title"
     private const val KEY_ARGS = "args"
     private const val KEY_KIND = "kind"
     private const val KEY_REQUIRED = "required"

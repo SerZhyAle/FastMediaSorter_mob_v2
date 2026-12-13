@@ -30,7 +30,39 @@ class RemoteVerbManifestTest {
             assertTrue(confirm in RemoteConfirm.entries.map { it.wire })
             assertTrue(RemoteRiskClass.fromWire(entry.get("risk").asString) != null)
             assertTrue(entry.getAsJsonArray("args").none { it.asJsonObject.get("kind").asString == "path" })
+            val remoteTitle = entry.getAsJsonObject("remote").get("title")?.asString
+            if (remoteTitle != null) {
+                assertTrue(remoteTitle.length <= RemoteVerbLocalization.MAX_TITLE_LENGTH)
+            }
         }
+    }
+
+    @Test
+    fun `render supports lang localization, live remote access, and omitting local-only options`() {
+        val spec = RemoteVerbSpec(
+            name = "playback-start",
+            summary = "Play",
+            riskClass = RemoteRiskClass.SAFE,
+            confirm = RemoteConfirm.GRANT,
+            args = listOf(
+                RemoteVerbArg("url", RemoteArgKind.STRING, "stream url", required = true),
+                RemoteVerbArg("json", RemoteArgKind.BOOL, "local json output", required = false),
+            ),
+        )
+        val rendered = RemoteVerbManifest.render(
+            specs = listOf(spec),
+            lang = "ru-RU",
+            accessFor = { RemoteAccessLevel.ASK },
+            omitLocalOnlyOptions = true,
+        )
+        assertEquals(RemoteVerbManifest.CLI_VERSION, rendered.get("cliVersion").asString)
+        val entry = rendered.getAsJsonArray("commands").first().asJsonObject
+        val args = entry.getAsJsonArray("args").map { it.asJsonObject }
+        assertEquals(listOf("url"), args.map { it.get("name").asString })
+        assertTrue(args.single().get("title").asString.isNotBlank())
+        val remote = entry.getAsJsonObject("remote")
+        assertEquals("ask", remote.get("access").asString)
+        assertEquals("Воспроизвести поток или файл", remote.get("title").asString)
     }
 
     private companion object {

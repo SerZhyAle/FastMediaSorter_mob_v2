@@ -37,6 +37,7 @@ class ExchangeMessageTest {
             ExchangeMessage.UNANSWERED to "operator",
             ExchangeMessage.TLS_FAILED to "device-clock",
             ExchangeMessage.CERTIFICATE_CHANGED to "certificate",
+            ExchangeMessage.CERTIFICATE_NOT_NAMED to "invitation",
             ExchangeMessage.EMPTY_CREDENTIAL to null,
             ExchangeMessage.SERVER_OFFLINE to "pc-asleep",
             ExchangeMessage.RESOURCE_LOCKED to null,
@@ -154,6 +155,8 @@ class ExchangeMessageTest {
             ),
             walked.toSet(),
         )
+        assertEquals(ExchangeMessage.Kind.LOCAL, ExchangeMessage.CERTIFICATE_NOT_NAMED.kind)
+        assertEquals(ExchangeMessage.Kind.STATE, ExchangeMessage.NO_OTHER_DEVICE.kind)
         assertTrue(ExchangeMessage.TLS_FAILED.walked)
         assertFalse(ExchangeMessage.SERVER_OFFLINE.walked)
     }

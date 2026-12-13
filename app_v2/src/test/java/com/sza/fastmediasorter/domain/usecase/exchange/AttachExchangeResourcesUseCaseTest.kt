@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.testing.fakes.FakeResourceRepository
 import com.sza.fastmediasorter.testing.fakes.FakeSettingsRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -292,6 +293,20 @@ class AttachExchangeResourcesUseCaseTest {
 
         assertTrue(pins.values.isEmpty())
         assertEquals(1, resources.resources.size)
+    }
+
+    @Test
+    fun `attaching a directory record with empty hosts routes straight to the exchange tunnel`() = runTest {
+        val listing = listingOf(record("r10", hosts = emptyList(), shareId = SHARE_ID))
+
+        val result = useCase.attach(listing.devices.single().resources)
+
+        assertEquals(1, result.attached)
+        val made = resources.resources.single()
+        val tunnelHost = SftpTunnelAddress.host(SHARE_ID, entry.host)
+        assertEquals("sftp://$tunnelHost:${entry.port}/Photos", made.path)
+        assertTrue(made.altAccessPaths.isEmpty())
+        coVerify { credentials.saveSftpCredentials(tunnelHost, entry.port, "fms", "secret", null) }
     }
 
     private fun protectedRecord(id: String) =

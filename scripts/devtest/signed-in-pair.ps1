@@ -9,11 +9,14 @@
 
       -Verb Ensure  creates the AVDs that are missing and applies their config settings. Nothing is wiped.
       -Verb Start   claims both device leases and boots both. With the snapshot saved it boots from it
-                    and never writes it back; without it, a normal boot that keeps what is signed in.
+                    and never writes it back; without it, a cold boot from the disk, which keeps what is
+                    signed in.
       -Verb Link    re-creates the adb tunnel the Data Layer needs after any emulator or adb restart.
       -Verb Status  reports AVDs, snapshot, boot, Google account and link.
-      -Verb Save    saves the snapshot on both; refused unless the phone is signed in and linked.
-      -Verb Stop    shuts both emulators down and releases the leases.
+      -Verb Save    saves the snapshot on both, then restarts the pair from it and checks the sign-in and
+                    the link; a snapshot that does not come back is saved again, up to three times, and
+                    removed if none does. Refused unless the phone is signed in and linked.
+      -Verb Stop    shuts both emulators down, a hung one included, and releases the leases.
 
 .PARAMETER BootTimeoutSec
     How long Start waits for each emulator to finish booting.
@@ -23,7 +26,7 @@
       0 - the verb succeeded; for Status, both are booted, signed in and linked.
       1 - Status or Save: the pair is not ready (the printed lines say what is missing).
       2 - could not verify: SDK tool or system image absent, AVD missing, boot timed out,
-          or an adb command failed.
+          an adb command failed, or no saved snapshot could be restored.
       3 - Start: another session holds one of the device leases.
 #>
 [CmdletBinding()]
@@ -37,6 +40,9 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/find-adb.ps1')
 
 $snapshot = 'signed-in-pair'
+$saveAttempts = 3
+# A good snapshot boots in under 10 s, a bad one never does.
+$restoreTimeoutSec = 90
 $pair = @(
     [pscustomobject]@{
         Name = 'SignedIn_Phone'; Port = 5570; Device = 'pixel_9'
@@ -69,11 +75,64 @@ function Test-AvdExists($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\
 function Test-SnapshotSaved($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot") }
 
 # The port alone proves nothing: another session may run a different AVD on it.
+# The emulator console answers for a hung guest too, which adb shell does not.
+function Test-Running($Avd) {
+    $name = @(& $adb -s (Get-Serial $Avd) emu avd name 2>$null) | Select-Object -First 1
+    "$name".Trim() -eq $Avd.Name
+}
+
 function Test-Booted($Avd) {
-    $serial = Get-Serial $Avd
-    $name = @(& $adb -s $serial emu avd name 2>$null) | Select-Object -First 1
-    if ("$name".Trim() -ne $Avd.Name) { return $false }
-    "$(& $adb -s $serial shell getprop sys.boot_completed 2>$null)".Trim() -eq '1'
+    if (-not (Test-Running $Avd)) { return $false }
+    "$(& $adb -s (Get-Serial $Avd) shell getprop sys.boot_completed 2>$null)".Trim() -eq '1'
+}
+
+function Stop-Pair {
+    foreach ($avd in $pair) {
+        if (-not (Test-Running $avd)) { continue }
+        # Without an exit snapshot the disk is the only copy of a fresh sign-in.
+        if (Test-Booted $avd) { & $adb -s (Get-Serial $avd) shell sync | Out-Null }
+        & $adb -s (Get-Serial $avd) emu kill | Out-Null
+        $deadline = (Get-Date).AddSeconds(60)
+        # The process outlives its console; a start before it exits hits the AVD lock.
+        while (Get-CimInstance Win32_Process -Filter "Name like 'qemu-system%'" | Where-Object CommandLine -Match "-avd $($avd.Name)\b") {
+            if ((Get-Date) -gt $deadline) { Stop-Unverified "$($avd.Name) did not exit in 60 s" }
+            Start-Sleep -Seconds 1
+        }
+        Write-Host "stopped $($avd.Name)"
+    }
+}
+
+# Returns the name of the AVD that did not boot in time, or nothing when both did.
+function Start-Pair([switch]$FromSnapshot, [int]$TimeoutSec) {
+    $emulator = Join-Path $sdk 'emulator\emulator.exe'
+    if (-not (Test-Path $emulator)) { Stop-Unverified 'emulator.exe not found' }
+    foreach ($avd in $pair) {
+        if (Test-Booted $avd) { Write-Host "running $($avd.Name)"; continue }
+        $arguments = @('-avd', $avd.Name, '-port', $avd.Port)
+        $arguments += $FromSnapshot ? @('-snapshot', $snapshot, '-no-snapshot-save') : @('-no-snapshot')
+        Start-Process -FilePath $emulator -ArgumentList $arguments
+    }
+    foreach ($avd in $pair) {
+        $deadline = (Get-Date).AddSeconds($TimeoutSec)
+        while (-not (Test-Booted $avd)) {
+            if ((Get-Date) -gt $deadline) { return $avd.Name }
+            Start-Sleep -Seconds 3
+        }
+        Write-Host "booted $($avd.Name) as $(Get-Serial $avd)"
+    }
+    Add-Tunnel
+}
+
+function Test-PairReady($State) { $State.booted -and $State.signedIn -and $State.linked }
+
+# The Data Layer reconnects on its own some time after the tunnel is back.
+function Wait-PairReady([int]$TimeoutSec = 120) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while (-not (Test-PairReady (Get-PairState))) {
+        if ((Get-Date) -gt $deadline) { return $false }
+        Start-Sleep -Seconds 5
+    }
+    $true
 }
 
 function Set-AvdSettings($Avd) {
@@ -142,23 +201,9 @@ switch ($Verb) {
         & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'device-lease.ps1') -Verb Claim -Id $leaseIds -Reason 'signed-in-pair'
         if ($LASTEXITCODE -eq 3) { Write-Host 'signed-in-pair: another session holds one of the device leases'; exit 3 }
         if ($LASTEXITCODE -ne 0) { Stop-Unverified 'device lease claim failed' }
-        $emulator = Join-Path $sdk 'emulator\emulator.exe'
-        if (-not (Test-Path $emulator)) { Stop-Unverified 'emulator.exe not found' }
-        foreach ($avd in $pair) {
-            if (Test-Booted $avd) { Write-Host "running $($avd.Name)"; continue }
-            $arguments = @('-avd', $avd.Name, '-port', $avd.Port)
-            if (Test-SnapshotSaved $avd) { $arguments += @('-snapshot', $snapshot, '-no-snapshot-save') }
-            Start-Process -FilePath $emulator -ArgumentList $arguments
-        }
-        foreach ($avd in $pair) {
-            $deadline = (Get-Date).AddSeconds($BootTimeoutSec)
-            while (-not (Test-Booted $avd)) {
-                if ((Get-Date) -gt $deadline) { Stop-Unverified "$($avd.Name) did not boot in $BootTimeoutSec s" }
-                Start-Sleep -Seconds 3
-            }
-            Write-Host "booted $($avd.Name) as $(Get-Serial $avd)"
-        }
-        Add-Tunnel
+        $saved = -not ($pair | Where-Object { -not (Test-SnapshotSaved $_) })
+        $stuck = Start-Pair -FromSnapshot:$saved -TimeoutSec $BootTimeoutSec
+        if ($stuck) { Stop-Unverified "$stuck did not boot in $BootTimeoutSec s" }
     }
     'Link' {
         if (-not (Test-Booted $phone)) { Stop-Unverified "$($phone.Name) is not running" }
@@ -168,25 +213,39 @@ switch ($Verb) {
     'Status' {
         $state = Get-PairState
         Write-PairState $state
-        if (-not ($state.booted -and $state.signedIn -and $state.linked)) { exit 1 }
+        if (-not (Test-PairReady $state)) { exit 1 }
     }
     'Save' {
         $state = Get-PairState
-        if (-not ($state.booted -and $state.signedIn -and $state.linked)) {
+        if (-not (Test-PairReady $state)) {
             Write-PairState $state
             [Console]::Error.WriteLine('signed-in-pair: not saved - the pair must be booted, signed in and linked.')
             exit 1
         }
-        foreach ($avd in $pair) {
-            $reply = & $adb -s (Get-Serial $avd) emu avd snapshot save $snapshot
-            if ($LASTEXITCODE -ne 0 -or $reply -match '^KO') { Stop-Unverified "snapshot save failed on $($avd.Name): $reply" }
-            Write-Host "saved $snapshot on $($avd.Name)"
+        # The emulator answers OK for a snapshot whose guest then hangs on every restore: 1 of 18
+        # trial saves, cause unknown. Only a restore tells the two apart.
+        foreach ($attempt in 1..$saveAttempts) {
+            foreach ($avd in $pair) {
+                $reply = & $adb -s (Get-Serial $avd) emu avd snapshot save $snapshot
+                if ($LASTEXITCODE -ne 0 -or $reply -match '^KO') { Stop-Unverified "snapshot save failed on $($avd.Name): $reply" }
+            }
+            Stop-Pair
+            $stuck = Start-Pair -FromSnapshot -TimeoutSec $restoreTimeoutSec
+            if (-not $stuck -and (Wait-PairReady)) {
+                Write-Host "saved $snapshot and restored it signed in and linked (attempt $attempt)"
+                exit 0
+            }
+            Write-Host "attempt ${attempt}: the saved pair did not come back ($($stuck ? "$stuck hung" : 'not signed in or not linked'))"
+            Stop-Pair
+            $stuck = Start-Pair -TimeoutSec $BootTimeoutSec
+            if ($stuck) { Stop-Unverified "$stuck did not boot in $BootTimeoutSec s" }
+            if (-not (Wait-PairReady)) { break }
         }
+        foreach ($avd in $pair) { & $adb -s (Get-Serial $avd) emu avd snapshot del $snapshot | Out-Null }
+        Stop-Unverified "no saved snapshot could be restored - $snapshot removed, the sign-in stays on the disk"
     }
     'Stop' {
-        foreach ($avd in $pair) {
-            if (Test-Booted $avd) { & $adb -s (Get-Serial $avd) emu kill | Out-Null; Write-Host "stopped $($avd.Name)" }
-        }
+        Stop-Pair
         & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'device-lease.ps1') -Verb Release -Id $leaseIds
     }
 }

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.29 01:58</sub>
+<sub class="doc-stamp">26.12.12 19:00</sub>
 
 # Build & Test Fast Path
 
@@ -138,14 +138,14 @@ ticket-bound skill makes while a spec is drafted, researched and documented are 
 `spec-next-preflight.ps1` 3.8 s, `catalog_sync.ps1` 0.4 s when the index is fresh. What each one costs is
 the model turn that follows it, and a background task does not remove that turn - it moves it to the
 completion notice. So a preamble of four to six such calls is one process, not six background tasks:
-`scripts/spec_catalog/spec-preamble.ps1 -Id Sxxxx -Reason "<skill>" -ProductArea <a> -Trigger <t>`
+`scripts/spec_catalog/spec-preamble.ps1 -Id FMSAND-#### -Reason "<skill>" -ProductArea <a> -Trigger <t>`
 resolves the record, claims the lease, runs the drift check where the resume path needs it and answers
 both registry facets in one call, printing one block. The same rule sends research that needs no
 answer yet to a background subagent (`/spec` step 2, `/research` step 4) rather than to a longer wait.
 
 **A job longer than the session** has a third mode. The harness's background task dies with the session
 that started it, so a full Maestro sweep (about 30 minutes) cannot live there. Start it through
-`scripts/utils/start-detached.ps1 -Command <repository script path, or an exe name on PATH> -Arguments '<raw args>' -Ticket Sxxxx -Label <slug>`:
+`scripts/utils/start-detached.ps1 -Command <repository script path, or an exe name on PATH> -Arguments '<raw args>' -Ticket FMSAND-#### -Label <slug>`:
 a hidden, parent-independent process, stdout streaming into
 `temp/<Ticket|scratch>/detached-<label>-<stamp>.log`, stderr appended when it ends, and `<same>.done`
 holding `exit <code>`. `-Status <log>` prints `running` or `exit <code>`. It takes no build or code lock
@@ -285,7 +285,7 @@ pwsh -NoProfile -File scripts/builders/check-standard-fast.ps1 -Mode Code -Build
 .\a.ps1 wd                           # wear packaging proof (assembleStandardDebug) - fw/fwr/fwu cover the rest
 .\a.ps1 adb install -Flavor standard
 .\a.ps1 adb launch
-.\a.ps1 adb log -Tail 400 -Grep "FATAL|ANR|Sxxxx"
+.\a.ps1 adb log -Tail 400 -Grep "FATAL|ANR|FMSAND-####"
 pwsh -NoProfile -File scripts/utils/recover-kapt-stall.ps1 -Task ":app_v2:testStandardDebugUnitTest"
 ```
 
@@ -489,7 +489,7 @@ Use:
 ```powershell
 .\a.ps1 adb install -Flavor standard
 .\a.ps1 adb launch
-.\a.ps1 adb log -Tail 400 -Grep "FATAL|ANR|Sxxxx"
+.\a.ps1 adb log -Tail 400 -Grep "FATAL|ANR|FMSAND-####"
 ```
 
 Prefer this for:

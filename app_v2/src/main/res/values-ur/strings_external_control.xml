@@ -20,7 +20,6 @@
     <string name="external_control_t3_empty">آپ کے اکاؤنٹ کا کوئی اور آلہ ابھی کمانڈز نہیں بھیج سکتا۔ اس پر اسی اکاؤنٹ سے سائن ان کریں۔</string>
     <string name="external_control_online">آن لائن</string>
     <string name="external_control_offline_since">%1$s سے آف لائن</string>
-    <string name="external_control_allow_device">اس آلے کو اجازت دیں</string>
     <string name="external_control_class_safe">محفوظ کمانڈز</string>
     <string name="external_control_class_reads_user_data">وہ کمانڈز جو آپ کا ڈیٹا پڑھتی ہیں</string>
     <string name="external_control_class_writes_user_data">وہ کمانڈز جو آپ کا ڈیٹا تبدیل کرتی ہیں</string>
@@ -60,7 +59,6 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer برائے Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip برائے Windows</string>
     <string name="external_control_program_other">دوسرا پروگرام</string>
-    <string name="external_control_allow_all">تمام آلات کو اجازت دیں</string>
     <string name="external_control_c1">وہ آلات جنہیں آپ کنٹرول کر سکتے ہیں</string>
     <string name="external_control_c1_empty">آپ کے اکاؤنٹ کا کوئی آلہ ابھی کمانڈز قبول نہیں کرتا۔ اس آلے پر بیرونی کنٹرول کھولیں اور سننا آن کریں۔</string>
     <string name="external_control_c2">کمانڈز</string>
@@ -123,4 +121,25 @@
     <string name="external_control_controller_class_runs_code">آلے پر ٹرمینل کمانڈز چلانے والی کمانڈز</string>
     <string name="external_control_restart_returns_after_sign_in">دوبارہ شروع ہونے کے بعد جب تک کوئی اس پر سائن ان نہ کرے، آلہ دستیاب نہیں ہوگا۔</string>
     <string name="external_control_unavailable_windows_signin">اگر اسے دوبارہ شروع کیا گیا تھا تو اس پر Windows میں سائن ان کریں۔</string>
+    <string name="external_control_bulk_copy">تمام آلات کے لیے یکساں</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">کبھی نہیں</string>
+    <string name="external_control_bulk_safe">صرف محفوظ</string>
+    <string name="external_control_all_devices">تمام آلات (%1$d)</string>
+    <string name="external_control_col_ask">پوچھیں</string>
+    <string name="external_control_col_always">ہمیشہ</string>
+    <string name="external_control_sum_safe">صرف محفوظ</string>
+    <string name="external_control_bulk_ask">سب کے بارے میں پوچھیں</string>
+    <string name="external_control_col_command">کمانڈ</string>
+    <string name="external_control_mixed">مختلف</string>
+    <string name="external_control_sum_all">سب کی اجازت ہے</string>
+    <string name="external_control_bulk_always">سب کی اجازت دیں</string>
+    <string name="external_control_sum_custom">دستی طور پر سیٹ</string>
+    <string name="external_control_bulk_none">سب مسترد کریں</string>
+    <string name="external_control_t3_for">اس کے لیے سیٹ کریں</string>
+    <string name="external_control_undo">واپس رکھیں</string>
+    <string name="external_control_row_basics">دیکھیں کہ یہ پروگرام آن ہے اور کیا کر سکتا ہے</string>
+    <string name="external_control_bulk_done">تبدیل شدہ: %1$d</string>
+    <string name="external_control_sum_none">کوئی رسائی نہیں</string>
+    <string name="external_control_bulk_always_body">%1$s: یہ کمانڈز آپ سے پوچھے بغیر اس آلے پر چلیں گے: %2$s۔</string>
 </resources>

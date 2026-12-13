@@ -2240,9 +2240,9 @@
     "uk": "Дозволяє поточний запит."
   },
   "headerExternalControlControllers": {
-    "en": "Lists account devices and the kinds of commands each can send.",
-    "ru": "Показывает устройства учётной записи и виды команд, которые каждое может отправлять.",
-    "uk": "Показує пристрої облікового запису й види команд, які кожен може надсилати."
+    "en": "Sets per-command access levels (Never, Ask, Always) per device or across all devices.",
+    "ru": "Настраивает уровень доступа для каждой команды (Нельзя, Спросить, Всегда) по устройству или для всех устройств.",
+    "uk": "Налаштовує рівень доступу для кожної команди (Не можна, Спитати, Завжди) для пристрою або всіх пристроїв."
   },
   "headerExternalControlCommands": {
     "en": "Lists the commands this app accepts and their kinds.",
@@ -2258,11 +2258,6 @@
     "en": "Shows every saved request, newest first.",
     "ru": "Показывает все сохранённые запросы, сначала самые новые.",
     "uk": "Показує всі збережені запити, спочатку найновіші."
-  },
-  "btnExternalControlAllowAll": {
-    "en": "Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed.",
-    "ru": "Разрешает присылать команды этому телефону всем устройствам учётной записи из списка, у которых ещё нет разрешения. Видна, только пока такое устройство есть в списке.",
-    "uk": "Дозволяє надсилати команди цьому телефону всім пристроям облікового запису зі списку, які ще не мають дозволу. Видно, лише поки такий пристрій є у списку."
   },
   "headerExternalControlTargets": {
     "en": "Lists the other devices of your account that this phone can send commands to.",

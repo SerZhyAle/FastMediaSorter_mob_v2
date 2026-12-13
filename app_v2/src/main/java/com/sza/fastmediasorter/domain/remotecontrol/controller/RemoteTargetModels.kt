@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.remotecontrol.controller
 
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 
 /** One option of a target's remote verb (APP-COMMANDS rule 18 `args[]`); [kind] is the manifest token. */
@@ -11,6 +12,7 @@ data class RemoteTargetArg(
     val default: String?,
     val values: List<String>,
     val description: String,
+    val title: String? = null,
 ) {
     companion object {
         const val KIND_BOOL = "bool"
@@ -27,6 +29,8 @@ data class RemoteTargetVerb(
     val args: List<RemoteTargetArg>,
     val timeoutMs: Long,
     val returns: String? = null,
+    val remoteTitle: String? = null,
+    val access: RemoteAccessLevel? = null,
 ) {
     val riskClass: RemoteRiskClass? get() = RemoteRiskClass.fromWire(risk)
 
@@ -48,6 +52,21 @@ data class RemoteTargetVerb(
 
     companion object {
         const val RETURNS_AFTER_SIGN_IN = "after-sign-in"
+    }
+}
+
+/** Parsed target `commands` manifest with its version and whether `commands --lang` is supported. */
+data class RemoteTargetManifest(
+    val cliVersion: String? = null,
+    val verbs: List<RemoteTargetVerb> = emptyList(),
+) {
+    val supportsLang: Boolean
+        get() = verbs.firstOrNull { it.name == VERB_COMMANDS }
+            ?.args?.any { it.name == ARG_LANG } == true
+
+    private companion object {
+        const val VERB_COMMANDS = "commands"
+        const val ARG_LANG = "lang"
     }
 }
 

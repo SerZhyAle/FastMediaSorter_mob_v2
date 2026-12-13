@@ -39,6 +39,9 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     UNANSWERED("unanswered", Kind.LOCAL, ExchangeCheckStep.OPERATOR),
     TLS_FAILED("tls-failed", Kind.LOCAL, ExchangeCheckStep.DEVICE_CLOCK),
     CERTIFICATE_CHANGED("certificate-changed", Kind.LOCAL, ExchangeCheckStep.CERTIFICATE),
+
+    /** 1.34 item HQ: a first-contact connection string's `fp` does not match the server's leaf. */
+    CERTIFICATE_NOT_NAMED("certificate-not-named", Kind.LOCAL, ExchangeCheckStep.INVITATION),
     EMPTY_CREDENTIAL("empty-credential", Kind.LOCAL, null),
     SERVER_OFFLINE("server-offline", Kind.STATE, ExchangeCheckStep.PC_ASLEEP),
     RESOURCE_LOCKED("resource-locked", Kind.STATE, null),
@@ -88,11 +91,8 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     COMMAND_EXPIRED("expired", Kind.COMMAND, null),
     COMMAND_TIMEOUT("timeout", Kind.COMMAND, null),
 
-    /**
-     * Proposed row of DEVICE-EXCHANGE (PROPOSAL-2026-12-12-message-words-first-contact-shared-word-tls, point 4):
-     * the account directory lists no other device yet. Stays [Kind.PRODUCT] until folded into the contract table.
-     */
-    NO_OTHER_DEVICE("no-other-device", Kind.PRODUCT, null),
+    /** 1.34 item HQ: the account directory lists no other device yet. */
+    NO_OTHER_DEVICE("no-other-device", Kind.STATE, null),
 
     /** This device's secret store refused the token it was given; not a table row. */
     TOKEN_NOT_STORED("token-not-stored", Kind.PRODUCT, null);

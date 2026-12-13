@@ -25,11 +25,13 @@ enum class WearExchangeMessage(val code: String) {
     UNANSWERED("unanswered"),
     TLS_FAILED("tls-failed"),
     CERTIFICATE_CHANGED("certificate-changed"),
+    CERTIFICATE_NOT_NAMED("certificate-not-named"),
     SERVER_OFFLINE("server-offline"),
     RESOURCE_LOCKED("resource-locked"),
 
-    /** Three rows of 27 item DR: nothing sealed goes here, the server cannot carry it, or a box did not open. */
+    /** Three rows of 27 item DR and 1.34 HQ: nothing sealed goes here, no other device, or a box failed. */
     E2E_MISSING("e2e-missing"),
+    NO_OTHER_DEVICE("no-other-device"),
     SERVER_NO_E2E("server-no-e2e"),
     SEALED_FAILED("sealed-failed"),
 

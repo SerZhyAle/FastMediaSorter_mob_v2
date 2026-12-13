@@ -74,7 +74,7 @@ class AddResourceSftpQrCoordinator(
     private fun apply(pairing: SftpPairingPayload) {
         activity.showSftpFolderOptions()
         val form = activity.forms.sftp
-        val host = pairing.hosts.first()
+        val host = pairing.hosts.firstOrNull() ?: SftpTunnelAddress.fromPairing(pairing)?.host.orEmpty()
         form.rbSftp.isChecked = true
         form.etSftpHost.setText(host)
         form.etSftpPort.setText(pairing.port.toString())

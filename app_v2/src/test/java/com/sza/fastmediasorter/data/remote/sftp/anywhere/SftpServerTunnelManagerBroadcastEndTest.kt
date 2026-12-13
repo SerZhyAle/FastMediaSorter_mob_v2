@@ -21,12 +21,14 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.InputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -63,6 +65,8 @@ class SftpServerTunnelManagerBroadcastEndTest {
         override suspend fun forget(entry: DeviceExchangeAccountEntry) = Unit
     }
 
+    private val keyframeHints = CopyOnWriteArrayList<String>()
+
     private val source = object : SftpExchangeProducerSource {
         override suspend fun producer(): SftpExchangeProducer = SftpExchangeProducer(entry, SHARE_ID)
 
@@ -95,7 +99,14 @@ class SftpServerTunnelManagerBroadcastEndTest {
         ): SealedBroadcastRecord = SealedBroadcastRecord(record, recipientsKey = "recipients")
 
         override fun tunnelTls(broadcastId: String): SSLContext = TunnelTestIdentity.context()
+
+        override fun onBroadcastKeyframeHint(broadcastId: String) {
+            keyframeHints.add(broadcastId)
+            hintLatch.countDown()
+        }
     }
+
+    private val hintLatch = CountDownLatch(1)
 
     private val credentials = BroadcastCredentialRegistry(Dispatchers.Unconfined)
     private val broadcastGrants = ExchangeBroadcastGrants(credentials, ExchangeRelayKeys())
@@ -123,6 +134,44 @@ class SftpServerTunnelManagerBroadcastEndTest {
     @Test
     fun `withdraw writes broadcast-end before the broadcast's tunnel closes`() = withManager { manager ->
         assertEndPrecedesTunnelClose(manager) { assertTrue(manager.withdraw()) }
+    }
+
+    @Test
+    fun `broadcast-start sets keyframeHint true only for video publications and ignores unknown hint ids`() =
+        withManager { manager ->
+            val started = ArrayBlockingQueue<DeviceExchangeEnvelope>(1)
+            thread(isDaemon = true) {
+                val stream = exchange.accept()
+                read(stream)
+                write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
+                started.put(read(stream))
+                write(stream, broadcastStarted())
+                write(stream, keyframeHintEnvelope(OTHER_BROADCAST_ID))
+                write(stream, keyframeHintEnvelope(BROADCAST_ID))
+                runCatching { while (stream.getInputStream().read() >= 0) Unit }
+            }
+
+            manager.announceBroadcast(publication(keyframeHint = true))
+            val envelope = checkNotNull(started.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(true, envelope.boolean(DeviceExchangeEnvelope.KEY_KEYFRAME_HINT))
+            assertTrue(hintLatch.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf(BROADCAST_ID), keyframeHints.toList())
+        }
+
+    @Test
+    fun `broadcast-start omits keyframeHint when publication is audio only`() = withManager { manager ->
+        val started = ArrayBlockingQueue<DeviceExchangeEnvelope>(1)
+        thread(isDaemon = true) {
+            val stream = exchange.accept()
+            read(stream)
+            write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
+            started.put(read(stream))
+            runCatching { while (stream.getInputStream().read() >= 0) Unit }
+        }
+
+        manager.announceBroadcast(publication(keyframeHint = false))
+        val envelope = checkNotNull(started.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertNull(envelope.boolean(DeviceExchangeEnvelope.KEY_KEYFRAME_HINT))
     }
 
     // When the broadcast's tunnel reaches its end of stream, `broadcast-end` must already sit in the control
@@ -192,7 +241,16 @@ class SftpServerTunnelManagerBroadcastEndTest {
         addProperty("scheme", "http")
     }
 
-    private fun publication() = ExchangeBroadcastPublication(
+    private fun broadcastStarted() = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BROADCAST_STARTED) {
+        addProperty("broadcastId", BROADCAST_ID)
+    }
+
+    private fun keyframeHintEnvelope(broadcastId: String) =
+        DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BROADCAST_KEYFRAME_HINT) {
+            addProperty("broadcastId", broadcastId)
+        }
+
+    private fun publication(keyframeHint: Boolean = false) = ExchangeBroadcastPublication(
         record = SftpRendezvousBroadcast(
             broadcastId = BROADCAST_ID,
             deviceId = DEVICE_ID,
@@ -206,6 +264,7 @@ class SftpServerTunnelManagerBroadcastEndTest {
         ),
         maxListeners = ExchangeBroadcastPublication.NO_LISTENER_CAP,
         localPorts = mapOf(ExchangeBroadcastPublication.SCHEME_HTTP to localServer.localPort),
+        keyframeHint = keyframeHint,
     )
 
     private fun read(socket: Socket): DeviceExchangeEnvelope =
@@ -241,6 +300,7 @@ class SftpServerTunnelManagerBroadcastEndTest {
         const val SHARE_ID = "BBBBBBBBBBBBBBBBBBBBBB"
         const val TUNNEL_ID = "DDDDDDDDDDDDDDDDDDDDDD"
         const val BROADCAST_ID = "EEEEEEEEEEEEEEEEEEEEEA"
+        const val OTHER_BROADCAST_ID = "EEEEEEEEEEEEEEEEEEEEEB"
         const val TOKEN = "device-token"
         const val PAYLOAD = "SSH-2.0-test\r\n"
         const val WAIT_SECONDS = 10L

@@ -17,6 +17,7 @@ data class RemoteVerbArg(
     val description: String,
     val required: Boolean = false,
     val values: List<String> = emptyList(),
+    val title: String? = null,
 )
 
 data class RemoteVerbReturn(val name: String, val kind: RemoteArgKind, val description: String)
@@ -36,6 +37,7 @@ data class RemoteVerbSpec(
     val idempotent: Boolean = true,
     val exitCodes: List<RemoteVerbExit> = listOf(RemoteVerbExit(RemoteCommandAnswer.EXIT_OK, "done")),
     val since: String = DEFAULT_SINCE,
+    val title: String? = null,
 ) {
     companion object {
         const val COLD_START_REFUSE = "refuse"
@@ -65,6 +67,9 @@ interface RemoteVerbHandler {
 
     /** Runs with arguments the decider already checked against [RemoteVerbSpec.args]. */
     suspend fun run(args: JsonObject): RemoteCommandAnswer
+
+    /** Runs with the verified controller grant when the handler needs per-controller context (e.g. `commands`). */
+    suspend fun run(args: JsonObject, grant: RemoteControllerGrant): RemoteCommandAnswer = run(args)
 
     /** Work that must wait until [answer] is on the wire, such as ending the process for `quit`. */
     suspend fun afterAnswer(answer: RemoteCommandAnswer) = Unit

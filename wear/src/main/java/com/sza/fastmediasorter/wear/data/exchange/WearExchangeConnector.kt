@@ -2,11 +2,13 @@ package com.sza.fastmediasorter.wear.data.exchange
 
 import android.net.Network
 import java.io.Closeable
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketException
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -16,6 +18,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
@@ -123,18 +126,7 @@ class TlsWearExchangeConnector @Inject constructor() : WearExchangeConnector {
         val inspector = InspectingTrustManager(platformTrustManager())
         val context = SSLContext.getInstance(TLS).apply { init(null, arrayOf(inspector), null) }
         val socket = context.socketFactory.createSocket() as SSLSocket
-        try {
-            restrictProtocols(socket)
-            network?.bindSocket(socket)
-            socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-            // The handshake is bounded even for a control stream, whose own reads wait for the keepalive window.
-            socket.soTimeout = WearExchangeConnector.ENROLL_READ_TIMEOUT_MS
-            socket.startHandshake()
-            socket.soTimeout = readTimeoutMs
-        } catch (e: IOException) {
-            socket.close()
-            throw e
-        }
+        openSocket(socket, host, port, readTimeoutMs, network)
         val presented = inspector.presented
         val presentedKey = inspector.presentedKey
         val platformTrusted = inspector.chainTrusted &&
@@ -155,6 +147,47 @@ class TlsWearExchangeConnector @Inject constructor() : WearExchangeConnector {
             WearExchangeTrustDecision.Verdict.CHANGED -> throw WearExchangeCertificateChangedException()
             null -> throw IOException("exchange server presented no certificate")
         }
+    }
+
+    private fun openSocket(
+        socket: SSLSocket,
+        host: String,
+        port: Int,
+        readTimeoutMs: Int,
+        network: Network?,
+    ) {
+        try {
+            restrictProtocols(socket)
+            network?.bindSocket(socket)
+            socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+        } catch (e: IOException) {
+            closeAndRethrow(socket, e)
+        }
+        // The handshake is bounded even for a control stream, whose own reads wait for the keepalive window.
+        try {
+            socket.soTimeout = WearExchangeConnector.ENROLL_READ_TIMEOUT_MS
+            socket.startHandshake()
+            socket.soTimeout = readTimeoutMs
+        } catch (e: SSLException) {
+            closeAndRethrow(socket, e)
+        } catch (e: EOFException) {
+            rethrowHandshakeDrop(socket, e)
+        } catch (e: SocketException) {
+            rethrowHandshakeDrop(socket, e)
+        } catch (e: IOException) {
+            closeAndRethrow(socket, e)
+        }
+    }
+
+    private fun closeAndRethrow(socket: SSLSocket, e: IOException): Nothing {
+        socket.close()
+        throw e
+    }
+
+    private fun rethrowHandshakeDrop(socket: SSLSocket, e: IOException): Nothing {
+        val wasOpen = !socket.isClosed
+        socket.close()
+        throw if (wasOpen) WearExchangeWireException("connection closed before TLS handshake ended", e) else e
     }
 
     private fun platformTrustManager(): X509TrustManager? {

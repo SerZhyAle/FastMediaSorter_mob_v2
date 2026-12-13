@@ -6,7 +6,255 @@
     android:clipToPadding="false"
     android:padding="@dimen/margin_medium">
 
-    <!-- T1 - This device -->
+    <!-- T2 - Waiting for your answer (shown above both views while a confirmation is open) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/externalControlWaiting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/margin_small"
+        android:visibility="gone"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation_high"
+        app:contentPadding="0dp"
+        app:strokeColor="?attr/colorPrimary"
+        app:strokeWidth="@dimen/stroke_width_normal">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerExternalControlWaiting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:csh_title="@string/external_control_t2" />
+
+            <LinearLayout
+                android:id="@+id/externalControlWaitingBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/margin_medium">
+
+                <TextView
+                    android:id="@+id/textExternalControlPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+
+                <TextView
+                    android:id="@+id/textExternalControlDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_tiny"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                <TextView
+                    android:id="@+id/textExternalControlKind"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_tiny"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="?android:attr/textColorSecondary" />
+
+                <TextView
+                    android:id="@+id/textExternalControlCountdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:background="@drawable/bg_external_control_status_pill"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExternalControlDecline"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusRight="@id/btnExternalControlAllow"
+                        android:text="@string/external_control_decline" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExternalControlAllow"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/margin_small"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/btnExternalControlDecline"
+                        android:text="@string/external_control_allow" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- C1 - Devices you can control (view-control) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/externalControlTargets"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/margin_small"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation"
+        app:contentPadding="0dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="@dimen/resource_stroke_width">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerExternalControlTargets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:csh_title="@string/external_control_c1" />
+
+            <LinearLayout
+                android:id="@+id/externalControlTargetsBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/margin_medium">
+
+                <TextView
+                    android:id="@+id/textExternalControlTargets"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?android:attr/textColorSecondary" />
+
+                <Spinner
+                    android:id="@+id/spinnerExternalControlTarget"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/textExternalControlTargetStateLine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- C2 - Commands for chosen device (view-control) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/externalControlTargetCommands"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/margin_small"
+        android:visibility="gone"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation"
+        app:contentPadding="0dp"
+        app:strokeColor="?attr/colorPrimary"
+        app:strokeWidth="@dimen/resource_stroke_width">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerExternalControlTargetCommands"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:csh_title="@string/external_control_c2" />
+
+            <LinearLayout
+                android:id="@+id/externalControlTargetCommandsBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/margin_medium">
+
+                <TextView
+                    android:id="@+id/textExternalControlTargetName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_external_control_status_pill"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/textExternalControlTargetState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                <LinearLayout
+                    android:id="@+id/externalControlTargetVerbRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:orientation="vertical" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- C3 - Sent commands (view-control) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/externalControlSent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/margin_small"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation"
+        app:contentPadding="0dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="@dimen/resource_stroke_width">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerExternalControlSent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:csh_title="@string/external_control_c3" />
+
+            <LinearLayout
+                android:id="@+id/externalControlSentRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/margin_medium" />
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- T1 - This device (view-this) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/externalControlThis"
         android:layout_width="match_parent"
@@ -151,102 +399,7 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- T2 - Waiting for your answer -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/externalControlWaiting"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/margin_small"
-        android:visibility="gone"
-        app:cardCornerRadius="@dimen/card_corner_radius"
-        app:cardElevation="@dimen/card_elevation_high"
-        app:contentPadding="0dp"
-        app:strokeColor="?attr/colorPrimary"
-        app:strokeWidth="@dimen/stroke_width_normal">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-                android:id="@+id/headerExternalControlWaiting"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:csh_title="@string/external_control_t2" />
-
-            <LinearLayout
-                android:id="@+id/externalControlWaitingBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/margin_medium">
-
-                <TextView
-                    android:id="@+id/textExternalControlPrompt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
-
-                <TextView
-                    android:id="@+id/textExternalControlDescription"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_tiny"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
-
-                <TextView
-                    android:id="@+id/textExternalControlKind"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_tiny"
-                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                    android:textColor="?android:attr/textColorSecondary" />
-
-                <TextView
-                    android:id="@+id/textExternalControlCountdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:background="@drawable/bg_external_control_status_pill"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnExternalControlDecline"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:nextFocusRight="@id/btnExternalControlAllow"
-                        android:text="@string/external_control_decline" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnExternalControlAllow"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/margin_small"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/btnExternalControlDecline"
-                        android:text="@string/external_control_allow" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- T3 - Who can control this device -->
+    <!-- T3 - Who can control this device (view-this) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/externalControlControllers"
         android:layout_width="match_parent"
@@ -282,24 +435,6 @@
                     android:layout_height="wrap_content"
                     android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                     android:textColor="?android:attr/textColorSecondary" />
-
-                <LinearLayout
-                    android:id="@+id/externalControlControllersTools"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExternalControlAllowAll"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/headerExternalControlControllers"
-                    android:text="@string/external_control_allow_all"
-                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/layoutExternalControlNewDeviceOffer"
@@ -348,11 +483,12 @@
 
                 </LinearLayout>
 
-                <com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlTileGridLayout
-                    android:id="@+id/externalControlDeviceRows"
+                <LinearLayout
+                    android:id="@+id/externalControlAccessTableContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small" />
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:orientation="vertical" />
 
             </LinearLayout>
 
@@ -360,7 +496,7 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- T4 - Commands this program accepts -->
+    <!-- T4 - Commands this program accepts (view-this) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/externalControlCommands"
         android:layout_width="match_parent"
@@ -393,7 +529,7 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- T5 - Recent requests -->
+    <!-- T5 - Recent requests (view-this) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/externalControlLog"
         android:layout_width="match_parent"
@@ -440,155 +576,6 @@
                     android:text="@string/external_control_open_log" />
 
             </LinearLayout>
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- C1 - Devices you can control -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/externalControlTargets"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/margin_small"
-        app:cardCornerRadius="@dimen/card_corner_radius"
-        app:cardElevation="@dimen/card_elevation"
-        app:contentPadding="0dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="@dimen/resource_stroke_width">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-                android:id="@+id/headerExternalControlTargets"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:csh_title="@string/external_control_c1" />
-
-            <LinearLayout
-                android:id="@+id/externalControlTargetsBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/margin_medium">
-
-                <TextView
-                    android:id="@+id/textExternalControlTargets"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                    android:textColor="?android:attr/textColorSecondary" />
-
-                <LinearLayout
-                    android:id="@+id/externalControlTargetsTools"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-
-                <com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlTileGridLayout
-                    android:id="@+id/externalControlTargetRows"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- C2 - Commands for chosen device -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/externalControlTargetCommands"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/margin_small"
-        android:visibility="gone"
-        app:cardCornerRadius="@dimen/card_corner_radius"
-        app:cardElevation="@dimen/card_elevation"
-        app:contentPadding="0dp"
-        app:strokeColor="?attr/colorPrimary"
-        app:strokeWidth="@dimen/resource_stroke_width">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-                android:id="@+id/headerExternalControlTargetCommands"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:csh_title="@string/external_control_c2" />
-
-            <LinearLayout
-                android:id="@+id/externalControlTargetCommandsBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/margin_medium">
-
-                <TextView
-                    android:id="@+id/textExternalControlTargetName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_external_control_status_pill"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:id="@+id/textExternalControlTargetState"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:accessibilityLiveRegion="polite"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
-
-                <LinearLayout
-                    android:id="@+id/externalControlTargetVerbRows"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:orientation="vertical" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- C3 - Sent commands -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/externalControlSent"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/margin_small"
-        app:cardCornerRadius="@dimen/card_corner_radius"
-        app:cardElevation="@dimen/card_elevation"
-        app:contentPadding="0dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="@dimen/resource_stroke_width">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-                android:id="@+id/headerExternalControlSent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:csh_title="@string/external_control_c3" />
-
-            <LinearLayout
-                android:id="@+id/externalControlSentRows"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/margin_medium" />
 
         </LinearLayout>
 

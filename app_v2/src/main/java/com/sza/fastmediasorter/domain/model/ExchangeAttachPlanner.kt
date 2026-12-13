@@ -99,7 +99,7 @@ object ExchangeAttachPlanner {
         val proofRoot: String? = null,
     ) {
         val credentialHosts: List<HostPort>
-            get() = listOf(HostPort(payload.hosts.first(), payload.port)) + altPaths
+            get() = listOfNotNull(SftpPathUtils.parseSftpPath(path)?.let { HostPort(it.host, it.port) }) + altPaths
 
         override fun toString(): String = "Access(hosts=${payload.hosts.size}, altPaths=${altPaths.size})"
     }
@@ -114,17 +114,28 @@ object ExchangeAttachPlanner {
         val usable = item.access == ExchangeResourceAccess.ATTACHABLE ||
             item.access == ExchangeResourceAccess.PIN_REQUIRED
         val descriptor = item.record.descriptor?.takeIf { usable }
-        val payload = descriptor?.let(SftpPairingPayload::decode)?.takeIf { it.hosts.isNotEmpty() }
+        val payload = descriptor?.let { SftpPairingPayload.decode(it, allowEmptyHosts = true) }
         val pin = payload?.let { SshFingerprintNormalizer.canonical(it.hostKeyFingerprint) }
-        if (payload == null || pin == null) return null
+        val tunnel = payload?.let {
+            SftpTunnelAddress.fromPairing(it)
+                ?: shareTunnel(item.record.shareId ?: item.record.resourceId, entryEndpoint)
+        }
+        val primary = payload?.hosts?.firstOrNull()?.let { HostPort(it, payload.port) } ?: tunnel
+        if (payload == null || pin == null || primary == null) return null
+        if (payload.hosts.isEmpty()) {
+            timber.log.Timber.d("FMSAND-5575: empty-host directory descriptor routed to tunnel")
+        }
         val root = item.record.root?.let { if (it.startsWith(PATH_SEPARATOR)) it else PATH_SEPARATOR + it }.orEmpty()
-        val tunnel = SftpTunnelAddress.fromPairing(payload)
-            ?: shareTunnel(item.record.shareId ?: item.record.resourceId, entryEndpoint)
+        val altPaths = if (payload.hosts.isNotEmpty()) {
+            payload.hosts.drop(1).map { HostPort(it, payload.port) } + listOfNotNull(tunnel)
+        } else {
+            emptyList()
+        }
         return Access(
             payload = payload,
             pin = pin,
-            path = "$SCHEME${payload.hosts.first()}:${payload.port}$root",
-            altPaths = payload.hosts.drop(1).map { HostPort(it, payload.port) } + listOfNotNull(tunnel),
+            path = "$SCHEME${primary.host}:${primary.port}$root",
+            altPaths = altPaths,
             proofRoot = item.record.proofRoot,
         )
     }
@@ -135,7 +146,7 @@ object ExchangeAttachPlanner {
         credentialsId: String,
         defaults: ExchangeResourceDefaults,
     ): MediaResource = MediaResource(
-        name = item.record.name.ifBlank { access.payload.hosts.first() },
+        name = item.record.name.ifBlank { access.payload.hosts.firstOrNull() ?: item.record.deviceId },
         path = access.path,
         type = ResourceType.SFTP,
         credentialsId = credentialsId,
@@ -184,7 +195,7 @@ object ExchangeAttachPlanner {
         val offered = if (unbound) {
             access.credentialHosts
         } else {
-            access.altPaths.filter { SftpTunnelAddress.isTunnel(it.host) }
+            access.credentialHosts.filter { SftpTunnelAddress.isTunnel(it.host) }
         }
         val primary = SftpPathUtils.parseSftpPath(existing.path)?.let { HostPort(it.host, it.port) }
         val updated = existing.copy(

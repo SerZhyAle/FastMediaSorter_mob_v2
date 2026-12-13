@@ -8,8 +8,6 @@ import android.os.Build
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -21,18 +19,21 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.card.MaterialCardView
-import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.tabs.TabLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentPrompt
 import com.sza.fastmediasorter.core.notification.externalControlLabel
+import com.sza.fastmediasorter.data.remotecontrol.RemoteControlDecisionStore
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteBulkAction
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandTableGroup
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandTableRow
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteGrantChangePlan
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
@@ -41,7 +42,6 @@ import com.sza.fastmediasorter.ui.exchange.ExchangeSignInActivity
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlState
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlViewModel
-import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.delay
@@ -54,9 +54,11 @@ internal class ExternalControlScreenManager(
     private val binding: ActivityExternalControlBinding,
     private val viewModel: ExternalControlViewModel,
     private val collapsibleSections: CollapsibleSectionsManager,
-) : RemoteControllerChoiceListener {
+) : ExternalControlAccessTableListener {
     private val sections = binding.externalControlSections
-    private val deviceRows = LinkedHashMap<String, RemoteControllerRowView>()
+    private val accessTableView = ExternalControlAccessTableView(activity, this)
+    private val infoSection = ExternalControlTargetInfoSection(activity, sections)
+    private val confirmedSingleRowClasses = HashMap<String, MutableSet<RemoteRiskClass>>()
     private var lastState = ExternalControlState()
     private var lastDevices = emptyList<SftpRendezvousDevice>()
     private var deviceNames: Map<String, String> = emptyMap()
@@ -65,21 +67,11 @@ internal class ExternalControlScreenManager(
     private var renderedCommands: List<RemoteVerbSpec>? = null
     private var lastHelpSection = SURFACE
     private var currentNewDeviceOffer: SftpRendezvousDevice? = null
-    private var controllerFilter = ControllerFilterMode.ALL
-    private var controllerQuery = ""
     private var stateSummaryText: String = ""
-
-    private val controllerFilterBar = ExternalControlFilterBar(
-        context = activity,
-        onSelectOption = { id ->
-            controllerFilter = ControllerFilterMode.entries.firstOrNull { it.name == id } ?: ControllerFilterMode.ALL
-            renderControllers(lastState)
-        },
-        onQueryChanged = { query ->
-            controllerQuery = query
-            renderControllers(lastState)
-        },
-    )
+    private var activeView: String = RemoteControlDecisionStore.VIEW_CONTROL
+    private var userSwitchedView = false
+    private var targetsManager: ExternalControlTargetsManager? = null
+    private var hasTargetPanel = false
 
     private val logBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -88,7 +80,8 @@ internal class ExternalControlScreenManager(
         }
     }
 
-    fun bind(openControllers: Boolean) {
+    fun bind(openControllers: Boolean, targetsManager: ExternalControlTargetsManager) {
+        this.targetsManager = targetsManager
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.updatePadding(left = safe.left, top = safe.top, right = safe.right, bottom = safe.bottom)
@@ -97,16 +90,89 @@ internal class ExternalControlScreenManager(
         ViewCompat.requestApplyInsets(binding.root)
         binding.toolbar.setUpNavigation(activity)
         activity.onBackPressedDispatcher.addCallback(activity, logBack)
-        sections.externalControlDeviceRows.minTileWidthDp = CONTROLLER_TILE_MIN_WIDTH_DP
-        sections.externalControlDeviceRows.maxColumns = CONTROLLER_TILE_MAX_COLUMNS
-        sections.externalControlControllersTools.addView(controllerFilterBar.root)
-        sections.externalControlCommandRows.attachResponsiveColumns(TWO_COLUMN_MIN_WIDTH_DP, TWO_COLUMNS)
+        sections.externalControlAccessTableContainer.addView(accessTableView.root)
+        binding.externalControlScroll.setOnScrollChangeListener { _, _, _, _, _ ->
+            accessTableView.updateStickyHeader(binding.externalControlScroll)
+        }
+        val commandRows = sections.externalControlCommandRows
+        commandRows.columnCount = if (activity.resources.configuration.screenWidthDp >= TWO_COLUMN_MIN_WIDTH_DP) {
+            TWO_COLUMNS
+        } else {
+            SINGLE_COLUMN
+        }
+        val layoutListener = View.OnLayoutChangeListener { view, left, _, right, _, _, _, _, _ ->
+            val widthDp = (right - left) / view.resources.displayMetrics.density
+            val columns = if (widthDp >= TWO_COLUMN_MIN_WIDTH_DP) TWO_COLUMNS else SINGLE_COLUMN
+            if (commandRows.columnCount != columns) commandRows.columnCount = columns
+        }
+        commandRows.addOnLayoutChangeListener(layoutListener)
+        commandRows.doOnDetach { commandRows.removeOnLayoutChangeListener(layoutListener) }
+        bindTabs(openControllers)
         bindSections()
         bindActions()
         bindHelpFocus()
-        observe()
+        observe(openControllers)
         if (openControllers) {
+            userSwitchedView = true
+            applyView(RemoteControlDecisionStore.VIEW_THIS, persist = false)
             binding.externalControlScroll.post { revealControllers() }
+        } else {
+            applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
+        }
+    }
+
+    private fun bindTabs(openControllers: Boolean) {
+        val tabs = binding.tabExternalControlView
+        val tabListener = object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                val view = if (tab.position == TAB_THIS_INDEX) {
+                    RemoteControlDecisionStore.VIEW_THIS
+                } else {
+                    RemoteControlDecisionStore.VIEW_CONTROL
+                }
+                if (view != activeView) {
+                    userSwitchedView = true
+                    applyView(view, persist = true)
+                }
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        }
+        tabs.addOnTabSelectedListener(tabListener)
+        tabs.doOnDetach { tabs.removeOnTabSelectedListener(tabListener) }
+        if (openControllers) tabs.getTabAt(TAB_THIS_INDEX)?.select()
+    }
+
+    private fun applyView(view: String, persist: Boolean) {
+        activeView = view
+        val showControl = view != RemoteControlDecisionStore.VIEW_THIS
+        sections.externalControlTargets.isVisible = showControl
+        sections.externalControlTargetCommands.isVisible = showControl && hasTargetPanel
+        sections.externalControlSent.isVisible = showControl
+        sections.externalControlThis.isVisible = !showControl
+        sections.externalControlControllers.isVisible = !showControl
+        sections.externalControlCommands.isVisible = !showControl
+        sections.externalControlLog.isVisible = !showControl
+        val targetTab = if (showControl) 0 else TAB_THIS_INDEX
+        if (binding.tabExternalControlView.selectedTabPosition != targetTab) {
+            binding.tabExternalControlView.getTabAt(targetTab)?.select()
+        }
+        if (persist) viewModel.setLastView(view)
+        if (showControl) targetsManager?.onViewBecameActive()
+    }
+
+    fun initialFocusView(): View = if (activeView == RemoteControlDecisionStore.VIEW_CONTROL) {
+        sections.headerExternalControlTargets
+    } else {
+        sections.rowExternalControlListening
+    }
+
+    fun onResume() {
+        viewModel.refreshCommands()
+        if (activeView == RemoteControlDecisionStore.VIEW_CONTROL) {
+            targetsManager?.onViewBecameActive()
         }
     }
 
@@ -163,10 +229,6 @@ internal class ExternalControlScreenManager(
         sections.btnExternalControlDecline.setOnClickListener { answer(accepted = false) }
         sections.btnExternalControlAllow.setOnClickListener { answer(accepted = true) }
         sections.btnExternalControlFullLog.setOnClickListener { setFullLog(true) }
-        sections.btnExternalControlAllowAll.setOnClickListener {
-            viewModel.grantAll()
-            ensureNotificationsForConsent()
-        }
         sections.btnExternalControlRefusalYes.setOnClickListener {
             viewModel.acceptRefusalOffer()
             ensureNotificationsForConsent()
@@ -224,17 +286,28 @@ internal class ExternalControlScreenManager(
         }
     }
 
-    private fun observe() {
+    private fun observe(openControllers: Boolean) {
         activity.collectOnLifecycle(viewModel.state, block = ::renderState)
         activity.collectOnLifecycle(viewModel.log) {
             entries = it
             renderLog()
+        }
+        activity.collectOnLifecycle(viewModel.lastView) { savedView ->
+            if (!openControllers && !userSwitchedView) {
+                applyView(savedView, persist = false)
+            }
         }
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.request.collectLatest(::renderPrompt)
             }
         }
+    }
+
+    fun syncTargetPanelVisibility(visible: Boolean) {
+        hasTargetPanel = visible
+        sections.externalControlTargetCommands.isVisible =
+            visible && activeView != RemoteControlDecisionStore.VIEW_THIS
     }
 
     private fun renderState(state: ExternalControlState) {
@@ -301,35 +374,12 @@ internal class ExternalControlScreenManager(
     }
 
     private fun renderControllers(state: ExternalControlState) {
-        val directory = state.directory
-        // A restarting or broken subscribe stream reports no devices for a moment; dropping every row then
-        // collapses the scroll content and throws the reader back to the top of the form.
-        val transient = !directory.checked || !directory.reachable
-        val devices = when {
-            !state.listening -> emptyList()
-            transient && directory.devices.isEmpty() -> lastDevices
-            else -> directory.devices
-        }
+        val devices = tableDevices(state)
         lastDevices = devices
-        val grants = state.grants.associateBy { it.deviceId }
-        val grantedIds = grants.keys
-        sections.btnExternalControlAllowAll.isVisible = devices.any { it.deviceId !in grants }
-
-        if (devices.size < ExternalControlUiPolicy.FILTER_BAR_MIN_DEVICES) {
-            controllerFilter = ControllerFilterMode.ALL
-            controllerQuery = ""
-        }
-        val filtered = ExternalControlUiPolicy.filterControllers(
-            devices = devices,
-            grantedIds = grantedIds,
-            mode = controllerFilter,
-            query = controllerQuery,
-            programName = { product -> RemoteDeviceWords.program(activity, product) },
-        )
+        val directory = state.directory
 
         val label = when {
             !state.listening -> R.string.external_control_t3_off
-            devices.isNotEmpty() && filtered.isEmpty() -> R.string.external_control_filter_empty
             devices.isNotEmpty() -> null
             !directory.checked -> R.string.remote_control_controllers_loading
             directory.supported && !directory.reachable -> R.string.remote_control_controllers_failed
@@ -338,78 +388,31 @@ internal class ExternalControlScreenManager(
         sections.textExternalControlControllers.isVisible = label != null
         label?.let(sections.textExternalControlControllers::setText)
 
-        val ids = filtered.mapTo(HashSet()) { it.deviceId }
-        val container = sections.externalControlDeviceRows
-        deviceRows.entries.removeAll { (id, row) ->
-            (id !in ids).also { removed -> if (removed) container.removeView(row.root) }
+        accessTableView.bind(
+            visible = state.listening && devices.isNotEmpty(),
+            devices = devices,
+            grants = state.grants,
+            commands = state.commands,
+            selectedDeviceId = state.selectedDeviceId,
+            undoState = state.undoState,
+            saveFailed = state.tableSaveFailed,
+        )
+        binding.externalControlScroll.post {
+            accessTableView.updateStickyHeader(binding.externalControlScroll)
         }
-        filtered.forEachIndexed { index, device ->
-            val id = device.deviceId
-            val row = deviceRows.getOrPut(id) {
-                RemoteControllerRowView(activity, id, this) { bindControllerFilterBar(devices, grantedIds) }
-            }
-            val currentIndex = container.indexOfChild(row.root)
-            if (currentIndex != index) {
-                if (currentIndex >= 0) container.removeViewAt(currentIndex)
-                container.addView(row.root, index.coerceAtMost(container.childCount))
-            }
-            row.bind(device, grants[id], id in state.failedRows, state.commands)
-        }
-        bindControllerFilterBar(devices, grantedIds)
         updateControllersHeaderSummary(state, devices)
     }
 
-    private fun bindControllerFilterBar(devices: List<SftpRendezvousDevice>, grantedIds: Set<String>) {
-        val showChips = devices.size >= ExternalControlUiPolicy.FILTER_BAR_MIN_DEVICES
-        val showSearch = devices.size >= ExternalControlUiPolicy.SEARCH_BAR_MIN_DEVICES
-        val allowedCount = devices.count { it.deviceId in grantedIds }
-        val onlineCount = devices.count { it.isOnline }
-        val options = if (showChips) {
-            listOf(
-                FilterOption(
-                    id = ControllerFilterMode.ALL.name,
-                    label = activity.getString(R.string.external_control_filter_all, devices.size),
-                    selected = controllerFilter == ControllerFilterMode.ALL,
-                ),
-                FilterOption(
-                    id = ControllerFilterMode.ALLOWED.name,
-                    label = activity.getString(R.string.external_control_filter_allowed, allowedCount),
-                    selected = controllerFilter == ControllerFilterMode.ALLOWED,
-                ),
-                FilterOption(
-                    id = ControllerFilterMode.ONLINE.name,
-                    label = activity.getString(R.string.external_control_filter_online, onlineCount),
-                    selected = controllerFilter == ControllerFilterMode.ONLINE,
-                ),
-            )
-        } else {
-            emptyList()
+    private fun tableDevices(state: ExternalControlState): List<SftpRendezvousDevice> {
+        val directory = state.directory
+        // A restarting or broken subscribe stream reports no devices for a moment; keeping the last list
+        // prevents the command access table from collapsing and throwing focus back to the top.
+        val transient = !directory.checked || !directory.reachable
+        return when {
+            !state.listening -> emptyList()
+            transient && directory.devices.isEmpty() -> lastDevices
+            else -> directory.devices
         }
-        val anyCardExpanded = deviceRows.values.any { it.isCardExpanded() }
-        val showBulkToggle = allowedCount >= BULK_TOGGLE_MIN_ALLOWED
-        val actionLabel = when {
-            !showBulkToggle -> null
-            anyCardExpanded -> activity.getString(R.string.external_control_collapse_devices)
-            else -> activity.getString(R.string.external_control_expand_allowed)
-        }
-        controllerFilterBar.bind(
-            showChips = showChips,
-            options = options,
-            showSearch = showSearch,
-            actionLabel = actionLabel,
-            onAction = if (showBulkToggle) {
-                {
-                    if (anyCardExpanded) {
-                        deviceRows.values.forEach { it.setCardExpanded(false) }
-                    } else {
-                        deviceRows.forEach { (id, row) -> row.setCardExpanded(id in grantedIds) }
-                    }
-                    bindControllerFilterBar(devices, grantedIds)
-                }
-            } else {
-                null
-            },
-        )
     }
 
     private fun updateControllersHeaderSummary(state: ExternalControlState, devices: List<SftpRendezvousDevice>) {
@@ -417,8 +420,8 @@ internal class ExternalControlScreenManager(
             !state.listening -> activity.getString(R.string.external_control_t3_off)
             devices.isEmpty() -> activity.getString(R.string.external_control_summary_count, 0)
             else -> {
-                val grantedIds = state.grants.mapTo(HashSet()) { it.deviceId }
-                val allowed = devices.count { it.deviceId in grantedIds }
+                val grantsById = state.grants.associateBy { it.deviceId }
+                val allowed = devices.count { grantsById[it.deviceId]?.isAllowed(state.commands) == true }
                 val online = devices.count { it.isOnline }
                 activity.getString(R.string.external_control_summary_controllers, allowed, devices.size, online)
             }
@@ -438,19 +441,119 @@ internal class ExternalControlScreenManager(
         }
     }
 
-    override fun grant(deviceId: String, enabled: Boolean) {
-        viewModel.setGranted(deviceId, enabled)
-        if (enabled) ensureNotificationsForConsent()
+    override fun onSelectDevice(deviceId: String?) {
+        viewModel.selectDevice(deviceId)
     }
 
-    override fun choose(deviceId: String, risk: RemoteRiskClass, mode: RemoteConsentMode?) {
-        if (mode == RemoteConsentMode.ALWAYS && risk != RemoteRiskClass.SAFE) {
-            val name = viewModel.state.value.directory.devices.firstOrNull { it.deviceId == deviceId }?.deviceName
-                ?: return
-            confirmAlways(name) { viewModel.setClass(deviceId, risk, mode) }
-        } else {
-            viewModel.setClass(deviceId, risk, mode)
-            if (mode == RemoteConsentMode.ASK) ensureNotificationsForConsent()
+    override fun onSelectRow(row: RemoteCommandTableRow, level: RemoteAccessLevel) {
+        val state = viewModel.state.value
+        val devices = tableDevices(state)
+        val targets = targetDevices(state, devices)
+        val plan = RemoteCommandGrantTable.planRowChange(
+            row = row,
+            targetLevel = level,
+            targetDevices = targets.map { it.deviceId to it.deviceName },
+            grantsById = state.grants.associateBy { it.deviceId },
+            allSpecs = state.commands,
+            isAllDevicesMode = state.selectedDeviceId == null,
+        )
+        val singleRowClass = if (state.selectedDeviceId != null) row.riskClass else null
+        commitGrantPlan(plan, singleRowClass = singleRowClass, singleDevice = targets.singleOrNull())
+    }
+
+    override fun onSelectGroup(group: RemoteCommandTableGroup, level: RemoteAccessLevel) {
+        val state = viewModel.state.value
+        val devices = tableDevices(state)
+        val targets = targetDevices(state, devices)
+        val plan = RemoteCommandGrantTable.planGroupChange(
+            group = group,
+            targetLevel = level,
+            targetDevices = targets.map { it.deviceId to it.deviceName },
+            grantsById = state.grants.associateBy { it.deviceId },
+            allSpecs = state.commands,
+        )
+        commitGrantPlan(plan, singleRowClass = null, singleDevice = targets.singleOrNull())
+    }
+
+    override fun onBulkAction(action: RemoteBulkAction) {
+        val state = viewModel.state.value
+        val devices = tableDevices(state)
+        val groups = RemoteCommandGrantTable.buildGroups(state.commands)
+        val plan = RemoteCommandGrantTable.planBulkAction(
+            action = action,
+            groups = groups,
+            selectedDeviceId = state.selectedDeviceId,
+            allDevices = devices.map { it.deviceId to it.deviceName },
+            grantsById = state.grants.associateBy { it.deviceId },
+            allSpecs = state.commands,
+        )
+        val singleDevice = state.selectedDeviceId?.let { id -> devices.firstOrNull { it.deviceId == id } }
+        commitGrantPlan(plan, singleRowClass = null, singleDevice = singleDevice)
+    }
+
+    override fun onUndo() {
+        viewModel.undoLastChange()
+    }
+
+    private fun targetDevices(
+        state: ExternalControlState,
+        devices: List<SftpRendezvousDevice>,
+    ): List<SftpRendezvousDevice> {
+        val picked = state.selectedDeviceId ?: return devices
+        return devices.filter { it.deviceId == picked }
+    }
+
+    private fun commitGrantPlan(
+        plan: RemoteGrantChangePlan,
+        singleRowClass: RemoteRiskClass?,
+        singleDevice: SftpRendezvousDevice?,
+    ) {
+        if (plan.changedCellCount == 0) return
+        val singleAct = singleRowClass != null && singleDevice != null && plan.affectedDeviceIds.size == 1
+        when {
+            plan.raisedNonSafeClasses.isEmpty() -> applyPlanWithNotifications(plan)
+            singleAct -> {
+                val device = requireNotNull(singleDevice)
+                val riskClass = requireNotNull(singleRowClass)
+                if (confirmedSingleRowClasses[device.deviceId]?.contains(riskClass) == true) {
+                    applyPlanWithNotifications(plan)
+                } else {
+                    confirmAlways(
+                        activity.getString(R.string.external_control_always_body, device.deviceName),
+                    ) {
+                        confirmedSingleRowClasses.getOrPut(device.deviceId) { HashSet() }.add(riskClass)
+                        applyPlanWithNotifications(plan)
+                    }
+                }
+            }
+            else -> {
+                val state = viewModel.state.value
+                val allDevices = tableDevices(state)
+                val who = if (
+                    state.selectedDeviceId == null ||
+                    singleDevice == null ||
+                    plan.affectedDeviceIds.any { it != singleDevice.deviceId }
+                ) {
+                    activity.getString(R.string.external_control_all_devices, allDevices.size)
+                } else {
+                    singleDevice.deviceName
+                }
+                val classNames = plan.raisedNonSafeClasses.joinToString(", ") {
+                    activity.getString(it.externalControlLabel())
+                }
+                confirmAlways(
+                    activity.getString(R.string.external_control_bulk_always_body, who, classNames),
+                ) {
+                    applyPlanWithNotifications(plan)
+                }
+            }
+        }
+    }
+
+    private fun applyPlanWithNotifications(plan: RemoteGrantChangePlan) {
+        viewModel.applyGrantPlan(plan)
+        if (plan.updates.any { update -> update.changes.values.any { it == RemoteAccessLevel.ASK } }) {
+            ensureNotificationsForConsent()
         }
     }
 
@@ -480,10 +583,10 @@ internal class ExternalControlScreenManager(
             .showBoundTo(activity)
     }
 
-    private fun confirmAlways(name: String, allow: () -> Unit) {
+    private fun confirmAlways(message: String, allow: () -> Unit) {
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.external_control_always_title)
-            .setMessage(activity.getString(R.string.external_control_always_body, name))
+            .setMessage(message)
             .setNegativeButton(R.string.external_control_cancel, null)
             .setPositiveButton(R.string.external_control_always) { _, _ -> allow() }
             .showBoundTo(activity)
@@ -514,59 +617,7 @@ internal class ExternalControlScreenManager(
     }
 
     private fun renderCommands(commands: List<RemoteVerbSpec>) {
-        val target = sections.externalControlCommandRows
-        target.removeAllViews()
-        sections.headerExternalControlCommands.setSummary(
-            activity.getString(R.string.external_control_summary_count, commands.size)
-        )
-        val marginSmall = activity.resources.getDimensionPixelSize(R.dimen.margin_small)
-        val cardPad = activity.resources.getDimensionPixelSize(R.dimen.margin_medium)
-        val strokePx = (CARD_STROKE_DP * activity.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-
-        ExternalControlUiPolicy.groupAcceptedCommands(commands).forEach { (riskClass, verbs) ->
-            val card = MaterialCardView(activity).apply {
-                radius = activity.resources.getDimension(R.dimen.card_corner_radius)
-                cardElevation = 0f
-                strokeWidth = strokePx
-                strokeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
-                setContentPadding(cardPad, cardPad, cardPad, cardPad)
-            }
-            val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-            val classTitle = activity.getString(riskClass.externalControlLabel())
-            list.addView(
-                TextView(activity).apply {
-                    text = activity.getString(R.string.external_control_group_title_count, classTitle, verbs.size)
-                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
-                    setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-                }
-            )
-            verbs.forEach { spec ->
-                val summary = RemoteCommandLogText.summary(activity, spec.name, spec.summary)
-                list.addView(
-                    TextView(activity).apply {
-                        text = summary
-                        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-                        setPadding(0, marginSmall, 0, 0)
-                    }
-                )
-                if (spec.confirm == RemoteConfirm.DEVICE) {
-                    list.addView(
-                        TextView(activity).apply {
-                            text = activity.getString(R.string.external_control_asks_here)
-                            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-                            setTextColor(
-                                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant)
-                            )
-                        }
-                    )
-                }
-            }
-            card.addView(list)
-            target.addView(
-                card,
-                LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = marginSmall * DOUBLE_MARGIN },
-            )
-        }
+        infoSection.renderCommands(commands)
     }
 
     private fun setFullLog(full: Boolean) {
@@ -577,92 +628,23 @@ internal class ExternalControlScreenManager(
     }
 
     private fun renderLog() {
-        val container = sections.externalControlLogRows
-        container.removeAllViews()
-        val visible = if (fullLog) entries else entries.takeLast(RECENT_LIMIT)
-        if (visible.isEmpty()) {
-            container.addLogLine(activity.getString(R.string.external_control_t5_empty), status = null, divider = false)
-        } else {
-            val reversed = visible.asReversed()
-            reversed.forEachIndexed { index, entry ->
-                container.addLogLine(
-                    label = RemoteCommandLogText.line(activity, entry, deviceNames),
-                    status = entry.status,
-                    divider = index > 0,
-                )
-            }
-        }
-        updateLogHeaderSummary()
+        infoSection.renderLog(entries, deviceNames, fullLog)
     }
 
     private fun updateLogHeaderSummary() {
-        val header = sections.headerExternalControlLog
-        if (header.isExpanded()) {
-            val countText = if (entries.isEmpty()) {
-                null
-            } else {
-                activity.getString(R.string.external_control_summary_count, entries.size)
-            }
-            header.setSummary(countText)
-            return
-        }
-        val latest = entries.lastOrNull()
-        val summary = if (latest == null) {
-            activity.getString(R.string.external_control_t5_empty)
-        } else {
-            activity.getString(
-                R.string.external_control_summary_count_preview,
-                entries.size,
-                RemoteCommandLogText.line(activity, latest, deviceNames),
-            )
-        }
-        header.setSummary(summary)
-    }
-
-    private fun LinearLayout.addLogLine(label: String, status: String?, divider: Boolean) {
-        val padV = activity.resources.getDimensionPixelSize(R.dimen.margin_small)
-        if (divider) {
-            addView(
-                View(context).apply {
-                    setBackgroundColor(
-                        MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
-                    )
-                },
-                LinearLayout.LayoutParams(MATCH, 1),
-            )
-        }
-        addView(
-            TextView(context).apply {
-                text = label
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-                setPadding(0, padV, 0, padV)
-                when (status) {
-                    RemoteCommandAnswer.STATUS_DONE, RemoteCommandAnswer.STATUS_ACCEPTED -> Unit
-                    RemoteCommandAnswer.STATUS_FAILED,
-                    RemoteCommandAnswer.STATUS_REFUSED,
-                    RemoteCommandLogEntry.STATUS_SEALED_FAILED,
-                    -> setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
-                }
-            }
-        )
+        infoSection.updateLogHeaderSummary(entries, deviceNames)
     }
 
     private companion object {
         const val SURFACE = "ExternalControlActivity"
+        const val TAB_THIS_INDEX = 1
         const val KEY_THIS = "external_control__t1"
         const val KEY_CONTROLLERS = "external_control__t3"
         const val KEY_COMMANDS = "external_control__t4"
         const val KEY_LOG = "external_control__t5"
         const val SECOND_MS = 1_000L
-        const val RECENT_LIMIT = 20
-        const val CONTROLLER_TILE_MIN_WIDTH_DP = 220
-        const val CONTROLLER_TILE_MAX_COLUMNS = 2
-        const val BULK_TOGGLE_MIN_ALLOWED = 2
+        const val SINGLE_COLUMN = 1
         const val TWO_COLUMNS = 2
         const val TWO_COLUMN_MIN_WIDTH_DP = 520
-        const val CARD_STROKE_DP = 1
-        const val DOUBLE_MARGIN = 2
-        const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
-        const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
     }
 }

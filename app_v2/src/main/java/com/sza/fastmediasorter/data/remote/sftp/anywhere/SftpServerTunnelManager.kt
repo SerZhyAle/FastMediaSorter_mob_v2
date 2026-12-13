@@ -252,17 +252,25 @@ class SftpServerTunnelManager internal constructor(
         }
     }
 
-    /** Stops publishing the share; a live broadcast keeps the control stream and only the share leaves it. */
+    /**
+     * Stops publishing the share; a live broadcast keeps the control stream and only the share leaves it.
+     * When [offlineReason] is set (for example a platform time limit), the share stays published on the
+     * directory so consumers see why the device went offline in `bye`.
+     */
     @Synchronized
-    fun stop() {
+    fun stop(offlineReason: String? = null) {
         share = null
         syncActiveProducerLocked()
         if (broadcast == null && !receiving) {
-            detachLocked(farewell = true)?.let { left -> appScope.launch(ioDispatcher) { farewell(left) } }
+            detachLocked(farewell = true)?.let { left ->
+                appScope.launch(ioDispatcher) { farewell(left, offlineReason) }
+            }
             return
         }
         mutableState.value = SftpTunnelState.Off
-        live.get()?.let { control -> appScope.launch(ioDispatcher) { unpublish(control) } }
+        if (offlineReason == null) {
+            live.get()?.let { control -> appScope.launch(ioDispatcher) { unpublish(control) } }
+        }
     }
 
     /**
@@ -613,6 +621,10 @@ class SftpServerTunnelManager internal constructor(
             DeviceExchangeEnvelope.TYPE_BROADCAST_STARTED ->
                 envelope.string(DeviceExchangeAccountClient.KEY_BROADCAST_ID)?.takeIf { it == control.broadcastId }
                     ?.let { mutableWire.value = BroadcastWire.Started(it) }
+            DeviceExchangeEnvelope.TYPE_BROADCAST_KEYFRAME_HINT ->
+                envelope.string(DeviceExchangeAccountClient.KEY_BROADCAST_ID)
+                    ?.takeIf { it == control.broadcastId && broadcast?.record?.broadcastId == it }
+                    ?.let(source::onBroadcastKeyframeHint)
             DeviceExchangeEnvelope.TYPE_GRANTED -> envelope.string(DeviceExchangeEnvelope.KEY_GRANT_ID)?.let { id ->
                 control.grantAnswered(id)
                 mutableGranted.value = mutableGranted.value + id
@@ -778,15 +790,7 @@ class SftpServerTunnelManager internal constructor(
         } else {
             DeviceExchangeEnvelope.TYPE_BROADCAST_START
         }
-        val envelope = DeviceExchangeEnvelope.of(type) {
-            add(KEY_BROADCAST, SftpRendezvousCodec.body(publication.record))
-            if (type == DeviceExchangeEnvelope.TYPE_BROADCAST_START) {
-                addProperty(KEY_MAX_LISTENERS, publication.maxListeners)
-            }
-            // Item BF: on start and on every update, so a revoked pair leaves the relay with the next update. Item DV
-            // (S4405): always sent - an empty array is "check nobody", an omitted one could read as "unchanged".
-            add(KEY_VERIFIERS, verifiersJson(publication))
-        }
+        val envelope = broadcastAnnounceEnvelope(type, publication)
         // Recorded before the write: the reading thread may handle `broadcast-started` before the write returns.
         val previous = control.broadcastId
         control.broadcastId = id
@@ -802,14 +806,22 @@ class SftpServerTunnelManager internal constructor(
         sent && starting
     }
 
-    // Going offline on purpose: the records leave the directory now instead of after a missed window. The streams
+    // Going offline on purpose: the records leave the directory now instead of after a missed window,
+    // unless [offlineReason] preserves the directory row for consumers to explain the pause. The streams
     // the detach left open close after the farewell, whether it got out or not (item DX).
-    private fun farewell(left: Detached): Boolean {
+    private fun farewell(left: Detached, offlineReason: String? = null): Boolean {
         val control = left.control
         return try {
-            val unpublished = unpublish(control)
+            val unpublished = if (offlineReason == null) unpublish(control) else true
             val ended = endAnnounced(control)
-            val sent = unpublished && ended && sendQuietly(control.session, BYE)
+            val bye = if (offlineReason == null) {
+                BYE
+            } else {
+                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BYE) {
+                    addProperty(KEY_OFFLINE_REASON, offlineReason)
+                }
+            }
+            val sent = unpublished && ended && sendQuietly(control.session, bye)
             close(control.session.connection)
             sent
         } finally {
@@ -856,6 +868,7 @@ private const val KEY_BROADCAST = "broadcast"
 private const val KEY_MAX_LISTENERS = "maxListeners"
 private const val KEY_VERIFIERS = "verifiers"
 private const val KEY_PUBLIC_PORT = "publicPort"
+private const val KEY_OFFLINE_REASON = "offlineReason"
 private const val INITIAL_BACKOFF_MS = 2_000L
 private const val MAX_BACKOFF_MS = 120_000L
 private const val MILLIS_PER_SECOND = 1_000L
@@ -1086,6 +1099,20 @@ private data class SessionOutcome(
     /** Non-null when retrying cannot help; the manager stops in this state. */
     val terminalState: SftpTunnelState? = null,
 )
+
+private fun broadcastAnnounceEnvelope(type: String, publication: ExchangeBroadcastPublication) =
+    DeviceExchangeEnvelope.of(type) {
+        add(KEY_BROADCAST, SftpRendezvousCodec.body(publication.record))
+        if (type == DeviceExchangeEnvelope.TYPE_BROADCAST_START) {
+            addProperty(KEY_MAX_LISTENERS, publication.maxListeners)
+            if (publication.keyframeHint) {
+                addProperty(DeviceExchangeEnvelope.KEY_KEYFRAME_HINT, true)
+            }
+        }
+        // Item BF: on start and on every update, so a revoked pair leaves the relay with the next update. Item DV
+        // (S4405): always sent - an empty array is "check nobody", an omitted one could read as "unchanged".
+        add(KEY_VERIFIERS, verifiersJson(publication))
+    }
 
 private fun verifiersJson(publication: ExchangeBroadcastPublication) = JsonArray().apply {
     publication.verifiers.forEach { verifier ->

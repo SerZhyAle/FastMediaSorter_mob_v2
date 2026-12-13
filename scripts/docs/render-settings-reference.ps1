@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     S0440 Phase 03 - render the "Settings: what is what" reference pages.
 
@@ -174,10 +174,10 @@ function Render-Doc([string] $locale, [string[]] $flavorScope, [bool] $isNoLegal
         [void]$sb.Append("`n| $($colSetting[$locale]) | $($colDoes[$locale]) |`n")
         [void]$sb.Append("|---|---|`n")
         foreach ($e in $rows) {
+            $prop = $annot.PSObject.Properties[$e.key]
+            if (-not $prop -or $null -eq $prop.Value) { continue }
             $title = switch ($locale) { 'en' { $e.titleEn } 'ru' { $e.titleRu } 'uk' { $e.titleUk } }
-            $desc = ''
-            $a = $annot.$($e.key)
-            if ($a) { $desc = $a.$locale }
+            $desc = $prop.Value.$locale
             [void]$sb.Append("| $(Escape-Cell $title) | $(Escape-Cell $desc) |`n")
         }
     }

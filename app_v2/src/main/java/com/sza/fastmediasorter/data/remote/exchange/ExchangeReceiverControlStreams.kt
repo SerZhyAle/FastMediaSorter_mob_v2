@@ -287,7 +287,7 @@ class ExchangeReceiverControlStreams internal constructor(
                 if (!sendQuietly(session, KEEPALIVE)) {
                     Outcome.SHORT_WELCOMED
                 } else {
-                    Timber.d("S5563: receiver control stream sent initial keepalive")
+                    Timber.d("FMSAND-5563: receiver control stream sent initial keepalive")
                     keepalive = launch { keepalive(session, pacer) }
                     connectedEntries[entry.identity] = entry
                     connectedSince[entry.identity] = System.currentTimeMillis()

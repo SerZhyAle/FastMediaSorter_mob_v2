@@ -68,6 +68,7 @@ data class DeviceExchangeEnvelope(
         const val TYPE_BROADCAST_STARTED = "broadcast-started"
         const val TYPE_BROADCAST_UPDATE = "broadcast-update"
         const val TYPE_BROADCAST_END = "broadcast-end"
+        const val TYPE_BROADCAST_KEYFRAME_HINT = "broadcast-keyframe-hint"
         const val TYPE_PAIRING_REQUEST = "pairing-request"
         const val TYPE_PAIRING_CODE = "pairing-code"
         const val TYPE_REVOKE = "revoke"
@@ -142,6 +143,7 @@ data class DeviceExchangeEnvelope(
         const val KEY_SINCE = "since"
         const val KEY_SIZE = "size"
         const val KEY_STORED_AT = "storedAt"
+        const val KEY_KEYFRAME_HINT = "keyframeHint"
 
         const val REASON_BAD_CREDENTIALS = "bad-credentials"
         const val REASON_DEVICE_REVOKED = "device-revoked"
@@ -175,7 +177,8 @@ data class DeviceExchangeEnvelope(
             TYPE_ENROLL, TYPE_ENROLLED, TYPE_HELLO, TYPE_WELCOME, TYPE_REFUSED, TYPE_KEEPALIVE, TYPE_BYE,
             TYPE_LIST, TYPE_DIRECTORY, TYPE_SUBSCRIBE, TYPE_CHANGED, TYPE_PUBLISH, TYPE_PUBLISHED,
             TYPE_UNPUBLISH, TYPE_BROADCAST_START, TYPE_BROADCAST_STARTED, TYPE_BROADCAST_UPDATE,
-            TYPE_BROADCAST_END, TYPE_PAIRING_REQUEST, TYPE_PAIRING_CODE, TYPE_REVOKE, TYPE_CONNECT,
+            TYPE_BROADCAST_END, TYPE_BROADCAST_KEYFRAME_HINT, TYPE_PAIRING_REQUEST, TYPE_PAIRING_CODE,
+            TYPE_REVOKE, TYPE_CONNECT,
             TYPE_CONNECTED, TYPE_OPEN, TYPE_ATTACH, TYPE_UPLOAD, TYPE_UPLOAD_ACCEPTED, TYPE_CAST,
             TYPE_CAST_OFFER, TYPE_CAST_ANSWER, TYPE_CAST_RESULT, TYPE_CAST_STOP, TYPE_REGISTER,
             TYPE_PASSWORD_CHANGE, TYPE_PASSWORD_CHANGED, TYPE_ACCOUNT_DELETE, TYPE_ACCOUNT_DELETED,

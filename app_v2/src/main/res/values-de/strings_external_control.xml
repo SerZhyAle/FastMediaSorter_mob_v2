@@ -19,7 +19,6 @@
     <string name="external_control_t3_off">Schalte das Zuhören ein, um Geräte auszuwählen.</string>
     <string name="external_control_t3_empty">Noch kein anderes Gerät deines Kontos kann Befehle senden. Melde dich dort mit demselben Konto an.</string>
     <string name="external_control_offline_since">Offline seit %1$s</string>
-    <string name="external_control_allow_device">Dieses Gerät erlauben</string>
     <string name="external_control_class_safe">Sichere Befehle</string>
     <string name="external_control_class_reads_user_data">Befehle, die deine Daten lesen</string>
     <string name="external_control_class_writes_user_data">Befehle, die deine Daten ändern</string>
@@ -59,7 +58,6 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer für Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip für Windows</string>
     <string name="external_control_program_other">Ein anderes Programm</string>
-    <string name="external_control_allow_all">Alle Geräte erlauben</string>
     <string name="external_control_c1">Geräte, die du steuern kannst</string>
     <string name="external_control_c1_empty">Noch kein Gerät deines Kontos nimmt Befehle an. Öffne dort Externe Steuerung und schalte das Zuhören ein.</string>
     <string name="external_control_c2">Befehle</string>
@@ -122,4 +120,25 @@
     <string name="external_control_controller_class_runs_code">Befehle, die Terminalbefehle auf dem Gerät ausführen</string>
     <string name="external_control_restart_returns_after_sign_in">Nach dem Neustart ist das Gerät nicht erreichbar, bis sich jemand darauf anmeldet.</string>
     <string name="external_control_unavailable_windows_signin">Falls es neu gestartet wurde, melde dich dort bei Windows an.</string>
+    <string name="external_control_bulk_copy">Für alle Geräte übernehmen</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">Nie</string>
+    <string name="external_control_bulk_safe">Nur sichere</string>
+    <string name="external_control_all_devices">Alle Geräte (%1$d)</string>
+    <string name="external_control_col_ask">Fragen</string>
+    <string name="external_control_col_always">Immer</string>
+    <string name="external_control_sum_safe">nur sichere</string>
+    <string name="external_control_bulk_ask">Bei allem fragen</string>
+    <string name="external_control_col_command">Befehl</string>
+    <string name="external_control_mixed">unterschiedlich</string>
+    <string name="external_control_sum_all">alles erlaubt</string>
+    <string name="external_control_bulk_always">Alles erlauben</string>
+    <string name="external_control_sum_custom">manuell festgelegt</string>
+    <string name="external_control_bulk_none">Alles verbieten</string>
+    <string name="external_control_t3_for">Einrichten für</string>
+    <string name="external_control_undo">Zurücksetzen</string>
+    <string name="external_control_row_basics">Sehen, dass dieses Programm läuft und was es kann</string>
+    <string name="external_control_bulk_done">Geändert: %1$d</string>
+    <string name="external_control_sum_none">kein Zugriff</string>
+    <string name="external_control_bulk_always_body">%1$s: Diese Befehle werden auf diesem Gerät ohne Rückfrage ausgeführt: %2$s.</string>
 </resources>

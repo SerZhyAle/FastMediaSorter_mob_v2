@@ -109,6 +109,47 @@ class WearServerClipboardClientTest {
     }
 
     @Test
+    fun `a put when the directory lists no other device fails with NO_OTHER_DEVICE`() {
+        val soloDirectory = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_DIRECTORY) {
+            addProperty("revision", 1)
+            val selfDevice = JsonObject().apply {
+                addProperty("deviceId", DEVICE_ID)
+                addProperty("deviceName", "Watch")
+                addProperty("product", "fms-wear")
+                addProperty("presence", "online")
+                add("capabilities", JsonArray().apply { add("e2e-v1") })
+                add("e2eKey", watch.key.toWire())
+            }
+            add("devices", JsonArray().apply { add(selfDevice) })
+        }
+        serve(directoryEnvelope = soloDirectory) { _, _ -> }
+
+        val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
+
+        assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NO_OTHER_DEVICE), result)
+    }
+
+    @Test
+    fun `a put when another device lacks e2eKey fails with E2E_MISSING`() {
+        val keylessPeerDirectory = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_DIRECTORY) {
+            addProperty("revision", 1)
+            val peerDevice = JsonObject().apply {
+                addProperty("deviceId", PHONE_ID)
+                addProperty("deviceName", "Phone")
+                addProperty("product", "fms-android")
+                addProperty("presence", "online")
+                add("capabilities", JsonArray())
+            }
+            add("devices", JsonArray().apply { add(peerDevice) })
+        }
+        serve(directoryEnvelope = keylessPeerDirectory) { _, _ -> }
+
+        val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
+
+        assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.E2E_MISSING), result)
+    }
+
+    @Test
     fun `a refused put sends no bytes`() {
         val afterRefusal = ArrayBlockingQueue<Int>(1)
         serve { _, socket ->
@@ -370,6 +411,7 @@ class WearServerClipboardClientTest {
     private fun serve(
         features: List<String> = listOf("clipboard", "sealed"),
         accountKind: String = "member",
+        directoryEnvelope: WearExchangeEnvelope = directory(),
         script: (WearExchangeEnvelope, Socket) -> Unit,
     ): CopyOnWriteArrayList<String> {
         val firstEnvelopes = CopyOnWriteArrayList<String>()
@@ -377,7 +419,9 @@ class WearServerClipboardClientTest {
             var awaitNext = true
             while (awaitNext) {
                 val socket = runCatching { server.accept() }.getOrNull() ?: break
-                awaitNext = socket.use { serveStream(it, welcome(features, accountKind), firstEnvelopes, script) }
+                awaitNext = socket.use {
+                    serveStream(it, welcome(features, accountKind), directoryEnvelope, firstEnvelopes, script)
+                }
             }
         }
         return firstEnvelopes
@@ -386,6 +430,7 @@ class WearServerClipboardClientTest {
     private fun serveStream(
         socket: Socket,
         welcomeEnvelope: WearExchangeEnvelope,
+        directoryEnvelope: WearExchangeEnvelope,
         firstEnvelopes: CopyOnWriteArrayList<String>,
         script: (WearExchangeEnvelope, Socket) -> Unit,
     ): Boolean {
@@ -394,7 +439,7 @@ class WearServerClipboardClientTest {
         val first = safeRead(socket)
         firstEnvelopes.add(first?.type ?: CLOSED)
         val listed = first?.type == WearExchangeEnvelope.TYPE_LIST
-        if (listed) write(socket, directory())
+        if (listed) write(socket, directoryEnvelope)
         val request = if (listed) safeRead(socket) else first
         val closedForSecondStream = listed && request == null
         val invalidOnControl = listed && request?.type in DATA_ENVELOPES

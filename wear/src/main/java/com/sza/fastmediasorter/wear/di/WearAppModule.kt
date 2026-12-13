@@ -119,6 +119,9 @@ object WearAppModule {
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
+            .setStuckBufferingDetectionTimeoutMs(
+                com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS
+            )
             .build()
     }
 

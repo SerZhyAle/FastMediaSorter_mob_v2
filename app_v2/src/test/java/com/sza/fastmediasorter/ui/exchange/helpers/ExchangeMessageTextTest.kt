@@ -68,6 +68,7 @@ class ExchangeMessageTextTest {
             ExchangeMessage.UNANSWERED,
             ExchangeMessage.TLS_FAILED,
             ExchangeMessage.CERTIFICATE_CHANGED,
+            ExchangeMessage.CERTIFICATE_NOT_NAMED,
             ExchangeMessage.SERVER_OFFLINE,
             ExchangeMessage.TLS_REQUIRED,
             ExchangeMessage.UNAVAILABLE,

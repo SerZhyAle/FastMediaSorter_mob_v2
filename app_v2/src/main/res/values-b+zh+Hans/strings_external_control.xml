@@ -20,7 +20,6 @@
     <string name="external_control_t3_empty">你账号下还没有其他设备可以发送命令。请在那台设备上登录同一账号。</string>
     <string name="external_control_online">在线</string>
     <string name="external_control_offline_since">自 %1$s 起离线</string>
-    <string name="external_control_allow_device">允许此设备</string>
     <string name="external_control_class_safe">安全命令</string>
     <string name="external_control_class_reads_user_data">读取你数据的命令</string>
     <string name="external_control_class_writes_user_data">更改你数据的命令</string>
@@ -60,7 +59,6 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer（Windows 版）</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip（Windows 版）</string>
     <string name="external_control_program_other">其他程序</string>
-    <string name="external_control_allow_all">允许所有设备</string>
     <string name="external_control_c1">你可以控制的设备</string>
     <string name="external_control_c1_empty">你账号下还没有设备接受命令。请在该设备上打开“外部控制”并开启监听。</string>
     <string name="external_control_c2">命令</string>
@@ -123,4 +121,25 @@
     <string name="external_control_controller_class_runs_code">在设备上运行终端命令的命令</string>
     <string name="external_control_restart_returns_after_sign_in">重启后设备将处于离线状态，直到有人登录该设备。</string>
     <string name="external_control_unavailable_windows_signin">如果该设备刚重启过，请先在其上登录 Windows。</string>
+    <string name="external_control_bulk_copy">应用于所有设备</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">从不</string>
+    <string name="external_control_bulk_safe">仅安全命令</string>
+    <string name="external_control_all_devices">所有设备 (%1$d)</string>
+    <string name="external_control_col_ask">询问</string>
+    <string name="external_control_col_always">始终</string>
+    <string name="external_control_sum_safe">仅安全命令</string>
+    <string name="external_control_bulk_ask">全部询问</string>
+    <string name="external_control_col_command">命令</string>
+    <string name="external_control_mixed">不同</string>
+    <string name="external_control_sum_all">全部允许</string>
+    <string name="external_control_bulk_always">全部允许</string>
+    <string name="external_control_sum_custom">手动设置</string>
+    <string name="external_control_bulk_none">全部拒绝</string>
+    <string name="external_control_t3_for">设置对象</string>
+    <string name="external_control_undo">恢复原样</string>
+    <string name="external_control_row_basics">查看此程序是否开启以及可执行的操作</string>
+    <string name="external_control_bulk_done">已更改: %1$d</string>
+    <string name="external_control_sum_none">无权限</string>
+    <string name="external_control_bulk_always_body">%1$s：将在不询问您的情况下在此设备上运行这些命令：%2$s。</string>
 </resources>

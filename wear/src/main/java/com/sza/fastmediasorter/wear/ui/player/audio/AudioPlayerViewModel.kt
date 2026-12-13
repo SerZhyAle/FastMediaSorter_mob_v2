@@ -6,7 +6,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.Player
@@ -26,6 +25,8 @@ import com.sza.fastmediasorter.wear.domain.model.WearPlaybackCommand
 import com.sza.fastmediasorter.wear.domain.model.WearPlaybackMode
 import com.sza.fastmediasorter.wear.domain.model.displayName
 import com.sza.fastmediasorter.wear.domain.playback.HostStopAction
+import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopy
+import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopyManager
 import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_MS
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundPlaybackPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
@@ -42,7 +43,6 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNetworkChannelMonitor
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.ClassifyWearStreamMediaKindUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.DownloadNetworkFileUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.PublishPlaybackStateUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ResolveAlbumArtUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ToggleFavoriteUseCase
@@ -58,9 +58,11 @@ import com.sza.fastmediasorter.wear.ui.player.common.resolveFavoriteIdentity
 import com.sza.fastmediasorter.wear.ui.player.common.streamFailure
 import com.sza.fastmediasorter.wear.ui.player.common.togglePlayPause
 import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
-import com.sza.fastmediasorter.wear.ui.player.helpers.AudioPrefetchManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.BroadcastEndpointWalkManager
+import com.sza.fastmediasorter.wear.ui.player.helpers.NetworkAudioTrackManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionFactory
+import com.sza.fastmediasorter.wear.ui.player.helpers.nextNetworkAudioPrefetchSelection
+import com.sza.fastmediasorter.wear.ui.player.helpers.toPlayerItem
 import com.sza.fastmediasorter.wear.ui.player.helpers.toPlayerMetadata
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -74,7 +76,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.io.File
 import javax.inject.Inject
 
 /** S3099: ICY and `Format` both state a bitrate in bits per second; the glass shows kbps. */
@@ -92,7 +93,7 @@ class AudioPlayerViewModel @Inject constructor(
     private val mediaRepository: WearMediaRepository,
     private val selectedMediaManager: SelectedMediaManager,
     private val playbackSetManager: PlaybackSetManager,
-    private val downloadNetworkFile: DownloadNetworkFileUseCase,
+    networkAudioCopies: NetworkAudioCopyManager,
     private val exoPlayer: ExoPlayer,
     private val publishPlaybackStateUseCase: PublishPlaybackStateUseCase,
     @ApplicationContext private val context: Context,
@@ -157,10 +158,8 @@ class AudioPlayerViewModel @Inject constructor(
      */
     private var loadJob: Job? = null
 
-    /** S4471: the next network track, fetched while this one plays. */
-    private val audioPrefetch = AudioPrefetchManager(viewModelScope) { selection ->
-        downloadNetworkFile(selection, DownloadNetworkFileUseCase.Kind.AUDIO)
-    }
+    /** S4471, FMSAND-4490: the network track that plays while it is copied, and the next one fetched ahead. */
+    private val networkTrack = NetworkAudioTrackManager(networkAudioCopies)
 
     /**
      * S2166: read once into a field because [onHostStopped] runs on the lifecycle edge and cannot
@@ -230,9 +229,11 @@ class AudioPlayerViewModel @Inject constructor(
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_READY -> {
+                    Timber.d("FMSAND-4490: player ready at ${networkTrack.copiedBytes} copied bytes")
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isFetchingFile = false,
                             durationMs = exoPlayer.duration.coerceAtLeast(0)
                         )
                     }
@@ -262,7 +263,7 @@ class AudioPlayerViewModel @Inject constructor(
                         skipToNext()
                     } else {
                         streamPlaybackSession.stop()
-                        _uiState.update { it.copy(isPlaying = false, currentPositionMs = 0) }
+                        _uiState.update { it.copy(isPlaying = false, isFetchingFile = false, currentPositionMs = 0) }
                         // S0902: pause before seeking - playWhenReady stays true otherwise and the
                         // track auto-restarts from 0, looping indefinitely (mirrors VideoPlayerViewModel).
                         exoPlayer.pause()
@@ -318,6 +319,8 @@ class AudioPlayerViewModel @Inject constructor(
         playedBroadcastId = null
         exoPlayer.pause()
         streamPlaybackSession.stop()
+        // FMSAND-4490: Retry starts a copy of its own, so nothing of the broken one is worth keeping.
+        networkTrack.closeCurrent()
         _uiState.update { it.withStreamFailure(failure) }
         publishPlaybackState()
     }
@@ -365,6 +368,7 @@ class AudioPlayerViewModel @Inject constructor(
     private val stallWatchdog = WearPlaybackStallWatchdog(
         scope = viewModelScope,
         stallTimeoutMs = WEAR_PLAYBACK_STALL_TIMEOUT_MS,
+        progressMark = { networkTrack.copiedBytes },
         onStalled = { onPlaybackStalled() }
     )
 
@@ -463,64 +467,26 @@ class AudioPlayerViewModel @Inject constructor(
             loadMediaFile()
             return
         }
+        // FMSAND-4490: before the stop, which lets the service's hold go and would take an unfinished copy with it.
+        val copy = networkTrack.adopt(background.mediaUri)
         context.startService(WearPlaybackService.stopIntent(context))
         backgroundSessionState.clear()
         playbackHandedOff = false
-        resumeHandedBackSession(background)
+        resumeHandedBackSession(background, copy)
     }
 
     /**
      * The metadata still comes from the repository, because the session carries what was playing and
      * not what the screen has to draw around it - title, cover and favourite mark are the screen's.
      */
-    private fun resumeHandedBackSession(background: WearBackgroundSession) {
+    private fun resumeHandedBackSession(background: WearBackgroundSession, copy: NetworkAudioCopy?) {
         viewModelScope.launch {
             val targetFileId = if (background.fileId != WearPlaybackService.NO_FILE_ID) {
                 background.fileId
             } else {
                 fileId
             }
-            val selected = selectedMediaManager.getSelectedFileById(targetFileId)
-            if (selected != null) {
-                _uiState.update {
-                    it.withMediaFile(selected.file).copy(
-                        isStream = selected.sourceId == SOURCE_ID_STREAM,
-                        currentPositionMs = background.positionMs,
-                        isPlaying = background.isPlaying
-                    )
-                }
-                if (selected.isNetworkSource) {
-                    networkSelection = selected
-                }
-                fetchRemoteAlbumArt(selected.file)
-            } else {
-                val file = mediaRepository.getMediaFileById(targetFileId, MediaType.MUSIC)
-                    ?: playbackSetManager.currentSet.value?.current
-                if (file != null) {
-                    _uiState.update {
-                        it.withMediaFile(file).copy(
-                            currentPositionMs = background.positionMs,
-                            isPlaying = background.isPlaying
-                        )
-                    }
-                    // S3395: a stream reached by paging is in neither store, so the selection that
-                    // survived the hand-off still names the stream the screen opened on. Left alone it
-                    // sends the next page down the wrong uri, and the favourite mark onto the wrong
-                    // station - the set has already answered which stream this is, so follow it.
-                    networkSelection = networkSelection?.copy(
-                        file = file,
-                        streamUri = file.uri.toString()
-                    )
-                    fetchRemoteAlbumArt(file)
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            currentPositionMs = background.positionMs,
-                            isPlaying = background.isPlaying
-                        )
-                    }
-                }
-            }
+            restoreHandedBackMetadata(background, targetFileId)
             // S4902: the service may have walked to another endpoint; the screen follows it, not its own stale one.
             background.broadcastRoute?.let {
                 networkSelection = networkSelection?.copy(streamUri = background.mediaUri, broadcastRoute = it)
@@ -529,15 +495,16 @@ class AudioPlayerViewModel @Inject constructor(
             syncSetPosition()
             checkFavoriteState()
             background.streamMediaKind?.let(streamPlaybackSession::prepare)
-            val metadata = _uiState.value.mediaFile?.let { file ->
-                file.toPlayerMetadata()
+            val selection = networkSelection
+            if (copy == null && selection != null && !selection.isDirectStream) {
+                // FMSAND-5579: the screen returned while the background service was awaiting the next
+                // network track's first bytes, so there is no copy to adopt yet; open it here instead.
+                loadJob?.cancel()
+                loadJob = viewModelScope.launch { loadNetworkAudio(selection) }
+                return@launch
             }
-            val mediaItemBuilder = MediaItem.Builder()
-                .setUri(Uri.parse(background.mediaUri))
-            if (metadata != null) {
-                mediaItemBuilder.setMediaMetadata(metadata)
-            }
-            exoPlayer.setMediaItem(mediaItemBuilder.build())
+            val metadata = _uiState.value.mediaFile?.toPlayerMetadata()
+            exoPlayer.setMediaItem(Uri.parse(background.mediaUri).toPlayerItem(metadata, copy))
             exoPlayer.prepare()
             exoPlayer.seekTo(background.positionMs)
             exoPlayer.playWhenReady = background.isPlaying
@@ -546,6 +513,61 @@ class AudioPlayerViewModel @Inject constructor(
                 streamPlaybackSession.withWideChannel()
             }
             publishPlaybackState()
+            if (copy != null && selection != null) {
+                loadJob?.cancel()
+                loadJob = viewModelScope.launch { prefetchOnceCopied(copy, selection) }
+            }
+        }
+    }
+
+    private suspend fun restoreHandedBackMetadata(background: WearBackgroundSession, targetFileId: Long) {
+        val selected = selectedMediaManager.getSelectedFileById(targetFileId)
+        if (selected != null) {
+            _uiState.update {
+                it.withMediaFile(selected.file).copy(
+                    isStream = selected.sourceId == SOURCE_ID_STREAM,
+                    currentPositionMs = background.positionMs,
+                    isPlaying = background.isPlaying
+                )
+            }
+            if (selected.isNetworkSource) {
+                networkSelection = selected
+            }
+            fetchRemoteAlbumArt(selected.file)
+            return
+        }
+        val file = mediaRepository.getMediaFileById(targetFileId, MediaType.MUSIC)
+            ?: playbackSetManager.currentSet.value?.current
+        if (file != null) {
+            _uiState.update {
+                it.withMediaFile(file).copy(
+                    currentPositionMs = background.positionMs,
+                    isPlaying = background.isPlaying
+                )
+            }
+            // S3395: a stream reached by paging is in neither store, so the selection that
+            // survived the hand-off still names the stream the screen opened on. Left alone it
+            // sends the next page down the wrong uri, and the favourite mark onto the wrong
+            // station - the set has already answered which stream this is, so follow it.
+            networkSelection = networkSelection?.copy(
+                file = file,
+                streamUri = file.uri.toString()
+            ) ?: background.networkSourceId?.let { sourceId ->
+                SelectedMedia(
+                    file = file,
+                    isNetworkSource = true,
+                    streamUri = file.uri.toString(),
+                    sourceId = sourceId
+                )
+            }
+            fetchRemoteAlbumArt(file)
+        } else {
+            _uiState.update {
+                it.copy(
+                    currentPositionMs = background.positionMs,
+                    isPlaying = background.isPlaying
+                )
+            }
         }
     }
 
@@ -643,12 +665,7 @@ class AudioPlayerViewModel @Inject constructor(
     }
 
     private fun playLocalFile(file: WearMediaFile) {
-        val metadata = file.toPlayerMetadata()
-        val mediaItem = MediaItem.Builder()
-            .setUri(file.uri)
-            .setMediaMetadata(metadata)
-            .build()
-        exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.setMediaItem(file.uri.toPlayerItem(file.toPlayerMetadata()))
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
     }
@@ -696,6 +713,9 @@ class AudioPlayerViewModel @Inject constructor(
      * Play a network audio file from its cached copy - ExoPlayer cannot read a remote InputStream
      * directly. S1687: which protocol that download speaks is the use case's decision, not this
      * screen's; this view model used to call SMB unconditionally and broke every other source.
+     *
+     * FMSAND-4490: the player starts on the first bytes and reads the copy while it grows. Over the Bluetooth proxy
+     * the whole copy of an ordinary track is a minute, and the wearer used to hear nothing until it ended.
      */
     private suspend fun loadNetworkAudio(selected: SelectedMedia) {
         if (selected.isDirectStream) {
@@ -705,12 +725,7 @@ class AudioPlayerViewModel @Inject constructor(
                 return
             }
             _uiState.update { it.copy(isLoading = true) }
-            val metadata = selected.file.toPlayerMetadata()
-            val mediaItem = MediaItem.Builder()
-                .setUri(Uri.parse(selected.streamUri))
-                .setMediaMetadata(metadata)
-                .build()
-            exoPlayer.setMediaItem(mediaItem)
+            exoPlayer.setMediaItem(Uri.parse(selected.streamUri).toPlayerItem(selected.file.toPlayerMetadata()))
             exoPlayer.prepare()
             _uiState.update { it.copy(isLoading = false) }
             exoPlayer.playWhenReady = true
@@ -718,21 +733,17 @@ class AudioPlayerViewModel @Inject constructor(
         }
         _uiState.update { it.copy(isLoading = true, isFetchingFile = true) }
 
-        val downloaded = fetchAudioFile(selected)
-        // A page turn cancels this load; a download that ignored the cancel must not reach the player.
+        val opened = networkTrack.open(selected)
+        // A page turn cancels this load; a copy that started anyway must not reach the player.
         currentCoroutineContext().ensureActive()
-        downloaded.fold(
-            onSuccess = { cachedFile ->
-                val metadata = selected.file.toPlayerMetadata()
-                val mediaItem = MediaItem.Builder()
-                    .setUri(Uri.fromFile(cachedFile))
-                    .setMediaMetadata(metadata)
-                    .build()
-                exoPlayer.setMediaItem(mediaItem)
+        opened.fold(
+            onSuccess = { copy ->
+                Timber.d("FMSAND-4490: player started at ${copy.content.copiedBytes} copied bytes")
+                exoPlayer.setMediaItem(Uri.parse(copy.mediaUri).toPlayerItem(selected.file.toPlayerMetadata(), copy))
                 exoPlayer.prepare()
-                _uiState.update { it.copy(isLoading = false, isFetchingFile = false) }
                 exoPlayer.playWhenReady = true
-                prefetchNextTrack(selected)
+                // The ring stays until the player reports that it is ready to sound.
+                prefetchOnceCopied(copy, selected)
             },
             onFailure = { e ->
                 _uiState.update {
@@ -743,41 +754,32 @@ class AudioPlayerViewModel @Inject constructor(
     }
 
     /**
-     * S4471: the copy the previous track's prefetch left for this file, else a fresh download. A prefetch
-     * that failed is not an answer - the wearer asked for this track now, so it is retried rather than
-     * reported as the failure of a request that was never made.
+     * S4471: starts the download of the track that follows [current], so the gap at its end holds no transfer.
+     *
+     * FMSAND-4490: only once [copy] is whole. Two copies would share the Bluetooth proxy, and the one that plays needs
+     * most of it. After a hand-over the set moves in the service, so there is nothing here to fetch ahead for.
      */
-    private suspend fun fetchAudioFile(selected: SelectedMedia): Result<File> {
-        val prefetched = audioPrefetch.take(selected)?.await()?.takeIf { it.isSuccess }
-        return prefetched ?: downloadNetworkFile(selected, DownloadNetworkFileUseCase.Kind.AUDIO)
-    }
-
-    /**
-     * S4471: starts the download of the track that follows the one just prepared, so the gap at its end
-     * holds no transfer.
-     */
-    private fun prefetchNextTrack(current: SelectedMedia) {
-        val next = nextPrefetchSelection(current)
-        next?.let(audioPrefetch::prefetch)
+    private suspend fun prefetchOnceCopied(copy: NetworkAudioCopy, current: SelectedMedia) {
+        if (copy.content.awaitEnd() && !playbackHandedOff) {
+            nextPrefetchSelection(current)?.let(networkTrack::prefetch)
+        }
     }
 
     /**
      * S4471: the selection to fetch ahead, built exactly as [playFile] builds its paged selection so the
-     * two keys meet. Loop repeats the file on screen, a set of one has no successor, and a copy that
-     * cannot sit in the cache beside the playing one would evict the file ExoPlayer is reading, so a
-     * pair that does not fit the cap together - or a next file of unknown size - is left to the normal
-     * download.
+     * two keys meet. Loop repeats the file on screen and a set of one has no successor. A file in use is
+     * never evicted, so the cap holds only while the pair fits it: a next file that does not fit beside the
+     * playing one - or one of unknown size - is left to the normal download.
      */
-    private fun nextPrefetchSelection(current: SelectedMedia): SelectedMedia? {
-        val next = playbackSetManager.peekNext()?.takeIf { it.id != current.file.id && it.size > 0 }
-        val fitsBeside = next != null &&
-            current.file.size + next.size <= DownloadNetworkFileUseCase.Kind.AUDIO.capBytes
-        val wanted = fitsBeside && _uiState.value.playbackMode != WearPlaybackMode.LOOP
-        return next?.takeIf { wanted }?.let { current.copy(file = it, streamUri = it.uri.toString()) }
-    }
+    private fun nextPrefetchSelection(current: SelectedMedia): SelectedMedia? =
+        nextNetworkAudioPrefetchSelection(
+            current = current,
+            playbackSetManager = playbackSetManager,
+            isLooping = _uiState.value.playbackMode == WearPlaybackMode.LOOP
+        )
 
     fun togglePlayPause() {
-        // S4471: until the copy lands the player holds nothing to play, and the ring on the button says so.
+        // S4471: until the track can sound there is nothing to play or pause, and the ring on the button says so.
         if (_uiState.value.isFetchingFile) {
             return
         }
@@ -850,7 +852,11 @@ class AudioPlayerViewModel @Inject constructor(
         )
         when (action) {
             HostStopAction.Pause -> {
-                exoPlayer.pause()
+                // FMSAND-4490: the display goes dark long before a track with its index at the end can sound, and a
+                // pause here would leave it silent for good. Before its first sound a fetched track keeps its start.
+                if (!_uiState.value.isFetchingFile) {
+                    exoPlayer.pause()
+                }
                 streamPlaybackSession.stop()
             }
             HostStopAction.HandOff -> handOffToPlaybackService()
@@ -873,12 +879,14 @@ class AudioPlayerViewModel @Inject constructor(
         // argument over made the session describe one stream while carrying another one's sound, and
         // the hand-back then re-pointed the playback set onto the stream nobody was listening to.
         val playingFileId = _uiState.value.mediaFile?.id ?: fileId
+        val networkSourceId = networkSelection?.takeIf { it.isNetworkSource && !it.isDirectStream }?.sourceId
         val intent = WearPlaybackService.startIntent(
             context = context,
             fileId = playingFileId,
             mediaUri = uri,
             positionMs = exoPlayer.currentPosition,
-            streamMediaKind = streamMediaKind
+            streamMediaKind = streamMediaKind,
+            networkSourceId = networkSourceId
         )
         // S4902: the route cannot ride the intent, so it waits in the session state for the service to take it.
         backgroundSessionState.handOffBroadcast(uri, networkSelection?.broadcastRoute, playedBroadcastId)
@@ -895,6 +903,7 @@ class AudioPlayerViewModel @Inject constructor(
             return
         }
         playbackHandedOff = true
+        networkTrack.handOver()
         exoPlayer.pause()
         // stop(), not clear(): the kind stays so a resume on this screen still knows what it is
         // holding the channel for. The service takes its own hold, so releasing here keeps the
@@ -1041,10 +1050,17 @@ class AudioPlayerViewModel @Inject constructor(
         )
         exoPlayer.pause()
         streamPlaybackSession.stop()
+        if (networkTrack.isOpen) {
+            // FMSAND-4490: the copy stopped moving, so its connection goes with the session. The player is stopped
+            // first, or it would report the vanished copy as a second failure over this one.
+            exoPlayer.stop()
+            networkTrack.close()
+        }
         _uiState.update {
             it.copy(
                 isDimmed = false,
                 isLoading = false,
+                isFetchingFile = false,
                 isPlaying = false,
                 error = context.getString(R.string.wear_stream_stalled)
             )
@@ -1066,6 +1082,7 @@ class AudioPlayerViewModel @Inject constructor(
         // S0725: this VM owns its ExoPlayer (no longer a process singleton) - release native resources
         // (HandlerThread, AudioTrack/audio-focus, codecs) instead of just stop()+clearMediaItems().
         exoPlayer.release()
+        networkTrack.close()
     }
 }
 

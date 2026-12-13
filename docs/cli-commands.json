@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "product": "FastMediaSorter",
-  "cliVersion": "1.1",
+  "cliVersion": "1.2",
   "commands": [
     {
       "name": "broadcast list",
@@ -50,7 +50,8 @@
           "name": "id",
           "kind": "string",
           "required": false,
-          "description": "broadcast id to stop; omit to stop the active broadcast"
+          "description": "broadcast id to stop; omit to stop the active broadcast",
+          "title": "Item ID"
         }
       ],
       "returns": [
@@ -98,7 +99,8 @@
             "video-audio",
             "video"
           ],
-          "description": "what the broadcast sends"
+          "description": "what the broadcast sends",
+          "title": "Broadcast mode"
         }
       ],
       "returns": [],
@@ -118,7 +120,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "device",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Start prepared broadcast"
       }
     },
     {
@@ -144,7 +147,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Stop live broadcast"
       }
     },
     {
@@ -170,15 +174,24 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Stop casting"
       }
     },
     {
       "name": "commands",
       "aliases": [],
       "summary": "List the commands this phone accepts from the account's other devices.",
-      "synopsis": "commands",
-      "args": [],
+      "synopsis": "commands [--lang]",
+      "args": [
+        {
+          "name": "lang",
+          "kind": "string",
+          "required": false,
+          "description": "optional language tag for controller-facing captions",
+          "title": "Language"
+        }
+      ],
       "returns": [],
       "risk": "safe",
       "coldStart": "oneshot",
@@ -209,7 +222,8 @@
           "name": "level",
           "kind": "int",
           "required": true,
-          "description": "the brightness to set, 0 to 100 percent"
+          "description": "the brightness to set, 0 to 100 percent",
+          "title": "Level"
         }
       ],
       "returns": [],
@@ -242,7 +256,8 @@
           "name": "enabled",
           "kind": "bool",
           "required": true,
-          "description": "true to turn Do Not Disturb on"
+          "description": "true to turn Do Not Disturb on",
+          "title": "Enabled"
         }
       ],
       "returns": [],
@@ -275,7 +290,8 @@
           "name": "enabled",
           "kind": "bool",
           "required": true,
-          "description": "true to turn the flashlight on"
+          "description": "true to turn the flashlight on",
+          "title": "Enabled"
         }
       ],
       "returns": [],
@@ -308,13 +324,15 @@
           "name": "enabled",
           "kind": "bool",
           "required": true,
-          "description": "whether to keep the device awake"
+          "description": "whether to keep the device awake",
+          "title": "Enabled"
         },
         {
           "name": "minutes",
           "kind": "int",
           "required": false,
-          "description": "how long to hold, in minutes (1 to 1440)"
+          "description": "how long to hold, in minutes (1 to 1440)",
+          "title": "Minutes"
         }
       ],
       "returns": [],
@@ -353,7 +371,8 @@
             "previous",
             "stop"
           ],
-          "description": "the media key to press"
+          "description": "the media key to press",
+          "title": "Action"
         }
       ],
       "returns": [],
@@ -386,19 +405,22 @@
           "name": "title",
           "kind": "string",
           "required": true,
-          "description": "the notification title"
+          "description": "the notification title",
+          "title": "Title"
         },
         {
           "name": "text",
           "kind": "string",
           "required": false,
-          "description": "the notification text"
+          "description": "the notification text",
+          "title": "Text"
         },
         {
           "name": "sound",
           "kind": "bool",
           "required": false,
-          "description": "true to play a sound with it"
+          "description": "true to play a sound with it",
+          "title": "Play sound"
         }
       ],
       "returns": [],
@@ -457,13 +479,15 @@
           "name": "seconds",
           "kind": "int",
           "required": false,
-          "description": "how long to ring, 5 to 60 seconds"
+          "description": "how long to ring, 5 to 60 seconds",
+          "title": "Seconds"
         },
         {
           "name": "stop",
           "kind": "bool",
           "required": false,
-          "description": "true to stop the ringing"
+          "description": "true to stop the ringing",
+          "title": "Stop ringing"
         }
       ],
       "returns": [],
@@ -599,7 +623,8 @@
             "alarm",
             "master"
           ],
-          "description": "which stream to read: media, ring, alarm or master"
+          "description": "which stream to read: media, ring, alarm or master",
+          "title": "Audio stream"
         }
       ],
       "returns": [],
@@ -632,19 +657,22 @@
           "name": "level",
           "kind": "int",
           "required": false,
-          "description": "the level to set, 0 to 100 percent"
+          "description": "the level to set, 0 to 100 percent",
+          "title": "Level"
         },
         {
           "name": "delta",
           "kind": "int",
           "required": false,
-          "description": "the change in percent, negative to lower"
+          "description": "the change in percent, negative to lower",
+          "title": "Change by"
         },
         {
           "name": "mute",
           "kind": "bool",
           "required": false,
-          "description": "true to mute the stream, false to unmute"
+          "description": "true to mute the stream, false to unmute",
+          "title": "Mute"
         },
         {
           "name": "stream",
@@ -656,7 +684,8 @@
             "alarm",
             "master"
           ],
-          "description": "which stream to set: media, ring, alarm or master"
+          "description": "which stream to set: media, ring, alarm or master",
+          "title": "Audio stream"
         }
       ],
       "returns": [],
@@ -749,7 +778,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Next item"
       }
     },
     {
@@ -775,7 +805,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Play or pause"
       }
     },
     {
@@ -801,7 +832,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Previous item"
       }
     },
     {
@@ -814,13 +846,15 @@
           "name": "url",
           "kind": "string",
           "required": true,
-          "description": "the stream or file to open and play"
+          "description": "the stream or file to open and play",
+          "title": "Stream or file URL"
         },
         {
           "name": "title",
           "kind": "string",
           "required": false,
-          "description": "the title to show in the media notification"
+          "description": "the title to show in the media notification",
+          "title": "Title"
         }
       ],
       "returns": [],
@@ -844,7 +878,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Play stream or file"
       }
     },
     {
@@ -870,7 +905,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Stop playback"
       }
     },
     {
@@ -956,43 +992,50 @@
             "delete",
             "archive"
           ],
-          "description": "operation kind: copy, move, delete or archive"
+          "description": "operation kind: copy, move, delete or archive",
+          "title": "Operation"
         },
         {
           "name": "sourceId",
           "kind": "int",
           "required": true,
-          "description": "id of the source resource"
+          "description": "id of the source resource",
+          "title": "Source resource ID"
         },
         {
           "name": "targetId",
           "kind": "int",
           "required": false,
-          "description": "id of the destination resource for copy, move or archive"
+          "description": "id of the destination resource for copy, move or archive",
+          "title": "Destination resource ID"
         },
         {
           "name": "intervalMinutes",
           "kind": "int",
           "required": false,
-          "description": "repeat interval in minutes (15 to 86400)"
+          "description": "repeat interval in minutes (15 to 86400)",
+          "title": "Repeat every, min"
         },
         {
           "name": "startHour",
           "kind": "int",
           "required": false,
-          "description": "start hour (0 to 23)"
+          "description": "start hour (0 to 23)",
+          "title": "Start hour"
         },
         {
           "name": "startMinute",
           "kind": "int",
           "required": false,
-          "description": "start minute (0 to 59)"
+          "description": "start minute (0 to 59)",
+          "title": "Start minute"
         },
         {
           "name": "overwrite",
           "kind": "bool",
           "required": false,
-          "description": "true to overwrite existing files at the target"
+          "description": "true to overwrite existing files at the target",
+          "title": "Overwrite existing files"
         }
       ],
       "returns": [
@@ -1040,13 +1083,15 @@
           "name": "id",
           "kind": "int",
           "required": false,
-          "description": "optional schedule id; omit for the recent combined log"
+          "description": "optional schedule id; omit for the recent combined log",
+          "title": "Item ID"
         },
         {
           "name": "limit",
           "kind": "int",
           "required": false,
-          "description": "maximum entries to return (1 to 50)"
+          "description": "maximum entries to return (1 to 50)",
+          "title": "Maximum entries"
         }
       ],
       "returns": [
@@ -1127,7 +1172,8 @@
           "name": "id",
           "kind": "int",
           "required": true,
-          "description": "id of the scheduled operation to remove"
+          "description": "id of the scheduled operation to remove",
+          "title": "Item ID"
         }
       ],
       "returns": [
@@ -1170,7 +1216,8 @@
           "name": "id",
           "kind": "int",
           "required": true,
-          "description": "id of the scheduled operation to run now"
+          "description": "id of the scheduled operation to run now",
+          "title": "Item ID"
         }
       ],
       "returns": [
@@ -1218,13 +1265,15 @@
           "name": "folder",
           "kind": "string",
           "required": true,
-          "description": "name, id or persisted URI of a local folder to share"
+          "description": "name, id or persisted URI of a local folder to share",
+          "title": "Folder on that device"
         },
         {
           "name": "for",
           "kind": "string",
           "required": false,
-          "description": "optional guest login on the exchange server to grant access to"
+          "description": "optional guest login on the exchange server to grant access to",
+          "title": "For whom"
         }
       ],
       "returns": [
@@ -1323,7 +1372,8 @@
           "name": "name",
           "kind": "string",
           "required": true,
-          "description": "name or URI of the shared folder to remove"
+          "description": "name or URI of the shared folder to remove",
+          "title": "Name"
         }
       ],
       "returns": [

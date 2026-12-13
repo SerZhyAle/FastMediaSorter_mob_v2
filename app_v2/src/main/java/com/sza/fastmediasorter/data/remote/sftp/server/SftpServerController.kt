@@ -334,8 +334,9 @@ class SftpServerController @Inject constructor(
     }
 
     private suspend fun stopLocked(pauseReason: SftpServerPauseReason?) {
-        tunnelManager.stop()
-        rendezvousPublisher.stop(pauseReason?.let { SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT })
+        val offlineReason = pauseReason?.let { SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT }
+        tunnelManager.stop(offlineReason)
+        rendezvousPublisher.stop(offlineReason)
         rootsJob?.cancel()
         rootsJob = null
         val running = server

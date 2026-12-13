@@ -15,6 +15,8 @@ import javax.inject.Singleton
  *   own session and one reopened on another file knows it is looking at somebody else's.
  * @param broadcastRoute S4902: the broadcast endpoint being played, so the service can walk on from it and a
  *   returning screen follows the endpoint the service moved to; null for anything that is not a broadcast.
+ * @param networkSourceId FMSAND-5579: network source id for SMB/FTP/SFTP file sets so the returning screen can
+ *   restore paging and open the track if it returned while the service was still awaiting the first bytes.
  */
 data class WearBackgroundSession(
     val fileId: Long,
@@ -23,6 +25,7 @@ data class WearBackgroundSession(
     val positionMs: Long,
     val isPlaying: Boolean,
     val broadcastRoute: WearBroadcastRoute? = null,
+    val networkSourceId: String? = null,
 )
 
 /** S4902: a broadcast handed to the service, and whether it sounded since its last failure (item DY). */

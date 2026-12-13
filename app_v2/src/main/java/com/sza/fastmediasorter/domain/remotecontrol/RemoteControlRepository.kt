@@ -12,8 +12,14 @@ interface RemoteControlRepository {
     val refusalReofferDismissed: Flow<Boolean> get() = flowOf(false)
     val optedInViaPrompt: Flow<Boolean> get() = flowOf(false)
     val offeredDeviceIds: Flow<Set<String>> get() = flowOf(emptySet())
+    val lastView: Flow<String> get() = flowOf("control")
+    val lastPickedTargetId: Flow<String?> get() = flowOf(null)
 
     suspend fun setListening(on: Boolean)
+
+    suspend fun setLastView(view: String) = Unit
+
+    suspend fun setLastPickedTargetId(deviceId: String?) = Unit
 
     suspend fun markFirstSignInPrompted(accepted: Boolean) = Unit
 
@@ -25,8 +31,11 @@ interface RemoteControlRepository {
 
     suspend fun revoke(deviceId: String)
 
-    /** [mode] null takes the class away from the controller. */
-    suspend fun setClassMode(deviceId: String, riskClass: RemoteRiskClass, mode: RemoteConsentMode?)
+    /** Atomically applies per-command level updates across one or more controllers. */
+    suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>)
+
+    /** Restores exact prior grants (or revokes when snapshot is null) for undo. */
+    suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>)
 
     suspend fun findAnswered(controllerId: String, requestId: String): RemoteCommandAnswer?
 

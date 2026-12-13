@@ -15,7 +15,9 @@ import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import com.sza.fastmediasorter.wear.util.GrowingFile
 
 /**
  * Builds the HTTP [DataSource.Factory] and [DefaultMediaSourceFactory] for Wear OS stream playback (S2498).
@@ -59,6 +61,9 @@ object WearStreamDataSourceFactoryProvider {
  * the transport to negotiation, which on a LAN delivers unpredictably. The phone answered the same
  * question the same way in `FullStreamProtocolSupport`; a watch deciding differently would make the
  * two halves of one stream disagree about their own transport.
+ *
+ * FMSAND-4490: an item that carries a [GrowingFile] as its tag is read through it, because the file behind its uri may
+ * still be on its way. The tag is the whole switch: an item without one never reaches that source.
  */
 @OptIn(UnstableApi::class)
 private class WearSchemeAwareMediaSourceFactory(
@@ -89,12 +94,15 @@ private class WearSchemeAwareMediaSourceFactory(
 
     override fun getSupportedTypes(): IntArray = default.supportedTypes
 
-    override fun createMediaSource(mediaItem: MediaItem): MediaSource =
-        if (isRtsp(mediaItem)) {
-            rtsp.createMediaSource(mediaItem)
-        } else {
-            default.createMediaSource(mediaItem)
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        val growing = mediaItem.localConfiguration?.tag as? GrowingFile
+        return when {
+            growing != null ->
+                ProgressiveMediaSource.Factory { GrowingFileDataSource(growing) }.createMediaSource(mediaItem)
+            isRtsp(mediaItem) -> rtsp.createMediaSource(mediaItem)
+            else -> default.createMediaSource(mediaItem)
         }
+    }
 
     private fun isRtsp(mediaItem: MediaItem): Boolean =
         mediaItem.localConfiguration?.uri?.scheme.equals(SCHEME_RTSP, ignoreCase = true)

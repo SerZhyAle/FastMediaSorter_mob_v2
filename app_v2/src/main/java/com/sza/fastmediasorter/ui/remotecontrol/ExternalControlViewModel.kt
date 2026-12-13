@@ -6,9 +6,9 @@ import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteGrantChangePlan
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
@@ -27,6 +27,11 @@ import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
 
+internal data class ExternalControlUndoState(
+    val changedCount: Int,
+    val snapshots: Map<String, RemoteControllerGrant?>,
+)
+
 internal data class ExternalControlState(
     val listening: Boolean = false,
     val directory: ExternalControlDirectory = ExternalControlDirectory(),
@@ -35,6 +40,9 @@ internal data class ExternalControlState(
     val commands: List<RemoteVerbSpec> = emptyList(),
     val showRefusalOffer: Boolean = false,
     val newDeviceOffer: SftpRendezvousDevice? = null,
+    val selectedDeviceId: String? = null,
+    val undoState: ExternalControlUndoState? = null,
+    val tableSaveFailed: Boolean = false,
 )
 
 @HiltViewModel
@@ -47,6 +55,10 @@ internal class ExternalControlViewModel @Inject constructor(
     private val writes = Mutex()
     private val failedRows = MutableStateFlow<Set<String>>(emptySet())
     private val availableCommands = MutableStateFlow(currentAvailableCommands())
+    private val selectedDeviceId = MutableStateFlow<String?>(null)
+    private val undoState = MutableStateFlow<ExternalControlUndoState?>(null)
+    private val tableSaveFailed = MutableStateFlow(false)
+    private var pickerInitialized = false
 
     private val offerInputs = combine(
         manage.recentLog,
@@ -72,21 +84,71 @@ internal class ExternalControlViewModel @Inject constructor(
     )
 
     // Observed with listening off too: the controller sections list targets whatever this phone itself accepts.
-    val state = combine(coreState, offerInputs) { core, offers ->
+    val state = combine(
+        coreState,
+        offerInputs,
+        selectedDeviceId,
+        undoState,
+        tableSaveFailed,
+    ) { core, offers, pickedId, undo, saveFailed ->
         val showRefusalOffer = !core.listening && !offers.refusalDismissed && offers.hasRefusal
-        val grantedIds = core.grants.mapTo(HashSet()) { it.deviceId }
+        val grantsById = core.grants.associateBy(RemoteControllerGrant::deviceId)
         val newDeviceOffer = if (core.listening && offers.optedIn) {
-            core.directory.devices.firstOrNull { it.deviceId !in grantedIds && it.deviceId !in offers.offeredIds }
+            core.directory.devices.firstOrNull {
+                val allowed = grantsById[it.deviceId]?.isAllowed(core.commands) == true
+                !allowed && it.deviceId !in offers.offeredIds
+            }
         } else {
             null
         }
-        core.copy(showRefusalOffer = showRefusalOffer, newDeviceOffer = newDeviceOffer)
+        val effectivePickerId = resolvePickerDeviceId(core, grantsById, pickedId)
+        core.copy(
+            showRefusalOffer = showRefusalOffer,
+            newDeviceOffer = newDeviceOffer,
+            selectedDeviceId = effectivePickerId,
+            undoState = undo,
+            tableSaveFailed = saveFailed,
+        )
     }
         .onEach(::removeInvalidGrants)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ExternalControlState())
 
     val request = consent.prompt
     val log = manage.recentLog
+    val lastView = manage.lastView
+
+    fun setLastView(view: String) {
+        viewModelScope.launch {
+            try {
+                manage.setLastView(view)
+            } catch (error: IOException) {
+                Timber.w(error, "Could not save External control view")
+            }
+        }
+    }
+
+    private fun resolvePickerDeviceId(
+        core: ExternalControlState,
+        grantsById: Map<String, RemoteControllerGrant>,
+        pickedId: String?,
+    ): String? {
+        val devices = core.directory.devices
+        if (!core.listening || devices.isEmpty()) return pickedId
+        val listedIds = devices.map(SftpRendezvousDevice::deviceId)
+        val nextId = when {
+            !pickerInitialized -> {
+                pickerInitialized = true
+                RemoteCommandGrantTable.initialPickerDeviceId(listedIds, grantsById, core.commands)
+                    .also { selectedDeviceId.value = it }
+            }
+            pickedId != null && pickedId !in listedIds -> {
+                RemoteCommandGrantTable.initialPickerDeviceId(listedIds, grantsById, core.commands)
+                    .also { selectedDeviceId.value = it }
+            }
+            else -> pickedId
+        }
+        return nextId
+    }
 
     fun refreshCommands() {
         availableCommands.value = currentAvailableCommands()
@@ -95,30 +157,52 @@ internal class ExternalControlViewModel @Inject constructor(
     private fun currentAvailableCommands(): List<RemoteVerbSpec> =
         handlers.filter { it.available() }.map(RemoteVerbHandler::spec).sortedBy { it.name }
 
-    fun setListening(on: Boolean) = write(LISTENING) { manage.setListening(on) }
+    fun setListening(on: Boolean) {
+        if (!on) {
+            undoState.value = null
+            tableSaveFailed.value = false
+        }
+        write(LISTENING) { manage.setListening(on) }
+    }
 
-    fun setGranted(deviceId: String, granted: Boolean) = write(deviceId) {
-        val device = state.value.directory.devices.firstOrNull { it.deviceId == deviceId }
-        if (granted && device != null && state.value.listening) {
-            manage.grant(deviceId, device.deviceName)
-        } else if (!granted) {
-            manage.revoke(deviceId)
+    fun selectDevice(deviceId: String?) {
+        pickerInitialized = true
+        selectedDeviceId.value = deviceId
+    }
+
+    fun applyGrantPlan(plan: RemoteGrantChangePlan) {
+        if (plan.updates.isEmpty()) return
+        viewModelScope.launch {
+            writes.withLock {
+                tableSaveFailed.value = false
+                try {
+                    manage.applyCommandLevels(plan.updates)
+                    undoState.value = if (plan.undoable && plan.changedCellCount > 0) {
+                        ExternalControlUndoState(plan.changedCellCount, plan.beforeSnapshots)
+                    } else {
+                        null
+                    }
+                } catch (error: IOException) {
+                    Timber.w(error, "Could not save an External control decision")
+                    tableSaveFailed.value = true
+                }
+            }
         }
     }
 
-    /** Default class modes only, as the per-device checkbox grants; no risky class becomes "Always allow". */
-    fun grantAll() = write(LISTENING) {
-        val value = state.value
-        if (!value.listening) return@write
-        val granted = value.grants.mapTo(HashSet()) { it.deviceId }
-        value.directory.devices
-            .filter { it.deviceId !in granted }
-            .forEach { manage.grant(it.deviceId, it.deviceName) }
-    }
-
-    fun setClass(deviceId: String, risk: RemoteRiskClass, mode: RemoteConsentMode?) = write(deviceId) {
-        if (state.value.listening && state.value.directory.devices.any { it.deviceId == deviceId }) {
-            if (mode == null) manage.denyClass(deviceId, risk) else manage.setMode(deviceId, risk, mode)
+    fun undoLastChange() {
+        val currentUndo = undoState.value ?: return
+        viewModelScope.launch {
+            writes.withLock {
+                tableSaveFailed.value = false
+                try {
+                    manage.restoreGrants(currentUndo.snapshots)
+                    undoState.value = null
+                } catch (error: IOException) {
+                    Timber.w(error, "Could not undo an External control decision")
+                    tableSaveFailed.value = true
+                }
+            }
         }
     }
 

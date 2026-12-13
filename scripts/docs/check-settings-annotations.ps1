@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     S0440 Phase 02 - settings annotations coverage/parity checker.
 
@@ -13,6 +13,11 @@
         registers is reported as PENDING manifest
         regeneration instead, because regenerating the manifest is release tier,
       - any annotation lacks a non-empty en/ru/uk value.
+    Outside the release tier (FMS_TIER != Release), a manifest key missing from
+    annotations whose scanned settings layout (fragment_settings_*.xml or
+    SettingsDocScopeCatalog) no longer declares @+id/<key> is reported as
+    PENDING manifest removal instead of failing, because regenerating
+    settings-manifest.json is release tier.
     Manifest keys are deduped (the same view id can appear in more than one
     section). On success exits 0 with a one-line summary. This is both the
     coverage gate and the "index of existing settings documentation"
@@ -74,7 +79,8 @@ $orphan  = @($annotKeys | Where-Object { $_ -notin $manifestKeys })
 # with the row, or the release reindex fails on the unannotated key. Outside the release tier an
 # orphan whose key is a view id in a settings layout is that pending row, not drift.
 $pending = @()
-if ($orphan.Count -and $env:FMS_TIER -ne 'Release') {
+$pendingRemoved = @()
+if (($orphan.Count -or $missing.Count) -and $env:FMS_TIER -ne 'Release') {
     $layoutRoot = Join-Path $PSScriptRoot '..\..\app_v2\src\main\res'
     # S4573: a documentation-only surface (SettingsDocScopeCatalog) is a settings layout as well; its
     # name is not fragment_settings_*, so the catalog's R.layout references name it.
@@ -84,11 +90,24 @@ if ($orphan.Count -and $env:FMS_TIER -ne 'Release') {
         $docScopeLayouts = @([regex]::Matches((Get-Content -LiteralPath $docScopeCatalog -Raw), 'R\.layout\.(\w+)') |
             ForEach-Object { "$($_.Groups[1].Value).xml" })
     }
-    $layoutText = (Get-ChildItem -Path $layoutRoot -Recurse -Filter '*.xml' |
-        Where-Object { $_.Name -like 'fragment_settings_*.xml' -or $_.Name -in $docScopeLayouts } |
-        ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
-    $pending = @($orphan | Where-Object { $layoutText -match ('@\+id/' + [regex]::Escape($_) + '"') })
-    $orphan = @($orphan | Where-Object { $_ -notin $pending })
+    $layoutFiles = @(Get-ChildItem -Path $layoutRoot -Recurse -Filter '*.xml' |
+        Where-Object { $_.Name -like 'fragment_settings_*.xml' -or $_.Name -in $docScopeLayouts })
+    $layoutText = ($layoutFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+    if ($orphan.Count) {
+        $pending = @($orphan | Where-Object { $layoutText -match ('@\+id/' + [regex]::Escape($_) + '"') })
+        $orphan = @($orphan | Where-Object { $_ -notin $pending })
+    }
+    if ($missing.Count) {
+        $scannedLayoutNames = @($layoutFiles | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Name) } | Sort-Object -Unique)
+        $pendingRemoved = @($missing | Where-Object {
+            $k = $_
+            $entriesForKey = @($manifest | Where-Object { $_.key -eq $k })
+            $entriesForKey.Count -gt 0 -and
+                @($entriesForKey | Where-Object { $_.layout -notin $scannedLayoutNames }).Count -eq 0 -and
+                $layoutText -notmatch ('@\+id/' + [regex]::Escape($k) + '"')
+        })
+        $missing = @($missing | Where-Object { $_ -notin $pendingRemoved })
+    }
 }
 
 $emptyVals = @()
@@ -115,6 +134,11 @@ if ($orphan.Count) {
 if ($pending.Count) {
     Write-Host "PENDING manifest regeneration ($($pending.Count)) - annotated layout row(s) not yet in the manifest:" -ForegroundColor Yellow
     $pending | ForEach-Object { Write-Host "  $_" }
+    Write-Host "  RELEASE: pwsh -NoProfile -File scripts/quality/reindex-settings.ps1" -ForegroundColor Yellow
+}
+if ($pendingRemoved.Count) {
+    Write-Host "PENDING manifest removal ($($pendingRemoved.Count)) - retired layout row(s) still in the manifest:" -ForegroundColor Yellow
+    $pendingRemoved | ForEach-Object { Write-Host "  $_" }
     Write-Host "  RELEASE: pwsh -NoProfile -File scripts/quality/reindex-settings.ps1" -ForegroundColor Yellow
 }
 if ($emptyVals.Count) {

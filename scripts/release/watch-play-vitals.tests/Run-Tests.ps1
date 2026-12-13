@@ -553,7 +553,7 @@ try {
             ($code -eq 0 -and $rows.Count -eq 1 -and $rows[0].status -eq 'Draft' -and $rows[0].name -eq $crashName -and
              $spec.Contains('**Finding key:** `play-vitals:userPerceivedCrashRate:overall`') -and
              $spec.Contains('[console](https://play.google.com/console/') -and $spec.Contains('**Status:** Draft') -and
-             -not $spec.Contains('<Sxxxx>') -and -not $spec.Contains('Template consumed by')) `
+             -not $spec.Contains('<FMSAND-####>') -and -not $spec.Contains('Template consumed by')) `
             "exit=$code rows=$($rows.Count)"
 
         $day2 = $baseJson | ConvertFrom-Json -DateKind String

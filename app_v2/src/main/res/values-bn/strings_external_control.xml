@@ -20,7 +20,6 @@
     <string name="external_control_t3_empty">আপনার অ্যাকাউন্টের অন্য কোনো ডিভাইস এখনও কমান্ড পাঠাতে পারে না। সেটিতে একই অ্যাকাউন্টে সাইন ইন করুন।</string>
     <string name="external_control_online">অনলাইন</string>
     <string name="external_control_offline_since">%1$s থেকে অফলাইন</string>
-    <string name="external_control_allow_device">এই ডিভাইসকে অনুমতি দিন</string>
     <string name="external_control_class_safe">নিরাপদ কমান্ড</string>
     <string name="external_control_class_reads_user_data">যে কমান্ড আপনার ডেটা পড়ে</string>
     <string name="external_control_class_writes_user_data">যে কমান্ড আপনার ডেটা বদলায়</string>
@@ -60,7 +59,6 @@
     <string name="external_control_program_streamsplayer_windows">Windows-এর জন্য StreamsPlayer</string>
     <string name="external_control_program_cyrflip_windows">Windows-এর জন্য CyrFlip</string>
     <string name="external_control_program_other">অন্য একটি প্রোগ্রাম</string>
-    <string name="external_control_allow_all">সব ডিভাইসকে অনুমতি দিন</string>
     <string name="external_control_c1">যেসব ডিভাইস আপনি নিয়ন্ত্রণ করতে পারেন</string>
     <string name="external_control_c1_empty">আপনার অ্যাকাউন্টের কোনো ডিভাইস এখনও কমান্ড গ্রহণ করে না। ওই ডিভাইসে বাইরে থেকে নিয়ন্ত্রণ খুলুন এবং শোনা চালু করুন।</string>
     <string name="external_control_c2">কমান্ড</string>
@@ -123,4 +121,25 @@
     <string name="external_control_controller_class_runs_code">ডিভাইসে টার্মিনাল কমান্ড চালায় এমন কমান্ড</string>
     <string name="external_control_restart_returns_after_sign_in">পুনরায় চালু হওয়ার পর কেউ এতে সাইন ইন না করা পর্যন্ত ডিভাইসটি নাগালের বাইরে থাকবে।</string>
     <string name="external_control_unavailable_windows_signin">যদি এটি পুনরায় চালু করা হয়ে থাকে, তবে তাতে Windows-এ সাইন ইন করুন।</string>
+    <string name="external_control_bulk_copy">সব ডিভাইসের জন্য একই</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">কখনোই না</string>
+    <string name="external_control_bulk_safe">শুধু নিরাপদ</string>
+    <string name="external_control_all_devices">সব ডিভাইস (%1$d)</string>
+    <string name="external_control_col_ask">জিজ্ঞাসা</string>
+    <string name="external_control_col_always">সর্বদা</string>
+    <string name="external_control_sum_safe">শুধু নিরাপদ</string>
+    <string name="external_control_bulk_ask">সবকিছু জিজ্ঞাসা করুন</string>
+    <string name="external_control_col_command">কমান্ড</string>
+    <string name="external_control_mixed">ভিন্ন</string>
+    <string name="external_control_sum_all">সব অনুমোদিত</string>
+    <string name="external_control_bulk_always">সব অনুমতি দিন</string>
+    <string name="external_control_sum_custom">হাতে সেট করা</string>
+    <string name="external_control_bulk_none">সব অস্বীকার করুন</string>
+    <string name="external_control_t3_for">যার জন্য সেট করবেন</string>
+    <string name="external_control_undo">আগের মতো করুন</string>
+    <string name="external_control_row_basics">এই প্রোগ্রামটি চালু আছে এবং কী করতে পারে তা দেখা</string>
+    <string name="external_control_bulk_done">পরিবর্তিত: %1$d</string>
+    <string name="external_control_sum_none">অ্যাক্সেস নেই</string>
+    <string name="external_control_bulk_always_body">%1$s: আপনাকে জিজ্ঞাসা না করেই এই ডিভাইসে এই কমান্ডগুলো চলবে: %2$s।</string>
 </resources>

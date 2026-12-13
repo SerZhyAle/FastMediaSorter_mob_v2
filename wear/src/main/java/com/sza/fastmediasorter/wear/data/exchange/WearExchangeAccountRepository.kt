@@ -114,7 +114,7 @@ class WearExchangeAccountRepository @Inject constructor(
         enrolled: WearExchangeEnrollResult.Enrolled,
     ): WearExchangeEnrollResult = if (store.saveToken(entry.identity, enrolled.token)) {
         store.put(entry)
-        Timber.d("S5566: enrolled entry requesting stream restart")
+        Timber.d("FMSAND-5566: enrolled entry requesting stream restart")
         streams.restart(entry.identity)
         WearExchangeEnrollResult.Enrolled(enrolled.token, entry.deviceId, e2e.existing(entry.deviceId)?.kem)
     } else {

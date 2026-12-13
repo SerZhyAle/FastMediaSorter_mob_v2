@@ -172,7 +172,8 @@ object ExchangeTimeFormatter {
         val seenById = devices.associate { device ->
             val isDuplicate = device.deviceId != ownDeviceId &&
                 (nameCounts[normalizeName(device.deviceName)] ?: 0) > 1
-            val seenMs = device.lastSeenMs ?: device.updatedAtMs.takeIf { it > 0L }
+            // DEVICE-EXCHANGE 1.34 item HN: offline presence text reads lastSeen and never updatedAt.
+            val seenMs = device.lastSeenMs?.takeIf { it > 0L }
             val label = if (seenMs != null && (!device.isOnline || isDuplicate)) {
                 formatSeen(seenMs)
             } else {

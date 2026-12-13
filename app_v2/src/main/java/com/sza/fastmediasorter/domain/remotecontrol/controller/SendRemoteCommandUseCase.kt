@@ -32,6 +32,7 @@ data class RemoteCommandOrder(
     val verbTimeoutMs: Long,
     val transport: RemoteTransport = RemoteTransport.SERVER,
     val riskClass: RemoteRiskClass? = null,
+    val recordInSentLog: Boolean = true,
 )
 
 /**
@@ -50,22 +51,26 @@ class SendRemoteCommandUseCase @Inject constructor(
     operator fun invoke(order: RemoteCommandOrder): Deferred<RemoteSendOutcome> = scope.async {
         val requestId = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
-        sent.add(
-            RemoteSentCommand(
-                requestId = requestId,
-                timeMillis = now,
-                targetDeviceId = order.targetDeviceId,
-                targetName = order.targetName,
-                verb = order.verb,
-                summary = order.summary,
-                status = RemoteSentCommand.STATUS_PENDING,
-                reason = null,
-                transport = order.transport,
-            ),
-        )
+        if (order.recordInSentLog) {
+            sent.add(
+                RemoteSentCommand(
+                    requestId = requestId,
+                    timeMillis = now,
+                    targetDeviceId = order.targetDeviceId,
+                    targetName = order.targetName,
+                    verb = order.verb,
+                    summary = order.summary,
+                    status = RemoteSentCommand.STATUS_PENDING,
+                    reason = null,
+                    transport = order.transport,
+                ),
+            )
+        }
         val outcome = exchange(requestId, order, now)
-        val (status, reason) = recordOf(outcome)
-        sent.resolve(requestId, status, reason)
+        if (order.recordInSentLog) {
+            val (status, reason) = recordOf(outcome)
+            sent.resolve(requestId, status, reason)
+        }
         outcome
     }
 

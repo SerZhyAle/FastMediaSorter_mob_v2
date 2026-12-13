@@ -20,7 +20,6 @@
     <string name="external_control_t3_empty">Aucun autre appareil de votre compte ne peut encore envoyer de commandes. Connectez-vous dessus avec le même compte.</string>
     <string name="external_control_online">En ligne</string>
     <string name="external_control_offline_since">Hors ligne depuis %1$s</string>
-    <string name="external_control_allow_device">Autoriser cet appareil</string>
     <string name="external_control_class_safe">Commandes sûres</string>
     <string name="external_control_class_reads_user_data">Commandes qui lisent vos données</string>
     <string name="external_control_class_writes_user_data">Commandes qui modifient vos données</string>
@@ -60,7 +59,6 @@
     <string name="external_control_program_streamsplayer_windows">StreamsPlayer pour Windows</string>
     <string name="external_control_program_cyrflip_windows">CyrFlip pour Windows</string>
     <string name="external_control_program_other">Un autre programme</string>
-    <string name="external_control_allow_all">Autoriser tous les appareils</string>
     <string name="external_control_c1">Appareils que vous pouvez contrôler</string>
     <string name="external_control_c1_empty">Aucun appareil de votre compte n\'accepte encore de commandes. Sur l\'appareil à contrôler, ouvrez Contrôle externe et activez l\'écoute.</string>
     <string name="external_control_c2">Commandes</string>
@@ -123,4 +121,25 @@
     <string name="external_control_controller_class_runs_code">Commandes qui exécutent des commandes de terminal sur l\'appareil</string>
     <string name="external_control_restart_returns_after_sign_in">Après le redémarrage, l\'appareil reste inaccessible tant que personne ne s\'y connecte.</string>
     <string name="external_control_unavailable_windows_signin">S\'il a été redémarré, connectez-vous à Windows dessus.</string>
+    <string name="external_control_bulk_copy">Identique pour tous les appareils</string>
+    <string name="external_control_picker_device_item">%1$s - %2$s (%3$s, %4$s, %5$s)</string>
+    <string name="external_control_col_none">Jamais</string>
+    <string name="external_control_bulk_safe">Sûres uniquement</string>
+    <string name="external_control_all_devices">Tous les appareils (%1$d)</string>
+    <string name="external_control_col_ask">Demander</string>
+    <string name="external_control_col_always">Toujours</string>
+    <string name="external_control_sum_safe">sûres uniquement</string>
+    <string name="external_control_bulk_ask">Toujours demander</string>
+    <string name="external_control_col_command">Commande</string>
+    <string name="external_control_mixed">différent</string>
+    <string name="external_control_sum_all">tout autorisé</string>
+    <string name="external_control_bulk_always">Tout autoriser</string>
+    <string name="external_control_sum_custom">réglé manuellement</string>
+    <string name="external_control_bulk_none">Tout refuser</string>
+    <string name="external_control_t3_for">Configurer pour</string>
+    <string name="external_control_undo">Rétablir</string>
+    <string name="external_control_row_basics">Voir que ce programme est actif et ce qu\'il peut faire</string>
+    <string name="external_control_bulk_done">Modifié : %1$d</string>
+    <string name="external_control_sum_none">aucun accès</string>
+    <string name="external_control_bulk_always_body">%1$s : ces commandes s\'exécuteront sur cet appareil sans vous demander : %2$s.</string>
 </resources>

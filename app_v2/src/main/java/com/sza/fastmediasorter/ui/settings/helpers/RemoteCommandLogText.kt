@@ -122,6 +122,7 @@ internal object RemoteCommandLogText {
     /** Short localized label for a remote verb argument; avoids overflowing single-line hints with manifest prose. */
     fun argLabel(context: Context, arg: RemoteTargetArg): String =
         ARG_LABEL_RES[arg.name]?.let(context::getString)
+            ?: arg.title?.takeIf { it.isNotBlank() }
             ?: arg.description.takeIf { it.isNotBlank() && it.length <= MAX_FALLBACK_ARG_LEN }
             ?: arg.name
 

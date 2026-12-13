@@ -2,9 +2,11 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MyDevicesDeviceListFormattingTest {
@@ -50,6 +52,50 @@ class MyDevicesDeviceListFormattingTest {
         }
     }
 
+    @Test
+    fun `offlineSeenMs uses lastSeenMs and never falls back to updatedAtMs`() {
+        val seenAt = LAST_SEEN_SAMPLE_MS
+        val updatedOnly = offlineDevice(lastSeenMs = null, updatedAtMs = UPDATED_AT_SAMPLE_MS)
+        val withLastSeen = offlineDevice(lastSeenMs = seenAt, updatedAtMs = UPDATED_AT_SAMPLE_MS)
+
+        assertNull(RemoteDeviceWords.offlineSeenMs(updatedOnly))
+        assertEquals(seenAt, RemoteDeviceWords.offlineSeenMs(withLastSeen))
+    }
+
+    @Test
+    fun `offlinePresenceStringRes uses last_seen without command-v1 and offline_since with it`() {
+        val controllerOnly = offlineDevice(
+            lastSeenMs = LAST_SEEN_SAMPLE_MS,
+            updatedAtMs = UPDATED_AT_SAMPLE_MS,
+        )
+        val targetCapable = controllerOnly.copy(
+            capabilities = listOf(SftpRendezvousDevice.CAPABILITY_COMMAND_V1),
+        )
+
+        assertEquals(
+            R.string.external_control_last_seen,
+            RemoteDeviceWords.offlinePresenceStringRes(controllerOnly),
+        )
+        assertEquals(
+            R.string.external_control_offline_since,
+            RemoteDeviceWords.offlinePresenceStringRes(targetCapable),
+        )
+    }
+
+    private fun offlineDevice(lastSeenMs: Long?, updatedAtMs: Long) = SftpRendezvousDevice(
+        deviceId = "dev-offline",
+        deviceName = "Offline PC",
+        product = "fms-windows",
+        productVersion = "1.0.0",
+        platform = "windows",
+        roles = emptyList(),
+        presence = SftpRendezvousDevice.PRESENCE_OFFLINE,
+        updatedAtMs = updatedAtMs,
+        writtenAtMs = 0L,
+        ttlSeconds = 0L,
+        lastSeenMs = lastSeenMs,
+    )
+
     private fun sampleEntry(host: String, port: Int, login: String) = DeviceExchangeAccountEntry(
         host = host,
         port = port,
@@ -57,4 +103,9 @@ class MyDevicesDeviceListFormattingTest {
         deviceId = "dev-1",
         pinnedCertificate = null,
     )
+
+    private companion object {
+        const val LAST_SEEN_SAMPLE_MS = 1_700_000_000_000L
+        const val UPDATED_AT_SAMPLE_MS = 1_700_000_123_000L
+    }
 }

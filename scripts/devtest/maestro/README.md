@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.12 15:52</sub>
+<sub class="doc-stamp">26.12.12 19:00</sub>
 
 # Maestro flows - repeatable device-test regression core (S0420)
 
@@ -17,7 +17,7 @@ A separate, older Maestro setup lives at the repo root: `maestro/run-tests.ps1` 
 `scripts/utils/run-maestro-smoke.ps1`). That is **feature regression by capability** -
 app_launch, media_play, file_operations - not keyed to any ticket.
 
-This directory is different: **per-ticket** flows named `<Sxxxx>.yaml`, driven by `maestro-run.ps1`,
+This directory is different: **per-ticket** flows named `<FMSAND-####>.yaml`, driven by `maestro-run.ps1`,
 feeding the `/spec-sweep` -> `/spec-test-device` device-test loop. The id-keyed name is the
 Phase 2 auto-route key. The two are intentionally separate (different purpose, different runner);
 do not merge a ticket flow into the root suites or vice versa.
@@ -27,7 +27,7 @@ do not merge a ticket flow into the root suites or vice versa.
 - `maestro-run.ps1` (parent dir) - the runner. Discovers the Maestro binary, runs a flow
   against the selected device, writes the full trace to `temp/scratch/maestro/<flow>_maestro_<TS>.log`
   (off-context), and emits a one-line verdict. Stable exit codes mirror `device-ready.ps1`.
-- `scripts/devtest/maestro/<Sxxxx>.yaml` - one flow per ticket, **named by ticket id**. The
+- `scripts/devtest/maestro/<FMSAND-####>.yaml` - one flow per ticket, **named by ticket id**. The
   id-keyed name is what the Phase 2 `/spec-sweep` classifier matches on (auto-route when a
   flow exists).
 - `_template.yaml` - annotated authoring template. Copy, rename to the ticket id, fill in.
@@ -88,7 +88,7 @@ read it only on a non-zero exit.
 1. Drive the scenario once manually (or through the Maestro MCP server) and capture stable
    element handles with `mcp__maestro__inspect_screen` - prefer the Android resource-id entry name
    (`id: "btnNext"` matches `...:id/btnNext`) or visible text. Avoid coordinates.
-2. Copy `_template.yaml` to `<Sxxxx>.yaml`, set `appId` to `com.sza.fastmediasorter.debug`,
+2. Copy `_template.yaml` to `<FMSAND-####>.yaml`, set `appId` to `com.sza.fastmediasorter.debug`,
    and script the steps with `launchApp`, `tapOn`, `assertVisible`, `inputText`,
    `assertNotVisible`, `repeat`.
 3. `launchApp: { clearState: true }` resets app data for a deterministic start. System

@@ -2,15 +2,14 @@ package com.sza.fastmediasorter.wear.ui.player.helpers
 
 import android.net.Uri
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
+import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopy
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMedia
+import com.sza.fastmediasorter.wear.util.GrowingFile
 import io.mockk.mockk
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -18,10 +17,10 @@ import java.io.File
  * S4471: what has to hold is the hand-over - a fetch is started once per file, the load that follows
  * receives exactly that fetch, and a fetch for another file is never mistaken for it.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class AudioPrefetchManagerTest {
 
     private val fetched = mutableListOf<String>()
+    private val released = mutableListOf<String>()
 
     private fun selection(name: String, sourceId: String = "source") = SelectedMedia(
         file = WearMediaFile(
@@ -37,37 +36,45 @@ class AudioPrefetchManagerTest {
         sourceId = sourceId
     )
 
-    private fun manager(scope: CoroutineScope) = AudioPrefetchManager(scope) { chosen ->
-        fetched.add(chosen.file.name)
-        Result.success(File(chosen.file.name))
-    }
+    private val manager = AudioPrefetchManager(
+        start = { chosen ->
+            fetched.add(chosen.file.name)
+            NetworkAudioCopy(GrowingFile(File(chosen.file.name)))
+        },
+        release = { copy -> released.add(copy.content.file.name) }
+    )
 
     @Test
-    fun `a repeated prefetch of the same file fetches once`() = runTest {
-        val manager = manager(this)
-
+    fun `a repeated prefetch of the same file fetches once`() {
         manager.prefetch(selection("b.mp3"))
         manager.prefetch(selection("b.mp3"))
-        advanceUntilIdle()
 
         assertEquals(listOf("b.mp3"), fetched)
+        assertTrue(released.isEmpty())
     }
 
     @Test
-    fun `take hands the fetch over once`() = runTest {
-        val manager = manager(this)
+    fun `take hands the fetch over once`() {
         manager.prefetch(selection("b.mp3"))
 
         val taken = manager.take(selection("b.mp3"))
 
-        assertNotNull(taken)
-        assertEquals("b.mp3", taken?.await()?.getOrNull()?.name)
+        assertEquals("b.mp3", taken?.content?.file?.name)
         assertNull(manager.take(selection("b.mp3")))
     }
 
     @Test
-    fun `take of another file or another source finds nothing`() = runTest {
-        val manager = manager(this)
+    fun `a copy handed over is not released by a later cancel`() {
+        manager.prefetch(selection("b.mp3"))
+        manager.take(selection("b.mp3"))
+
+        manager.cancel()
+
+        assertTrue(released.isEmpty())
+    }
+
+    @Test
+    fun `take of another file or another source finds nothing`() {
         manager.prefetch(selection("b.mp3"))
 
         assertNull(manager.take(selection("c.mp3")))
@@ -76,12 +83,21 @@ class AudioPrefetchManagerTest {
     }
 
     @Test
-    fun `cancel forgets the held fetch`() = runTest {
-        val manager = manager(this)
+    fun `a fetch of another file releases the held one`() {
+        manager.prefetch(selection("b.mp3"))
+
+        manager.prefetch(selection("c.mp3"))
+
+        assertEquals(listOf("b.mp3"), released)
+    }
+
+    @Test
+    fun `cancel releases and forgets the held fetch`() {
         manager.prefetch(selection("b.mp3"))
 
         manager.cancel()
 
+        assertEquals(listOf("b.mp3"), released)
         assertNull(manager.take(selection("b.mp3")))
     }
 }
