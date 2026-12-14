@@ -2351,8 +2351,8 @@
     <string name="settings_debug_log_mirror_desc">Copia il registro di debug nella cartella attualmente aperta nel visualizzatore. Disattivato per impostazione predefinita.</string>
     <string name="error_destination_insufficient_space">Spazio insufficiente su %1$s - servono altri %2$s. Libera spazio oppure scegli un\'altra destinazione.</string>
     <string name="removable_volumes_section">supporti rimovibili</string>
-    <string name="removable_volume_button_label">%1$s - %2$s gratis</string>
-    <string name="removable_volume_button_description">Supporto rimovibile %1$s, %2$s gratis. Apre questo volume.</string>
+    <string name="removable_volume_button_label">%1$s - %2$s liberi</string>
+    <string name="removable_volume_button_description">Supporto rimovibile %1$s, %2$s liberi. Apre questo volume.</string>
     <string name="removable_volume_access_request">Per leggere %1$s, seleziona questo volume nella finestra di dialogo di sistema che si aprirà successivamente: l\'applicazione avrà accesso solo alla cartella selezionata.</string>
     <string name="launcher_edit_resize_hint_drag">Trascina questo angolo per ridimensionare il gadget.</string>
     <string name="launcher_edit_kind_action">Azione del launcher</string>
@@ -2771,7 +2771,7 @@
     <string name="launcher_gadget_map_unavailable">La posizione non è disponibile al momento.</string>
     <string name="launcher_gadget_map_stale">Ultimo aggiornamento</string>
     <string name="launcher_gadget_map_actions_at">Mappa di %1$s. Tocca per aprire l\'applicazione mappa</string>
-    <string name="browse_empty_filtered_out">I file %1$d sono nascosti dall\'impostazione della dimensione massima del file.</string>
+    <string name="browse_empty_filtered_out">%1$d file sono nascosti dal limite di dimensione dei file.</string>
     <string name="browse_empty_filtered_out_hint">Aumenta la dimensione massima dei file nelle Impostazioni per visualizzarli.</string>
     <string name="network_monitor_permission_grant">Autorizzazione non concessa. Tocca per concederla.</string>
     <string name="network_monitor_permission_open_settings">L\'autorizzazione è bloccata. Tocca per aprire le impostazioni dell\'app.</string>

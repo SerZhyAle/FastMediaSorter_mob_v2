@@ -8,6 +8,10 @@
     report writer all live in the test source set, because that is what keeps the bench out of every
     shipped APK, and `CorpusReportTest` is their entry point.
 
+    The registered real scenes are fetched and verified against their SHA-256 first, and the run stops
+    when one is missing: the test scores scenes from their committed annotations and opens no picture, so
+    this is the only place that notices an annotation describing a picture that is gone or was replaced.
+
     The run goes through scripts/builders/check-standard-fast.ps1 rather than calling gradlew, so it
     takes temp/BUILD.LOCK like every other gradle-backed job on this machine (CLAUDE.md Rule 23).
 
@@ -27,8 +31,8 @@
     Exit codes:
       0 - the corpus ran and a report exists at the printed path.
       1 - the run failed, or it completed without leaving a report where one was expected.
-      2 - the runner or the report pointer is missing, so nothing was measured and nothing can be
-          said about why.
+      2 - the runner, a registered real scene or the report pointer is missing, so nothing was measured
+          and nothing can be said about the overlay.
 #>
 param(
     [switch]$KeepGoing
@@ -38,6 +42,7 @@ $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $runner = Join-Path $projectRoot "scripts\builders\check-standard-fast.ps1"
+$fetcher = Join-Path $PSScriptRoot "fetch-real-scenes.ps1"
 $benchRoot = Join-Path $projectRoot "temp\ocrbench"
 $pointer = Join-Path $benchRoot "last-report.txt"
 
@@ -47,6 +52,12 @@ if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) {
 }
 
 $previous = if (Test-Path -LiteralPath $pointer) { (Get-Content -LiteralPath $pointer -Raw).Trim() } else { $null }
+
+& $fetcher
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "run-corpus: the registered real scenes are not all available (fetch exit $LASTEXITCODE). Nothing was measured." -ErrorAction Continue
+    exit 2
+}
 
 Write-Host "run-corpus: running CorpusReportTest through check-standard-fast.ps1 .." -ForegroundColor Cyan
 & $runner -Mode Unit -Tests "*CorpusReportTest*"

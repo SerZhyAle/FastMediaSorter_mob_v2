@@ -9,9 +9,11 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangePairingCode
 import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
+import com.sza.fastmediasorter.domain.model.ExchangeLocalFailure
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeServerCall
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.model.SftpTunnelState
 import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ApplyStandardSettingsUseCase
@@ -52,10 +54,15 @@ class MyDevicesViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val entries = MutableStateFlow<List<DeviceExchangeAccountEntry>>(emptyList())
+    private val outgoingEntry = MutableStateFlow<DeviceExchangeAccountEntry?>(null)
+    private val tunnelState = MutableStateFlow<SftpTunnelState>(SftpTunnelState.Off)
     private val accounts = mockk<ManageExchangeAccountsUseCase> {
         every { entries } returns this@MyDevicesViewModelTest.entries
     }
-    private val producer = mockk<ManageExchangeProducerUseCase>(relaxed = true)
+    private val producer = mockk<ManageExchangeProducerUseCase>(relaxed = true) {
+        every { outgoing } returns outgoingEntry
+        every { tunnelState } returns this@MyDevicesViewModelTest.tunnelState
+    }
     private val connectWatchToEntry = mockk<ConnectWatchToExchangeEntryUseCase>(relaxed = true)
     private val diagnose = mockk<DiagnoseExchangeFailureUseCase>(relaxed = true)
     private val dispatchIntakeText = mockk<DispatchIntakeTextUseCase>(relaxed = true)
@@ -419,6 +426,48 @@ class MyDevicesViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ExchangeServerStatus.Online(2), model.cards.value.single().status)
+        collector.cancel()
+    }
+
+    @Test
+    fun `directory certificate change sets card status to Failed CERTIFICATE_CHANGED`() = runTest {
+        entries.value = listOf(ENTRY)
+        coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Unreachable(
+            ExchangeLocalFailure(ExchangeMessage.CERTIFICATE_CHANGED)
+        )
+        val model = createModel()
+        val collector = backgroundScope.launch { model.cards.collect {} }
+
+        advanceUntilIdle()
+
+        assertEquals(
+            ExchangeServerStatus.Failed(ExchangeMessage.CERTIFICATE_CHANGED),
+            model.cards.value.single().status,
+        )
+        collector.cancel()
+    }
+
+    @Test
+    fun `tunnel CertificateChanged immediately flips Online outgoing server card to Failed`() = runTest {
+        val own = sampleDevice(deviceId = "dev-1", product = "fms-android")
+        entries.value = listOf(ENTRY)
+        outgoingEntry.value = ENTRY
+        coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Done(
+            DeviceExchangeDirectory(1L, listOf(own), emptyList(), emptyList())
+        )
+        val model = createModel()
+        val collector = backgroundScope.launch { model.cards.collect {} }
+
+        advanceUntilIdle()
+        assertEquals(ExchangeServerStatus.Online(1), model.cards.value.single().status)
+
+        tunnelState.value = SftpTunnelState.CertificateChanged
+        advanceUntilIdle()
+
+        assertEquals(
+            ExchangeServerStatus.Failed(ExchangeMessage.CERTIFICATE_CHANGED),
+            model.cards.value.single().status,
+        )
         collector.cancel()
     }
 

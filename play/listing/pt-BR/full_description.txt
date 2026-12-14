@@ -10,9 +10,9 @@ Organizar é para o que o aplicativo serve:
 • Lixeira com 5 minutos para recuperar, miniaturas, ordenação e filtros avançados, seleção múltipla e reordenação arrastando.
 • Compartilhe uma pasta de rede como QR code: outro aparelho entra só escaneando.
 
-Por que o aplicativo pede acesso a todos os arquivos:
+Por que a versão do Google Play usa permissões de mídia:
 
-A organização precisa alcançar as pastas que você escolhe, não apenas o armazenamento privado do próprio aplicativo - um organizador de arquivos que não consegue gravar na sua pasta de destino não faz absolutamente nada. É por isso que a permissão de acesso a todos os arquivos é solicitada, e é dela que depende o fluxo de trabalho principal. Nada sai do seu aparelho por causa disso: não há conta nem telemetria.
+A versão do Google Play usa as permissões de mídia do Android para organizar fotos, vídeos e áudio na sua biblioteca de mídia compartilhada. Ela não solicita a permissão separada de acesso a todos os arquivos.
 
 Por que o aplicativo pede localização:
 

@@ -124,6 +124,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     lateinit var notesSyncTriggerManager:
         dagger.Lazy<com.sza.fastmediasorter.domain.exchange.NotesSyncTriggerManager>
 
+    /** FMSAND-5621: receives sealed `file-inbox` transfers on connect, `file-arrived`, and periodic sync. */
+    @Inject
+    lateinit var exchangeFileInboxCoordinator:
+        dagger.Lazy<com.sza.fastmediasorter.domain.exchange.ExchangeFileInboxCoordinator>
+
     /** S4225: resumes the phone's sharing each time the app comes to the foreground, launcher mode included. */
     @Inject
     lateinit var sftpServerResumeCoordinator:
@@ -378,6 +383,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         }
         applicationScope.launch(Dispatchers.IO) {
             notesSyncTriggerManager.get().start()
+            exchangeFileInboxCoordinator.get().start()
         }
         applicationScope.launch(Dispatchers.IO) {
             sftpServerResumeCoordinator.get().start()

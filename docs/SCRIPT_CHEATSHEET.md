@@ -3948,7 +3948,7 @@ scripts/ocrbench/run-corpus.ps1
   S1716: the one command - run the overlay accuracy corpus and print the dated report it wrote.
   Params:
     -KeepGoing         [SwitchParameter]
-  Exit: 0 - the corpus ran and a report exists at the printed path.; 1 - the run failed, or it completed without leaving a report where one was expected.; 2 - the runner or the report pointer is missing, so nothing was measured and nothing can be
+  Exit: 0 - the corpus ran and a report exists at the printed path.; 1 - the run failed, or it completed without leaving a report where one was expected.; 2 - the runner, a registered real scene or the report pointer is missing, so nothing was measured
 ```
 
 ## scripts\post-change.tests
@@ -4510,11 +4510,11 @@ scripts/quality/assert-docs-portal-ui-ux.ps1
 ```
 
 ### assert-docs-screenshots-clean.ps1
-Assert published documentation PNG screenshots carry no debug-build marks (S4993).
+Assert documentation PNG screenshots carry no blank frames or debug-build marks.
 
 ```
 scripts/quality/assert-docs-screenshots-clean.ps1
-  Assert published documentation PNG screenshots carry no debug-build marks (S4993).
+  Assert documentation PNG screenshots carry no blank frames or debug-build marks.
   Params:
     -Files                  [String[]]
     -RepoRoot               [String] = ''
@@ -4523,7 +4523,7 @@ scripts/quality/assert-docs-screenshots-clean.ps1
     -CheckStale             [SwitchParameter]
     -Quiet                  [SwitchParameter]
     -Gate                   [SwitchParameter]
-  Exit: 0 - no unbaselined debug marks found (or no matching PNG files in -Files); 1 - one or more unbaselined PNGs contain debug-build marks; 2 - could not verify (missing python, Pillow, tesseract, baseline, or target path); 3 - -CheckStale was passed and one or more checked baselined PNGs are now clean
+  Exit: 0 - no blank frames or unbaselined debug marks (or no matching PNG files in -Files); 1 - one or more PNGs contain blank frames or unbaselined debug marks; 2 - could not verify (missing python, Pillow, tesseract, baseline, or target path); 3 - -CheckStale was passed and one or more checked baselined PNGs are now clean
 ```
 
 ### assert-docs-screenshots.ps1
@@ -6655,7 +6655,8 @@ scripts/quality/generate-gate-tiers.ps1
     -MinRuns             [Int32] = 5
     -WindowDays          [Int32] = 30
     -Check               [SwitchParameter]
-  Exit: 2 the journal is missing or empty, so nothing was derived.
+    -OnlyGate            [String]
+  Exit: 2 telemetry or the existing registry does not support the requested derivation.
 ```
 
 ### generate-toolchain-pins.ps1
@@ -10320,9 +10321,10 @@ Collect, validate, and maintain delivery/stream-catalog/streams.csv.
 scripts/streams/collect-stream-candidates.ps1
   Collect, validate, and maintain delivery/stream-catalog/streams.csv.
   Params:
-    -Axis                             [String[]] = @('official', 'livetv', 'genres', 'geo', 'webcam')  {official|livetv|genres|geo|webcam|iptvcam|tfl|webradiodb|radioparadise|akc|lautfm|xiph|language}
+    -Axis                             [String[]] = @('official', 'livetv', 'genres', 'geo', 'webcam')  {official|livetv|genres|geo|webcam|iptvindex|iptvcam|tfl|webradiodb|radioparadise|akc|lautfm|xiph|language}
     -LautFmImageBudget                [Int32] = 0
     -PerQuery                         [Int32] = 20
+    -IptvIdPattern                    [String] = ''
     -LivenessTimeoutSec               [Int32] = 12
     -Throttle                         [Int32] = 12
     -SkipLiveness                     [SwitchParameter]
@@ -10494,6 +10496,13 @@ scripts/streams.tests/StreamPublisher.Common.Tests.ps1
 
 ```
 scripts/streams.tests/StreamPublisher.Delivery.Tests.ps1
+  (no param block)
+```
+
+### StreamPublisher.Discovery.Tests.ps1
+
+```
+scripts/streams.tests/StreamPublisher.Discovery.Tests.ps1
   (no param block)
 ```
 

@@ -1,4 +1,4 @@
-<#
+﻿<#
     S1392 - manifest of documentation tables checked against docs/flavors/flavor-matrix.json
     by scripts/quality/assert-flavor-matrix-docs.ps1.
 
@@ -140,12 +140,13 @@
                 'image editing'                                     = 'SUPPORT_IMAGES'
             }
             ColMap = @{
-                'standard'     = 'standard'
-                'lite'         = 'lite'
-                'photos'       = 'photos'
-                'legacy'       = 'legacy'
-                'xr / nolegal' = @('vr', 'noLegal')
-                'foss'         = 'foss'
+                'standard' = 'standard'
+                'lite'     = 'lite'
+                'photos'   = 'photos'
+                'legacy'   = 'legacy'
+                'vr / xr'  = @('vr', 'xr')
+                'nolegal'  = 'noLegal'
+                'foss'     = 'foss'
             }
         }
         @{
@@ -166,12 +167,13 @@
                 'редактирование изображений'                                = 'SUPPORT_IMAGES'
             }
             ColMap = @{
-                'standard'     = 'standard'
-                'lite'         = 'lite'
-                'photos'       = 'photos'
-                'legacy'       = 'legacy'
-                'xr / nolegal' = @('vr', 'noLegal')
-                'foss'         = 'foss'
+                'standard' = 'standard'
+                'lite'     = 'lite'
+                'photos'   = 'photos'
+                'legacy'   = 'legacy'
+                'vr / xr'  = @('vr', 'xr')
+                'nolegal'  = 'noLegal'
+                'foss'     = 'foss'
             }
         }
         @{
@@ -192,12 +194,13 @@
                 'редагування зображень'                                  = 'SUPPORT_IMAGES'
             }
             ColMap = @{
-                'standard'     = 'standard'
-                'lite'         = 'lite'
-                'photos'       = 'photos'
-                'legacy'       = 'legacy'
-                'xr / nolegal' = @('vr', 'noLegal')
-                'foss'         = 'foss'
+                'standard' = 'standard'
+                'lite'     = 'lite'
+                'photos'   = 'photos'
+                'legacy'   = 'legacy'
+                'vr / xr'  = @('vr', 'xr')
+                'nolegal'  = 'noLegal'
+                'foss'     = 'foss'
             }
         }
         @{

@@ -4,11 +4,16 @@ import com.jcraft.jsch.HostKeyRepository
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchException
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelProxy
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRouter
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousDirectory
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousVerdicts
+import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SftpTunnelAddress
@@ -50,12 +55,18 @@ import javax.inject.Singleton
  * to the row of the address they asked for.
  */
 @Singleton
+// Every collaborator is a distinct process-wide singleton for resolution, tunnel routing, or online verdicts.
+@Suppress("LongParameterList")
 class SftpEndpointResolver @Inject constructor(
     private val resourceDao: ResourceDao,
     private val mdnsDiscovery: CompanionMdnsDiscovery,
     networkStateMonitor: NetworkStateMonitor,
     private val rendezvous: SftpRendezvousDirectory,
     private val verdicts: SftpRendezvousVerdicts,
+    private val tunnelRouter: dagger.Lazy<ExchangeTunnelRouter>,
+    private val accountClient: dagger.Lazy<DeviceExchangeAccountClient>,
+    private val exchangeConnector: ExchangeConnector,
+    private val accountStore: DeviceExchangeAccountStore,
 ) : NetworkStateMonitor.NetworkChangeCallback {
 
     // Reachable winner per requested "host:port" for the current network epoch. Cleared on network change.
@@ -90,6 +101,9 @@ class SftpEndpointResolver @Inject constructor(
         }
 
         val answered = probe(candidates, group.pin, group.discovered) ?: rendezvousRetry(group)
+        if (answered == null) {
+            markIfOnlineInExchangeDirectory(group, group.endpoints)
+        }
         val winner = answered ?: candidates.first()
         // LAN-DISCOVERY rule 5: a discovered endpoint that lost the race is re-resolved once, not trusted.
         if (group.discovered != null && group.pin != null && winner != group.discovered) {
@@ -98,6 +112,36 @@ class SftpEndpointResolver @Inject constructor(
         remember(group, winner, answered != null)
         return winner
     }
+
+    /**
+     * Drops a previously cached [failed] winner and immediately probes the remaining candidates in the
+     * group (including any exchange tunnel) within the same open, returning the live replacement or null
+     * when no other path answers.
+     */
+    suspend fun resolveAfterFailure(host: String, port: Int, failed: HostPort): HostPort? {
+        forgetWinner(failed.host, failed.port)
+        forgetWinner(host, port)
+
+        val requested = HostPort(host, port)
+        val group = candidatesFor(requested)
+        val remaining = group.endpoints.filter { it != failed }
+        val discovered = group.discovered?.takeIf { it != failed }
+        val answered = (if (remaining.isEmpty()) null else probe(remaining, group.pin, discovered))
+            ?: rendezvousRetry(group, exclude = setOf(failed))
+        if (answered != null) {
+            if (group.discovered != null && group.pin != null && answered != group.discovered) {
+                mdnsDiscovery.onEndpointUnreachable(group.pin)
+            }
+            remember(group, answered, answered = true)
+            return answered
+        }
+        markIfOnlineInExchangeDirectory(group, group.endpoints)
+        return null
+    }
+
+    /** Wraps [failure] with the recorded online-but-unreachable verdict for [host]:[port] when one applies. */
+    fun annotateFailure(host: String, port: Int, failure: Throwable): Throwable =
+        verdicts.annotate(host, port, failure)
 
     private fun cachedWinner(requestedKey: String): HostPort? {
         val until = fallbackUntilMs[requestedKey]
@@ -130,13 +174,44 @@ class SftpEndpointResolver @Inject constructor(
      * the last background refresh. A new address is raced on the same pin; when none answers either, the
      * directory records the verdict or asks the producer to announce again.
      */
-    private suspend fun rendezvousRetry(group: CandidateGroup): HostPort? {
+    private suspend fun rendezvousRetry(
+        group: CandidateGroup,
+        exclude: Set<HostPort> = emptySet(),
+    ): HostPort? {
         val pin = group.pin ?: return null
         rendezvous.refreshAfterFailure()
-        val fresh = rendezvous.endpointsFor(pin) - group.endpoints.toSet()
+        val fresh = rendezvous.endpointsFor(pin) - group.endpoints.toSet() - exclude
         val winner = if (fresh.isEmpty()) null else probe(fresh, pin)
         if (winner == null) rendezvous.onNoCandidateAnswered(pin, group.endpoints + fresh)
         return winner
+    }
+
+    /**
+     * When every candidate of an exchange-attached resource failed, checks the exchange directory so an
+     * online PC is not misreported as powered off or missing "Access from anywhere".
+     */
+    private suspend fun markIfOnlineInExchangeDirectory(group: CandidateGroup, endpoints: Collection<HostPort>) {
+        val accountId = group.exchangeAccount
+        val resourceId = group.exchangeResourceId
+        if (accountId != null && resourceId != null) {
+            val entry = runCatching { accountStore.snapshot().firstOrNull { it.identity == accountId } }
+                .onFailure { it.rethrowIfCancellation() }
+                .getOrNull()
+            val directory = entry?.let {
+                runCatching { accountClient.get().listDirectory(it) }
+                    .onFailure { e ->
+                        e.rethrowIfCancellation()
+                        Timber.d("SFTP exchange directory online check skipped: %s", e.message)
+                    }
+                    .getOrNull()
+            }
+            val deviceId = directory?.resources?.firstOrNull { it.resourceId == resourceId }?.deviceId
+            val isOnline = deviceId != null &&
+                directory.devices.firstOrNull { it.deviceId == deviceId }?.isOnline == true
+            if (isOnline) {
+                verdicts.markUnreachableFromHere(endpoints, viaExchange = true)
+            }
+        }
     }
 
     /**
@@ -186,7 +261,13 @@ class SftpEndpointResolver @Inject constructor(
     }
 
     /** A resource's candidate endpoints and the canonical host-key pin they must all present. */
-    private data class CandidateGroup(val endpoints: List<HostPort>, val pin: String?, val discovered: HostPort? = null)
+    private data class CandidateGroup(
+        val endpoints: List<HostPort>,
+        val pin: String?,
+        val discovered: HostPort? = null,
+        val exchangeAccount: String? = null,
+        val exchangeResourceId: String? = null,
+    )
 
     /** Builds the candidate group (primary + alternates) that owns [requested], or a singleton group. */
     private suspend fun candidatesFor(requested: HostPort): CandidateGroup {
@@ -212,7 +293,17 @@ class SftpEndpointResolver @Inject constructor(
         val stored = listOfNotNull(discovered) + primary + parseAltPaths(entity.altAccessPaths)
         val all = (stored + announced).distinct()
         // Resolve when there is a genuine choice (a discovered LAN endpoint or a stored alternate).
-        return if (all.size > 1) CandidateGroup(all, pin, discovered) else null
+        return if (all.size > 1) {
+            CandidateGroup(
+                endpoints = all,
+                pin = pin,
+                discovered = discovered,
+                exchangeAccount = entity.exchangeAccount,
+                exchangeResourceId = entity.exchangeResourceId,
+            )
+        } else {
+            null
+        }
     }
 
     private fun parseAltPaths(serialized: String?): List<HostPort> {
@@ -291,7 +382,13 @@ class SftpEndpointResolver @Inject constructor(
     private fun presentsPinnedKey(endpoint: HostPort, pin: String, windowMs: Int): Boolean {
         val verdict = KeyExchangeProbe(PinnedHostKeyRepository(pin))
         val session = JSch().getSession(PROBE_USER, endpoint.host, endpoint.port)
-        ExchangeTunnelProxy.attachIfTunnel(session, endpoint.host)
+        ExchangeTunnelProxy.attachIfTunnel(
+            session = session,
+            host = endpoint.host,
+            connector = exchangeConnector,
+            router = tunnelRouter.get(),
+            client = accountClient.get(),
+        )
         session.setHostKeyRepository(verdict)
         session.setConfig("StrictHostKeyChecking", "yes")
         try {

@@ -896,9 +896,21 @@ class PlayerActivity :
             viewModel.state.value.isPaused
         }
         binding.btnPlayPause.text = if (isPaused) "▶" else "⏸"
+        binding.btnPlayPauseCmd.setImageResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause)
+        binding.btnPlayPauseCmd.contentDescription = getString(
+            if (isPaused) R.string.play else R.string.now_playing_pause_desc
+        )
         if (_videoPlayerManager != null) {
             videoPlayerManager.getPlayer()?.playWhenReady = !viewModel.state.value.isPaused
         }
+    }
+
+    internal fun onAnimatedContentAvailabilityChanged() {
+        if (isFinishing || isDestroyed) return
+        if (::commandPanelController.isInitialized) {
+            commandPanelController.notifyAnimatedContentChanged()
+        }
+        updatePlayPauseButton()
     }
 
     internal fun isCurrentAnimatedContent(): Boolean =
@@ -908,8 +920,6 @@ class PlayerActivity :
         if (!::mediaLoaderManager.isInitialized) return null
         return mediaLoaderManager.toggleAnimatedPlayback()
     }
-
-    internal fun clearUiOverlayForAnimatedPause() = dialogAndUiStateManager.clearUiOverlayForAnimatedPause()
 
     internal fun clearImageMemoryCache() = lifecycleManager.clearImageMemoryCache()
 

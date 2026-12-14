@@ -43,8 +43,8 @@
     <string name="ticket_inbox_refusal_version">the program there is too old for this - update it</string>
     <string name="ticket_inbox_refusal_filing">it could not be filed this time - try again later</string>
     <string name="ticket_inbox_refusal_generic">it could not be read - send it again</string>
-    <string name="ticket_inbox_refusal_incomplete">not all files reached the PC in time - tap Resend or open to edit</string>
-    <string name="ticket_inbox_resend">Retry sending ticket</string>
+    <string name="ticket_inbox_refusal_incomplete">not all files reached the PC in time - tap \"Resend\" or open to edit</string>
+    <string name="ticket_inbox_resend">Resend</string>
     <string name="ticket_inbox_restore">Restore ticket to the form</string>
     <string name="ticket_inbox_resent_notice">Ticket queued for resending</string>
     <string name="ticket_inbox_resend_failed">Could not resend the ticket: %1$s</string>
@@ -56,7 +56,8 @@
     <string name="ticket_inbox_voice_caption">Record</string>
     <string name="ticket_inbox_attach_caption">File</string>
     <string name="ticket_inbox_logs_caption">Log</string>
-    <string name="ticket_inbox_destination_exchange_direct">My computer</string>
+    <string name="ticket_inbox_destination_exchange_direct">My computer (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">My computer (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">On the server - waiting for the computer</string>
     <string name="ticket_inbox_state_direct_received">Received by the computer</string>
     <string name="ticket_inbox_state_direct_waiting">Waiting to send to the computer: %1$s</string>
@@ -67,7 +68,7 @@
     <string name="ticket_inbox_direct_reason_guest">A guest account cannot send direct tickets. Sign in with your own account or pick another destination.</string>
     <string name="ticket_inbox_direct_reason_not_accepted">The exchange server did not accept the ticket this time. The ticket stays on your phone and will be sent again.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Could not reach the exchange server - check your connection and try again later.</string>
-    <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap Resend to send a new one</string>
+    <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap \"Resend\" to send a new one</string>
     <string name="ticket_inbox_intro">A task for yourself: it is delivered to your computer. To write to someone else, use Send feedback.</string>
     <string name="ticket_inbox_account">Google account: %1$s</string>
     <string name="ticket_inbox_account_none">No Google account is signed in yet. The ticket waits on this phone until you allow access to Google Drive.</string>
@@ -75,7 +76,7 @@
     <string name="ticket_inbox_too_many_files">Too many files in this note (limit %1$d) - remove at least %2$d</string>
     <string name="ticket_inbox_state_processed_triage">Waiting to be sorted on the computer (%1$s)</string>
     <string name="ticket_inbox_triage_label">Sorting on the computer</string>
-    <string name="ticket_inbox_refusal_not_found">Not filed - the server no longer keeps this note. Tap Resend to send it again.</string>
+    <string name="ticket_inbox_refusal_not_found">Not filed - the server no longer keeps this note. Tap \"Resend\" to send it again.</string>
     <string name="ticket_inbox_refusal_already_filed">This note is already filed on the computer</string>
     <string name="ticket_inbox_refusal_already_filed_as">This note is already filed as %1$s</string>
     <string name="ticket_inbox_duplicate_filed_title">Already filed</string>

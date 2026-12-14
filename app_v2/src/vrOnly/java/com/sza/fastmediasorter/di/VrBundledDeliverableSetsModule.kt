@@ -15,14 +15,13 @@ import dagger.multibindings.IntoSet
 @InstallIn(SingletonComponent::class)
 object VrBundledDeliverableSetsModule {
 
-    // Translation (Set A) stays bundled on sideload/VR (Google `.so` are not re-hosted).
-    // S0971: Set B (OCR: Tesseract; vr ships no PaddleOCR) and Set D (FFmpeg DTS) are re-bundled - their
-    // `.so` ship in the APK again. Only Set C (audio-visualizations, `.mp4` data) stays on demand.
+    // S0971: Set B (OCR: Tesseract; vr ships no PaddleOCR) and Set D (FFmpeg DTS) are bundled.
+    // Translation (Set A / ML Kit) is omitted in headset flavors (vr, xr) because ML Kit terms forbid headsets.
+    // Only Set C (audio-visualizations, `.mp4` data) stays on demand.
     @Provides
     @IntoSet
     fun contributor(): BundledDeliverableSetContributor = object : BundledDeliverableSetContributor {
         override fun bundledSets(): Set<DeliverableSet> = setOf(
-            DeliverableSet.TRANSLATION,
             DeliverableSet.OCR_ENGINES,
             DeliverableSet.FFMPEG_DTS
         )

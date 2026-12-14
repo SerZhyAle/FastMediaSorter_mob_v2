@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 21:02</sub>
+<sub class="doc-stamp">26.12.13 14:23</sub>
 
 # Google Play listing source
 
@@ -6,11 +6,11 @@ This tree is the **Google Play** store-listing source. It is consumed by
 `scripts/release/publish-play-listing.py` (via `publish-play-listing.ps1`) and is intentionally
 **separate** from `fastlane/metadata/android/`.
 
-The store description is also half of the All files access argument. Google reviews the Permissions
-Declaration Form against the description, so a full description that stops leading with file
-organizing invalidates the declaration - that pair is what an update was rejected on, 2026-08-24
-(S1989). The declaration's own text lives in `store_assets/PLAY_PERMISSIONS_DECLARATION.md`; edit the
-two together.
+The standard Google Play artifact uses Android media permissions, including `READ_MEDIA_*` and
+`MANAGE_MEDIA`, and does not declare `MANAGE_EXTERNAL_STORAGE` (S2012). Keep the description aligned
+with that permission set; it must not claim that the Play version requests All files access. The old
+declaration text in `store_assets/PLAY_PERMISSIONS_DECLARATION.md` is retained as historical
+material and is not pasted into a current submission.
 
 The full description carries a second permission paragraph, for location (S2083). Google's location
 policy judges a declared permission against what the app tells the user, so that paragraph, the

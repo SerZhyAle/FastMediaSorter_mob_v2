@@ -188,6 +188,17 @@ class MyDevicesActivity : BaseActivity<ActivityMyDevicesBinding>() {
         }
     }
 
+    private var hasResumedOnce = false
+
+    override fun onResume() {
+        super.onResume()
+        if (hasResumedOnce) {
+            viewModel.refreshStatuses()
+        } else {
+            hasResumedOnce = true
+        }
+    }
+
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true

@@ -128,7 +128,7 @@ class RemoteCommandConsentNotifier @Inject constructor(
         if (accepted) withTimeoutOrNull(RUN_WAIT_MS) { entry.ran.await() }
     }
 
-    private fun createPrompt(
+    private suspend fun createPrompt(
         controllerName: String,
         handler: RemoteVerbHandler,
         args: JsonObject,
@@ -139,7 +139,7 @@ class RemoteCommandConsentNotifier @Inject constructor(
             controllerName,
             context.getString(R.string.app_name)
         ),
-        description = handler.describe(context, args),
+        description = handler.describeForPrompt(context, args),
         kind = context.getString(
             R.string.external_control_prompt_kind,
             context.getString(handler.spec.riskClass.externalControlLabel()),

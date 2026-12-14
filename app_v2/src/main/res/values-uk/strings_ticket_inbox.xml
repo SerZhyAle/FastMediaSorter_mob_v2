@@ -44,7 +44,7 @@
     <string name="ticket_inbox_refusal_filing">цього разу не вдалося оформити - спробуйте пізніше</string>
     <string name="ticket_inbox_refusal_generic">не вдалося прочитати - надішліть ще раз</string>
     <string name="ticket_inbox_refusal_incomplete">не всі файли встигли дійти до ПК - натисніть «Надіслати знову» або відкрийте тікет</string>
-    <string name="ticket_inbox_resend">Повторити спробу надсилання тікета</string>
+    <string name="ticket_inbox_resend">Надіслати знову</string>
     <string name="ticket_inbox_restore">Відновити тікет у форму</string>
     <string name="ticket_inbox_resent_notice">Тікет знову поставлено в чергу на надсилання</string>
     <string name="ticket_inbox_resend_failed">Не вдалося надіслати тікет знову: %1$s</string>
@@ -56,7 +56,8 @@
     <string name="ticket_inbox_voice_caption">Запис</string>
     <string name="ticket_inbox_attach_caption">Файл</string>
     <string name="ticket_inbox_logs_caption">Лог</string>
-    <string name="ticket_inbox_destination_exchange_direct">Мій комп\'ютер</string>
+    <string name="ticket_inbox_destination_exchange_direct">Мій комп\'ютер (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">Мій комп\'ютер (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">На сервері - чекає комп\'ютер</string>
     <string name="ticket_inbox_state_direct_received">Отримано комп\'ютером</string>
     <string name="ticket_inbox_state_direct_waiting">Чекає на надсилання на комп\'ютер: %1$s</string>
@@ -67,7 +68,7 @@
     <string name="ticket_inbox_direct_reason_guest">Гостьовий акаунт не може надсилати прямі тікети. Увійдіть у свій акаунт або виберіть інше призначення.</string>
     <string name="ticket_inbox_direct_reason_not_accepted">Сервер обміну цього разу не прийняв тікет. Тікет залишається на телефоні й буде надісланий знову.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Не вдалося зв\'язатися з сервером обміну - перевірте підключення та спробуйте пізніше.</string>
-    <string name="ticket_inbox_refusal_expired">строк дії тікета сплив до того, як комп\'ютер його відкрив - натисніть «Надіслати ще раз»</string>
+    <string name="ticket_inbox_refusal_expired">строк дії тікета сплив до того, як комп\'ютер його відкрив - натисніть «Надіслати знову»</string>
     <string name="ticket_inbox_intro">Завдання для себе: воно доставляється на ваш комп’ютер. Щоб написати комусь іншому, скористайтеся «Надіслати відгук».</string>
     <string name="ticket_inbox_account">Обліковий запис Google: %1$s</string>
     <string name="ticket_inbox_account_none">Вхід в обліковий запис Google ще не виконано. Тікет почекає на телефоні, доки ви не дозволите доступ до Google Диска.</string>

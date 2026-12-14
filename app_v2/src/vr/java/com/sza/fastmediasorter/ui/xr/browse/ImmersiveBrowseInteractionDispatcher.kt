@@ -11,8 +11,14 @@ class ImmersiveBrowseInteractionDispatcher(
 
     var onCellSelected: ((ImmersiveBrowseCell) -> Unit)? = null
     var onPageScroll: ((Int) -> Unit)? = null
+    var onNavigateUp: (() -> Unit)? = null
+    var onExit: (() -> Unit)? = null
 
     var hoveredIndex: Int = -1
+        private set
+
+    var hoveredHeaderButton: ImmersiveBrowseGridRenderer.HeaderButton =
+        ImmersiveBrowseGridRenderer.HeaderButton.NONE
         private set
 
     /**
@@ -39,10 +45,14 @@ class ImmersiveBrowseInteractionDispatcher(
         pageOffset: Int,
     ): Int {
         if (!isHover) {
-            if (isStickSelection) return dispatchStickSelection(isClick, cells)
-            hoveredIndex = -1
-            isTriggerPressed = false
-            return -1
+            hoveredHeaderButton = ImmersiveBrowseGridRenderer.HeaderButton.NONE
+            return if (isStickSelection) {
+                dispatchStickSelection(isClick, cells)
+            } else {
+                hoveredIndex = -1
+                isTriggerPressed = false
+                -1
+            }
         }
 
         val px = uvX * ImmersiveBrowseGridRenderer.PANEL_WIDTH
@@ -54,16 +64,52 @@ class ImmersiveBrowseInteractionDispatcher(
         val clickTriggered = isClick && !isTriggerPressed
         isTriggerPressed = isClick
 
-        val prevBandRight = ImmersiveBrowseGridRenderer.PANEL_WIDTH * EDGE_BAND_FRACTION
-        val nextBandLeft = ImmersiveBrowseGridRenderer.PANEL_WIDTH * (1f - EDGE_BAND_FRACTION)
-        if (clickTriggered && px <= prevBandRight) {
+        val headerHit = resolveHeaderHit(px, py)
+        if (headerHit != ImmersiveBrowseGridRenderer.HeaderButton.NONE) {
+            hoveredHeaderButton = headerHit
             hoveredIndex = -1
-            onPageScroll?.invoke(-1)
+            isStickSelection = false
+            if (clickTriggered) {
+                if (headerHit == ImmersiveBrowseGridRenderer.HeaderButton.UP) {
+                    onNavigateUp?.invoke()
+                } else {
+                    onExit?.invoke()
+                }
+            }
             return -1
         }
-        if (clickTriggered && px >= nextBandLeft) {
+        hoveredHeaderButton = ImmersiveBrowseGridRenderer.HeaderButton.NONE
+
+        return dispatchGridBody(px, py, clickTriggered, cells, pageOffset)
+    }
+
+    private fun resolveHeaderHit(px: Float, py: Float): ImmersiveBrowseGridRenderer.HeaderButton = when {
+        !renderer.upButtonBounds.isEmpty && renderer.upButtonBounds.contains(px, py) ->
+            ImmersiveBrowseGridRenderer.HeaderButton.UP
+        !renderer.exitButtonBounds.isEmpty && renderer.exitButtonBounds.contains(px, py) ->
+            ImmersiveBrowseGridRenderer.HeaderButton.EXIT
+        else -> ImmersiveBrowseGridRenderer.HeaderButton.NONE
+    }
+
+    private fun dispatchGridBody(
+        px: Float,
+        py: Float,
+        clickTriggered: Boolean,
+        cells: List<ImmersiveBrowseCell>,
+        pageOffset: Int,
+    ): Int {
+        val inGridBody = py >= ImmersiveBrowseGridRenderer.HEADER_HEIGHT
+        val prevBandRight = ImmersiveBrowseGridRenderer.PANEL_WIDTH * EDGE_BAND_FRACTION
+        val nextBandLeft = ImmersiveBrowseGridRenderer.PANEL_WIDTH * (1f - EDGE_BAND_FRACTION)
+        val scrollDir = when {
+            !clickTriggered || !inGridBody -> 0
+            px <= prevBandRight -> -1
+            px >= nextBandLeft -> 1
+            else -> 0
+        }
+        if (scrollDir != 0) {
             hoveredIndex = -1
-            onPageScroll?.invoke(1)
+            onPageScroll?.invoke(scrollDir)
             return -1
         }
 

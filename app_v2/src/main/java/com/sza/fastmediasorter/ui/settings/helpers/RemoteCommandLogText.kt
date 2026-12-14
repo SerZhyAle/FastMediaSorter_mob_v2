@@ -157,6 +157,11 @@ internal object RemoteCommandLogText {
         reason == RemoteSentCommand.REASON_TIMEOUT -> R.string.external_control_outcome_timeout
         reason == REASON_POWER_CANCELLED -> R.string.external_control_outcome_power_cancelled
         reason == RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN -> R.string.external_control_outcome_prompt_not_shown
+        reason == RemoteSentCommand.REASON_PROPOSAL_QUEUED -> R.string.external_control_outcome_proposal_queued
+        reason == RemoteSentCommand.REASON_PROPOSAL_DUPLICATE -> R.string.external_control_outcome_proposal_duplicate
+        reason == RemoteSentCommand.REASON_PROPOSAL_ALREADY_SHARED ->
+            R.string.external_control_outcome_proposal_already_shared
+        reason == RemoteSentCommand.REASON_PROPOSAL_FULL -> R.string.external_control_outcome_proposal_full
         else -> statusRes(status, reason)
     }
 

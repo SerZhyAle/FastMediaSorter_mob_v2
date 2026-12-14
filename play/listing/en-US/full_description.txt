@@ -10,9 +10,9 @@ The core of the app is sorting files into folders you choose:
 • Trash with a 5-minute recovery window, thumbnails, sort and filters, multi-select and drag-to-reorder.
 • Share a network folder as a QR code that another device scans to join.
 
-Why the app asks for access to all files:
+Why the Google Play version uses media permissions:
 
-Sorting has to reach the folders you pick, not only the app's own private storage - a file organizer that cannot write into your destination folder does nothing at all. That is why the all-files permission is requested, and it is the permission the main workflow depends on. Nothing leaves your device because of it: there is no account and no telemetry.
+The Google Play version uses Android's media permissions to organize photos, videos, and audio in your shared media library. It does not request the separate All files access permission.
 
 Why the app asks for location:
 

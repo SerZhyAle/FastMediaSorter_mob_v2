@@ -440,6 +440,11 @@
       "tier": "fast",
       "medianSec": 0.58,
       "runs": 16
+    },
+    "docs-screenshots-clean": {
+      "tier": "fast",
+      "medianSec": 2.4,
+      "runs": 13
     }
   },
   "scripts": {
@@ -991,6 +996,11 @@
     "assert-neuroslop.ps1": {
       "tier": "release",
       "medianSec": 8.93,
+      "runs": 0
+    },
+    "assert-docs-screenshots-clean.ps1": {
+      "tier": "fast",
+      "medianSec": 2.4,
       "runs": 0
     }
   },

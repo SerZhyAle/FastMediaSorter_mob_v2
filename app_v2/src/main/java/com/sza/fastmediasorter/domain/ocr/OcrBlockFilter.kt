@@ -16,15 +16,19 @@ package com.sza.fastmediasorter.domain.ocr
  * when fragment length >= 3.
  *
  * Threshold derivation status (S1717):
- * - [INHERITED] MIN_CONFIDENCE = 30f (pending S2065 accuracy corpus measurement).
+ * - [DERIVED] MIN_CONFIDENCE = 45f (`ocr-overlay-accuracy.md` section 21: bracketed between bulk
+ *   artwork/icon noise <= 44.26 and clean UI/comic real lines >= 46.0..49.95 across PSM 6 and 11).
  * - [INHERITED] MIN_TEXT_LENGTH = 3 (for non-CJK text; CJK text allows min 1 char).
  * - [INHERITED] MAX_SPECIAL_TO_LETTER_RATIO = 0.5f (used as ratio bound in translatability check).
- * - [INHERITED] MIN_BOX_WIDTH = 20, MIN_BOX_HEIGHT = 10 (pending S2065 line-relative height derivation, ADR-3).
+ * - [DERIVED] MIN_BOX_HEIGHT_RATIO = 0.5f (`ocr-overlay-accuracy.md` section 20: bracketed between
+ *   highest sub-text noise 0.4737 and lowest corpus real line 0.6875).
+ * - [POLICY] MIN_BOX_WIDTH_RATIO = 0.5f, MIN_ABSOLUTE_BOX_WIDTH = 6, MIN_ABSOLUTE_BOX_HEIGHT = 6,
+ *   MIN_LINES_FOR_MEDIAN = 3 (`OCR-OVERLAY` Amendment 1.2, `ocr-overlay-accuracy.md` section 20).
  */
 object OcrBlockFilter {
 
-    /** [INHERITED] Minimum engine confidence, in percent, for a fragment to be shown. */
-    const val MIN_CONFIDENCE = 30f
+    /** [DERIVED] Minimum engine confidence, in percent, for a fragment to be shown. */
+    const val MIN_CONFIDENCE = 45f
 
     /** [INHERITED] Minimum trimmed text length for alphabetic text; CJK text allows single/double chars. */
     const val MIN_TEXT_LENGTH = 3
@@ -32,11 +36,22 @@ object OcrBlockFilter {
     /** [INHERITED] Maximum ratio of punctuation-like characters to letters/ideographs. */
     const val MAX_SPECIAL_TO_LETTER_RATIO = 0.5f
 
-    /** [INHERITED] Minimum bounding-box width in absolute pixels. */
-    const val MIN_BOX_WIDTH = 20
+    /** [POLICY] Minimum bounding-box width as a fraction of the scene's median line height. */
+    const val MIN_BOX_WIDTH_RATIO = 0.5f
 
-    /** [INHERITED] Minimum bounding-box height in absolute pixels. */
-    const val MIN_BOX_HEIGHT = 10
+    /** [DERIVED] Minimum bounding-box height as a fraction of the scene's median line height. */
+    const val MIN_BOX_HEIGHT_RATIO = 0.5f
+
+    /** [POLICY] Absolute minimum bounding-box width in pixels (legibility floor). */
+    const val MIN_ABSOLUTE_BOX_WIDTH = 6
+
+    /** [POLICY] Absolute minimum bounding-box height in pixels (legibility floor). */
+    const val MIN_ABSOLUTE_BOX_HEIGHT = 6
+
+    /** [POLICY] Minimum number of valid text blocks required before computing a scene median. */
+    const val MIN_LINES_FOR_MEDIAN = 3
+
+    private const val MEDIAN_PAIR_DIVISOR = 2f
 
     private val VOWELS = setOf(
         'a', 'e', 'i', 'o', 'u', 'y',
@@ -59,23 +74,81 @@ object OcrBlockFilter {
     }
 
     /**
+     * True when [block] passes confidence, length, and translatability checks, independent of box size.
+     *
+     * Used to exclude raw artwork noise before computing the scene's median line height.
+     */
+    fun passesTextAndConfidence(block: OcrTextBlock): Boolean = nonBoxRejection(block) == null
+
+    /**
+     * Median text height across [blocks] that pass non-box checks, measured with
+     * [OcrLineGeometry.typeSizePx] so icons or stray punctuation inside a PSM 6 line do not inflate
+     * the scene reference. Returns null when fewer than [MIN_LINES_FOR_MEDIAN] positive heights remain.
+     */
+    fun sceneMedianHeightPx(blocks: List<OcrTextBlock>): Float? {
+        val heights = blocks
+            .asSequence()
+            .filter(::passesTextAndConfidence)
+            .map { OcrLineGeometry.typeSizePx(it) }
+            .filter { it > 0 }
+            .sorted()
+            .toList()
+        if (heights.size < MIN_LINES_FOR_MEDIAN) {
+            return null
+        }
+        val mid = heights.size / 2
+        return if (heights.size % 2 == 1) {
+            heights[mid].toFloat()
+        } else {
+            (heights[mid - 1] + heights[mid]) / MEDIAN_PAIR_DIVISOR
+        }
+    }
+
+    /** Effective minimum width in pixels for [sceneMedianHeightPx], clamped at [MIN_ABSOLUTE_BOX_WIDTH]. */
+    fun effectiveMinWidthPx(sceneMedianHeightPx: Float?): Float {
+        val relative = if (sceneMedianHeightPx != null && sceneMedianHeightPx > 0f) {
+            sceneMedianHeightPx * MIN_BOX_WIDTH_RATIO
+        } else {
+            0f
+        }
+        return maxOf(MIN_ABSOLUTE_BOX_WIDTH.toFloat(), relative)
+    }
+
+    /** Effective minimum height in pixels for [sceneMedianHeightPx], clamped at [MIN_ABSOLUTE_BOX_HEIGHT]. */
+    fun effectiveMinHeightPx(sceneMedianHeightPx: Float?): Float {
+        val relative = if (sceneMedianHeightPx != null && sceneMedianHeightPx > 0f) {
+            sceneMedianHeightPx * MIN_BOX_HEIGHT_RATIO
+        } else {
+            0f
+        }
+        return maxOf(MIN_ABSOLUTE_BOX_HEIGHT.toFloat(), relative)
+    }
+
+    /**
      * Evaluates [block] against the four thresholds, in the order they were applied before this
      * function existed - the order decides which reason a fragment failing several of them reports.
      */
-    fun evaluate(block: OcrTextBlock): Verdict {
-        val verdict = when {
-            block.confidence < MIN_CONFIDENCE -> Verdict.LOW_CONFIDENCE
-            isTextTooShort(block.text) -> Verdict.TEXT_TOO_SHORT
-            !isTranslatableText(block.text) -> Verdict.TOO_MANY_SPECIAL_CHARS
-            block.boundingBox.width() < MIN_BOX_WIDTH -> Verdict.BOX_TOO_SMALL
-            block.boundingBox.height() < MIN_BOX_HEIGHT -> Verdict.BOX_TOO_SMALL
+    fun evaluate(block: OcrTextBlock, sceneMedianHeightPx: Float? = null): Verdict {
+        nonBoxRejection(block)?.let { return it }
+        val minWidth = effectiveMinWidthPx(sceneMedianHeightPx)
+        val minHeight = effectiveMinHeightPx(sceneMedianHeightPx)
+        return when {
+            block.boundingBox.width() < minWidth -> Verdict.BOX_TOO_SMALL
+            block.boundingBox.height() < minHeight -> Verdict.BOX_TOO_SMALL
             else -> Verdict.ACCEPTED
         }
-        return verdict
     }
 
     /** True when the fragment reaches translation and the overlay. */
-    fun isAccepted(block: OcrTextBlock): Boolean = evaluate(block) == Verdict.ACCEPTED
+    fun isAccepted(block: OcrTextBlock, sceneMedianHeightPx: Float? = null): Boolean =
+        evaluate(block, sceneMedianHeightPx) == Verdict.ACCEPTED
+
+    private fun nonBoxRejection(block: OcrTextBlock): Verdict? = when {
+        block.confidence < MIN_CONFIDENCE -> Verdict.LOW_CONFIDENCE
+        isTextTooShort(block.text) -> Verdict.TEXT_TOO_SHORT
+        !isTranslatableText(block.text) -> Verdict.TOO_MANY_SPECIAL_CHARS
+        else -> null
+    }
 
     /**
      * Short text check: CJK/ideographic text allows single and double character fragments (e.g. "出口"),

@@ -358,7 +358,16 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         // S1693: stays findViewById - the card is included TWICE in this layout (bare includes, no
         // include-tag id), so no unambiguous binding field exists and the first-match lookup is the
         // contract the re-parented tree relies on.
-        view.findViewById<View>(R.id.cardGoogleAccount)?.let { googleAccountHelper.bind(it) }
+        val googleSignInAvailable = capabilityAvailability.isCloudAvailable() &&
+            com.sza.fastmediasorter.core.util.GmsAvailabilityChecker.isPlayServicesPresent(requireContext())
+        view.findViewById<View>(R.id.cardGoogleAccount)?.let { card ->
+            if (googleSignInAvailable) {
+                googleAccountHelper.bind(card)
+            } else {
+                Timber.d("FMSAND-5596: hiding Google Account card because Google sign-in is unavailable")
+                card.visibility = View.GONE
+            }
+        }
         viewSetupHelper.setup()
         colorThemeHelper.setup()
         profileHelper.setup()
@@ -376,9 +385,11 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         setupCollapsibleSections()
         launcherHelper.setup()
         setupScreenshotTestButton()
-        backupHelper.setupBackupButtons()
-        backupHelper.observeBackupState()
-        backupHelper.updateBackupAccountInfo()
+        backupHelper.setupBackupButtons(googleDriveBackupAvailable = googleSignInAvailable)
+        if (googleSignInAvailable) {
+            backupHelper.observeBackupState()
+            backupHelper.updateBackupAccountInfo()
+        }
         backupHelper.setupExportImportButtons()
         backupHelper.observeExportImportState()
         collectOnLifecycle(viewModel.deviceStorage) { state ->

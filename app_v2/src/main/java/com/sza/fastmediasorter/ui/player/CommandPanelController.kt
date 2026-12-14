@@ -56,6 +56,13 @@ class CommandPanelController(
     private val isTvMode: () -> Boolean = { false },
 ) {
 
+    /** Returns true when the current image decoded to a live animated drawable (GIF/WebP/APNG). */
+    var isAnimatedContentProvider: () -> Boolean = { false }
+        set(value) {
+            field = value
+            availabilityUpdater.isAnimatedContentProvider = value
+        }
+
     /** S1549: aim every `binding.` read at the freshly inflated hierarchy after a re-inflate. */
     fun rebind(newBinding: ActivityPlayerUnifiedBinding) {
         binding = newBinding
@@ -163,6 +170,7 @@ class CommandPanelController(
 
     companion object {
         private const val SMALL_CONTROLS_SCALE = 0.5f
+        private const val BASE_FIXED_BUTTON_SLOTS = 3
 
         // S1364: the owner's editing set - every command whose result is a changed image. RENAME and
         // UNDO are deliberately absent: undo restores a deleted file rather than editing the current
@@ -307,6 +315,12 @@ class CommandPanelController(
         updateCommandAvailability(state)
     }
 
+    /** Re-runs command availability when Glide attaches or clears an animated drawable. */
+    fun notifyAnimatedContentChanged() {
+        val state = cachedState ?: return
+        updateCommandAvailability(state)
+    }
+
     // S3791: var, rebuilt in [rebind] - the updater captures `binding` at construction, so a lazy
     // instance initialised before a rotation re-inflate keeps driving the discarded tree.
     private var availabilityUpdater: CommandPanelAvailabilityUpdater = buildAvailabilityUpdater()
@@ -344,6 +358,7 @@ class CommandPanelController(
             reTriggerUpdate = { state -> updateCommandAvailability(state) },
         ).apply {
             isTvModeProvider = isTvMode
+            isAnimatedContentProvider = this@CommandPanelController.isAnimatedContentProvider
         }
     }
 
@@ -569,6 +584,7 @@ class CommandPanelController(
         safeViews.btnEditCmd,
         safeViews.btnUndoCmd,
         binding.btnFullscreenCmd,
+        binding.btnPlayPauseCmd,
         binding.btnSlideshowCmd,
         binding.btnFavorite,
         // Overflow menu
@@ -958,7 +974,13 @@ class CommandPanelController(
             dm.widthPixels
         }
         val slideshowFixed = if (binding.btnSlideshowCmd.isVisible) 1 else 0
-        return (panelWidth - buttonPx * (3 + slideshowFixed)).coerceAtLeast(0) // Back + Slideshow + Prev + Next
+        val playPausePx = if (binding.btnPlayPauseCmd.isVisible) {
+            binding.root.resources.getDimensionPixelSize(R.dimen.token_touch_target_min)
+        } else {
+            0
+        }
+        val fixedSlots = BASE_FIXED_BUTTON_SLOTS + slideshowFixed
+        return (panelWidth - buttonPx * fixedSlots - playPausePx).coerceAtLeast(0)
     }
 
     /** Big Buttons Mode total visible top-panel slot count. Formula: `(panelWidthPx / minSlotWidthPx).coerceIn(5, 9)`. `panelWidthPx` is the laid-out width of `topCommandPanel`; falls back to `displayMetrics.widthPixels` before the first layout pass. `minSlotWidthPx` is `R.dimen.player_big_button_min_slot_width`. Strategic S0208 §3.1.4 / §5.1.3. */
@@ -998,6 +1020,7 @@ class CommandPanelController(
 
     private fun bigButtonsFixedButtons(): List<View> = listOf(
         binding.btnBack,
+        binding.btnPlayPauseCmd,
         binding.btnSlideshowCmd,
         binding.btnPreviousCmd,
         binding.btnNextCmd
@@ -1015,6 +1038,7 @@ class CommandPanelController(
                         ?.let(::add)
                 }
                 if (safeViews.btnOverflowMenu.isVisible) add(safeViews.btnOverflowMenu)
+                if (binding.btnPlayPauseCmd.isVisible) add(binding.btnPlayPauseCmd)
                 if (binding.btnSlideshowCmd.isVisible) add(binding.btnSlideshowCmd)
                 if (binding.btnPreviousCmd.isVisible) add(binding.btnPreviousCmd)
                 if (binding.btnNextCmd.isVisible) add(binding.btnNextCmd)
@@ -1036,6 +1060,7 @@ class CommandPanelController(
         binding.btnBack.contentDescription = context.getString(R.string.back)
         binding.btnPreviousCmd.contentDescription = context.getString(R.string.previous_item)
         binding.btnNextCmd.contentDescription = context.getString(R.string.next_item)
+        binding.btnPlayPauseCmd.contentDescription = context.getString(R.string.play_pause)
         binding.btnSlideshowCmd.contentDescription = context.getString(R.string.slideshow)
         safeViews.btnOverflowMenu.contentDescription = context.getString(R.string.more_actions)
 

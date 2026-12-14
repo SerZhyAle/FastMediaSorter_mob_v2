@@ -73,6 +73,7 @@ class PrintDispatchActivity : AppCompatActivity() {
                 PrintMode.PDF -> dispatchPdf()
                 PrintMode.TEXT -> dispatchText()
                 PrintMode.IMAGE -> dispatchImage()
+                PrintMode.ADAPTER -> dispatchAdapter()
                 null -> finish()
             }
         }
@@ -273,6 +274,32 @@ class PrintDispatchActivity : AppCompatActivity() {
         }
     }
 
+    private fun dispatchAdapter() {
+        val current = request
+        val adapter = current?.adapterToken?.let { pendingAdapters.remove(it)?.get() }
+        val printManager = getSystemService(PrintManager::class.java)
+        if (current == null || adapter == null || printManager == null) {
+            Timber.w("PrintDispatchActivity: adapter or PrintManager unavailable")
+            finish()
+            return
+        }
+        runCatching {
+            printManager.print(
+                current.jobLabel,
+                adapter,
+                PrintAttributes.Builder().build(),
+            )
+        }.onSuccess {
+            awaitingExternalReturn = true
+        }.onFailure { error ->
+            Timber.w(
+                error,
+                "PrintDispatchActivity: adapter dispatch failed (${error.javaClass.simpleName}: ${error.message})",
+            )
+            finish()
+        }
+    }
+
     private fun fallbackToShareOrFail(file: File, current: PrintRequest, mimeType: String) {
         if (printFallbackManager.shareForPrint(file, current.displayName, mimeType, current.chooserTitle)) {
             android.widget.Toast.makeText(this, current.fallbackMessage, android.widget.Toast.LENGTH_LONG).show()
@@ -291,6 +318,7 @@ class PrintDispatchActivity : AppCompatActivity() {
         PDF,
         TEXT,
         IMAGE,
+        ADAPTER,
     }
 
     private data class PrintRequest(
@@ -301,6 +329,7 @@ class PrintDispatchActivity : AppCompatActivity() {
         val chooserTitle: String,
         val fallbackMessage: String,
         val unavailableMessage: String,
+        val adapterToken: String? = null,
     ) {
         companion object {
             // One guarded return per required extra - ReturnCount is intentional for this parser.
@@ -310,8 +339,22 @@ class PrintDispatchActivity : AppCompatActivity() {
                 val mode = intent.getStringExtra(EXTRA_MODE)
                     ?.let { value -> PrintMode.entries.firstOrNull { it.name == value } }
                     ?: return null
-                val filePath = intent.getStringExtra(EXTRA_FILE_PATH)?.takeIf { it.isNotBlank() } ?: return null
                 val jobLabel = intent.getStringExtra(EXTRA_JOB_LABEL)?.takeIf { it.isNotBlank() } ?: return null
+                if (mode == PrintMode.ADAPTER) {
+                    val adapterToken = intent.getStringExtra(EXTRA_ADAPTER_TOKEN)
+                        ?.takeIf { it.isNotBlank() } ?: return null
+                    return PrintRequest(
+                        mode = mode,
+                        filePath = "",
+                        jobLabel = jobLabel,
+                        displayName = "",
+                        chooserTitle = "",
+                        fallbackMessage = "",
+                        unavailableMessage = "",
+                        adapterToken = adapterToken,
+                    )
+                }
+                val filePath = intent.getStringExtra(EXTRA_FILE_PATH)?.takeIf { it.isNotBlank() } ?: return null
                 val displayName = intent.getStringExtra(EXTRA_DISPLAY_NAME)?.takeIf { it.isNotBlank() } ?: return null
                 val chooserTitle = intent.getStringExtra(EXTRA_CHOOSER_TITLE)?.takeIf { it.isNotBlank() } ?: return null
                 val fallbackMessage = intent.getStringExtra(EXTRA_FALLBACK_MESSAGE)
@@ -339,6 +382,10 @@ class PrintDispatchActivity : AppCompatActivity() {
         private const val EXTRA_CHOOSER_TITLE = "extra_chooser_title"
         private const val EXTRA_FALLBACK_MESSAGE = "extra_fallback_message"
         private const val EXTRA_UNAVAILABLE_MESSAGE = "extra_unavailable_message"
+        private const val EXTRA_ADAPTER_TOKEN = "extra_adapter_token"
+
+        private val pendingAdapters =
+            java.util.concurrent.ConcurrentHashMap<String, java.lang.ref.WeakReference<PrintDocumentAdapter>>()
 
         private const val STATE_DISPATCH_STARTED = "state_dispatch_started"
         private const val STATE_AWAITING_RETURN = "state_awaiting_return"
@@ -403,6 +450,36 @@ class PrintDispatchActivity : AppCompatActivity() {
             fallbackMessage = fallbackMessage,
             unavailableMessage = unavailableMessage,
         )
+
+        fun startAdapter(
+            context: android.content.Context,
+            jobLabel: String,
+            adapter: PrintDocumentAdapter,
+        ): Boolean {
+            val staleKeys = pendingAdapters.entries.mapNotNull { entry ->
+                if (entry.value.get() == null) entry.key else null
+            }
+            staleKeys.forEach { pendingAdapters.remove(it) }
+            val token = java.util.UUID.randomUUID().toString()
+            pendingAdapters[token] = java.lang.ref.WeakReference(adapter)
+            return runCatching {
+                context.startActivity(
+                    android.content.Intent(context, PrintDispatchActivity::class.java).apply {
+                        putExtra(EXTRA_MODE, PrintMode.ADAPTER.name)
+                        putExtra(EXTRA_JOB_LABEL, jobLabel)
+                        putExtra(EXTRA_ADAPTER_TOKEN, token)
+                    }
+                )
+                true
+            }.onFailure { error ->
+                pendingAdapters.remove(token)
+                Timber.e(
+                    error,
+                    "PrintDispatchActivity: failed to launch adapter trampoline " +
+                        "(${error.javaClass.simpleName}: ${error.message})",
+                )
+            }.getOrDefault(false)
+        }
 
         // Params mirror the intent extras 1:1; a param object would only shuffle the same fields.
         @Suppress("LongParameterList")

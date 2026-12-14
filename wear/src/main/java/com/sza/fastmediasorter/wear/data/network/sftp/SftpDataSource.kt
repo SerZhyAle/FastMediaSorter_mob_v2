@@ -41,6 +41,8 @@ private const val CONNECT_TIMEOUT_MS = 30_000
 
 /** SFTP reports modification time in whole seconds; the rest of the module works in millis. */
 private const val MILLIS_PER_SECOND = 1000L
+private const val MAX_WALK_DEPTH = 16
+private const val MAX_RECURSIVE_FILES = 5_000
 
 /** S4228: the root proof is a keyboard-interactive exchange; the other two stay as the fallback order. */
 private const val ROOT_PROOF_AUTHENTICATIONS = "keyboard-interactive,password,publickey"
@@ -63,7 +65,7 @@ class SftpDataSource @Inject constructor(
         // handed down, so the listing and the uri cannot name different endpoints of one group.
         val route = endpointResolver.route(sourceIn)
         val source = route.source
-        return listEntriesResolved(route, path).mapIndexed { index, entry ->
+        return listFilesRecursiveResolved(route, path).mapIndexed { index, entry ->
             WearMediaFile(
                 id = index.toLong(),
                 name = entry.name,
@@ -111,26 +113,88 @@ class SftpDataSource @Inject constructor(
             try {
                 session = openSession(route)
                 channel = openChannel(session)
-
-                val entries = channel.ls(path) as? Vector<*>
-                    ?: error("SFTP ls returned null for path=$path")
-
-                entries.filterIsInstance<ChannelSftp.LsEntry>()
-                    .filterNot { it.filename == SELF_ENTRY || it.filename == PARENT_ENTRY }
-                    .map { entry ->
-                        toNetworkEntry(
-                            path = path,
-                            name = entry.filename,
-                            isDirectory = entry.attrs.isDir,
-                            sizeBytes = entry.attrs.size,
-                            modifiedEpochSeconds = entry.attrs.mTime.toLong()
-                        )
-                    }
+                listChannelEntries(channel, path)
             } finally {
                 runCatching { channel?.disconnect() }
                 runCatching { session?.disconnect() }
             }
         }
+
+    private suspend fun listFilesRecursiveResolved(route: WearSftpRoute, path: String): List<WearNetworkEntry> =
+        withContext(Dispatchers.IO) {
+            var session: Session? = null
+            var channel: ChannelSftp? = null
+            try {
+                session = openSession(route)
+                channel = openChannel(session)
+                collectFilesRecursive(path) { dirPath -> listChannelEntries(channel, dirPath) }
+            } finally {
+                runCatching { channel?.disconnect() }
+                runCatching { session?.disconnect() }
+            }
+        }
+
+    private fun listChannelEntries(channel: ChannelSftp, path: String): List<WearNetworkEntry> {
+        val entries = channel.ls(path) as? Vector<*>
+            ?: error("SFTP ls returned null for path=$path")
+        return entries.filterIsInstance<ChannelSftp.LsEntry>()
+            .filterNot { it.filename == SELF_ENTRY || it.filename == PARENT_ENTRY }
+            .map { entry ->
+                toNetworkEntry(
+                    path = path,
+                    name = entry.filename,
+                    isDirectory = entry.attrs.isDir,
+                    sizeBytes = entry.attrs.size,
+                    modifiedEpochSeconds = entry.attrs.mTime.toLong()
+                )
+            }
+    }
+
+    internal fun collectFilesRecursive(
+        rootPath: String,
+        listLevel: (String) -> List<WearNetworkEntry>,
+    ): List<WearNetworkEntry> {
+        val files = mutableListOf<WearNetworkEntry>()
+        val queue = ArrayDeque<Pair<String, Int>>()
+        val visited = HashSet<String>()
+        visited.add(rootPath.trimEnd('/').ifEmpty { "/" })
+        queue.addLast(rootPath to 0)
+
+        while (queue.isNotEmpty() && files.size < MAX_RECURSIVE_FILES) {
+            val (dirPath, depth) = queue.removeFirst()
+            readRecursiveLevel(dirPath, depth, listLevel)
+                .filterNot { it.name.startsWith(".") }
+                .forEach { entry ->
+                    if (entry.isDirectory) {
+                        val normalized = entry.path.trimEnd('/').ifEmpty { "/" }
+                        if (depth < MAX_WALK_DEPTH && visited.add(normalized)) {
+                            queue.addLast(entry.path to (depth + 1))
+                        }
+                    } else if (files.size < MAX_RECURSIVE_FILES) {
+                        files.add(entry)
+                    }
+                }
+        }
+        return files
+    }
+
+    private fun readRecursiveLevel(
+        dirPath: String,
+        depth: Int,
+        listLevel: (String) -> List<WearNetworkEntry>,
+    ): List<WearNetworkEntry> = if (depth == 0) {
+        listLevel(dirPath)
+    } else {
+        try {
+            listLevel(dirPath)
+        } catch (e: SftpException) {
+            Timber.w(e, "SFTP recursive walk skipping unreadable subfolder: %s", dirPath)
+            emptyList()
+        } catch (e: IOException) {
+            Timber.w(e, "SFTP recursive walk I/O failure in subfolder: %s", dirPath)
+            emptyList()
+        }
+    }
 
     /**
      * Open a file for reading. The caller owns the returned stream and closes it; the channel and

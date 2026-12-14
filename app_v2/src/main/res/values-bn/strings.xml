@@ -1197,7 +1197,7 @@
     <string name="sleep_timer_title">স্লিপ টাইমার</string>
     <string name="sleep_timer_off">বন্ধ</string>
     <string name="sleep_timer_minutes">%d মিনিট</string>
-    <string name="sleep_timer_hours">%1$dh %2$d min</string>
+    <string name="sleep_timer_hours">%1$d ঘ %2$d মি</string>
     <string name="sleep_timer_cancelled">স্লিপ টাইমার বাতিল করা হয়েছে</string>
     <string name="sleep_timer_set">%s এর জন্য স্লিপ টাইমার সেট করা হয়েছে</string>
     <string name="default_remember_file_list">ফাইল তালিকা মনে রাখুন (নতুন রিসোর্সের জন্য ডিফল্ট)</string>
@@ -2346,8 +2346,8 @@
     <string name="settings_debug_log_mirror_desc">দর্শকে এখন যে ফোল্ডারটি খোলা আছে সেখানে ডিবাগ লগ কপি করে। ডিফল্টে বন্ধ।</string>
     <string name="error_destination_insufficient_space">%1$s-এ পর্যাপ্ত স্থান নেই - আরও %2$s প্রয়োজন। সেখানে জায়গা খালি করুন অথবা অন্য একটি গন্তব্য বেছে নিন।</string>
     <string name="removable_volumes_section">অপসারণযোগ্য মিডিয়া</string>
-    <string name="removable_volume_button_label">%1$s - %2$s বিনামূল্যে</string>
-    <string name="removable_volume_button_description">অপসারণযোগ্য মাধ্যম %1$s, %2$s বিনামূল্যে। এই ভলিউমটি খোলে।</string>
+    <string name="removable_volume_button_label">%1$s - %2$s খালি</string>
+    <string name="removable_volume_button_description">অপসারণযোগ্য মাধ্যম %1$s, %2$s খালি। এই ভলিউমটি খোলে।</string>
     <string name="removable_volume_access_request">%1$s পড়ার জন্য, এরপর যে সিস্টেম ডায়ালগটি খুলবে সেখান থেকে এই ভলিউমটি বেছে নিন - অ্যাপটি শুধুমাত্র আপনার বেছে নেওয়া ফোল্ডারটিতেই অ্যাক্সেস পাবে।</string>
     <string name="launcher_edit_resize_hint_drag">গ্যাজেটের আকার বদলাতে এই কোণটি টেনে আনুন।</string>
     <string name="launcher_edit_kind_action">লঞ্চার কার্যক্রম</string>
@@ -2766,7 +2766,7 @@
     <string name="launcher_gadget_map_unavailable">পদটি এই মুহূর্তে উপলব্ধ নয়।</string>
     <string name="launcher_gadget_map_stale">সর্বশেষ জানা</string>
     <string name="launcher_gadget_map_actions_at">%1$s এর মানচিত্র। মানচিত্র অ্যাপ্লিকেশনটি খুলতে ট্যাপ করুন।</string>
-    <string name="browse_empty_filtered_out">সর্বোচ্চ ফাইলের আকার নির্ধারণের কারণে %1$d ফাইলগুলো লুকানো থাকে।</string>
+    <string name="browse_empty_filtered_out">ফাইলের আকারের সীমার কারণে %1$dটি ফাইল লুকানো আছে।</string>
     <string name="browse_empty_filtered_out_hint">সেগুলো দেখতে সেটিংসে সর্বোচ্চ ফাইলের আকার বাড়ান।</string>
     <string name="network_monitor_permission_grant">অনুমতি দেওয়া হয়নি। অনুমতি দিতে ট্যাপ করুন।</string>
     <string name="network_monitor_permission_open_settings">অনুমতি অবরুদ্ধ করা হয়েছে। অ্যাপ সেটিংস খুলতে ট্যাপ করুন।</string>

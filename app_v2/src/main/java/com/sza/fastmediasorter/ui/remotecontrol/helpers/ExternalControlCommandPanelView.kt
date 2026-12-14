@@ -384,14 +384,16 @@ internal class ExternalControlCommandPanelView(
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
             }
             row.addView(labelView, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = marginSmallPx })
-            rowVerbs.forEach { actionVerb ->
-                val btn = outlinedButton(ExternalControlPanelCatalog.captionText(context, actionVerb)).apply {
-                    setOnClickListener {
-                        val args = RemoteListAnswerParser.buildRowActionArgs(actionVerb, item)
-                        listener.onSendVerb(actionVerb, args, groupId)
+            if (item.actionTarget.isNotBlank()) {
+                rowVerbs.forEach { actionVerb ->
+                    val btn = outlinedButton(ExternalControlPanelCatalog.captionText(context, actionVerb)).apply {
+                        setOnClickListener {
+                            val args = RemoteListAnswerParser.buildRowActionArgs(actionVerb, item)
+                            listener.onSendVerb(actionVerb, args, groupId)
+                        }
                     }
+                    row.addView(btn, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = marginSmallPx })
                 }
-                row.addView(btn, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = marginSmallPx })
             }
             container.addView(row, LinearLayout.LayoutParams(MATCH, WRAP))
         }

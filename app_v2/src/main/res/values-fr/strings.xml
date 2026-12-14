@@ -2350,8 +2350,8 @@
     <string name="settings_debug_log_mirror_desc">Copie le journal de débogage dans le dossier actuellement ouvert dans la visionneuse. Désactivé par défaut.</string>
     <string name="error_destination_insufficient_space">Espace insuffisant sur %1$s - %2$s supplémentaires nécessaires. Libérez de la place ou choisissez une autre destination.</string>
     <string name="removable_volumes_section">supports amovibles</string>
-    <string name="removable_volume_button_label">%1$s - %2$s gratuit</string>
-    <string name="removable_volume_button_description">Support amovible %1$s, %2$s gratuit. Ouvre ce volume.</string>
+    <string name="removable_volume_button_label">%1$s - %2$s libres</string>
+    <string name="removable_volume_button_description">Support amovible %1$s, %2$s libres. Ouvre ce volume.</string>
     <string name="removable_volume_access_request">Pour lire %1$s, sélectionnez ce volume dans la boîte de dialogue système qui s\'ouvre ensuite ; l\'application n\'aura accès qu\'au dossier que vous aurez choisi.</string>
     <string name="launcher_edit_resize_hint_drag">Faites glisser ce coin pour redimensionner le gadget.</string>
     <string name="launcher_edit_kind_action">Action du lanceur</string>
@@ -2770,7 +2770,7 @@
     <string name="launcher_gadget_map_unavailable">Ce poste n\'est pas disponible pour le moment.</string>
     <string name="launcher_gadget_map_stale">Dernières nouvelles connues</string>
     <string name="launcher_gadget_map_actions_at">Carte de %1$s. Appuyez pour ouvrir l\'application de carte.</string>
-    <string name="browse_empty_filtered_out">Les fichiers %1$d sont masqués par le paramètre de taille maximale des fichiers.</string>
+    <string name="browse_empty_filtered_out">%1$d fichiers sont masqués par la limite de taille de fichier.</string>
     <string name="browse_empty_filtered_out_hint">Augmentez la taille maximale des fichiers dans les paramètres pour les afficher.</string>
     <string name="network_monitor_permission_grant">Autorisation refusée. Appuyez pour l\'accorder.</string>
     <string name="network_monitor_permission_open_settings">L\'accès est bloqué. Appuyez pour ouvrir les paramètres de l\'application.</string>

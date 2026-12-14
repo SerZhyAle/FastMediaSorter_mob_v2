@@ -78,6 +78,9 @@ class SettingsSearchCapabilityGate @Inject constructor(
         "headerBackgroundAudio" -> capabilityAvailability.isPersistentAudioPlaybackAvailable()
         // Cloud source - GeneralSettingsViewSetupHelper (isCloudGroupSupported aliases supportsCloud).
         "rowSourceCloud" -> mediaCapabilities.supportsCloud
+        // Google Drive backup/restore - hidden on flavors without cloud support.
+        "btnBackup",
+        "btnRestore" -> capabilityAvailability.isCloudAvailable()
         // Slideshow background music - PlaybackSettingsFragment.
         "rowSlideshowBackgroundMusic",
         "rowMusicSource" -> mediaCapabilities.supportsAudio

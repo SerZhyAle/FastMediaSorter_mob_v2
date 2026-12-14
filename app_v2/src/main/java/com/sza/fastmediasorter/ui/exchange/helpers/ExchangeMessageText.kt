@@ -69,6 +69,9 @@ object ExchangeMessageText {
         ExchangeMessage.COMMAND_DECLINED to R.string.exchange_failure_declined_command,
         ExchangeMessage.COMMAND_EXPIRED to R.string.exchange_failure_expired_command,
         ExchangeMessage.COMMAND_TIMEOUT to R.string.exchange_failure_timeout_command,
+        ExchangeMessage.NO_RECEIVER_FILE to R.string.exchange_failure_no_receiver_file,
+        ExchangeMessage.LIMIT_REACHED_FILE to R.string.exchange_failure_limit_reached_file,
+        ExchangeMessage.CAPACITY_FILE to R.string.exchange_failure_capacity_file,
         ExchangeMessage.NO_OTHER_DEVICE to R.string.exchange_failure_no_other_device,
     )
 

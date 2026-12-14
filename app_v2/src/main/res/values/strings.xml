@@ -2587,7 +2587,7 @@
     <string name="transfer_destination_unreachable">Destination server is unreachable - transfer aborted</string>
     <string name="rotate_content_90_title">Rotate 90°</string>
     <string name="rotate_content_90_desc">Rotate the frame 90 degrees clockwise</string>
-    <string name="error_network_host_key_changed">This shared folder\'s server looks different from the one you paired with. Nothing was loaded, to keep you safe. Re-pair it only if you trust this network.</string>
+    <string name="error_network_host_key_changed">Another computer answered at this address, so the folder was not opened. Re-pair it only if you trust this network.</string>
     <string name="error_companion_repair_needed">This shared folder needs to be paired again. Open the companion app on your PC and scan its QR code.</string>
     <string name="streams_pin">Pin</string>
     <string name="streams_unpin">Unpin</string>
@@ -5051,4 +5051,13 @@
     <string name="share_target_download_media_label">Download media file(s)</string>
     <string name="launcher_settings_offer_incoming_links_title">Offer to place incoming links on desktop</string>
     <string name="launcher_settings_offer_incoming_links_subtitle">Show the desktop target when sharing a link; when off, shared links download immediately</string>
+    <string name="vr_cinema_local_only">VR Cinema opens folders stored on this headset. Network and cloud folders stay in the flat window.</string>
+    <string name="folder_picker_unavailable">This device has no system folder picker. Add a folder by path or use a network source instead.</string>
+    <string name="error_sftp_peer_online_exchange_unreachable">The computer is online, but this folder could not be reached right now. Check the connection to your exchange server and try again.</string>
+    <string name="error_network_phone_offline">This device has no network connection. Turn on Wi-Fi or mobile data and try again.</string>
+    <string name="settings_sftp_server_status_running_plain">Running</string>
+    <string name="settings_sftp_other_apps_toggle">For other apps</string>
+    <string name="settings_sftp_other_apps_address">Address: %1$s</string>
+    <string name="settings_sftp_server_show_password">Show password</string>
+    <string name="settings_sftp_server_hide_password">Hide password</string>
 </resources>

@@ -36,6 +36,7 @@ XrAction    g_nextAction{XR_NULL_HANDLE};        // Right select (trigger / pinc
 XrAction    g_gripAction{XR_NULL_HANDLE};        // Drag placement
 XrAction    g_thumbstickAction{XR_NULL_HANDLE};  // Volume & Parallax controls
 XrAction    g_menuAction{XR_NULL_HANDLE};        // S1271: left menu button - settings panel toggle
+XrAction    g_backAction{XR_NULL_HANDLE};        // B / Y buttons - navigate back / exit
 XrAction    g_aimPoseAction{XR_NULL_HANDLE};     // Aim ray pose
 XrAction    g_gripPoseAction{XR_NULL_HANDLE};    // Physical grip pose
 XrAction    g_hapticAction{XR_NULL_HANDLE};      // Tactile feedback
@@ -47,6 +48,9 @@ XrSpace     g_leftGripSpace{XR_NULL_HANDLE};
 XrSpace     g_rightGripSpace{XR_NULL_HANDLE};
 
 bool g_prevTriggerDownState[2] = {false, false};
+bool g_prevIsHand[2] = {false, false};
+bool g_handGestureSuppress[2] = {false, false};
+bool g_prevHandMenuDown[2] = {false, false};
 
 bool createAction(
     XrActionSet actionSet,
@@ -149,6 +153,8 @@ NativeResult xr_input_init(XrInstance instance, XrSession session) {
                      bothHands, 2, &g_thumbstickAction) &&
         createAction(g_actionSet, "menu_click", "Settings panel toggle", XR_ACTION_TYPE_BOOLEAN_INPUT,
                      leftHand, 1, &g_menuAction) &&
+        createAction(g_actionSet, "back_click", "Navigate back", XR_ACTION_TYPE_BOOLEAN_INPUT,
+                     bothHands, 2, &g_backAction) &&
         createAction(g_actionSet, "aim_pose", "Aim pose", XR_ACTION_TYPE_POSE_INPUT,
                      bothHands, 2, &g_aimPoseAction) &&
         createAction(g_actionSet, "grip_pose", "Grip pose", XR_ACTION_TYPE_POSE_INPUT,
@@ -191,6 +197,8 @@ NativeResult xr_input_init(XrInstance instance, XrSession session) {
         {g_thumbstickAction, "/user/hand/right/input/thumbstick"},
         // S1271: only the LEFT menu button is application-bindable on Touch controllers.
         {g_menuAction, "/user/hand/left/input/menu/click"},
+        {g_backAction, "/user/hand/left/input/y/click"},
+        {g_backAction, "/user/hand/right/input/b/click"},
         {g_aimPoseAction, "/user/hand/left/input/aim/pose"},
         {g_aimPoseAction, "/user/hand/right/input/aim/pose"},
         {g_gripPoseAction, "/user/hand/left/input/grip/pose"},
@@ -264,6 +272,17 @@ NativeResult xr_input_init(XrInstance instance, XrSession session) {
     return NativeResult::Ok;
 }
 
+void xr_input_reset_interaction_state() {
+    for (int hand = 0; hand < 2; ++hand) {
+        g_prevTriggerDownState[hand] = false;
+        g_handGestureSuppress[hand] = false;
+        g_prevHandMenuDown[hand] = false;
+        g_handInputStates[hand].gripIsModifier = false;
+        g_handInputStates[hand].triggerDown = false;
+        g_handInputStates[hand].triggerClicked = false;
+    }
+}
+
 void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
     if (g_actionSet == XR_NULL_HANDLE) return;
 
@@ -294,6 +313,8 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
         state.thumbstickX = 0.0f;
         state.thumbstickY = 0.0f;
         state.menuClicked = false;
+        state.backClicked = false;
+        state.systemGestureActive = false;
         // S0290 (owner feedback round 2 2026-05-22): explicitly reset poses to identity so
         // a lost-then-restored tracking frame does not leave the previous frame's stale
         // pose around. Stale pointerPose was the root cause of "random ray stripes" the
@@ -303,7 +324,10 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
         state.gripPose.position = {0.0f, 0.0f, 0.0f};
         state.gripPose.orientation = {0.0f, 0.0f, 0.0f, 1.0f};
 
-        // Check if hand joints are tracking to set the hand tracking flag
+        // Check if hand joints are tracking to set the hand tracking flag and read Meta aim state
+        bool hasAimFb = false;
+        bool aimValidFb = false;
+        XrHandTrackingAimStateFB aimStateFb{XR_TYPE_HAND_TRACKING_AIM_STATE_FB};
         if (pfnLocateHandJointsEXT) {
             XrHandTrackerEXT tracker = (hand == 0) ? g_leftHandTracker : g_rightHandTracker;
             if (tracker != XR_NULL_HANDLE) {
@@ -311,17 +335,43 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
                 locateInfo.baseSpace = baseSpace;
                 locateInfo.time = predictedTime;
 
-                // Allocate joint array
+                // Allocate joint array and chain XR_FB_hand_tracking_aim for system gesture & menu bits
                 XrHandJointLocationEXT jointLocations[XR_HAND_JOINT_COUNT_EXT];
                 XrHandJointLocationsEXT locations{XR_TYPE_HAND_JOINT_LOCATIONS_EXT};
+                locations.next = &aimStateFb;
                 locations.jointCount = XR_HAND_JOINT_COUNT_EXT;
                 locations.jointLocations = jointLocations;
 
                 XrResult locResult = pfnLocateHandJointsEXT(tracker, &locateInfo, &locations);
                 if (XR_SUCCEEDED(locResult) && locations.isActive) {
                     state.isHand = true;
+                    hasAimFb = (aimStateFb.status & XR_HAND_TRACKING_AIM_COMPUTED_BIT_FB) != 0;
+                    aimValidFb = hasAimFb && ((aimStateFb.status & XR_HAND_TRACKING_AIM_VALID_BIT_FB) != 0);
+                    if (hasAimFb && ((aimStateFb.status & XR_HAND_TRACKING_AIM_SYSTEM_GESTURE_BIT_FB) != 0)) {
+                        state.systemGestureActive = true;
+                        g_handGestureSuppress[hand] = true;
+                    }
                 }
             }
+        }
+
+        // VRC.Quest.Input.7: reset edge latches when switching between hands and controllers.
+        if (state.isHand != g_prevIsHand[hand]) {
+            g_prevTriggerDownState[hand] = false;
+            g_handGestureSuppress[hand] = false;
+            g_prevHandMenuDown[hand] = false;
+            state.gripIsModifier = false;
+            g_prevIsHand[hand] = state.isHand;
+        }
+
+        if (state.isHand && !state.systemGestureActive && hasAimFb) {
+            const bool handMenuDown = (aimStateFb.status & XR_HAND_TRACKING_AIM_MENU_PRESSED_BIT_FB) != 0;
+            if (handMenuDown && !g_prevHandMenuDown[hand]) {
+                state.menuClicked = true;
+            }
+            g_prevHandMenuDown[hand] = handMenuDown;
+        } else {
+            g_prevHandMenuDown[hand] = false;
         }
 
         // Poll Exit Action
@@ -348,7 +398,7 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
         // alone - but isActive can be true while xrLocateSpace fails or returns invalid flags,
         // in which case the ray downstream used a stale or zero-pose and appeared at random
         // positions. Tracking-lost = no ray rendered.
-        if (aimState.isActive) {
+        if (aimState.isActive && !state.systemGestureActive && (!state.isHand || !hasAimFb || aimValidFb)) {
             XrSpace aimSpace = (hand == 0) ? g_leftAimSpace : g_rightAimSpace;
             if (aimSpace != XR_NULL_HANDLE) {
                 XrSpaceLocation aimLoc{XR_TYPE_SPACE_LOCATION};
@@ -359,6 +409,10 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
                     state.active = true;
                 }
             }
+        }
+        if (state.isHand && !state.systemGestureActive && !state.active && aimValidFb) {
+            state.pointerPose = aimStateFb.aimPose;
+            state.active = true;
         }
 
         XrActionStateGetInfo gripPoseGetInfo{XR_TYPE_ACTION_STATE_GET_INFO};
@@ -385,11 +439,27 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
         XrActionStateFloat selectState{XR_TYPE_ACTION_STATE_FLOAT};
         if (xrGetActionStateFloat(g_session, &selectGetInfo, &selectState) == XR_SUCCESS && selectState.isActive) {
             state.triggerValue = selectState.currentState;
-            const bool isDown = (selectState.currentState >= 0.4f);
-            state.triggerClicked = (isDown && !g_prevTriggerDownState[hand]);
-            state.triggerDown = isDown;
-            g_prevTriggerDownState[hand] = isDown;
+            if (state.isHand && (state.systemGestureActive || g_handGestureSuppress[hand])) {
+                if (!state.systemGestureActive && selectState.currentState < 0.2f) {
+                    g_handGestureSuppress[hand] = false;
+                }
+                g_prevTriggerDownState[hand] = false;
+            } else if (state.isHand && hasAimFb && !aimValidFb) {
+                g_prevTriggerDownState[hand] = false;
+            } else {
+                const bool isDown = state.isHand
+                    ? (g_prevTriggerDownState[hand]
+                        ? (selectState.currentState >= 0.3f)
+                        : (selectState.currentState >= 0.7f))
+                    : (selectState.currentState >= 0.4f);
+                state.triggerClicked = (isDown && !g_prevTriggerDownState[hand]);
+                state.triggerDown = isDown;
+                g_prevTriggerDownState[hand] = isDown;
+            }
         } else {
+            if (!state.systemGestureActive) {
+                g_handGestureSuppress[hand] = false;
+            }
             g_prevTriggerDownState[hand] = false;
         }
 
@@ -398,12 +468,16 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
         gripGetInfo.action = g_gripAction;
         gripGetInfo.subactionPath = subactionPaths[hand];
         XrActionStateFloat gripState{XR_TYPE_ACTION_STATE_FLOAT};
-        if (xrGetActionStateFloat(g_session, &gripGetInfo, &gripState) == XR_SUCCESS && gripState.isActive) {
+        if (!state.systemGestureActive &&
+            xrGetActionStateFloat(g_session, &gripGetInfo, &gripState) == XR_SUCCESS &&
+            gripState.isActive) {
             state.gripDown = (gripState.currentState >= 0.4f);
             // S1240: the modifier latch lives exactly as long as the hold that set it.
             if (!state.gripDown) {
                 state.gripIsModifier = false;
             }
+        } else {
+            state.gripIsModifier = false;
         }
 
         // S1271: poll the left menu button. changedSinceLastSync + currentState is the rising
@@ -415,8 +489,20 @@ void xr_input_poll(XrSpace baseSpace, XrTime predictedTime) {
             menuGetInfo.subactionPath = subactionPaths[hand];
             XrActionStateBoolean menuState{XR_TYPE_ACTION_STATE_BOOLEAN};
             if (xrGetActionStateBoolean(g_session, &menuGetInfo, &menuState) == XR_SUCCESS) {
-                state.menuClicked =
-                    menuState.isActive && menuState.changedSinceLastSync && menuState.currentState;
+                if (menuState.isActive && menuState.changedSinceLastSync && menuState.currentState) {
+                    state.menuClicked = true;
+                }
+            }
+        }
+
+        if (g_backAction != XR_NULL_HANDLE) {
+            XrActionStateGetInfo backGetInfo{XR_TYPE_ACTION_STATE_GET_INFO};
+            backGetInfo.action = g_backAction;
+            backGetInfo.subactionPath = subactionPaths[hand];
+            XrActionStateBoolean backState{XR_TYPE_ACTION_STATE_BOOLEAN};
+            if (xrGetActionStateBoolean(g_session, &backGetInfo, &backState) == XR_SUCCESS) {
+                state.backClicked =
+                    backState.isActive && backState.changedSinceLastSync && backState.currentState;
             }
         }
 
@@ -500,6 +586,7 @@ void xr_input_shutdown() {
         g_gripAction = XR_NULL_HANDLE;
         g_thumbstickAction = XR_NULL_HANDLE;
         g_menuAction = XR_NULL_HANDLE;
+        g_backAction = XR_NULL_HANDLE;
         g_aimPoseAction = XR_NULL_HANDLE;
         g_gripPoseAction = XR_NULL_HANDLE;
         g_hapticAction = XR_NULL_HANDLE;

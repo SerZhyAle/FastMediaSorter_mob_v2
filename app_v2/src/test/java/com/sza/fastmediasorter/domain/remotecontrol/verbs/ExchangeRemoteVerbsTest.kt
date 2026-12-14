@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.domain.remotecontrol.verbs
 
+import android.content.Context
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.broadcast.BroadcastState
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
@@ -160,8 +162,9 @@ class ExchangeRemoteVerbsTest {
             coEvery { getById(7L) } returns op
             coEvery { getById(99L) } returns null
         }
+        val resources = mockk<ResourceRepository>()
         val scheduler = mockk<WorkManagerScheduler>(relaxed = true)
-        val verb = ScheduleRunRemoteVerb(ops, scheduler)
+        val verb = ScheduleRunRemoteVerb(ops, resources, scheduler)
 
         val missing = verb.run(JsonObject().apply { addProperty("id", 99L) })
         assertEquals(RemoteCommandAnswer.REASON_TARGET_MISSING, missing.reason)
@@ -215,10 +218,75 @@ class ExchangeRemoteVerbsTest {
         )
         assertEquals(5L, added.data?.get("id")?.asLong)
 
-        val removeVerb = ScheduleRemoveRemoteVerb(opsRepo, delete, scheduler)
+        val removeVerb = ScheduleRemoveRemoteVerb(opsRepo, resources, delete, scheduler)
         assertEquals(RemoteConfirm.DEVICE, removeVerb.spec.confirm)
         val removed = removeVerb.run(JsonObject().apply { addProperty("id", 5L) })
         assertEquals(5L, removed.data?.get("removedId")?.asLong)
         coVerify(exactly = 1) { delete(5L) }
+    }
+
+    @Test
+    fun `schedule remove and run describeForPrompt format task in words and fall back when missing`() = runTest {
+        val context = mockk<Context>()
+        every { context.getString(R.string.scheduled_ops_op_copy) } returns "Copy"
+        every { context.getString(R.string.scheduled_op_interval_h, 24) } returns "24h"
+        every { context.getString(R.string.scheduled_op_schedule_summary, "00:30", "24h") } returns
+            "At 00:30 - Every 24h"
+        every {
+            context.getString(
+                R.string.remote_command_verb_schedule_remove_task,
+                "Copy: src -> Downloads, At 00:30 - Every 24h",
+            )
+        } returns "Remove scheduled task: Copy: src -> Downloads, At 00:30 - Every 24h"
+        every {
+            context.getString(
+                R.string.remote_command_verb_schedule_run_task,
+                "Copy: src -> Downloads, At 00:30 - Every 24h",
+            )
+        } returns "Run scheduled task now: Copy: src -> Downloads, At 00:30 - Every 24h"
+        every { context.getString(R.string.remote_command_verb_schedule_remove_id, 99L) } returns
+            "Remove scheduled task #99"
+        every { context.getString(R.string.remote_command_verb_schedule_run_id, 99L) } returns
+            "Run scheduled task #99 now"
+
+        val src = MediaResource(id = 10L, name = "src", path = "/sdcard/src", type = ResourceType.LOCAL)
+        val dst = MediaResource(id = 20L, name = "Downloads", path = "/sdcard/Downloads", type = ResourceType.LOCAL)
+        val resources = mockk<ResourceRepository> {
+            coEvery { getResourceById(10L) } returns src
+            coEvery { getResourceById(20L) } returns dst
+        }
+        val op = ScheduledOperation(
+            id = 3L,
+            sourceResourceId = 10L,
+            operationType = ScheduledOpType.COPY,
+            targetResourceId = 20L,
+            timeFilter = TimeFilter.ALL,
+            startTimeHour = 0,
+            startTimeMinute = 30,
+            intervalHours = 24,
+            intervalMinutes = 0,
+        )
+        val ops = mockk<ScheduledOperationRepository> {
+            coEvery { getById(3L) } returns op
+            coEvery { getById(99L) } returns null
+        }
+        val delete = mockk<DeleteScheduledOperationUseCase>(relaxed = true)
+        val scheduler = mockk<WorkManagerScheduler>(relaxed = true)
+        val removeVerb = ScheduleRemoveRemoteVerb(ops, resources, delete, scheduler)
+        val runVerb = ScheduleRunRemoteVerb(ops, resources, scheduler)
+
+        val presentArgs = JsonObject().apply { addProperty("id", 3L) }
+        val missingArgs = JsonObject().apply { addProperty("id", 99L) }
+
+        assertEquals(
+            "Remove scheduled task: Copy: src -> Downloads, At 00:30 - Every 24h",
+            removeVerb.describeForPrompt(context, presentArgs),
+        )
+        assertEquals(
+            "Run scheduled task now: Copy: src -> Downloads, At 00:30 - Every 24h",
+            runVerb.describeForPrompt(context, presentArgs),
+        )
+        assertEquals("Remove scheduled task #99", removeVerb.describeForPrompt(context, missingArgs))
+        assertEquals("Run scheduled task #99 now", runVerb.describeForPrompt(context, missingArgs))
     }
 }

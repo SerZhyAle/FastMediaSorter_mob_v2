@@ -215,7 +215,11 @@ class BrowseResourceLoadManager(
                     filter = it.filter ?: restoredFilter,
                     isSubfolderMode = initialSubfolderMode,
                     currentPath = null,
-                    pathStack = emptyList()
+                    pathStack = emptyList(),
+                    currentFolderName = null,
+                    folderNameStack = emptyList(),
+                    filteredOutCount = 0,
+                    typeGatedOutCount = 0,
                 )
             }
 
@@ -465,7 +469,7 @@ class BrowseResourceLoadManager(
      * not look again. S1584: re-count with the size ceilings lifted, so a folder emptied by the size
      * filter can be told apart from a folder that is genuinely empty, and say which one happened.
      */
-    private suspend fun reportFilterSuppressedFiles(
+    internal suspend fun reportFilterSuppressedFiles(
         resource: MediaResource,
         scanFilter: ScanFilter,
         unfilteredFileCount: Int
@@ -476,15 +480,27 @@ class BrowseResourceLoadManager(
             clearSuppressedCounts()
             return
         }
+        val currentState = stateFlow.value
+        val inSubfolderMode = currentState.isSubfolderMode
+        val effectivePath = if (inSubfolderMode) currentState.currentPath ?: resource.path else resource.path
+        val effectiveScanSubdirectories = if (inSubfolderMode) false else resource.scanSubdirectories
+        val showHiddenFiles = getSettings().showHiddenFiles || resource.showHiddenFiles
         val unbounded = resolveScanFilter.withoutSizeBounds(scanFilter)
         val hasSizeBounds = unbounded.sizeFilter != scanFilter.sizeFilter
         if (unfilteredFileCount > 0) {
             val sizeSuppressed = if (
                 hasSizeBounds &&
                 resource.type == ResourceType.LOCAL &&
-                !stateFlow.value.isSubfolderMode
+                !inSubfolderMode
             ) {
-                val unboundedCount = probeSuppressedCount(resource, unbounded, "size-filter-partial")
+                val unboundedCount = probeSuppressedCount(
+                    resource,
+                    unbounded,
+                    effectivePath,
+                    effectiveScanSubdirectories,
+                    showHiddenFiles,
+                    "size-filter-partial",
+                )
                 (unboundedCount - unfilteredFileCount).coerceAtLeast(0)
             } else {
                 0
@@ -497,7 +513,14 @@ class BrowseResourceLoadManager(
         val sizeSuppressed = if (!hasSizeBounds) {
             0
         } else {
-            probeSuppressedCount(resource, unbounded, "size-filter")
+            probeSuppressedCount(
+                resource,
+                unbounded,
+                effectivePath,
+                effectiveScanSubdirectories,
+                showHiddenFiles,
+                "size-filter",
+            )
         }
         // S1696: a globally switched-off media type is the second way this list can be empty while
         // the folder is not. Probed only when the size filter did not already explain the emptiness -
@@ -506,7 +529,14 @@ class BrowseResourceLoadManager(
         val typeSuppressed = if (sizeSuppressed > 0 || ungated.mediaTypes == scanFilter.mediaTypes) {
             0
         } else {
-            probeSuppressedCount(resource, ungated, "type-gate")
+            probeSuppressedCount(
+                resource,
+                ungated,
+                effectivePath,
+                effectiveScanSubdirectories,
+                showHiddenFiles,
+                "type-gate",
+            )
         }
         updateState { it.copy(filteredOutCount = sizeSuppressed, typeGatedOutCount = typeSuppressed) }
     }
@@ -522,17 +552,22 @@ class BrowseResourceLoadManager(
      * emptied it. The probe is an explanation: failing to explain must not turn an empty list into
      * an error, so a failure falls back to the plain empty state.
      */
+    @Suppress("LongParameterList")
     private suspend fun probeSuppressedCount(
         resource: MediaResource,
         widened: ScanFilter,
+        effectivePath: String,
+        scanSubdirectories: Boolean,
+        showHiddenFiles: Boolean,
         probeName: String
     ): Int = try {
         mediaScannerFactory.getScanner(resource.type).getFileCount(
-            path = resource.path,
+            path = effectivePath,
             supportedTypes = widened.mediaTypes,
             sizeFilter = widened.sizeFilter,
             credentialsId = resource.credentialsId,
-            scanSubdirectories = resource.scanSubdirectories
+            scanSubdirectories = scanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
         )
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e

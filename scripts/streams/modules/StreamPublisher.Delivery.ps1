@@ -145,6 +145,8 @@ function Invoke-CatalogMaintenance {
         $statusByUrl = @{}
         foreach ($p in $probed) { $statusByUrl[[string]$p.url] = [string]$p.liveness_status }
         foreach ($r in $allRows) {
+            # A replayed report may cover a subset of the bank; a row it never measured keeps its flag.
+            if (-not $statusByUrl.ContainsKey([string]$r.url)) { continue }
             $acc = if ($statusByUrl[[string]$r.url] -eq 'geo') { 'geo' } else { '' }
             if ($r.PSObject.Properties['access']) { $r.access = $acc }
             else { Add-Member -InputObject $r -NotePropertyName 'access' -NotePropertyValue $acc -Force }

@@ -13,12 +13,11 @@ import android.graphics.Rect
 object OcrLineGeometry {
 
     /**
-     * How many times taller than the line's median a word must be before it can be called an artifact.
-     *
-     * Inherited from the neighbouring project's measurement, not derived on our own material. S2065 owns
-     * deriving it; until then, changing it here is a guess with a number attached.
+     * [DERIVED] How many times taller than the line's median a non-alphanumeric word must be before
+     * it is treated as an artifact (`ocr-overlay-accuracy.md` section 21: bracketed between the
+     * 1.4444 misread-pronoun floor and 1.8333 PSM 11 / 2.1250 PSM 6 tall border and icon artifacts).
      */
-    const val DEFAULT_MAX_HEIGHT_RATIO: Float = 2.0f
+    const val DEFAULT_MAX_HEIGHT_RATIO: Float = 1.8f
 
     /**
      * Type size of [block] in pixels: the median height of its words.

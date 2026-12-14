@@ -42,6 +42,8 @@ struct HandInputState {
     // S1271: rising edge of the controller menu button (bound on the left hand only - the right
     // "menu" position is the Meta system button and cannot be bound by applications).
     bool menuClicked{false};
+    bool backClicked{false};
+    bool systemGestureActive{false};
 };
 
 // Symmetrically tracks left (0) and right (1) input sources.
@@ -58,5 +60,8 @@ void xr_input_apply_haptic(int hand, float durationSeconds, float frequency, flo
 
 // Clean up hand trackers and action sets.
 void xr_input_shutdown();
+
+// Reset edge/gesture latches across session transitions or interaction profile switches (VRC.Quest.Input.7).
+void xr_input_reset_interaction_state();
 
 } // namespace fms::xr

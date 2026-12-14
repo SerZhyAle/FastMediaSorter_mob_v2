@@ -80,4 +80,7 @@
     <string name="vr_legend_input_panel_buttons">СКРЫТЬ / ВЫХОД на панели</string>
     <string name="vr_legend_action_panel_buttons">Те же два действия кнопками</string>
     <string name="vr_legend_footer">Нажмите курок, чтобы продолжить. Кнопка СПРАВКА на панели покажет это снова.</string>
+    <string name="vr_browse_up">ВВЕРХ</string>
+    <string name="vr_browse_grid">СЕТКА</string>
+    <string name="vr_browse_open_failed">Не удалось открыть этот файл в VR. Выберите другую плитку или откройте его в обычном плеере.</string>
 </resources>

@@ -433,4 +433,12 @@
     <string name="exchange_devices_watch_open_settings">Открыть настройки</string>
     <string name="exchange_failure_no_other_device">В этом аккаунте пока нет других ваших устройств. Сначала войдите в него на другом устройстве.</string>
     <string name="exchange_clipboard_own_value">Вы отправили это с этого телефона. Оно откроется на других ваших устройствах.</string>
+    <string name="exchange_failure_no_receiver_file">Целевое устройство не принимает входящие файлы. Включите приём файлов на этом устройстве.</string>
+    <string name="exchange_failure_limit_reached_file">Сервер не может принять эти файлы: превышен лимит размера или очередь передачи заполнена.</string>
+    <string name="exchange_failure_capacity_file">Сервер сейчас занят. Попробуйте отправить файлы позже.</string>
+    <string name="exchange_file_inbox_channel_name">Полученные файлы</string>
+    <string name="exchange_file_inbox_received_single">Получен файл от %1$s</string>
+    <string name="exchange_file_inbox_received_multiple">Получено файлов от %2$s: %1$d</string>
+    <string name="exchange_file_inbox_received_body_single">%1$s сохранён в папку входящих</string>
+    <string name="exchange_file_inbox_received_body_multiple">Сохранено в папку входящих: %1$s</string>
 </resources>

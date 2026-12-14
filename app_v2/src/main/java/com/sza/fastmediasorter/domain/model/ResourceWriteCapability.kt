@@ -11,9 +11,9 @@ package com.sza.fastmediasorter.domain.model
  * reading this file, so it is stated as an enumeration that can - keep it that way, and keep it current.
  *
  * Callers resolving through this helper: folder creation, text note creation, drawing creation,
- * Quick Sort destination assignment, the player's prepare-for-write path, and - since S2646 - the
- * browse affordance policies for text note, drawing and capture destination plus the
- * destination-list filter.
+ * Quick Sort destination assignment, the player's prepare-for-write path, the ResourceAdapter
+ * read-only lock indicator, and - since S2646 - the browse affordance policies for text note,
+ * drawing and capture destination plus the destination-list filter.
  *
  * Still reading [MediaResource.isReadOnly] alone: the scheduled-operation engine
  * (`ExecuteScheduledOperationUseCase`, S4260). It enforces only the user policy up front, because a

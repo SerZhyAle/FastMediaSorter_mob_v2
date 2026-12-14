@@ -381,6 +381,7 @@ class ExchangeReceiverControlStreams internal constructor(
             DeviceExchangeEnvelope.TYPE_COMMAND_REQUEST,
             DeviceExchangeEnvelope.TYPE_COMMAND_RESULT,
             DeviceExchangeEnvelope.TYPE_TICKET_ARRIVED,
+            DeviceExchangeEnvelope.TYPE_FILE_ARRIVED,
         )
         val KEEPALIVE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_KEEPALIVE)
         val BYE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BYE)

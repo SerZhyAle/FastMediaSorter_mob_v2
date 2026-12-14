@@ -10,9 +10,9 @@ Ordenar es para lo que existe la app:
 • Papelera con 5 minutos para recuperar, miniaturas, orden y filtros avanzados, selección múltiple y reordenar arrastrando.
 • Comparte una carpeta de red como código QR: otro dispositivo se suma con solo escanearlo.
 
-Por qué la app pide acceso a todos los archivos:
+Por qué la versión de Google Play usa permisos de contenido multimedia:
 
-Ordenar tiene que alcanzar las carpetas que eliges, no solo el almacenamiento privado de la app - un organizador de archivos que no puede escribir en tu carpeta de destino no hace absolutamente nada. Por eso se solicita el permiso a todos los archivos, y sobre él se apoya el flujo de trabajo principal. Nada sale de tu dispositivo por ello: no hay cuenta ni telemetría.
+La versión de Google Play usa los permisos de Android para organizar fotos, videos y audio en tu biblioteca multimedia compartida. No solicita el permiso independiente de acceso a todos los archivos.
 
 Por qué la app pide la ubicación:
 

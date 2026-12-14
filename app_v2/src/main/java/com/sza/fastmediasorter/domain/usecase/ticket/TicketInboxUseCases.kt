@@ -73,6 +73,9 @@ class ObserveTicketOutboxUseCase @Inject constructor(private val repository: Tic
 
     suspend fun findDuplicate(draft: TicketDraft): TicketOutboxEntry? = repository.findDuplicate(draft)
 
+    /** S5601: upload queued/waiting packets immediately without waiting for any running status sync. */
+    suspend fun deliverQueued(): TicketDeliveryReport = repository.deliverQueued()
+
     suspend fun discard(packetId: String) = repository.discard(packetId)
 
     suspend fun resend(packetId: String): Result<String> = repository.resend(packetId)

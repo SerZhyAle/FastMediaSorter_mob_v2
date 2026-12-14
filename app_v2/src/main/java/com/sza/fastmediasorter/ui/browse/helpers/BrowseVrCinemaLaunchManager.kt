@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.core.xr.StartVrPlaybackUseCase
 import com.sza.fastmediasorter.core.xr.VrLaunchMode
 import com.sza.fastmediasorter.core.xr.VrLaunchPlaylistFactory
 import com.sza.fastmediasorter.core.xr.VrLaunchPoint
+import com.sza.fastmediasorter.core.xr.VrLaunchUnavailableReason
 import com.sza.fastmediasorter.core.xr.VrMediaType
 import com.sza.fastmediasorter.core.xr.XrDetectionFacade
 import com.sza.fastmediasorter.core.xr.XrDetectionState
@@ -80,12 +81,18 @@ class BrowseVrCinemaLaunchManager @Inject constructor(
                 snapshot = null,
                 playlist = playlist,
                 playlistIndex = playlistIndex,
+                displayTitle = file.name,
             )
             when (val result = startVrPlaybackUseCase(request, returnTarget = null)) {
                 StartVrPlaybackUseCase.DispatchResult.Started -> Unit
                 is StartVrPlaybackUseCase.DispatchResult.Unavailable -> {
                     Timber.i("VR cinema launch unavailable reason=%s", result.reason)
-                    toastUnavailable()
+                    val msgRes = when (result.reason) {
+                        VrLaunchUnavailableReason.InvalidUri,
+                        VrLaunchUnavailableReason.NotYetSupported -> R.string.vr_cinema_local_only
+                        else -> R.string.vr_cinema_launch_unavailable
+                    }
+                    Toast.makeText(context, msgRes, Toast.LENGTH_SHORT).show()
                 }
                 is StartVrPlaybackUseCase.DispatchResult.Failed -> {
                     Timber.w("VR cinema launch failed msg=%s", result.message)

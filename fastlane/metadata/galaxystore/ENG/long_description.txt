@@ -1,0 +1,31 @@
+Fast Media Sorter is a file organizer. You open a source folder, look at each file once, and send it where it belongs - one decision per file, until the folder is empty. Around that core it grows into a complete shell for your phone or tablet.
+
+Sorting files into folders you choose:
+
+• You choose the folders on both sides - DCIM, Downloads, chat media, an SD card, a USB drive, an SMB/CIFS, FTP or SFTP share, Google Drive, OneDrive or Dropbox.
+• Decide and move on - copy, move, rename or delete, then straight to the next file.
+• Every file type, not only media - photos, video, music, PDF, EPUB, text and archives.
+• Batch operations across folders and protocols, including cross-cloud transfers with progress and ETA.
+• Scheduled operations - set up a transfer between two folders once and let it run on its own.
+• Trash with a 5-minute recovery window, thumbnails, sort and filters, multi-select and drag-to-reorder.
+• Share a network folder as a QR code that another device scans to join.
+
+What the rest of the app does:
+
+• Media player - you see a file before you decide about it, so the viewers are built in: photos with crop, filters and OCR, video with Picture-in-Picture and 360°, music with lyrics and Chromecast, PDF and EPUB with text-to-speech, slideshows.
+• Home screen - make it your home screen if you like, with gadgets, widgets, clock, weather and a taskbar. It is your choice, and you can switch back at any time.
+• Live streams - a catalogue of free public radio and TV streams, plus your own links, with search, topic filters and now-playing information.
+• App launching - every installed app on one screen, app shortcuts and a quick-launch panel.
+• Everyday tools - a camera that shoots into your folder, offline OCR and translation, text editor, calculator, stopwatch.
+• Device monitoring - network connections, system information and automatic power saving.
+
+Permissions and privacy:
+
+There are no ads, no analytics and no tracking, and the core needs no account. Location, camera and microphone are optional and used only by the features that need them. Location writes coordinates into the photos and videos you shoot with the built-in camera, draws the compass, speed, altitude and map gadgets, and fills the satellite and Wi-Fi sections of the network monitor. It is never read in the background. Deny it and everything else keeps working.
+
+Every screen works with a keyboard, TV remote / D-pad or gamepad, and home-screen widgets start a resource, continue reading or play random music.
+
+Local, SMB, FTP and SFTP browsing and the image, video, audio, PDF and EPUB viewers work without any account. The source code is open under Apache License 2.0.
+
+Source and issues: https://github.com/SerZhyAle/FastMediaSorter_mob_v2
+User guide: https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/

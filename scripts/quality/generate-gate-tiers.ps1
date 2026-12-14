@@ -39,12 +39,16 @@
     Only records newer than this count. Defaults to 30, so a gate that was made faster or slower is judged on
     its current shape.
 
+.PARAMETER OnlyGate
+    Refresh one measured post-change label and its associated script rows in an existing registry.
+    All other rows are retained. The registry must use the requested timing settings.
+
 .PARAMETER Check
     Write nothing; exit 1 when the registry on disk differs from what the journal now says.
 
 .NOTES
     Exit codes: 0 registry written (or, with -Check, unchanged); 1 -Check found the registry stale;
-    2 the journal is missing or empty, so nothing was derived.
+    2 telemetry or the existing registry does not support the requested derivation.
 #>
 [CmdletBinding()]
 param(
@@ -53,7 +57,8 @@ param(
     [double]$FastSeconds = 5.0,
     [int]$MinRuns = 5,
     [int]$WindowDays = 30,
-    [switch]$Check
+    [switch]$Check,
+    [string]$OnlyGate
 )
 
 Set-StrictMode -Version Latest
@@ -190,6 +195,27 @@ $registry = [ordered]@{
     gates           = $gateTable
     scripts         = $scriptTable
     targets         = $targets
+}
+
+if ($OnlyGate) {
+    try {
+        $existing = Get-Content -LiteralPath $Out -Raw | ConvertFrom-Json -AsHashtable
+        if ($existing.fastLineSeconds -ne $FastSeconds -or $existing.minRuns -ne $MinRuns -or
+            $existing.windowDays -ne $WindowDays -or -not $gateTable.Contains($OnlyGate)) {
+            throw 'The timing settings must match the registry and the gate must have executed samples.'
+        }
+        $existing.gates[$OnlyGate] = $gateTable[$OnlyGate]
+        foreach ($var in $argvLabels.Keys) {
+            if ($OnlyGate -in $argvLabels[$var] -and $argvScript.ContainsKey($var)) {
+                $scriptName = $argvScript[$var]
+                $existing.scripts[$scriptName] = $scriptTable[$scriptName]
+            }
+        }
+        $registry = $existing
+    } catch {
+        Write-Error "generate-gate-tiers: COULD NOT VERIFY - $($_.Exception.Message)" -ErrorAction Continue
+        exit 2
+    }
 }
 $json = $registry | ConvertTo-Json -Depth 6
 

@@ -49,15 +49,18 @@
     genres : radio-browser community DB by exact tag (AUDIO), top by clickcount.
     geo    : radio-browser by country + iptv-org by country (under-represented regions).
     webcam : curated public 24/7 HLS webcams (weather, wildlife, beaches, zoo animals), liveness-filtered.
+    iptvindex : opt-in; every channel of the iptv-org index, no allowlist and no row cap, one playing
+             address per channel. -IptvIdPattern narrows it by channel id.
 
-  Inclusion policy: retain only a reachable stream whose broadcaster provenance is explicit:
-  direct broadcaster/public-institution feed, or an iptv-org record that passes the maintained
-  official channel-and-host allowlist. Liveness confirms playback but never proves provenance.
+  Inclusion policy (owner ruling 2026-12-13): a channel that plays belongs in the catalog, whoever
+  transmits it; one that does not play does not. The allowlist of the livetv and geo axes only keeps
+  a routine run short, it is not a condition for a row to ship.
 
 .EXAMPLE
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -PreviewOnly
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis genres,geo -PerQuery 30
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis iptvindex -IptvIdPattern '^[t-z]' -Throttle 32
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -Throttle 80
@@ -78,7 +81,7 @@ param(
     # The S1476 axes (iptvcam..xiph, language) are opt-in only: they are not in the default set, so a
     # routine collection run keeps its current cost and shape.
     [ValidateSet('official', 'livetv', 'genres', 'geo', 'webcam',
-        'iptvcam', 'tfl', 'webradiodb', 'radioparadise', 'akc', 'lautfm', 'xiph', 'language')]
+        'iptvindex', 'iptvcam', 'tfl', 'webradiodb', 'radioparadise', 'akc', 'lautfm', 'xiph', 'language')]
     [string[]]$Axis = @('official', 'livetv', 'genres', 'geo', 'webcam'),
 
     # How many laut.fm station images to pull into the artwork cache during an ingest. 0 = none.
@@ -87,6 +90,8 @@ param(
     [int]$LautFmImageBudget = 0,
 
     [int]$PerQuery = 20,
+    # Regular expression over the iptv-org channel id for the 'iptvindex' axis; empty = the whole index.
+    [string]$IptvIdPattern = '',
     [int]$LivenessTimeoutSec = 12,
     [int]$Throttle = 12,
     [switch]$SkipLiveness,
@@ -415,6 +420,14 @@ if ($Axis -contains 'webcam') {
     $r | ForEach-Object { $all.Add($_) }
 }
 
+if ($Axis -contains 'iptvindex') {
+    Write-Host '* iptv-org whole index ..' -ForegroundColor Yellow
+    $r = @(Get-IptvIndexCandidates -axis 'iptvindex' -idPattern $IptvIdPattern)
+    $channelCount = @($r | Select-Object -ExpandProperty channel_key -Unique).Count
+    Write-Host ("    iptv-org index: {0} address(es) of {1} channel(s)" -f $r.Count, $channelCount)
+    $r | ForEach-Object { $all.Add($_) }
+}
+
 if ($Axis -contains 'iptvcam') {
     Write-Host '* iptv-org weather / outdoor / travel / relax cams ..' -ForegroundColor Yellow
     $r = Get-IptvWebcamCandidates -axis 'iptvcam'
@@ -482,6 +495,7 @@ else {
     Write-Warning "Existing CSV not found: $ExistingCsv (catalog will be created on apply)"
 }
 
+$coveredChannels = Get-CoveredIndexChannels -Candidates $all -KnownUrls $existingUrls -KnownRows $existing
 $batchUrls = [System.Collections.Generic.HashSet[string]]::new()
 $deduped = [System.Collections.Generic.List[object]]::new()
 foreach ($c in $all) {
@@ -489,6 +503,7 @@ foreach ($c in $all) {
     $h = Get-Host2 $c.url
     $nameKey = "$h|$($c.name.ToLowerInvariant())"
     if ($existingUrls.Contains($u) -or $existingKeys.Contains($nameKey)) { $c.dup = 'in-catalog'; continue }
+    if ($c.channel_key -and $coveredChannels.Contains($c.channel_key)) { $c.dup = 'channel-in-catalog'; continue }
     if (-not $batchUrls.Add($u)) { $c.dup = 'in-batch'; continue }
     $deduped.Add($c)
 }
@@ -524,6 +539,8 @@ if (-not $SkipLiveness -and $deduped.Count -gt 0) {
     }
 }
 
+Select-BestIndexFeeds -Rows $deduped
+
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 $candPath = Join-Path $OutDir 'stream-candidates.csv'
 $reportPath = Join-Path $OutDir 'stream-candidates-report.csv'
@@ -536,7 +553,7 @@ $sorted = $deduped | Sort-Object `
 $reportColumns = $Schema + @('axis', 'score', 'liveness_status', 'http_code', 'liveness_note', 'signal_bytes', 'dup')
 Write-CsvUtf8 -Rows $sorted -Path $reportPath -Columns $reportColumns
 
-$keep = if ($SkipLiveness) { $sorted } else { $sorted | Where-Object { $_.liveness_status -eq 'alive' } }
+$keep = $sorted | Where-Object { $_.dup -ne 'channel-alternate' -and ($SkipLiveness -or $_.liveness_status -eq 'alive') }
 Write-CsvUtf8 -Rows $keep -Path $candPath -Columns $Schema
 
 Show-LivenessSummary -Rows $sorted -Title '=== Candidate liveness summary ==='

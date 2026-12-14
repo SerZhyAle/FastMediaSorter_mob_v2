@@ -429,4 +429,12 @@
     <string name="exchange_devices_watch_open_settings">Open Settings</string>
     <string name="exchange_failure_no_other_device">You have no other device in this account yet. Sign in to it on another device first.</string>
     <string name="exchange_clipboard_own_value">You sent this from this phone. It opens on your other devices.</string>
+    <string name="exchange_failure_no_receiver_file">The target device does not accept incoming files. Turn on receiving files on that device.</string>
+    <string name="exchange_failure_limit_reached_file">The server cannot hold these files: they exceed its size limit or the transfer queue is full.</string>
+    <string name="exchange_failure_capacity_file">The server is busy right now. Try sending the files again later.</string>
+    <string name="exchange_file_inbox_channel_name">Received files</string>
+    <string name="exchange_file_inbox_received_single">Received file from %1$s</string>
+    <string name="exchange_file_inbox_received_multiple">Received %1$d files from %2$s</string>
+    <string name="exchange_file_inbox_received_body_single">%1$s saved to incoming folder</string>
+    <string name="exchange_file_inbox_received_body_multiple">Saved to incoming folder: %1$s</string>
 </resources>

@@ -92,6 +92,24 @@ class SettingsSearchCapabilityGateTest {
     }
 
     @Test
+    fun `suppresses Drive backup and restore rows when cloud capability absent`() {
+        val capability = capabilityAvailability { every { isCloudAvailable() } returns false }
+        val gate = gate(capability = capability)
+
+        assertFalse(gate.isAvailable(entry(key = "btnBackup")))
+        assertFalse(gate.isAvailable(entry(key = "btnRestore")))
+    }
+
+    @Test
+    fun `keeps Drive backup and restore rows when cloud capability present`() {
+        val capability = capabilityAvailability { every { isCloudAvailable() } returns true }
+        val gate = gate(capability = capability)
+
+        assertTrue(gate.isAvailable(entry(key = "btnBackup")))
+        assertTrue(gate.isAvailable(entry(key = "btnRestore")))
+    }
+
+    @Test
     fun `suppresses ocr and translation rows when translation capability absent`() {
         val capability = capabilityAvailability { every { isTranslationAvailable(any()) } returns false }
         val gate = gate(capability = capability)
@@ -236,6 +254,7 @@ class SettingsSearchCapabilityGateTest {
         stub: CapabilityAvailability.() -> Unit = {}
     ): CapabilityAvailability = mockk(relaxed = true) {
         every { isPersistentAudioPlaybackAvailable() } returns true
+        every { isCloudAvailable() } returns true
         every { isTranslationAvailable(any()) } returns true
         every { isExtensionsScreenAvailable(any()) } returns true
         stub()

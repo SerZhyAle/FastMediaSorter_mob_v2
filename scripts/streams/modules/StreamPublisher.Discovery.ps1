@@ -58,6 +58,7 @@ function New-Candidate {
         http_code       = ''
         liveness_note   = ''
         dup             = ''
+        channel_key     = ''
     }
 }
 
@@ -183,9 +184,108 @@ function Get-IptvCandidates {
             -licenseNote 'Official broadcaster feed selected from the iptv-org index by channel and delivery-host allowlist' `
             -notes ("iptv-org approved source; channel=$cid; categories=$($cats -join '|'); quality=$($s.quality)") `
             -confidence 'high' -score 0
-        if ($out.Count -ge ($PerQuery * 50)) { break }
     }
     return $out
+}
+
+# Every channel of the iptv-org index, with no allowlist. The owner's inclusion rule is "does it play",
+# so provenance decides nothing here and the deep-signal gate decides everything.
+#
+# Deliberately uncapped. The index is ordered by channel id, so any row limit is an alphabetical cut:
+# the 2026-06-22 import stopped at 1500 channels per pass and left the catalog without a single T-Z
+# channel, and without anything past E outside $GeoCountries. Narrow a run with -idPattern instead,
+# which says what it leaves out.
+#
+# Emits every address of a channel, not the first one: the first is often dead while a later one plays.
+# Select-BestIndexFeeds reduces them to one row per channel after the probe.
+function Get-IptvIndexCandidates {
+    param([string]$axis, [string]$idPattern = '')
+    Initialize-Iptv
+    $languageByChannel = Get-IptvLanguageMap
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($s in $script:IptvStreams) {
+        $url = [string]$s.url
+        if ([string]::IsNullOrWhiteSpace($url)) { continue }
+        # The app cannot send a Referer or a User-Agent of the stream's choosing.
+        if ($s.referrer -or $s.user_agent) { continue }
+        $cid = [string]$s.channel
+        if ([string]::IsNullOrWhiteSpace($cid)) { continue }
+        if ($idPattern -and $cid -notmatch $idPattern) { continue }
+        $c = $script:IptvChannels[$cid]
+        if ($null -eq $c -or $c.closed) { continue }
+
+        $cats = @($c.categories)
+        $primaryCat = if ($cats.Count) { [string]$cats[0] } else { 'general' }
+        # The index marks adult channels apart from their category, which may well read 'general'.
+        $topic = if ($c.is_nsfw) { 'Adult' } else { Map-IptvTopic $primaryCat }
+        $fmt = Get-FormatFromUrl $url
+        $candidate = New-Candidate -axis $axis -category 'Live TV' -topic $topic `
+            -name ([string]$c.name) -url $url -mediaKind 'VIDEO' -protocol (Get-ProtocolFromUrl $url $fmt) `
+            -format $fmt -bitrate '' -isLive $true -language ([string]$languageByChannel[$cid]) `
+            -country ($c.country) -homepage ($c.website) -sourceKind 'COMMUNITY' `
+            -licenseNote 'iptv-org public index, publicly listed free stream' `
+            -notes ("iptv-org; channel=$cid; categories=$($cats -join '|'); quality=$($s.quality)") `
+            -confidence 'medium' -score (Get-IptvQualityRank $s.quality)
+        $candidate.channel_key = $cid.ToLowerInvariant()
+        $out.Add($candidate)
+    }
+    return $out.ToArray()
+}
+
+# Languages moved out of channels.json into feeds.json; the main feed speaks for the channel.
+function Get-IptvLanguageMap {
+    $feeds = Invoke-RestMethod -Uri 'https://iptv-org.github.io/api/feeds.json' -TimeoutSec 120
+    $map = @{}
+    foreach ($f in $feeds) {
+        $cid = [string]$f.channel
+        if ($map.ContainsKey($cid) -and -not $f.is_main) { continue }
+        $map[$cid] = @($f.languages) -join ','
+    }
+    return $map
+}
+
+function Get-IptvQualityRank([string]$quality) {
+    if ($quality -match '^(\d+)') { return [int]$Matches[1] }
+    return 0
+}
+
+# Channels of the index the catalog already carries, by any of their current addresses or by the channel
+# id an iptv-org row keeps in its notes. The address alone is not enough: the index replaces addresses,
+# and a re-run would then append a second row for a channel that is already listed.
+function Get-CoveredIndexChannels {
+    param(
+        [object[]]$Candidates,
+        [System.Collections.Generic.HashSet[string]]$KnownUrls,
+        [object[]]$KnownRows = @()
+    )
+    $covered = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $KnownRows) {
+        if ([string]$row.notes -match '^iptv-org.*?;\s*channel=([^;]+)') {
+            [void]$covered.Add($Matches[1].Trim().ToLowerInvariant())
+        }
+    }
+    foreach ($c in $Candidates) {
+        if (-not $c.channel_key) { continue }
+        if ($KnownUrls.Contains(([string]$c.url).ToLowerInvariant())) { [void]$covered.Add($c.channel_key) }
+    }
+    # The comma keeps an empty set a set: PowerShell would otherwise unroll it into $null.
+    return , $covered
+}
+
+# One row per index channel: the playing address with the best picture, https before http. The losers are
+# marked rather than removed, so the report still shows every address that was probed. Rows from every
+# other axis carry no channel key and pass through untouched.
+function Select-BestIndexFeeds {
+    param([object[]]$Rows)
+    # A blank status is a -SkipLiveness run: nothing was probed, yet one row per channel still holds.
+    $groups = $Rows | Where-Object { $_.channel_key -and $_.liveness_status -in 'alive', '' } | Group-Object channel_key
+    foreach ($group in $groups) {
+        $ordered = @($group.Group | Sort-Object `
+            @{ Expression = { [int]$_.score }; Descending = $true }, `
+            @{ Expression = { if ($_.https -eq 'true') { 0 } else { 1 } } }, `
+            @{ Expression = { [string]$_.url } })
+        foreach ($loser in ($ordered | Select-Object -Skip 1)) { $loser.dup = 'channel-alternate' }
+    }
 }
 
 # --- S1476 keyless community sources ------------------------------------------------------------

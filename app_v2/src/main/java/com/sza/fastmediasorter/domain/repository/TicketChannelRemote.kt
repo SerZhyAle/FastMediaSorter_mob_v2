@@ -57,6 +57,9 @@ interface TicketChannelRemote {
             if (ready) TicketDirectChannelStatus.Ready(emptyList()) else TicketDirectChannelStatus.NotConfigured
         }
 
+    /** Re-queries the exchange directory so an open composer sees receivers added after open. */
+    suspend fun refreshStatus() = Unit
+
     suspend fun currentAccountIdentity(): String? = null
 
     suspend fun put(

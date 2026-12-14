@@ -1,7 +1,12 @@
 package com.sza.fastmediasorter.ui.settings
 
+import android.app.Activity
 import android.content.Context
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
+import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
+import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.usecase.BackupToGoogleDriveUseCase
 import com.sza.fastmediasorter.domain.usecase.RestoreFromGoogleDriveUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
@@ -33,6 +38,7 @@ class BackupRestoreViewModelTest {
     private val backupUseCase = mockk<BackupToGoogleDriveUseCase>()
     private val restoreUseCase = mockk<RestoreFromGoogleDriveUseCase>()
     private val googleDriveClient = mockk<GoogleDriveRestClient>()
+    private val identityRepository = mockk<GoogleIdentityRepository>(relaxed = true)
 
     @Before
     fun setup() {
@@ -48,7 +54,7 @@ class BackupRestoreViewModelTest {
         exportResourcesToFileUseCase = mockk(relaxed = true),
         szaResourcesImporter = mockk(relaxed = true),
         resourceRepository = mockk(relaxed = true),
-        identityRepository = mockk(relaxed = true)
+        identityRepository = identityRepository
     )
 
     @Test
@@ -88,5 +94,21 @@ class BackupRestoreViewModelTest {
             // pre-fix interleaving recorded [true, true, false, false].
             assertEquals(listOf(true, false, true, false), modeLog)
             assertTrue(viewModel.uiState.value is BackupRestoreUiState.RestoreSuccess)
+        }
+
+    @Test
+    fun `startSignIn surfaces plain unavailable message when Play Services are missing`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val expectedMessage = "Google sign-in is not available without Play Services"
+            every { context.getString(R.string.s5596_google_sign_in_unavailable_summary) } returns expectedMessage
+            coEvery {
+                identityRepository.signInPrimary(any(), any(), any())
+            } returns IdentitySignInResult.Failed(IdentityFailureReason.PlayServicesUnavailable)
+
+            val viewModel = createViewModel()
+            viewModel.startSignIn(mockk<Activity>(relaxed = true))
+            runCurrent()
+
+            assertEquals(BackupRestoreUiState.Error(expectedMessage), viewModel.uiState.value)
         }
 }

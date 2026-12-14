@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.port
 
+import java.io.File
 import java.io.InputStream
 
 /** S4231: what one received file came to - placed under [path], or refused with nothing left behind. */
@@ -7,6 +8,13 @@ sealed interface IncomingFileResult {
     data class Placed(val path: String) : IncomingFileResult
 
     data class Rejected(val reason: String) : IncomingFileResult
+}
+
+/** FMSAND-5621: atomic placement outcome of a multi-file batch into the incoming directory. */
+sealed interface IncomingBatchResult {
+    data class Placed(val paths: List<String>) : IncomingBatchResult
+
+    data class Rejected(val reason: String) : IncomingBatchResult
 }
 
 /**
@@ -34,4 +42,14 @@ interface IncomingTransferFileSink {
 
     /** Remove a file this sink placed, when a later file of the same packet failed its check. */
     suspend fun discard(path: String)
+
+    /** Creates an empty temporary staging file inside the incoming partial workspace. */
+    suspend fun createStagingFile(prefix: String = "in-"): File
+
+    /**
+     * Validates all target names and moves every `(stagedFile, targetName)` atomically into the incoming
+     * directory without overwriting existing files. On any failure, deletes all placed files of this batch
+     * and every remaining staged file.
+     */
+    suspend fun placeStagedBatch(stagedFiles: List<Pair<File, String>>): IncomingBatchResult
 }

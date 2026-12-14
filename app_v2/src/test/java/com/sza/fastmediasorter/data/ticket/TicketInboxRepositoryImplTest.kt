@@ -438,6 +438,59 @@ class TicketInboxRepositoryImplTest {
             assertEquals(listOf("put:$ACCOUNT_A", "read:$ACCOUNT_A"), usedAccounts)
         }
 
+    @Test
+    fun `stage and deliverQueued finish while syncStatuses is suspended mid-round`() = runTest {
+        val sentPacket = staged("pkt-old", TicketDestination.ExchangeDirect, state = TicketOutboxState.SENT)
+        val newPacket = staged("pkt-new", TicketDestination.ExchangeDirect, state = TicketOutboxState.QUEUED)
+        val packets = mutableListOf(sentPacket)
+        val syncEntered = CompletableDeferred<Unit>()
+        val releaseSync = CompletableDeferred<Unit>()
+        every { store.list() } answers { packets.toList() }
+        every { store.findMatchingActive(any()) } returns null
+        coEvery { store.stage(any()) } answers {
+            packets.add(newPacket)
+            newPacket
+        }
+        every { store.update(any(), any()) } answers {
+            val next = secondArg<TicketOutboxEntry>()
+            val index = packets.indexOfFirst { it.entry.packetId == next.packetId }
+            if (index >= 0) packets[index] = packets[index].copy(entry = next)
+        }
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(
+                onPut = { _, _, _ -> TicketChannelPutOutcome.Stored("2026-12-13T23:00:00Z") },
+                onResult = { _, _ ->
+                    syncEntered.complete(Unit)
+                    releaseSync.await()
+                    TicketChannelResultOutcome.Received
+                },
+            ),
+        )
+
+        val syncJob = async { repository.syncStatuses() }
+        syncEntered.await()
+
+        val draft = TicketDraft(
+            text = "new note",
+            project = null,
+            attachments = emptyList(),
+            destination = TicketDestination.ExchangeDirect,
+            origin = TicketOrigin.TICKET,
+        )
+        assertNull(repository.findDuplicate(draft))
+        assertEquals(Result.success("pkt-new"), repository.stage(draft))
+        val delivery = repository.deliverQueued()
+        assertEquals(1, delivery.delivered)
+        assertEquals(TicketOutboxState.SENT, packets.first { it.entry.packetId == "pkt-new" }.entry.state)
+        assertTrue(syncJob.isActive)
+
+        releaseSync.complete(Unit)
+        val syncOutcome = syncJob.await()
+        assertTrue(syncOutcome.isSuccess)
+        assertEquals(TicketOutboxState.RECEIVED, packets.first { it.entry.packetId == "pkt-old" }.entry.state)
+    }
+
     private companion object {
         const val CREATED_AT_MS = 1_794_389_400_000L
         const val FOLDER_ID = 42L

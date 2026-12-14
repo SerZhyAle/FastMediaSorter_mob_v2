@@ -2366,8 +2366,8 @@
     <string name="settings_debug_log_mirror_desc">ينسخ سجل التصحيح إلى المجلد المفتوح حاليًا في العارض. معطّل افتراضيًا.</string>
     <string name="error_destination_insufficient_space">لا توجد مساحة كافية على %1$s - يلزم %2$s إضافية. أخلِ مساحة هناك أو اختر وجهة أخرى.</string>
     <string name="removable_volumes_section">الوسائط القابلة للإزالة</string>
-    <string name="removable_volume_button_label">%1$s - %2$s مجاناً</string>
-    <string name="removable_volume_button_description">وسائط قابلة للإزالة %1$s، %2$s مجانية. يفتح هذا المجلد.</string>
+    <string name="removable_volume_button_label">%1$s - %2$s متاح</string>
+    <string name="removable_volume_button_description">وسيط تخزين قابل للإزالة %1$s، المساحة المتاحة %2$s. يفتح وحدة التخزين هذه.</string>
     <string name="removable_volume_access_request">لقراءة %1$s، اختر وحدة التخزين هذه في مربع حوار النظام الذي سيفتح لاحقًا - سيحصل التطبيق على حق الوصول فقط إلى المجلد الذي تختاره.</string>
     <string name="launcher_edit_resize_hint_drag">اسحب هذه الزاوية لتغيير حجم الأداة.</string>
     <string name="launcher_edit_kind_action">إجراء المشغّل</string>
@@ -2786,7 +2786,7 @@
     <string name="launcher_gadget_map_unavailable">الوظيفة غير متاحة حالياً</string>
     <string name="launcher_gadget_map_stale">آخر مكان معروف</string>
     <string name="launcher_gadget_map_actions_at">خريطة %1$s. انقر لفتح تطبيق الخريطة</string>
-    <string name="browse_empty_filtered_out">تم إخفاء %1$d من الملفات بسبب إعداد الحد الأقصى لحجم الملف.</string>
+    <string name="browse_empty_filtered_out">تم إخفاء %1$d من الملفات بسبب حد حجم الملف.</string>
     <string name="browse_empty_filtered_out_hint">قم بزيادة الحد الأقصى لحجم الملف في الإعدادات لعرضها.</string>
     <string name="network_monitor_permission_grant">لم يتم منح الإذن. انقر لمنحه.</string>
     <string name="network_monitor_permission_open_settings">تم حظر الإذن. انقر لفتح إعدادات التطبيق.</string>

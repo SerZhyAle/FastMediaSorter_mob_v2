@@ -64,21 +64,41 @@ class BrowseNavigationManager(
      * Navigate into [folderPath] (string overload - used by resume logic and internal callers).
      */
     fun navigateToFolder(folderPath: String) {
-        val currentPath = stateFlow.value.currentPath ?: stateFlow.value.resource?.path
-        Timber.d("BrowseNavigationManager.navigateToFolder: from='$currentPath' to='$folderPath'")
+        val currentPath = stateFlow.value.currentPath
+        if (currentPath != null && currentPath.trimEnd('/') == folderPath.trimEnd('/')) {
+            Timber.d("BrowseNavigationManager.navigateToFolder: already at '$folderPath', reloading")
+            scope.launch(ioDispatcher) { loadDirectoryContents(folderPath) }
+            return
+        }
+        val basePath = currentPath ?: stateFlow.value.resource?.path
+        Timber.d("BrowseNavigationManager.navigateToFolder: from='$basePath' to='$folderPath'")
 
         // S0906: best-effort name lookup in the already-loaded listing for this path-only
         // overload (no MediaFile available here) - falls back to the pre-existing path-derived
         // name only when the target isn't in the current listing (rare reattach-after-restart).
         val currentName = stateFlow.value.currentFolderName
-        val resolvedName = stateFlow.value.mediaFiles.firstOrNull { it.path == folderPath }?.name
-            ?: File(folderPath).name
+        val isTargetRoot = basePath != null && basePath.trimEnd('/') == folderPath.trimEnd('/')
+        val resolvedName = if (isTargetRoot) {
+            null
+        } else {
+            stateFlow.value.mediaFiles.firstOrNull { it.path == folderPath }?.name ?: File(folderPath).name
+        }
 
         scope.launch(ioDispatcher) {
-            val newStack = stateFlow.value.pathStack.toMutableList()
-            if (currentPath != null) newStack.add(currentPath)
-            val newNameStack = stateFlow.value.folderNameStack.toMutableList()
-            if (currentName != null) newNameStack.add(currentName)
+            val newStack = if (isTargetRoot) {
+                emptyList()
+            } else {
+                stateFlow.value.pathStack.toMutableList().apply {
+                    if (basePath != null) add(basePath)
+                }
+            }
+            val newNameStack = if (isTargetRoot) {
+                emptyList()
+            } else {
+                stateFlow.value.folderNameStack.toMutableList().apply {
+                    if (currentName != null) add(currentName)
+                }
+            }
 
             updateState {
                 it.copy(
@@ -88,6 +108,9 @@ class BrowseNavigationManager(
                     folderNameStack = newNameStack,
                     isSubfolderMode = true,
                     mediaFiles = emptyList(),
+                    totalFileCount = null,
+                    filteredOutCount = 0,
+                    typeGatedOutCount = 0,
                     selectedFiles = emptySet()
                 )
             }
@@ -104,7 +127,13 @@ class BrowseNavigationManager(
             return
         }
 
-        val currentPath = stateFlow.value.currentPath
+        if (stateFlow.value.currentPath?.trimEnd('/') == folder.path.trimEnd('/')) {
+            Timber.d("BrowseNavigationManager.navigateToFolder: already at '${folder.path}', reloading")
+            scope.launch(ioDispatcher) { loadDirectoryContents(folder.path) }
+            return
+        }
+
+        val currentPath = stateFlow.value.currentPath ?: stateFlow.value.resource?.path
         val newStack = if (currentPath != null) stateFlow.value.pathStack + currentPath else emptyList()
         val currentName = stateFlow.value.currentFolderName
         val newNameStack = if (currentName != null) stateFlow.value.folderNameStack + currentName else emptyList()
@@ -118,7 +147,10 @@ class BrowseNavigationManager(
                 pathStack = newStack,
                 currentFolderName = folder.name,
                 folderNameStack = newNameStack,
-                isSubfolderMode = true
+                isSubfolderMode = true,
+                totalFileCount = null,
+                filteredOutCount = 0,
+                typeGatedOutCount = 0,
             )
         }
         scope.launch(ioDispatcher) {
@@ -144,6 +176,7 @@ class BrowseNavigationManager(
         val nameStack = stateFlow.value.folderNameStack
         val parentName = nameStack.lastOrNull()
         val newNameStack = nameStack.dropLast(1)
+        val subfolderMode = newStack.isNotEmpty() || isSubfolderModeEnabled()
         Timber.d("BrowseNavigationManager.navigateBack: → '$parentPath', stack=${newStack.size}")
 
         scope.launch(ioDispatcher) {
@@ -153,8 +186,11 @@ class BrowseNavigationManager(
                     pathStack = newStack,
                     currentFolderName = if (newStack.isEmpty()) null else parentName,
                     folderNameStack = newNameStack,
-                    isSubfolderMode = newStack.isNotEmpty(),
+                    isSubfolderMode = subfolderMode,
                     mediaFiles = emptyList(),
+                    totalFileCount = null,
+                    filteredOutCount = 0,
+                    typeGatedOutCount = 0,
                     selectedFiles = emptySet()
                 )
             }
@@ -202,7 +238,10 @@ class BrowseNavigationManager(
                 // one-level-deep folder that happens to share the resource's name.
                 currentFolderName = newName,
                 folderNameStack = newNameStack,
-                isSubfolderMode = isStillInSubfolderMode
+                isSubfolderMode = isStillInSubfolderMode,
+                totalFileCount = null,
+                filteredOutCount = 0,
+                typeGatedOutCount = 0,
             )
         }
         scope.launch(ioDispatcher) {
@@ -242,7 +281,10 @@ class BrowseNavigationManager(
                     pathStack = emptyList(),
                     currentFolderName = null,
                     folderNameStack = emptyList(),
-                    mediaFiles = emptyList()
+                    mediaFiles = emptyList(),
+                    totalFileCount = null,
+                    filteredOutCount = 0,
+                    typeGatedOutCount = 0,
                 )
             }
             loadDirectoryContents(resourcePath)
@@ -308,7 +350,10 @@ class BrowseNavigationManager(
                 pathStack = newStack,
                 currentFolderName = newFolderName,
                 folderNameStack = newNameStack,
-                isSubfolderMode = true
+                isSubfolderMode = true,
+                totalFileCount = null,
+                filteredOutCount = 0,
+                typeGatedOutCount = 0,
             )
         }
         scope.launch(ioDispatcher) { loadDirectoryContents(targetPath) }
@@ -416,7 +461,15 @@ class BrowseNavigationManager(
             if (currentHash != null && currentHash == cachedEntry.contentHash) {
                 Timber.d("BrowseNavigationManager.loadDirectoryContents: cache hit (${cachedEntry.files.size} files)")
                 withContext(Dispatchers.Main) {
-                    updateState { it.copy(mediaFiles = cachedEntry.files, loadingProgress = 0) }
+                    updateState {
+                        it.copy(
+                            mediaFiles = cachedEntry.files,
+                            totalFileCount = cachedEntry.files.size,
+                            filteredOutCount = 0,
+                            typeGatedOutCount = 0,
+                            loadingProgress = 0,
+                        )
+                    }
                 }
                 return
             } else {
@@ -455,7 +508,15 @@ class BrowseNavigationManager(
             )
 
             withContext(Dispatchers.Main) {
-                updateState { it.copy(mediaFiles = filteredContents, loadingProgress = 0) }
+                updateState {
+                    it.copy(
+                        mediaFiles = filteredContents,
+                        totalFileCount = filteredContents.size,
+                        filteredOutCount = 0,
+                        typeGatedOutCount = 0,
+                        loadingProgress = 0,
+                    )
+                }
             }
 
             if (filteredContents.isEmpty()) {

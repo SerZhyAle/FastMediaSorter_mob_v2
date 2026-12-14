@@ -124,15 +124,18 @@ internal class AddResourceConnectionManager(
     // ========== Cloud Status ==========
 
     fun updateCloudStorageStatus() {
-        // Google Drive can now be backed either by the primary identity-domain account or by a
-        // browser-authenticated Quest/XR account stored for Drive-specific reuse.
-        val boundEmail = (identityRepository.state.value as? PrimaryGoogleAccountState.Bound)?.account?.email
-            ?: browserAuthManager.peekStoredAccountEmail()
-        cloudForm.tvGoogleDriveStatus.isVisible = true
-        cloudForm.tvGoogleDriveStatus.text = if (boundEmail != null) {
-            activity.getString(R.string.connected_as, boundEmail)
-        } else {
-            activity.getString(R.string.not_connected)
+        val googleDriveAvailable =
+            com.sza.fastmediasorter.core.util.GmsAvailabilityChecker.isPlayServicesPresent(activity)
+        cloudForm.cardGoogleDrive.isVisible = googleDriveAvailable
+        if (googleDriveAvailable) {
+            val boundEmail = (identityRepository.state.value as? PrimaryGoogleAccountState.Bound)?.account?.email
+                ?: browserAuthManager.peekStoredAccountEmail()
+            cloudForm.tvGoogleDriveStatus.isVisible = true
+            cloudForm.tvGoogleDriveStatus.text = if (boundEmail != null) {
+                activity.getString(R.string.connected_as, boundEmail)
+            } else {
+                activity.getString(R.string.not_connected)
+            }
         }
 
         activity.lifecycleScope.launch {

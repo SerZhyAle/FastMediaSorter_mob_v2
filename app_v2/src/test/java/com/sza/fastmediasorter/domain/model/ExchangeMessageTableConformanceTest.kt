@@ -127,7 +127,11 @@ class ExchangeMessageTableConformanceTest {
             ExchangeMessage.LIMIT_REACHED_CLIPBOARD -> "_clipboard"
             ExchangeMessage.UNREACHABLE_SERVER -> "_server"
             ExchangeMessage.UNREACHABLE_DEVICE -> "_device"
-            else -> if (message.kind == ExchangeMessage.Kind.COMMAND) "_command" else ""
+            else -> when (message.kind) {
+                ExchangeMessage.Kind.COMMAND -> "_command"
+                ExchangeMessage.Kind.FILE -> "_file"
+                else -> ""
+            }
         }
         return KEY_BY_CODE[message.code] ?: ("exchange_failure_" + message.code.replace('-', '_') + variant)
     }
@@ -143,6 +147,7 @@ class ExchangeMessageTableConformanceTest {
             "to a server" -> "_server"
             "to a device" -> "_device"
             "on a command" -> "_command"
+            "on a file" -> "_file"
             else -> error("unknown qualifier: $qualifier")
         }
         return KEY_BY_CODE[code] ?: "exchange_failure_${code.replace('-', '_')}$suffix"
@@ -255,6 +260,7 @@ class ExchangeMessageTableConformanceTest {
         const val RECOMMENDATIONS_1112 = "device-exchange/RECOMMENDATIONS-2026-11-12.md"
         const val SETTINGS_STANDARD_SEALED = "device-exchange/SETTINGS-STANDARD-SEALED-2026-12-02.md"
         const val REMOTE_COMMAND = "device-exchange/REMOTE-COMMAND-2026-11-20.md"
+        const val FILE_TRANSFER = "device-exchange/FILE-TRANSFER-2026-12-14.md"
         const val STRINGS = "strings.xml"
         const val STRINGS_EXCHANGE = "strings_exchange.xml"
         val PLACED_ROWS = listOf(
@@ -262,6 +268,7 @@ class ExchangeMessageTableConformanceTest {
             RECOMMENDATIONS_1112 to listOf("EU", "EV", "FB"),
             SETTINGS_STANDARD_SEALED to listOf("HB"),
             REMOTE_COMMAND to listOf("GE"),
+            FILE_TRANSFER to listOf("HY"),
         )
         val DISCLOSURE_TEXT = Regex("""^\s*- \*\*(English|Русский|Українська):\*\* (.+)$""")
         val DISCLOSURE_LANGUAGES = listOf("English", "Русский", "Українська")
@@ -269,7 +276,7 @@ class ExchangeMessageTableConformanceTest {
         const val REPLY_CODES_HEADING = "## administration-reply-codes"
         val NOT_IN_README = setOf(ExchangeMessage.Kind.PRODUCT, ExchangeMessage.Kind.BINDING)
         val CODE_CELL = Regex("""`([a-z0-9-]+)`(.*)""")
-        val KINDS = setOf("wire", "cast", "command", "local", "state", "result", "wire, cast")
+        val KINDS = setOf("wire", "cast", "command", "file", "local", "state", "result", "wire, cast")
         val ESCAPE = Regex("""\\(.)""")
         val AMENDMENT_ROW = Regex("""^Code `([a-z0-9-]+)`, kind (\w+), step `?([a-z0-9-]+)`?\.""")
         val AMENDMENT_TEXT = Regex("""^(EN|RU|UK) "(.*)"$""")

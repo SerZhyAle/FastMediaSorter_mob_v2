@@ -56,6 +56,8 @@ object E2eSealedBox {
 
     fun ticketResultContext(packetId: String): String = "ticket-result:$packetId"
 
+    fun fileContext(transferId: String): String = "file:$transferId"
+
     const val CLIPBOARD_CONTEXT = "clipboard"
     const val TICKET_PROJECTS_CONTEXT = "ticket-projects"
 

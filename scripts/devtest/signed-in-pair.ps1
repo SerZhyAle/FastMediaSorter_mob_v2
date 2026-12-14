@@ -70,9 +70,22 @@ function Stop-Unverified([string]$Message) {
 
 function Get-Serial($Avd) { "emulator-$($Avd.Port)" }
 
+# adb has no timeout of its own, and a guest that hangs after a restore never answers.
+function Invoke-GuestShell($Avd, [string[]]$Command, [int]$TimeoutSec = 10) {
+    $start = [Diagnostics.ProcessStartInfo]::new($adb)
+    foreach ($argument in @('-s', (Get-Serial $Avd), 'shell') + $Command) { $start.ArgumentList.Add($argument) }
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($start)
+    $output = $process.StandardOutput.ReadToEndAsync()
+    $null = $process.StandardError.ReadToEndAsync()
+    if (-not $process.WaitForExit($TimeoutSec * 1000)) { $process.Kill(); return '' }
+    $output.Result
+}
+
 function Test-AvdExists($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\config.ini") }
 
-function Test-SnapshotSaved($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot") }
+function Test-SnapshotSaved($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot\snapshot.pb") }
 
 # The port alone proves nothing: another session may run a different AVD on it.
 # The emulator console answers for a hung guest too, which adb shell does not.
@@ -83,14 +96,14 @@ function Test-Running($Avd) {
 
 function Test-Booted($Avd) {
     if (-not (Test-Running $Avd)) { return $false }
-    "$(& $adb -s (Get-Serial $Avd) shell getprop sys.boot_completed 2>$null)".Trim() -eq '1'
+    (Invoke-GuestShell $Avd 'getprop', 'sys.boot_completed').Trim() -eq '1'
 }
 
 function Stop-Pair {
     foreach ($avd in $pair) {
         if (-not (Test-Running $avd)) { continue }
         # Without an exit snapshot the disk is the only copy of a fresh sign-in.
-        if (Test-Booted $avd) { & $adb -s (Get-Serial $avd) shell sync | Out-Null }
+        if (Test-Booted $avd) { $null = Invoke-GuestShell $avd 'sync' }
         & $adb -s (Get-Serial $avd) emu kill | Out-Null
         $deadline = (Get-Date).AddSeconds(60)
         # The process outlives its console; a start before it exits hits the AVD lock.
@@ -153,11 +166,10 @@ function Get-PairState {
         linked   = $false
     }
     if ($state.booted) {
-        $serial = Get-Serial $phone
-        $accounts = & $adb -s $serial shell dumpsys account
-        $state.signedIn = [bool]($accounts -match 'Account \{name=.*type=com\.google\}')
-        $wearable = & $adb -s $serial shell dumpsys activity service WearableService
-        $state.linked = [bool]($wearable -match '\b[1-9]\d* connected out of \d+')
+        $accounts = Invoke-GuestShell $phone 'dumpsys', 'account'
+        $state.signedIn = $accounts -match 'Account \{name=.*type=com\.google\}'
+        $wearable = Invoke-GuestShell $phone 'dumpsys', 'activity', 'service', 'WearableService'
+        $state.linked = $wearable -match '\b[1-9]\d* connected out of \d+'
     }
     [pscustomobject]$state
 }
@@ -222,9 +234,11 @@ switch ($Verb) {
             [Console]::Error.WriteLine('signed-in-pair: not saved - the pair must be booted, signed in and linked.')
             exit 1
         }
-        # The emulator answers OK for a snapshot whose guest then hangs on every restore: 1 of 18
-        # trial saves, cause unknown. Only a restore tells the two apart.
+        # The emulator answers OK even for a snapshot whose guest hangs on every restore, so only a
+        # restore proves it. Trial saves that hung: 3 of 5 with the watch tunnel open, 1 of 25 without.
         foreach ($attempt in 1..$saveAttempts) {
+            & $adb -s (Get-Serial $phone) forward --remove tcp:5601 2>$null
+            Start-Sleep -Seconds 5
             foreach ($avd in $pair) {
                 $reply = & $adb -s (Get-Serial $avd) emu avd snapshot save $snapshot
                 if ($LASTEXITCODE -ne 0 -or $reply -match '^KO') { Stop-Unverified "snapshot save failed on $($avd.Name): $reply" }

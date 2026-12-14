@@ -41,4 +41,36 @@ class RemoteListAnswerParserTest {
         val args = RemoteListAnswerParser.buildRowActionArgs(runVerb, schRows.single())
         assertEquals(42L, args.get("id").asLong)
     }
+
+    @Test
+    fun `parses Windows share list with folder, state, and writable fields`() {
+        val shares = JsonParser.parseString(
+            """{"shares":[{"folder":"D:\\ExchangeLab\\share\\docs","state":"serving","writable":true}]}""",
+        ).asJsonObject
+        val rows = RemoteListAnswerParser.parseRows("share list", shares)
+        assertEquals(1, rows.size)
+        val row = rows.single()
+        assertEquals("D:\\ExchangeLab\\share\\docs - serving", row.label)
+        assertEquals("D:\\ExchangeLab\\share\\docs", row.actionTarget)
+
+        val removeVerb = RemoteTargetVerb(
+            name = "share remove",
+            summary = "Remove",
+            risk = "writes-user-data",
+            args = listOf(RemoteTargetArg("name", RemoteTargetArg.KIND_STRING, required = true, null, emptyList(), "")),
+            timeoutMs = 5_000L,
+        )
+        val args = RemoteListAnswerParser.buildRowActionArgs(removeVerb, row)
+        assertEquals("D:\\ExchangeLab\\share\\docs", args.get("name").asString)
+    }
+
+    @Test
+    fun `share row without name, folder, or uri has blank action target`() {
+        val shares = JsonParser.parseString(
+            """{"shares":[{"state":"serving","writable":true}]}""",
+        ).asJsonObject
+        val rows = RemoteListAnswerParser.parseRows("share list", shares)
+        assertEquals(1, rows.size)
+        assertEquals("", rows.single().actionTarget)
+    }
 }

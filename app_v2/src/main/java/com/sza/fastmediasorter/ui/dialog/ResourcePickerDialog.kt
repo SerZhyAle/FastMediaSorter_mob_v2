@@ -18,13 +18,14 @@ class ResourcePickerDialog(
     currentSelection: Long?,
     title: String,
     allowClear: Boolean = true,
+    filter: (MediaResource) -> Boolean = { true },
     onResourceSelected: (MediaResource?) -> Unit,
 ) : ListSelectionDialog<MediaResource>(
     context,
     ListSelectionConfig(
         title = title,
         lifecycleOwner = lifecycleOwner,
-        loader = { getResourcesUseCase.invoke().first() },
+        loader = { getResourcesUseCase.invoke().first().filter(filter) },
         formatter = object : ListSelectionAdapter.ItemFormatter<MediaResource> {
             override fun getDisplayName(item: MediaResource): String = item.name
         },

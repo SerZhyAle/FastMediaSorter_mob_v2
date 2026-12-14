@@ -2,10 +2,13 @@ package com.sza.fastmediasorter.data.transfer
 
 import android.content.Context
 import com.sza.fastmediasorter.data.network.exceptions.HostKeyMismatchFinder
+import com.sza.fastmediasorter.data.network.exceptions.NetworkPinRefusedException
 import com.sza.fastmediasorter.data.remote.sftp.HostKeyMismatchException
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import com.sza.fastmediasorter.domain.usecase.isPinRefused
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
@@ -79,5 +82,38 @@ class BaseFileOperationHandlerFirstThrowableTest {
 
         assertTrue(result is FileOperationResult.Failure)
         assertNull(HostKeyMismatchFinder.find((result as FileOperationResult.Failure).firstThrowable))
+    }
+
+    @Test
+    fun `copy stops on the first PIN refusal and tries no further files`() = runBlocking {
+        val pinRefused = NetworkPinRefusedException()
+        every { strategy.supportsProtocol(any()) } returns true
+        coEvery { strategy.copyFile(any(), any(), any(), any()) } returns Result.failure(pinRefused)
+
+        val result = handler.executeCopy(copyOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"))
+
+        coVerify(exactly = 1) { strategy.copyFile(any(), any(), any(), any()) }
+        val failure = result as FileOperationResult.Failure
+        assertTrue(failure.isPinRefused())
+        assertSame(pinRefused, failure.firstThrowable)
+    }
+
+    @Test
+    fun `partial copy stops on mid-batch PIN refusal without trying remaining files`() = runBlocking {
+        val pinRefused = NetworkPinRefusedException()
+        every { strategy.supportsProtocol(any()) } returns true
+        coEvery {
+            strategy.copyFile(match { it.endsWith("a.jpg") }, any(), any(), any())
+        } returns Result.success("/storage/dst/a.jpg")
+        coEvery {
+            strategy.copyFile(match { it.endsWith("b.jpg") }, any(), any(), any())
+        } returns Result.failure(pinRefused)
+
+        val result = handler.executeCopy(copyOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"))
+
+        coVerify(exactly = 2) { strategy.copyFile(any(), any(), any(), any()) }
+        val partial = result as FileOperationResult.PartialSuccess
+        assertTrue(partial.isPinRefused())
+        assertSame(pinRefused, partial.firstThrowable)
     }
 }

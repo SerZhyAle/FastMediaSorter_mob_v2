@@ -876,6 +876,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
     }
 
     private fun onCapturedFileSaved(fileName: String) {
+        viewModel.clearUndoOperation()
         viewModel.reloadFiles()
         viewModel.scrollToFileAfterRefresh(fileName)
     }
@@ -886,6 +887,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
      * player at its resolved index; otherwise leave the user in Browse.
      */
     private fun onVideoCaptured(fileName: String) {
+        viewModel.clearUndoOperation()
         viewModel.reloadFiles()
         viewModel.scrollToFileAfterRefresh(fileName)
         if (viewModel.settings.value.videoCaptureOpenInPlayer) {
@@ -894,6 +896,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
     }
 
     private fun onCapturedFileSavedForEditing(path: String) {
+        viewModel.clearUndoOperation()
         viewModel.reloadFiles()
         viewModel.openDrawingInEditor(path)
     }

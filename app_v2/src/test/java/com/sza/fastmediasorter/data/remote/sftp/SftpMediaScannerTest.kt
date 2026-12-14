@@ -178,4 +178,83 @@ class SftpMediaScannerTest {
         }
         assertTrue(thrown is IOException)
     }
+
+    @Test
+    fun `getFileCount with scanSubdirectories false passes recursive false and skips subfolder files`() = runTest {
+        coEvery { sftpClient.listFiles(any(), any(), recursive = false, includeDirectories = any()) } returns
+            Result.success(emptyList())
+        val unbounded = SizeFilter(
+            imageSizeMin = 0L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
+        )
+
+        val count = scanner.getFileCount(
+            path = "sftp://host:22/dir",
+            supportedTypes = imageTypes,
+            sizeFilter = unbounded,
+            credentialsId = "cred",
+            scanSubdirectories = false,
+            showHiddenFiles = false
+        )
+
+        assertEquals(0, count)
+        coVerify(exactly = 1) { sftpClient.listFiles(any(), any(), recursive = false, includeDirectories = false) }
+    }
+
+    @Test
+    fun `scanFolder with sizeFilter and zero rejections caches zero count for getFileCount`() = runTest {
+        coEvery { sftpClient.listFiles(any(), any(), recursive = true, includeDirectories = false) } returns
+            Result.success(emptyList())
+        val unbounded = SizeFilter(
+            imageSizeMin = 0L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
+        )
+        val bounded = unbounded.copy(imageSizeMin = 1_000L)
+
+        val result = scanner.scanFolder("sftp://host:22/dir", imageTypes, bounded, "cred", true, false, null)
+        val hidden = scanner.getFileCount("sftp://host:22/dir", imageTypes, unbounded, "cred", true, false)
+
+        assertEquals(emptyList<Any>(), result)
+        assertEquals(0, hidden)
+        coVerify(exactly = 1) { sftpClient.listFiles(any(), any(), recursive = true, includeDirectories = false) }
+    }
+
+    @Test
+    fun `listDirectoryContents counts subfolder-only children and records zero size-hidden count`() = runTest {
+        coEvery { sftpClient.listFiles(any(), "/dir", recursive = false, includeDirectories = true) } returns
+            Result.success(listOf(listing("/dir/tree-deep", isDir = true)))
+        coEvery { sftpClient.listFiles(any(), "/dir/tree-deep", recursive = false, includeDirectories = true) } returns
+            Result.success(listOf(listing("/dir/tree-deep/nested", isDir = true)))
+        val unbounded = SizeFilter(
+            imageSizeMin = 0L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
+        )
+        val bounded = unbounded.copy(imageSizeMin = 1_000L)
+
+        val items = scanner.listDirectoryContents(
+            path = "sftp://host:22/dir",
+            supportedTypes = imageTypes,
+            sizeFilter = bounded,
+            credentialsId = "cred",
+            showHiddenFiles = false
+        )
+        val hidden = scanner.getFileCount("sftp://host:22/dir", imageTypes, unbounded, "cred", false, false)
+
+        assertEquals(1, items.size)
+        assertTrue(items.single().isDirectory)
+        assertEquals(1, items.single().childCount)
+        assertEquals(0, hidden)
+    }
 }

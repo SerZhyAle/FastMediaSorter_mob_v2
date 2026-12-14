@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "sceneId": "page-comic-2481x3503",
+  "widthPx": 2481,
+  "heightPx": 3503,
+  "textAreas": [
+    {"text": "WHAT?!!", "box": [647, 859, 1061, 962], "words": [{"text": "WHAT?!!", "box": [647, 859, 1061, 962]}]},
+    {"text": "As Mayor of Komona,", "box": [432, 1945, 891, 1995], "words": [{"text": "As", "box": [432, 1946, 482, 1982]}, {"text": "Mayor", "box": [501, 1945, 637, 1995]}, {"text": "of", "box": [654, 1945, 696, 1982]}, {"text": "Komona,", "box": [710, 1946, 891, 1988]}]},
+    {"text": "I declare the", "box": [529, 2004, 802, 2043], "words": [{"text": "I", "box": [529, 2006, 548, 2042]}, {"text": "declare", "box": [565, 2004, 722, 2043]}, {"text": "the", "box": [738, 2004, 802, 2042]}]},
+    {"text": "potion contest...", "box": [485, 2066, 838, 2111], "words": [{"text": "potion", "box": [485, 2066, 619, 2111]}, {"text": "contest...", "box": [637, 2066, 838, 2102]}]},
+    {"text": "Open!", "box": [609, 2124, 736, 2171], "words": [{"text": "Open!", "box": [609, 2124, 736, 2171]}]},
+    {"text": "Our town is delighted", "box": [331, 2344, 776, 2391], "words": [{"text": "Our", "box": [331, 2346, 411, 2383]}, {"text": "town", "box": [428, 2346, 526, 2383]}, {"text": "is", "box": [544, 2349, 573, 2382]}, {"text": "delighted", "box": [590, 2344, 776, 2391]}]},
+    {"text": "to welcome no fewer than", "box": [280, 2404, 825, 2443], "words": [{"text": "to", "box": [280, 2406, 322, 2443]}, {"text": "welcome", "box": [340, 2404, 517, 2443]}, {"text": "no", "box": [534, 2418, 583, 2443]}, {"text": "fewer", "box": [601, 2405, 718, 2443]}, {"text": "than", "box": [734, 2404, 825, 2443]}]},
+    {"text": "four witches", "box": [426, 2464, 679, 2503], "words": [{"text": "four", "box": [426, 2465, 512, 2503]}, {"text": "witches", "box": [529, 2464, 679, 2503]}]},
+    {"text": "for this first edition.", "box": [347, 2524, 767, 2563], "words": [{"text": "for", "box": [347, 2525, 410, 2563]}, {"text": "this", "box": [426, 2524, 496, 2563]}, {"text": "first", "box": [514, 2525, 601, 2563]}, {"text": "edition.", "box": [618, 2525, 767, 2563]}]},
+    {"text": "Please give a", "box": [600, 2707, 925, 2762], "words": [{"text": "Please", "box": [600, 2707, 761, 2752]}, {"text": "give", "box": [779, 2712, 878, 2762]}, {"text": "a", "box": [897, 2722, 925, 2752]}]},
+    {"text": "huge", "box": [703, 2768, 832, 2833], "words": [{"text": "huge", "box": [703, 2768, 832, 2833]}]},
+    {"text": "round of applause:", "box": [547, 2844, 1011, 2899], "words": [{"text": "round", "box": [547, 2844, 689, 2889]}, {"text": "of", "box": [710, 2845, 759, 2889]}, {"text": "applause:", "box": [776, 2844, 1011, 2899]}]},
+    {"text": "Komona Potion Contest", "box": [1449, 2437, 2202, 2545], "words": [{"text": "Komona", "box": [1449, 2483, 1699, 2545]}, {"text": "Potion", "box": [1731, 2459, 1927, 2527]}, {"text": "Contest", "box": [1957, 2437, 2202, 2513]}]}
+  ],
+  "paintableAreas": [
+    {"box": [647, 859, 1061, 1031]},
+    {"box": [432, 1945, 891, 1995]},
+    {"box": [366, 2004, 989, 2065]},
+    {"box": [386, 2066, 956, 2124]},
+    {"box": [552, 2103, 736, 2196]},
+    {"box": [331, 2307, 820, 2391]},
+    {"box": [164, 2392, 825, 2464]},
+    {"box": [426, 2443, 679, 2524]},
+    {"box": [347, 2503, 767, 2611]},
+    {"box": [512, 2707, 925, 2767]},
+    {"box": [495, 2768, 879, 2844]},
+    {"box": [515, 2844, 1031, 2919]},
+    {"box": [1449, 2437, 2202, 2545]}
+  ],
+  "readable": true,
+  "provenance": {"author": "FMSAND-2065 agent: transcript read from the image, boxes tightened to ink pixels, checked on an overlay; no recogniser. Picture: Pepper&Carrot ep06 p03 by David Revoy, www.peppercarrot.com, CC BY 4.0", "annotatedOn": "2026-12-13", "draft": false}
+}

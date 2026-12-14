@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ocrbench
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,8 +16,8 @@ import org.robolectric.annotation.Config
  * scene before the word axes work at all - is what pushes an author toward filling the words from a
  * recogniser's own output, and scoring a recogniser against itself measures nothing.
  *
- * The fixtures are ordinary annotation resources and reach the corpus through nothing: [RealSceneSource.all]
- * walks the manifest, never the annotation directory, and the manifest asks for no scene.
+ * The fixtures are ordinary annotation resources and reach the corpus through nothing:
+ * [RealSceneSource.annotations] walks the manifest, never the annotation directory.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -61,5 +62,30 @@ class RealSceneSourceTest {
         }
 
         assertTrue(failure.message.orEmpty().contains(RealSceneSource.FETCH_SCRIPT))
+    }
+
+    @Test
+    fun `every registered scene scores from its committed annotation alone`() {
+        val annotations = RealSceneSource.annotations()
+
+        assertEquals(RealSceneSource.manifest().map { it.sceneId }, annotations.map { it.sceneId })
+        for (annotation in annotations) {
+            assertTrue("${annotation.sceneId} must be scorable", annotation.isScorable())
+            for (area in annotation.textAreas) {
+                val line = "${annotation.sceneId}: '${area.text}'"
+                assertEquals("$line must be spelled by its words", area.text, area.words.joinToString(" ") { it.text })
+                assertTrue("$line must contain its words", area.words.all { area.box.contains(it.box) })
+            }
+        }
+    }
+
+    @Test
+    fun `the registered scenes differ in resolution, so the threshold fraction has a spread`() {
+        val fractions = RealSceneSource.annotations().map(ThresholdFraction::of)
+
+        assertNotNull(
+            "an absolute threshold can only be judged on scenes of different scale",
+            ThresholdFraction.heightFractionSpread(fractions)
+        )
     }
 }

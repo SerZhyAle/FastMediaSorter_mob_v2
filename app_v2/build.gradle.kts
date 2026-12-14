@@ -1083,7 +1083,9 @@ android {
             buildConfigField("boolean", "SUPPORT_DOCUMENTS", "true")
             buildConfigField("boolean", "ENABLE_ANIMATIONS", "true")
             buildConfigField("boolean", "ENABLE_EPUB", "true")
-            buildConfigField("boolean", "ENABLE_TRANSLATION", "true")
+            // ML Kit Translation terms forbid XR headsets (LicensedDeviceClass.MLKIT_TRANSLATION_ALLOWED),
+            // so vr drops the ML Kit dependencies and binds the no-op translation seam in src/vrOnly.
+            buildConfigField("boolean", "ENABLE_TRANSLATION", "false")
             buildConfigField("boolean", "ENABLE_PERSISTENT_AUDIO_PLAYBACK", "true")
             buildConfigField("boolean", "SUPPORTS_DEFAULT_PLAYER", "true")
             buildConfigField("boolean", "SUPPORT_VR_PLAYER", "false")
@@ -1144,7 +1146,9 @@ android {
             buildConfigField("boolean", "SUPPORT_DOCUMENTS", "true")
             buildConfigField("boolean", "ENABLE_ANIMATIONS", "true")
             buildConfigField("boolean", "ENABLE_EPUB", "true")
-            buildConfigField("boolean", "ENABLE_TRANSLATION", "true")
+            // ML Kit Translation terms forbid XR headsets (LicensedDeviceClass.MLKIT_TRANSLATION_ALLOWED),
+            // so xr shares the no-op translation seam in src/vrOnly and drops ML Kit dependencies.
+            buildConfigField("boolean", "ENABLE_TRANSLATION", "false")
             buildConfigField("boolean", "ENABLE_PERSISTENT_AUDIO_PLAYBACK", "true")
             buildConfigField("boolean", "SUPPORTS_DEFAULT_PLAYER", "true")
             buildConfigField("boolean", "SUPPORT_VR_PLAYER", "false")
@@ -1445,8 +1449,7 @@ android {
             // S0403: vr has no Wear companion -> mount the wearStub no-op (no Play Services Wearable).
             kotlin.directories.add("src/wearStub/java")
             kotlin.directories.add("src/ocrEnabled/java")
-            kotlin.directories.add("src/translationEnabled/java")
-            kotlin.directories.add("src/translationMlKit/java")
+            // ML Kit Translation is forbidden on XR headsets; vr binds NoOp translation in src/vrOnly.
             kotlin.directories.add("src/vrOnly/java")
             // S0404: vr has its own OpenXR shell and the headset's system launcher - no Android
             // launcher mode here (strategic ADR-1). Mount the no-op capability contract.
@@ -1473,8 +1476,7 @@ android {
             kotlin.directories.add("src/castEnabled/java")
             kotlin.directories.add("src/wearStub/java")
             kotlin.directories.add("src/ocrEnabled/java")
-            kotlin.directories.add("src/translationEnabled/java")
-            kotlin.directories.add("src/translationMlKit/java")
+            // ML Kit Translation is forbidden on XR headsets; xr shares NoOp translation in src/vrOnly.
             // The store-VR twins (capability id, bundled deliverable sets, document catalog). Code only:
             // src/vrOnly/AndroidManifest.xml is the Meta release manifest and is never injected here.
             kotlin.directories.add("src/vrOnly/java")
@@ -2242,11 +2244,20 @@ androidComponents {
         if (flavorName == "vr") {
             variant.sources.manifests.addStaticManifestFile("src/vrOnly/AndroidManifest.xml")
         }
-        // S0555: Meta's uploader refuses MANAGE_MEDIA, so src/vrOnly strips it and the permission
-        // registry must not offer a row the vr build cannot hold. Mirrors the injection just above.
+        // S0555: Meta's uploader refuses MANAGE_MEDIA, WRITE_SETTINGS and ACCESS_NOTIFICATION_POLICY, so
+        // src/vrOnly strips them and the permission registry must not offer a row the vr build cannot hold.
+        // Mirrors the injection just above.
         variant.buildConfigFields?.put(
             "DECLARES_MANAGE_MEDIA",
             BuildConfigField("boolean", flavorName != "vr", "S0555: MANAGE_MEDIA is declared in this variant"),
+        )
+        variant.buildConfigFields?.put(
+            "DECLARES_WRITE_SETTINGS",
+            BuildConfigField("boolean", flavorName != "vr", "WRITE_SETTINGS is declared in this variant"),
+        )
+        variant.buildConfigFields?.put(
+            "DECLARES_NOTIFICATION_POLICY",
+            BuildConfigField("boolean", flavorName != "vr", "ACCESS_NOTIFICATION_POLICY is declared in this variant"),
         )
 
         // S0559: the shared confirmable-capture engine manifest (consent activity + mediaProjection
@@ -2706,10 +2717,6 @@ dependencies {
     // Play Core SplitInstall dependency is needed.
     "noLegalImplementation"(libs.mlkit.translate)
     "noLegalImplementation"(libs.mlkit.language.id)
-    "vrImplementation"(libs.mlkit.translate)
-    "xrImplementation"(libs.mlkit.translate)
-    "vrImplementation"(libs.mlkit.language.id)
-    "xrImplementation"(libs.mlkit.language.id)
     "standardImplementation"(libs.mlkit.translate)
     "standardImplementation"(libs.mlkit.language.id)
     "legacyImplementation"(libs.mlkit.translate)

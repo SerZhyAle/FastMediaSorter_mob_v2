@@ -306,7 +306,9 @@ class BrowseViewModel @Inject constructor(
         sendEvent = { event -> sendEvent(event) },
         clearSelection = { clearSelection() },
         reloadFiles = { clearList -> reloadFiles(clearList) }
-    )
+    ).apply {
+        clearUndoOperation = { this@BrowseViewModel.clearUndoOperation() }
+    }
 
     // --- Delete (delegated to BrowseDeleteManager) ---
     private val deleteManager = com.sza.fastmediasorter.ui.browse.managers.BrowseDeleteManager(
@@ -323,7 +325,8 @@ class BrowseViewModel @Inject constructor(
         removeFiles = { paths -> removeFiles(paths) },
         reloadFiles = { reloadFiles() },
         loadResource = { loadResource() },
-        refreshResourceCounts = { id -> cleanupUseCases.refreshResourceFileCountsUseCase(listOf(id)) }
+        refreshResourceCounts = { id -> cleanupUseCases.refreshResourceFileCountsUseCase(listOf(id)) },
+        clearUndoOperation = { clearUndoOperation() }
     )
 
     // --- Directory operations (delegated to BrowseDirectoryOpsManager) ---
@@ -335,7 +338,8 @@ class BrowseViewModel @Inject constructor(
         ioDispatcher = ioDispatcher,
         stateFlow = state,
         sendEvent = { event -> sendEvent(event) },
-        reloadResource = { loadResource() }
+        reloadResource = { loadResource() },
+        clearUndoOperation = { clearUndoOperation() }
     )
 
     // --- Text note creation (delegated to BrowseTextNoteCreateManager) ---
@@ -363,7 +367,8 @@ class BrowseViewModel @Inject constructor(
         stateFlow = state,
         sendEvent = { event -> sendEvent(event) },
         reloadResource = { loadResource() },
-        notifyCreatedForOpen = { path -> openNoteCallback?.invoke(path) }
+        notifyCreatedForOpen = { path -> openNoteCallback?.invoke(path) },
+        clearUndoOperation = { clearUndoOperation() }
     )
 
     private val drawingCreateManager = com.sza.fastmediasorter.ui.browse.managers.BrowseDrawingCreateManager(
@@ -373,7 +378,8 @@ class BrowseViewModel @Inject constructor(
         ioDispatcher = ioDispatcher,
         stateFlow = state,
         sendEvent = { event -> sendEvent(event) },
-        notifyCreatedForOpen = { path -> openDrawingCallback?.invoke(path) }
+        notifyCreatedForOpen = { path -> openDrawingCallback?.invoke(path) },
+        clearUndoOperation = { clearUndoOperation() }
     )
 
     // --- Favorites / settings-changed reload (delegated to BrowseStateSyncManager) ---
@@ -625,6 +631,10 @@ class BrowseViewModel @Inject constructor(
     }
 
     init {
+        refreshManager.reloadCurrentSubfolder = { path ->
+            navigationManager.invalidateDirectoryCache()
+            launchSubfolderReload(path)
+        }
         lifecycleSetupManager.initialize()
         loadResource()
         viewModelScope.launch {
@@ -897,6 +907,10 @@ class BrowseViewModel @Inject constructor(
 
     fun saveUndoOperation(operation: UndoOperation) {
         undoManager.saveOperation(operation)
+    }
+
+    fun clearUndoOperation() {
+        undoManager.clearOperation()
     }
     
     fun undoLastOperation() {

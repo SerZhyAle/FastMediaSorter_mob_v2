@@ -32,7 +32,8 @@ class BrowseDirectoryOpsManager(
     private val ioDispatcher: CoroutineDispatcher,
     private val stateFlow: StateFlow<BrowseState>,
     private val sendEvent: (BrowseEvent) -> Unit,
-    private val reloadResource: () -> Unit
+    private val reloadResource: () -> Unit,
+    private val clearUndoOperation: () -> Unit = {}
 ) {
     /**
      * Create a new directory named [name] inside the current path.
@@ -49,6 +50,7 @@ class BrowseDirectoryOpsManager(
             withContext(Dispatchers.Main) {
                 result.onSuccess { newFolderPath ->
                     Timber.i("BrowseDirectoryOpsManager.createFolder: SUCCESS, path=$newFolderPath")
+                    clearUndoOperation()
                     reloadResource()
                     sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.msg_folder_created, name)))
                 }.onFailure { error ->
@@ -72,6 +74,7 @@ class BrowseDirectoryOpsManager(
             withContext(Dispatchers.Main) {
                 result.onSuccess {
                     Timber.i("BrowseDirectoryOpsManager.renameDirectory: SUCCESS -> $it")
+                    clearUndoOperation()
                     reloadResource()
                     sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.msg_folder_renamed)))
                 }.onFailure { error ->

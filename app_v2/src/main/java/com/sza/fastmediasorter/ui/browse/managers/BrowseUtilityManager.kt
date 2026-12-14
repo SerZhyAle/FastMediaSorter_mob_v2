@@ -43,8 +43,13 @@ class BrowseUtilityManager(
         val fileCount = when {
             state.loadingProgress > 0 -> " (${state.loadingProgress}...)" // Show progress during scan
             totalFileCount != null -> {
+                val countPlurals = if (state.isSubfolderMode && state.mediaFiles.any { it.isDirectory }) {
+                    R.plurals.folder_item_count_plural
+                } else {
+                    R.plurals.file_count_format_plural
+                }
                 " (" + context.resources.getQuantityString(
-                    R.plurals.file_count_format_plural,
+                    countPlurals,
                     totalFileCount,
                     totalFileCount
                 ) + ")"

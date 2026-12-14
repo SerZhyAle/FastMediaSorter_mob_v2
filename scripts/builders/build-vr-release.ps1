@@ -94,7 +94,7 @@ if (-not $apkPath -or -not (Test-Path -LiteralPath $apkPath)) {
 }
 
 Write-Host "APK location: $apkPath" -ForegroundColor Cyan
-Write-Host "Package name: com.sza.fastmediasorter.vr" -ForegroundColor Cyan
+Write-Host "Package name: com.sza.fastmediasorter" -ForegroundColor Cyan
 
 $downloadsDir = Join-Path $projectRoot "DOWNLOADS"
 if (-not (Test-Path -LiteralPath $downloadsDir)) {

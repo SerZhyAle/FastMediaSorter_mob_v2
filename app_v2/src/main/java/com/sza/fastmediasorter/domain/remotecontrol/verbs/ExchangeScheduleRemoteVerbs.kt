@@ -179,6 +179,7 @@ class ScheduleHistoryRemoteVerb @Inject constructor(
 /** `schedule run` (REMOTE-CONTROL 0.15 rule 29): enqueues one scheduled operation right away. */
 class ScheduleRunRemoteVerb @Inject constructor(
     private val operations: ScheduledOperationRepository,
+    private val resources: ResourceRepository,
     private val scheduler: WorkManagerScheduler,
 ) : RemoteVerbHandler {
     override val spec: RemoteVerbSpec = SPEC
@@ -186,6 +187,16 @@ class ScheduleRunRemoteVerb @Inject constructor(
     override fun describe(context: Context, args: JsonObject): String {
         val id = args.get(ARG_ID)?.asLong ?: 0L
         return context.getString(R.string.remote_command_verb_schedule_run_id, id)
+    }
+
+    override suspend fun describeForPrompt(context: Context, args: JsonObject): String {
+        val id = args.get(ARG_ID)?.asLong ?: 0L
+        val summary = describeScheduledOperation(context, id, operations, resources)
+        return if (summary != null) {
+            context.getString(R.string.remote_command_verb_schedule_run_task, summary)
+        } else {
+            describe(context, args)
+        }
     }
 
     override suspend fun run(args: JsonObject): RemoteCommandAnswer {
@@ -425,6 +436,7 @@ class ScheduleAddRemoteVerb @Inject constructor(
 /** `schedule remove` (REMOTE-CONTROL 0.15 rule 29): removes a schedule after confirmation on device. */
 class ScheduleRemoveRemoteVerb @Inject constructor(
     private val operations: ScheduledOperationRepository,
+    private val resources: ResourceRepository,
     private val deleteOperation: DeleteScheduledOperationUseCase,
     private val scheduler: WorkManagerScheduler,
 ) : RemoteVerbHandler {
@@ -433,6 +445,16 @@ class ScheduleRemoveRemoteVerb @Inject constructor(
     override fun describe(context: Context, args: JsonObject): String {
         val id = args.get(ARG_ID)?.asLong ?: 0L
         return context.getString(R.string.remote_command_verb_schedule_remove_id, id)
+    }
+
+    override suspend fun describeForPrompt(context: Context, args: JsonObject): String {
+        val id = args.get(ARG_ID)?.asLong ?: 0L
+        val summary = describeScheduledOperation(context, id, operations, resources)
+        return if (summary != null) {
+            context.getString(R.string.remote_command_verb_schedule_remove_task, summary)
+        } else {
+            describe(context, args)
+        }
     }
 
     override suspend fun run(args: JsonObject): RemoteCommandAnswer {
@@ -480,4 +502,46 @@ class ScheduleRemoveRemoteVerb @Inject constructor(
             since = RemoteVerbManifest.SINCE_EXCHANGE_VERBS,
         )
     }
+}
+
+private suspend fun describeScheduledOperation(
+    context: Context,
+    id: Long,
+    operations: ScheduledOperationRepository,
+    resources: ResourceRepository,
+): String? {
+    val op = if (id > 0L) operations.getById(id) else null
+    return op?.let {
+        val opLabel = context.getString(scheduledOpLabelRes(it.operationType))
+        val source = if (it.operationType == ScheduledOpType.WATCH_MESSAGE) {
+            it.watchTitle
+        } else {
+            it.sourceResourceId?.let { srcId -> resources.getResourceById(srcId)?.name }
+        } ?: context.getString(R.string.scheduled_op_unknown_resource)
+        val route = if (it.operationType.usesTarget) {
+            val target = it.targetResourceId?.let { dstId -> resources.getResourceById(dstId)?.name }
+                ?: context.getString(R.string.scheduled_op_unknown_resource)
+            "$source -> $target"
+        } else {
+            source
+        }
+        val startTime = String.format(Locale.US, "%02d:%02d", it.startTimeHour, it.startTimeMinute)
+        val interval = when {
+            it.intervalHours > 0 && it.intervalMinutes > 0 ->
+                context.getString(R.string.scheduled_op_interval_hm, it.intervalHours, it.intervalMinutes)
+            it.intervalHours > 0 -> context.getString(R.string.scheduled_op_interval_h, it.intervalHours)
+            else -> context.getString(R.string.scheduled_op_interval_m, it.intervalMinutes)
+        }
+        val schedule = context.getString(R.string.scheduled_op_schedule_summary, startTime, interval)
+        "$opLabel: $route, $schedule"
+    }
+}
+
+private fun scheduledOpLabelRes(type: ScheduledOpType): Int = when (type) {
+    ScheduledOpType.COPY -> R.string.scheduled_ops_op_copy
+    ScheduledOpType.MOVE -> R.string.scheduled_ops_op_move
+    ScheduledOpType.DELETE -> R.string.scheduled_ops_op_delete
+    ScheduledOpType.ARCHIVE -> R.string.scheduled_ops_op_archive
+    ScheduledOpType.WATCH_MESSAGE -> R.string.scheduled_ops_op_watch_message
+    ScheduledOpType.FILL_FREE_SPACE -> R.string.scheduled_ops_op_fill
 }

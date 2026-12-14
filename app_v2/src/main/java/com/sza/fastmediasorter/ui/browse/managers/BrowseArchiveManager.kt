@@ -5,9 +5,9 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.usecase.ArchiveAccessResult
 import com.sza.fastmediasorter.domain.usecase.ArchiveFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.ArchiveProgress
-import com.sza.fastmediasorter.domain.usecase.ArchiveAccessResult
 import com.sza.fastmediasorter.domain.usecase.CreateDirectoryUseCase
 import com.sza.fastmediasorter.domain.usecase.ExtractArchiveUseCase
 import com.sza.fastmediasorter.domain.usecase.ExtractProgress
@@ -49,6 +49,9 @@ class BrowseArchiveManager(
     private val clearSelection: () -> Unit,
     private val reloadFiles: (clearList: Boolean) -> Unit
 ) {
+    /** Invoked on successful archive/extract so Undo cannot reach past this operation. */
+    internal var clearUndoOperation: () -> Unit = {}
+
     /** Active archive job - allows cancellation from UI. */
     private var archiveJob: Job? = null
 
@@ -76,9 +79,11 @@ class BrowseArchiveManager(
         // Reject non-local resources up-front
         val resource = stateFlow.value.resource
         if (resource != null && resource.type.isNetworkResource) {
-            sendEvent(BrowseEvent.ArchiveError(
-                context.getString(R.string.archive_error_network_not_supported)
-            ))
+            sendEvent(
+                BrowseEvent.ArchiveError(
+                    context.getString(R.string.archive_error_network_not_supported)
+                )
+            )
             return
         }
 
@@ -99,6 +104,7 @@ class BrowseArchiveManager(
                         }
                         is ArchiveProgress.Success -> {
                             Timber.i("archiveSelectedFiles: success - ${progress.archivePath}")
+                            clearUndoOperation()
                             clearSelection()
                             // Refresh file list if archive landed in the current directory
                             val currentDir = stateFlow.value.currentPath ?: stateFlow.value.resource?.path
@@ -198,9 +204,11 @@ class BrowseArchiveManager(
                 }
 
                 val createdDirPath = createDirectoryUseCase(resource, parentPath, targetDirName).getOrElse {
-                    sendEvent(BrowseEvent.ExtractionFailed(
-                        context.getString(R.string.unarchive_error_create_dir)
-                    ))
+                    sendEvent(
+                        BrowseEvent.ExtractionFailed(
+                            context.getString(R.string.unarchive_error_create_dir)
+                        )
+                    )
                     return@launch
                 }
 
@@ -260,6 +268,7 @@ class BrowseArchiveManager(
                         }
 
                         is ExtractProgress.Success -> {
+                            clearUndoOperation()
                             updateState {
                                 it.copy(
                                     extractionState = it.extractionState.copy(
@@ -282,10 +291,10 @@ class BrowseArchiveManager(
                             if (progress.error != "cancelled") {
                                 val message = when (progress.error) {
                                     "zip_bomb" -> context.getString(R.string.unarchive_error_zip_bomb)
-                                    "no_space"  -> context.getString(R.string.unarchive_error_no_space)
+                                    "no_space" -> context.getString(R.string.unarchive_error_no_space)
                                     "password_required" -> context.getString(R.string.protected_archive_password_wrong)
                                     "password_invalid" -> context.getString(R.string.protected_archive_password_wrong)
-                                    else        -> context.getString(
+                                    else -> context.getString(
                                         R.string.unarchive_error_generic,
                                         context.getString(R.string.error_reason_unknown)
                                     )
@@ -344,7 +353,9 @@ class BrowseArchiveManager(
         val accessResult = extractArchiveUseCase.validateArchiveAccess(file.path, password)
         when (accessResult) {
             ArchiveAccessResult.Accessible -> Unit
-            ArchiveAccessResult.PasswordRequired -> sendEvent(BrowseEvent.ShowArchivePasswordDialog(file, targetDirName))
+            ArchiveAccessResult.PasswordRequired -> sendEvent(
+                BrowseEvent.ShowArchivePasswordDialog(file, targetDirName)
+            )
             ArchiveAccessResult.InvalidPassword -> sendEvent(
                 BrowseEvent.ExtractionFailed(context.getString(R.string.protected_archive_password_wrong))
             )

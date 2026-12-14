@@ -407,33 +407,32 @@ class CredentialManagerGoogleIdentityRepository @Inject constructor(
      * Returns the failure reason to short-circuit with when Google Play Services is unusable
      * before invoking Credential Manager, or `null` when GMS is healthy enough to proceed.
      *
-     * - `UPDATE_REQUIRED` → [IdentityFailureReason.PlayServicesOutdated] (user-actionable: update GMS).
-     * - `UNAVAILABLE`     → [IdentityFailureReason.UnknownError] (no dedicated reason exists; the
-     *   error dialog still routes the user to a sensible CTA via [GmsAvailabilityChecker] elsewhere).
-     * - `OK`              → null (proceed to Credential Manager).
+     * - `UPDATE_REQUIRED` -> [IdentityFailureReason.PlayServicesOutdated] (user-actionable: update GMS).
+     * - `UNAVAILABLE`     -> [IdentityFailureReason.PlayServicesUnavailable] (device lacks Play Services;
+     *   UI surfaces a plain explanation with no retry loop).
+     * - `OK`              -> null (proceed to Credential Manager).
      *
-     * Re-evaluates against [GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER] on every
-     * sign-in attempt, because:
-     *   1. The cached status from `FastMediaSorterApp` uses the default `play-services-auth` baseline,
-     *      which returns SUCCESS for GMS versions Credential Manager actually rejects (observed on
-     *      emulator AVDs pinned to GMS 21.x while Credential Manager requires 23.08.15+).
-     *   2. GMS can be updated via Play Store between process start and the user tapping sign-in.
+     * Branches directly on the return value of [GmsAvailabilityChecker.recheckFor] rather than the
+     * cached fields: on XR devices `recheckFor` deliberately leaves the shared cache at OK so
+     * BaseActivity and Settings never surface an unactionable "Update Play Services" prompt.
      */
     private fun gmsGuard(): IdentityFailureReason? {
-        GmsAvailabilityChecker.recheckFor(
-            appContext,
-            GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER
-        )
-        return when {
-            GmsAvailabilityChecker.needsUpdate -> {
+        return when (
+            GmsAvailabilityChecker.recheckFor(
+                appContext,
+                GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER
+            )
+        ) {
+            GmsAvailabilityChecker.Status.UPDATE_REQUIRED -> {
                 Timber.w("Sign-in aborted: Google Play Services update required")
                 IdentityFailureReason.PlayServicesOutdated
             }
-            GmsAvailabilityChecker.isUnavailable -> {
+            GmsAvailabilityChecker.Status.UNAVAILABLE -> {
+                Timber.d("FMSAND-5596: gmsGuard aborted sign-in because Play Services are unavailable")
                 Timber.w("Sign-in aborted: Google Play Services unavailable on this device")
-                IdentityFailureReason.UnknownError
+                IdentityFailureReason.PlayServicesUnavailable
             }
-            else -> null
+            GmsAvailabilityChecker.Status.OK -> null
         }
     }
 

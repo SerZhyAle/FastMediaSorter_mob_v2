@@ -48,6 +48,8 @@ MASTER_DARK = ROOT / "assets/identity/master/mark-dark.svg"
 MARK_ORIGIN = 96
 MARK_SPAN = 240
 SUPERSAMPLE = 4
+# The white logo title needs an outline to stay legible on a light page.
+LOGO_OUTLINE = 6
 ICON = ROOT / "play/listing/en-US/images/icon.png"
 TOKENS = ROOT / "assets/identity/family/tokens.json"
 
@@ -91,12 +93,13 @@ def fit_font(text, max_w, max_h):
     return ImageFont.truetype(FONT, 10)
 
 
-def cover(name, w, h, layout):
+def cover(name, w, h, layout, title_share):
+    # title_share keeps the title inside the horizontal safe area of Meta's PSD template for this slot.
     img = Image.new("RGB", (w, h), background())
     if layout == "stack":
         # Title and mark kept inside the vertical 20-80% band: no text in the top or bottom 20%.
         mark = int(min(w, h) * 0.20)
-        font = fit_font(TITLE, w * 0.82, h * 0.11)
+        font = fit_font(TITLE, w * title_share, h * 0.11)
         l, t, r, b = font.getbbox(TITLE)
         gap = int(h * 0.04)
         total = mark + gap + (b - t)
@@ -106,7 +109,7 @@ def cover(name, w, h, layout):
         shadowed_text(img, ((w - (r - l)) // 2 - l, y0 + mark + gap - t), TITLE, font)
     else:
         mark = int(h * 0.34)
-        font = fit_font(TITLE, w * 0.62, h * 0.22)
+        font = fit_font(TITLE, w * title_share, h * 0.22)
         l, t, r, b = font.getbbox(TITLE)
         gap = int(h * 0.06)
         total = mark + gap + (r - l)
@@ -131,7 +134,8 @@ def logo():
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     mark_img = arrows(mark)
     img.paste(mark_img, (20, (h - mark) // 2), mark_img)
-    ImageDraw.Draw(img).text((20 + mark + gap - l, (h - (b - t)) // 2 - t), TITLE, font=font, fill=(255, 255, 255, 255))
+    ImageDraw.Draw(img).text((20 + mark + gap - l, (h - (b - t)) // 2 - t), TITLE, font=font,
+                             fill=(255, 255, 255, 255), stroke_width=LOGO_OUTLINE, stroke_fill=background() + (255,))
     img.save(OUT / "logo_transparent.png", "PNG")
     print("logo_transparent.png", img.size, img.mode)
     return OUT / "logo_transparent.png"
@@ -178,11 +182,11 @@ def screenshots():
 def main():
     try:
         written = [
-            cover("cover_landscape_2560x1440.png", 2560, 1440, "stack"),
-            cover("cover_square_1440x1440.png", 1440, 1440, "stack"),
-            cover("cover_portrait_1008x1440.png", 1008, 1440, "stack"),
-            cover("hero_3000x900.png", 3000, 900, "row"),
-            cover("mini_landscape_1080x360.png", 1080, 360, "row"),
+            cover("cover_landscape_2560x1440.png", 2560, 1440, "stack", 0.82),
+            cover("cover_square_1440x1440.png", 1440, 1440, "stack", 0.75),
+            cover("cover_portrait_1008x1440.png", 1008, 1440, "stack", 0.68),
+            cover("hero_3000x900.png", 3000, 900, "row", 0.50),
+            cover("mini_landscape_1080x360.png", 1080, 360, "row", 0.62),
             logo(),
             icon(),
         ]

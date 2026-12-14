@@ -45,6 +45,8 @@ class BrowseRefreshManager(
     private val setIgnoringFileChanges: (Boolean) -> Unit,
     private val loadResource: (Boolean) -> Unit
 ) {
+    internal var reloadCurrentSubfolder: ((String) -> Unit)? = null
+
     /**
      * Launches refresh pipeline and returns the running [Job] so caller can cancel/debounce.
      *
@@ -124,7 +126,19 @@ class BrowseRefreshManager(
                 // activity in the folder. They now sit on the explicit refresh gesture instead, in
                 // BrowseManagerInitializer.onRefreshClicked - which also removes the double reset
                 // that fired once there and once here for a single pull-to-refresh.
-                loadResource(true)
+                val state = stateFlow.value
+                val activeSubfolder = state.currentPath?.takeIf { path ->
+                    !clearList &&
+                        state.isSubfolderMode &&
+                        currentResource != null &&
+                        path.trimEnd('/') != currentResource.path.trimEnd('/')
+                }
+                val reloadSubfolder = reloadCurrentSubfolder
+                if (activeSubfolder != null && reloadSubfolder != null) {
+                    reloadSubfolder(activeSubfolder)
+                } else {
+                    loadResource(true)
+                }
             }
         }
     }

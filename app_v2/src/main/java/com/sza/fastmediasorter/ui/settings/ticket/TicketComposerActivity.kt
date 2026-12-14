@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.text.format.Formatter
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -18,6 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -82,6 +82,7 @@ class TicketComposerActivity : AppCompatActivity() {
     private var pendingRestoredProject: String? = null
     private var hasPendingRestoredProject = false
     private var currentUpload: TicketUploadProgress? = null
+    private var renderedNetworkAvailable = true
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))
@@ -112,6 +113,7 @@ class TicketComposerActivity : AppCompatActivity() {
         form.btnTicketVoice.setOnClickListener { toggleVoice() }
         form.btnTicketAttach.setOnClickListener { pickFiles.launch(arrayOf("*/*")) }
         form.btnTicketAttachLogs.setOnClickListener { viewModel.attachLogs() }
+        form.etTicketText.doAfterTextChanged { viewModel.onDraftTextChanged() }
         val exit = DraftExitConfirmManager(this, ::hasDraft)
         exit.interceptBack()
         binding.ticketToolbar.setNavigationOnClickListener { exit.leave() }
@@ -150,7 +152,8 @@ class TicketComposerActivity : AppCompatActivity() {
         collectOnLifecycle(viewModel.uploadProgress, block = ::renderUploadProgress)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.pollActiveOutbox()
+                launch { viewModel.pollActiveOutbox() }
+                launch { viewModel.pollDirectChannel() }
             }
         }
     }
@@ -234,6 +237,13 @@ class TicketComposerActivity : AppCompatActivity() {
         updateProjectsHint(state, shownDestinations)
         renderDriveAccount(state)
         destinationPicker?.render(shownDestinations ?: FeedbackFolderChoice(), state.destination)
+        if (renderedNetworkAvailable != state.networkAvailable) {
+            renderedNetworkAvailable = state.networkAvailable
+            renderOutbox(viewModel.outbox.value)
+        }
+        val errorText = state.formError?.let(::noticeMessage)
+        form.tvTicketFormError.text = errorText
+        form.tvTicketFormError.isVisible = errorText != null
         val working = state.busy || state.buildingLogs
         updateProgressVisibility(state)
         form.btnTicketAttachLogs.isEnabled = !working
@@ -314,26 +324,29 @@ class TicketComposerActivity : AppCompatActivity() {
     }
 
     private fun showNotice(notice: TicketComposerNotice) {
-        val message = when (notice) {
-            TicketComposerNotice.Queued -> getString(R.string.ticket_inbox_queued_notice)
-            TicketComposerNotice.EmptyDraft -> getString(R.string.ticket_inbox_empty_draft)
-            is TicketComposerNotice.PacketTooLarge ->
-                getString(R.string.ticket_inbox_too_large, notice.maxMb, notice.excessMb)
-            is TicketComposerNotice.TooManyFiles ->
-                getString(R.string.ticket_inbox_too_many_files, notice.maxFiles, notice.excessFiles)
-            is TicketComposerNotice.StageFailed -> getString(R.string.ticket_inbox_stage_failed, notice.reason)
-            TicketComposerNotice.DriveAccessGranted -> getString(R.string.ticket_inbox_drive_access_granted)
-            TicketComposerNotice.DriveAccessDeclined -> getString(R.string.ticket_inbox_drive_access_declined)
-            TicketComposerNotice.DriveAccessFailed -> getString(R.string.ticket_inbox_drive_access_failed)
-            TicketComposerNotice.NoLogs -> getString(R.string.feedback_no_logs)
-            TicketComposerNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
-            TicketComposerNotice.Resent -> getString(R.string.ticket_inbox_resent_notice)
-            is TicketComposerNotice.ResendFailed -> getString(R.string.ticket_inbox_resend_failed, notice.reason)
-            TicketComposerNotice.Restored -> getString(R.string.ticket_inbox_restored_notice)
-            is TicketComposerNotice.RestoreFailed -> getString(R.string.ticket_inbox_restore_failed, notice.reason)
+        if (notice != viewModel.state.value.formError) {
+            snack(noticeMessage(notice))
         }
-        snack(message)
         viewModel.consumeNotice()
+    }
+
+    private fun noticeMessage(notice: TicketComposerNotice): String = when (notice) {
+        TicketComposerNotice.Queued -> getString(R.string.ticket_inbox_queued_notice)
+        TicketComposerNotice.EmptyDraft -> getString(R.string.ticket_inbox_empty_draft)
+        is TicketComposerNotice.PacketTooLarge ->
+            getString(R.string.ticket_inbox_too_large, notice.maxMb, notice.excessMb)
+        is TicketComposerNotice.TooManyFiles ->
+            getString(R.string.ticket_inbox_too_many_files, notice.maxFiles, notice.excessFiles)
+        is TicketComposerNotice.StageFailed -> getString(R.string.ticket_inbox_stage_failed, notice.reason)
+        TicketComposerNotice.DriveAccessGranted -> getString(R.string.ticket_inbox_drive_access_granted)
+        TicketComposerNotice.DriveAccessDeclined -> getString(R.string.ticket_inbox_drive_access_declined)
+        TicketComposerNotice.DriveAccessFailed -> getString(R.string.ticket_inbox_drive_access_failed)
+        TicketComposerNotice.NoLogs -> getString(R.string.feedback_no_logs)
+        TicketComposerNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
+        TicketComposerNotice.Resent -> getString(R.string.ticket_inbox_resent_notice)
+        is TicketComposerNotice.ResendFailed -> getString(R.string.ticket_inbox_resend_failed, notice.reason)
+        TicketComposerNotice.Restored -> getString(R.string.ticket_inbox_restored_notice)
+        is TicketComposerNotice.RestoreFailed -> getString(R.string.ticket_inbox_restore_failed, notice.reason)
     }
 
     private fun renderDestinations(choice: FeedbackFolderChoice) {
@@ -415,7 +428,7 @@ class TicketComposerActivity : AppCompatActivity() {
                         TicketDestinationPickerManager.formatDirectLabel(
                             shownDestinations?.directReceiverNames.orEmpty(),
                             getString(R.string.ticket_inbox_destination_exchange_direct),
-                        )
+                        ) { name -> getString(R.string.ticket_inbox_destination_exchange_direct_named, name) }
                     TicketDestination.Drive -> null
                 }
                 val projectLabel = entry.project?.let {
@@ -441,48 +454,13 @@ class TicketComposerActivity : AppCompatActivity() {
         )
     }
 
-    private fun stateLine(entry: TicketOutboxEntry): String {
-        val upload = currentUpload?.takeIf { it.packetId == entry.packetId }
-        if (upload != null) {
-            return if (upload.totalBytes > 0L) {
-                getString(
-                    R.string.ticket_inbox_state_sending_progress,
-                    Formatter.formatShortFileSize(this, upload.sentBytes),
-                    Formatter.formatShortFileSize(this, upload.totalBytes),
-                )
-            } else {
-                getString(R.string.ticket_inbox_state_sending)
-            }
-        }
-        val refusalText = TicketRefusalTextManager(this)
-        return when (entry.state) {
-            TicketOutboxState.QUEUED -> getString(R.string.ticket_inbox_state_queued)
-            TicketOutboxState.WAITING ->
-                if (entry.needsDriveAccess) {
-                    getString(R.string.ticket_inbox_state_needs_access)
-                } else {
-                    when (entry.destination) {
-                        TicketDestination.Drive ->
-                            getString(R.string.ticket_inbox_state_waiting, entry.failure.orEmpty())
-                        is TicketDestination.Folder ->
-                            getString(R.string.ticket_inbox_state_folder_waiting, entry.failure.orEmpty())
-                        TicketDestination.ExchangeDirect ->
-                            getString(
-                                R.string.ticket_inbox_state_direct_waiting,
-                                refusalText.directWaitingLine(entry.failure),
-                            )
-                    }
-                }
-            TicketOutboxState.SENT -> when (entry.destination) {
-                TicketDestination.Drive -> getString(R.string.ticket_inbox_state_sent)
-                is TicketDestination.Folder -> getString(R.string.ticket_inbox_state_folder_sent)
-                TicketDestination.ExchangeDirect -> getString(R.string.ticket_inbox_state_direct_sent)
-            }
-            TicketOutboxState.RECEIVED -> getString(R.string.ticket_inbox_state_direct_received)
-            TicketOutboxState.PROCESSED -> refusalText.processedStateLine(entry, shownProjects)
-            TicketOutboxState.FAILED -> refusalText.failedStateLine(entry.failure, shownProjects)
-        }
-    }
+    private fun stateLine(entry: TicketOutboxEntry): String =
+        TicketRefusalTextManager(this).stateLine(
+            entry = entry,
+            upload = currentUpload,
+            projects = shownProjects,
+            networkAvailable = viewModel.state.value.networkAvailable,
+        )
 
     private fun sendDraft() {
         if (voiceJob?.isActive == true) return

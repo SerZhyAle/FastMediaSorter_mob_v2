@@ -141,7 +141,7 @@ class BrowseManagerInitializer(
     private val browseTransferCoordinator: BrowseFileTransferCoordinator = hostManagers.browseTransferCoordinator
     private val restrictedTreeTargetPolicy: RestrictedTreeTargetPolicy = domainServices.restrictedTreeTargetPolicy
     private val mediaCapabilities: MediaCapabilities = domainServices.mediaCapabilities
-    private val hostKeyRepinPrompter = domainServices.hostKeyRepinPrompter
+    private val recoveryPrompters = domainServices.recoveryPrompters
     private val sendToMenuManager = hostManagers.sendToMenuManager
     private val openInShareTargetHandler = hostManagers.openInShareTargetHandler
     private val faviconResolver: (String) -> Int? = uiHooks.faviconResolver
@@ -410,6 +410,7 @@ class BrowseManagerInitializer(
             callbacks = object : BrowseFileOperationsManager.FileOperationCallbacks {
                 override fun onOperationCompleted() = viewModel.reloadFiles()
                 override fun saveUndoOperation(undoOp: UndoOperation) = viewModel.saveUndoOperation(undoOp)
+                override fun clearUndoOperation() = viewModel.clearUndoOperation()
                 override fun clearSelection() = viewModel.clearSelection()
                 override fun getCacheDir(): File? = activity.cacheDir
                 override fun getExternalCacheDir(): File? = activity.externalCacheDir
@@ -455,9 +456,23 @@ class BrowseManagerInitializer(
                     }
                 }
                 override fun onHostKeyMismatch(expected: String, actual: String, onDeclined: () -> Unit): Boolean {
-                    hostKeyRepinPrompter.offer(activity, lifecycleScope, expected, actual, onDeclined)
+                    recoveryPrompters.hostKey.offer(activity, lifecycleScope, expected, actual, onDeclined)
                     return true
                 }
+                override fun onResourcePinRefused(
+                    resourceId: Long?,
+                    onAccepted: () -> Unit,
+                    onDeclined: () -> Unit,
+                ): Boolean = recoveryPrompters.resourcePin.offer(
+                    activity = activity,
+                    scope = lifecycleScope,
+                    resourceId = resourceId,
+                    onAccepted = onAccepted,
+                    onCancelled = {
+                        Toast.makeText(activity, R.string.error_network_pin_refused, Toast.LENGTH_LONG).show()
+                    },
+                    onUnavailable = onDeclined,
+                )
                 override fun onFolderPickerRequested(
                     operationType: FileOperationType, sourceFiles: List<File>, sourceCredentialsId: String?,
                     resourceType: ResourceType, resource: MediaResource, dirItems: List<MediaFile>
@@ -543,7 +558,7 @@ class BrowseManagerInitializer(
                 viewModel.state.value.resource?.name ?: "", onRemoveResource = { activity.finish() }) },
             onUndoRequested = { viewModel.undoLastOperation() },
             getCurrentCloudProvider = { viewModel.state.value.resource?.cloudProvider },
-            hostKeyRepinPrompter = hostKeyRepinPrompter
+            recoveryPrompters = recoveryPrompters
         )
 
         listSubmitManager = BrowseListSubmitManager(
@@ -829,12 +844,18 @@ class BrowseManagerInitializer(
             onEncryptFileDo = { f ->
                 val state = viewModel.state.value
                 val folder = state.currentPath ?: state.resource?.path
-                browseFdSecManager.encrypt(lifecycleScope, f, folder) { viewModel.reloadFiles() }
+                browseFdSecManager.encrypt(lifecycleScope, f, folder) {
+                    viewModel.clearUndoOperation()
+                    viewModel.reloadFiles()
+                }
             },
             onDecryptFileDo = { f ->
                 val state = viewModel.state.value
                 val folder = state.currentPath ?: state.resource?.path
-                browseFdSecManager.decrypt(lifecycleScope, f, folder) { viewModel.reloadFiles() }
+                browseFdSecManager.decrypt(lifecycleScope, f, folder) {
+                    viewModel.clearUndoOperation()
+                    viewModel.reloadFiles()
+                }
             },
         )
 

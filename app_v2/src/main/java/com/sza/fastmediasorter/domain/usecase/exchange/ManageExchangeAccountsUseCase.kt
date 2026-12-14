@@ -171,6 +171,8 @@ class ManageExchangeAccountsUseCase @Inject constructor(
                 // Item AC: declared ahead of use, so turning the notes option on later needs no second enrollment;
                 // a device with it off is addressed by boxes it never reads, which loses nothing.
                 notes = mediaCapabilities.supportsDocuments,
+                // 1.36 item HT: phone builds accept targeted sealed file deliveries into incoming/.
+                fileInbox = true,
             ),
             receiver = if (receiver) {
                 SftpRendezvousCodec.receiverBody(ExchangeCastRules.phoneReceiver(BroadcastMode.entries.map { it.name }))

@@ -286,17 +286,12 @@ internal class ExternalControlTargetsManager(
             action,
             BidiFormatter.getInstance().unicodeWrap(target.device.deviceName),
         )
-        val messageParts = buildList {
-            verb.riskClass?.let { add(activity.getString(RemoteDeviceWords.controllerClassLabel(it))) }
-            if (verb.returns == RemoteTargetVerb.RETURNS_AFTER_SIGN_IN) {
-                add(activity.getString(R.string.external_control_restart_returns_after_sign_in))
-            }
-        }
+        val message = ExternalControlPanelCatalog.confirmMessage(activity, verb, args)
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             .setNegativeButton(R.string.external_control_cancel, null)
             .setPositiveButton(R.string.external_control_send) { _, _ -> send() }
-        if (messageParts.isNotEmpty()) dialog.setMessage(messageParts.joinToString("\n"))
+        if (!message.isNullOrBlank()) dialog.setMessage(message)
         dialog.showBoundTo(activity)?.getButton(DialogInterface.BUTTON_NEGATIVE)?.requestFocus()
     }
 

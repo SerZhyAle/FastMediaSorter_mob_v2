@@ -59,6 +59,9 @@ internal class CommandPanelAvailabilityUpdater(
     /** Supplied by [CommandPanelController] so TV mode hides touch-only image edit controls. */
     var isTvModeProvider: () -> Boolean = { false }
 
+    /** Supplied by [CommandPanelController] so animated play/pause appears only for decoded animated images. */
+    var isAnimatedContentProvider: () -> Boolean = { false }
+
     fun update(state: PlayerViewModel.PlayerState) {
         onCachedStateChange(state)
         val currentFile = state.currentFile ?: return
@@ -149,6 +152,7 @@ internal class CommandPanelAvailabilityUpdater(
             applyLandscapeLayout(state, canWrite, canRead, kinds, showRandomNavigation, currentFile)
         } else {
             setLatestBigButtonsBarCommands(emptyList())
+            binding.btnPlayPauseCmd.isVisible = false
             safeViews.btnOverflowMenu.isVisible = false
             setLatestOverflowCommands(emptyList())
             getOverflowableButtons().forEach { it.isVisible = false }
@@ -159,6 +163,7 @@ internal class CommandPanelAvailabilityUpdater(
         binding.btnNextCmd.isEnabled = true
         binding.btnRandomCmd.isEnabled = state.files.size > 1
         binding.btnDeleteCmd.isEnabled = canWrite && canRead && state.allowDelete
+        binding.btnPlayPauseCmd.isEnabled = true
         binding.btnSlideshowCmd.isEnabled = true
         updateSlideshowButtonColor(state.isSlideShowActive)
 
@@ -221,6 +226,7 @@ internal class CommandPanelAvailabilityUpdater(
         showSlideshow: Boolean,
         showRandomNavigation: Boolean,
     ) {
+        binding.btnPlayPauseCmd.isVisible = shouldShowAnimatedPlayPause(state)
         binding.btnSlideshowCmd.isVisible = showSlideshow
         val activeCommands = resolveActiveCommands(state, canWrite, canRead, showRandomNavigation)
         val editLabel = CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(state.currentFile?.type)
@@ -249,6 +255,7 @@ internal class CommandPanelAvailabilityUpdater(
         showRandomNavigation: Boolean,
     ) {
         setLatestBigButtonsBarCommands(emptyList())
+        binding.btnPlayPauseCmd.isVisible = shouldShowAnimatedPlayPause(state)
         binding.btnSlideshowCmd.isVisible = showSlideshow
         val activeCommands = resolveActiveCommands(state, canWrite, canRead, showRandomNavigation)
         val availablePx = resolveAvailableCenterWidthPx()
@@ -309,6 +316,7 @@ internal class CommandPanelAvailabilityUpdater(
         showRandomNavigation: Boolean,
     ) {
         getOverflowableButtons().forEach { it.isVisible = false }
+        binding.btnPlayPauseCmd.isVisible = false
         binding.btnSlideshowCmd.isVisible = false
         binding.btnInfoCmd.isVisible = true
         binding.btnFullscreenCmd.isVisible = true
@@ -353,6 +361,7 @@ internal class CommandPanelAvailabilityUpdater(
         binding.btnFullscreenCmd.isVisible =
             !kinds.isAudio &&
             (kinds.isImage || kinds.isVideo || kinds.isPdf || kinds.isText || kinds.isEpub || isOffice)
+        binding.btnPlayPauseCmd.isVisible = shouldShowAnimatedPlayPause(state)
         binding.btnSlideshowCmd.isVisible = kinds.isImage || kinds.isVideo
         binding.btnBlackScreenCmd.isVisible = (kinds.isAudio || kinds.isVideo) && state.showBlackScreenButton
     }
@@ -432,6 +441,12 @@ internal class CommandPanelAvailabilityUpdater(
         safeViews.btnCropToFileCmd.isVisible = isStaticBitmap && !isTvMode
         safeViews.btnCompressCopyCmd.isVisible = isStaticBitmap && !isTvMode
         safeViews.btnDrawOverlayCmd.isVisible = isStaticBitmap && !isTvMode
+    }
+
+    private fun shouldShowAnimatedPlayPause(state: PlayerViewModel.PlayerState): Boolean {
+        val type = state.currentFile?.type
+        val isImage = type == MediaType.IMAGE || type == MediaType.GIF
+        return isImage && isAnimatedContentProvider() && !state.isLiveVideoStream
     }
 }
 

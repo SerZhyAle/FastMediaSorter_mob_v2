@@ -23,26 +23,26 @@ Every resource list also has its own help page: press the `?` button or F1 insid
 
 ## Note: Feature Availability by Flavor
 
-Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), which is generated from the build itself; the XR / noLegal surface is intentionally kept as one column because it depends on headset hardware and sideload build rules.
+Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), which is generated from the build itself.
 
-| Feature | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
-|---------|----------|------|--------|--------|--------------|------|
-| Network folders (SMB, SFTP, FTP) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| Cloud storage (Google Drive, OneDrive, Dropbox) | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ |
-| Audio playback & lyrics | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ |
-| Background audio playback | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| Internet Streams (radio, HLS/DASH, RTSP) | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ |
-| Document viewer (PDF, Text) | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| EPUB reader | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| Translation & OCR | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ |
-| Image editing | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Home-screen (launcher) mode | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| Feature | Standard | Lite | Photos | Legacy | VR / XR | noLegal | FOSS |
+|---------|----------|------|--------|--------|---------|---------|------|
+| Network folders (SMB, SFTP, FTP) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Cloud storage (Google Drive, OneDrive, Dropbox) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| Audio playback & lyrics | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| Background audio playback | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| Internet Streams (radio, HLS/DASH, RTSP) | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ |
+| Document viewer (PDF, Text) | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| EPUB reader | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| Translation & OCR | ✓ | ✗ | ✗ | ✓ | ✗ | ✓ | ✗ |
+| Image editing | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Home-screen (launcher) mode | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
 
-Home-screen mode is the one row where the combined last column splits: it ships in the **noLegal** sideload build but not in the VR/XR build, where the headset provides its own home environment.
+The **VR / XR** headset builds omit Home-screen mode (the headset provides its own home environment) and omit ML Kit translation (Google's ML Kit Translation terms exclude XR headsets); **noLegal** ships both on supported devices.
 
 Two rows for audio, because these are two separate build decisions: **Lite plays local audio files** including lyrics, but stops when the app leaves the foreground - it has no background playback service. Lite has no Internet Streams screen at all, so radio and HLS/DASH/RTSP are not merely limited there, they are absent.
 
-If a feature is marked with "✗", choose the **Standard** or **XR / noLegal** build that matches your hardware and distribution path.
+If a feature is marked with "✗", choose the **Standard**, **VR / XR**, or **noLegal** build that matches your hardware and distribution path.
 
 ---
 

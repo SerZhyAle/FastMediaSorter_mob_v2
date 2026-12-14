@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 21:02</sub>
+<sub class="doc-stamp">26.12.13 14:25</sub>
 
 # Play Console Operator Checklist - S0135
 
@@ -28,8 +28,9 @@ graphics from the default language, which is why section C is about the locales 
 - [ ] Short description updated - source: `play/listing/<locale>/short_description.txt`
 - [ ] Full description updated - source: `play/listing/<locale>/full_description.txt`
 - [ ] Verify EN title reads "Fast Media Sorter & Organizer" (no `Sorter&` typo)
-- [ ] Full description still opens with file organizing, before any viewer or player - the
-      All files access declaration is reviewed against it (S1989)
+- [ ] Full description opens with file organizing, before any viewer or player, and its media
+      permissions paragraph matches the standard artifact (`READ_MEDIA_*` / `MANAGE_MEDIA`) and
+      says that `MANAGE_EXTERNAL_STORAGE` is not requested
 
 ## B. What's New
 
@@ -110,28 +111,17 @@ whole list. Answer these before sending that build for review:
 - [ ] Still absent from the store build and not to be declared: health and body sensors, activity
       recognition, `USE_FULL_SCREEN_INTENT` (sideload-only automatic listening start)
 
-## C3. All files access declaration (S1989)
+## C3. All files access - not used by the standard Play build (S2012)
 
-Source of truth: `store_assets/PLAY_PERMISSIONS_DECLARATION.md`. The Play Developer API exposes no
-endpoint for this form, so both fields and the video link are pasted by hand - edit the file first,
-never compose the text in the Console. An update was rejected on 2026-08-24 with
-`All Files Access Permission policy: Not a core feature` because the submitted text made two claims a
-reviewer refutes in a minute.
+The standard Play artifact does not declare `MANAGE_EXTERNAL_STORAGE`. Do not prepare or submit an
+All files access declaration for this build. The former declaration fields and evidence video are
+preserved as historical material in `store_assets/PLAY_PERMISSIONS_DECLARATION.md`.
 
-- [ ] `Usage` = `Core functionality` only; the other five options unchecked
-- [ ] Field 1 and field 2 pasted verbatim from `PLAY_PERMISSIONS_DECLARATION.md`, both under 500 chars
-- [ ] Evidence video shows a non-media file moved between two user-chosen folders, and nothing else
-      - recorded and uploaded, do not re-shoot: **https://youtube.com/shorts/FstAoyHtCXI**
-        (1:10, shot on the release build carrying the S1992 fix; source file
-        `store_assets/allfiles_evidence.mp4`). What is in it, and the one caveat about the scheduled
-        run, are in `PLAY_PERMISSIONS_DECLARATION.md`, section `The take of 2026-08-24`
-      - two superseded links must never be pasted again:
-        `https://youtube.com/shorts/hxMUsW3354g` went with the **rejected** submission, and
-        `https://youtube.com/shorts/vgFAqm0ggGQ` is the first cut of the current footage - 89% of it
-        is a still frame, with 29 motionless seconds right after the grant that read as a freeze
-- [ ] Store listing already reads as a file organizer (section A) - the two are reviewed as a pair
-- [ ] Under a policy enforcement, Play refuses automatic review: send the held edit from
-      `Publishing overview -> Send changes for review` together with the declaration
+- [ ] Inspect the standard release artifact and confirm `MANAGE_EXTERNAL_STORAGE` is absent
+- [ ] Confirm the listing describes the artifact's media permissions as in section A
+
+If a future standard artifact declares `MANAGE_EXTERNAL_STORAGE`, stop before submission and
+reassess the declaration and listing against the new artifact.
 
 ## C4. Data safety - location (S2083)
 
@@ -156,7 +146,7 @@ shared anywhere.** Every row below is unchecked, and the file above holds the ev
       Live Frame gadget (S2241) auto-granted an embedded Google page its own geolocation and passed a
       full-precision coordinate, which would have forced a `Sharing` declaration instead
 - [ ] Store description names why location is asked for (section A) - the form and the description are
-      reviewed as a pair, exactly as in C3
+      reviewed together
 - [ ] If a location row was previously checked, changing it changes the published label - expect
       review, and send the held edit from `Publishing overview -> Send changes for review`
 
@@ -255,8 +245,8 @@ names November 2026, so the date that applies is the one on the console banner.
 ## D. App Category
 
 - [x] Category reviewed - decision: **Tools** (owner, 2026-09-24), replacing `Photography`
-  - Why: matches the All files access declaration, whose core functionality is file organizing, and
-    the device-shell positioning of the listing; `Photography` argued against that declaration (S1989)
+  - Why: the app's primary function is file organizing, and the listing positions it as a device-side
+    organizer. The All files access declaration was retired for the standard Play build (S2012).
 - [ ] Category set to **Tools** in `Grow users -> Store presence -> Store settings -> App category`
 
 ## E. Developer Account (optional)

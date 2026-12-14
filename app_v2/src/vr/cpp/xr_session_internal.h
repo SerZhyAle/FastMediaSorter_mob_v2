@@ -91,6 +91,7 @@ namespace fms::xr
             XrSpace localSpace{XR_NULL_HANDLE};
             XrSessionState sessionState{XR_SESSION_STATE_UNKNOWN};
             bool sessionRunning{false};
+            bool sessionFocused{false};
             std::vector<XrViewConfigurationView> viewConfigs;
             std::vector<EyeSwapchain> eyes;
 
@@ -243,6 +244,7 @@ namespace fms::xr
         void releaseVideoSurfaceObjects(JNIEnv *env);
         void triggerJniInputCallback(int eventType);
         void triggerJniRayInteraction(float uvX, float uvY, bool isHover, bool isClick);
+        void triggerJniSessionFocusChanged(bool focused);
 
     } // namespace detail
 } // namespace fms::xr

@@ -26,6 +26,7 @@
     <string name="s0234_error_dialog_title">Не удалось войти в Google Drive</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">Google Play Услуги на устройстве устарели, поэтому войти в Google Drive не получается. Обновите Google Play Услуги в Play Маркете, чтобы продолжить.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">Обновить Play Услуги</string>
+    <string name="s5596_google_sign_in_unavailable_summary">Вход в Google недоступен на этом устройстве, так как на нём нет Google Play Услуг.</string>
     <string name="s0234_card_state_error_network_summary">Не удалось связаться с Google. Проверьте подключение к интернету и попробуйте ещё раз.</string>
     <string name="s0234_card_state_error_network_cta">Повторить попытку</string>
     <string name="s0234_card_state_error_user_cancelled_summary">Вход отменён. Нажмите «Войти», когда захотите попробовать ещё раз.</string>

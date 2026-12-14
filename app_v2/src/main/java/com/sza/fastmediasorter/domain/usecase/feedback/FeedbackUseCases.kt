@@ -84,6 +84,11 @@ class ObserveFeedbackFoldersUseCase @Inject constructor(
         }
     }
 
+    /** Re-queries the exchange directory so an open form reflects newly enabled receivers. */
+    suspend fun refreshDirectStatus() {
+        ticketChannel.refreshStatus()
+    }
+
     private fun isWritableFolder(resource: MediaResource): Boolean =
         resource.type in NETWORK_TYPES && !resource.isReadOnly && !resource.isHidden
 

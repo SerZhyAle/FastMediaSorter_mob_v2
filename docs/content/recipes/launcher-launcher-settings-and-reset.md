@@ -103,15 +103,9 @@ steps:
     id: web-portal
     title: A guided tour online
     text: |
-      An in-app link in the launcher settings opens an online walkthrough of the desktop, in your own language, with screenshots and - on a car head unit or a tablet - a tour built for that device.
-    image_bookmark:
-      shot_id: launcher.launcher-settings-and-reset-web-portal
-      device_profile: phone
-      screen_state: launcher-launcher-settings-and-reset-web-portal
-      alt: "Fast Media Sorter & Organizer screen showing A guided tour online"
-      caption: "A guided tour online."
-      title: "Screenshot: A guided tour online"
-      desc: "App UI demonstrating A guided tour online (phone)."
+      Open the [online launcher walkthrough](../../docs/launcher/index.html) in your browser for a guided tour of the desktop in your own language, with screenshots and - on a car head unit or a tablet - a tour built for that device.
+    figure_exempt: vendor-ui
+    figure_exempt_reason: "Online web walkthrough page opened in a browser (external web portal outside Android app UI)"
 outcome: |
   The launcher settings are a few taps to scan instead of a long list, a reset puts the desktop back to day one without touching your resources or favorites, and a fresh desktop already looks right for the device it is running on.
 tips:
@@ -136,6 +130,6 @@ next_recipes:
     description: Edge swipes, the clock's own gestures, and the double tap that locks the screen.
 ---
 
-<sub class="doc-stamp">26.12.03 10:20</sub>
+<sub class="doc-stamp">26.12.13 18:50</sub>
 
 Fourteen-odd rows of launcher settings are easier to use folded into a few groups than laid out in one long list, and a single **Reset launcher settings** button undoes an experiment without touching anything outside the [launcher](term:launcher). This page covers both, plus how a fresh [desktop](term:desktop) is seeded and how its sections and icons stay readable.

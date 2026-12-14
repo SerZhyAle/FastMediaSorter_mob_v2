@@ -1,4 +1,4 @@
-/* Help page styles - CONTEXT-HELP 0.1 reference layer with the kit tokens inlined; generated pages link this file.
+/* Help page styles - CONTEXT-HELP 0.10 reference layer with the kit tokens inlined; generated pages link this file.
 
    Source of truth: scripts/docs/help/help.css. scripts/docs/help/generate-help-pages.ps1 copies it to the app assets
    and to the documentation portal, so edit only this copy.
@@ -14,7 +14,7 @@
   --card: rgba(255, 255, 255, .70); --card-hover: rgba(255, 255, 255, .92);
   --border: rgba(16, 40, 20, .12); --border-hover: rgba(47, 143, 58, .40);
   --text: #16210f; --text-2: #384534; --muted: #5f6b54;
-  --acc: #2f8f3a; --acc-strong: #267a30; --acc-ink: #ffffff;
+  --acc: #267a30; --acc-strong: #206629; --acc-ink: #ffffff;
   --gold: #9a6a13; --gold-strong: #7e560f; --gold-ink: #ffffff;
   --shadow: 0 6px 24px rgba(20, 40, 20, .10);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif;

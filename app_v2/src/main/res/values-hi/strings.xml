@@ -1197,7 +1197,7 @@
     <string name="sleep_timer_title">सोने का टाइमर</string>
     <string name="sleep_timer_off">बंद</string>
     <string name="sleep_timer_minutes">%d मिनट</string>
-    <string name="sleep_timer_hours">%1$dh %2$d min</string>
+    <string name="sleep_timer_hours">%1$d घं %2$d मि</string>
     <string name="sleep_timer_cancelled">स्लीप टाइमर रद्द कर दिया गया</string>
     <string name="sleep_timer_set">स्लीप टाइमर %s के लिए सेट किया गया है</string>
     <string name="default_remember_file_list">फ़ाइल सूचियों को याद रखें (नए संसाधनों के लिए डिफ़ॉल्ट)</string>
@@ -2347,7 +2347,7 @@
     <string name="error_destination_insufficient_space">%1$s पर पर्याप्त जगह नहीं है - %2$s और चाहिए. वहां जगह खाली करें या कोई दूसरा गंतव्य चुनें.</string>
     <string name="removable_volumes_section">हटाने योग्य मीडिया</string>
     <string name="removable_volume_button_label">%1$s - %2$s खाली</string>
-    <string name="removable_volume_button_description">हटाने योग्य माध्यम %1$s, %2$s निःशुल्क। इस खंड को खोलता है।</string>
+    <string name="removable_volume_button_description">हटाने योग्य मीडिया %1$s, %2$s खाली। इस वॉल्यूम को खोलता है।</string>
     <string name="removable_volume_access_request">%1$s पढ़ने के लिए, अगले खुलने वाले सिस्टम डायलॉग में इस वॉल्यूम को चुनें - ऐप को केवल आपके द्वारा चुने गए फ़ोल्डर तक ही पहुंच प्राप्त होती है।</string>
     <string name="launcher_edit_resize_hint_drag">गैजेट का आकार बदलने के लिए इस कोने को खींचें।</string>
     <string name="launcher_edit_kind_action">लॉन्चर कार्रवाई</string>
@@ -2766,7 +2766,7 @@
     <string name="launcher_gadget_map_unavailable">यह पद फिलहाल उपलब्ध नहीं है।</string>
     <string name="launcher_gadget_map_stale">अंतिम ज्ञात</string>
     <string name="launcher_gadget_map_actions_at">%1$s का नक्शा। नक्शा एप्लिकेशन खोलने के लिए टैप करें।</string>
-    <string name="browse_empty_filtered_out">%1$d फ़ाइलें अधिकतम फ़ाइल आकार सेटिंग द्वारा छिपी हुई हैं।</string>
+    <string name="browse_empty_filtered_out">फ़ाइल आकार सीमा के कारण %1$d फ़ाइलें छिपी हुई हैं।</string>
     <string name="browse_empty_filtered_out_hint">उन्हें देखने के लिए सेटिंग्स में अधिकतम फ़ाइल आकार बढ़ाएँ।</string>
     <string name="network_monitor_permission_grant">अनुमति नहीं दी गई है। अनुमति देने के लिए टैप करें।</string>
     <string name="network_monitor_permission_open_settings">अनुमति अवरुद्ध है। ऐप सेटिंग्स खोलने के लिए टैप करें।</string>

@@ -203,7 +203,7 @@ internal class PlayerVrLaunchManager(
             } else {
                 VrLaunchSourceKind.LOCAL_FILE
             },
-            displayTitle = if (isNetworkStream) currentFile.name else null,
+            displayTitle = currentFile.name,
         )
     }
 
@@ -390,7 +390,7 @@ internal class PlayerVrLaunchManager(
         promptDismissed: Boolean,
     ): SurfaceState {
         val currentFile = playerState.currentFile
-        val eligibleMedia = currentFile?.type in VR_ENTRY_MEDIA_TYPES
+        val eligibleMedia = currentFile?.let(::isVrEntryEligible) == true
         return SurfaceState(
             filePath = currentFile?.path,
             eligibleMedia = eligibleMedia,
@@ -438,6 +438,17 @@ internal class PlayerVrLaunchManager(
     // validator would then answer with the wrong refusal.
     private fun String.isNetworkAddress(): Boolean =
         startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
+
+    private fun String.isLocalVrPath(): Boolean =
+        startsWith("/") || startsWith("file://") || startsWith("content://")
+
+    private fun isVrEntryEligible(file: MediaFile): Boolean = when (file.type) {
+        // Network and cloud images are staged locally via NetworkFileManager.prepareFileForRead.
+        MediaType.IMAGE -> true
+        MediaType.VIDEO -> file.path.isLocalVrPath() || file.path.isNetworkAddress()
+        MediaType.GIF -> file.path.isLocalVrPath()
+        else -> false
+    }
 
     private fun MediaType.toVrMediaType(): VrMediaType = when (this) {
         MediaType.IMAGE -> VrMediaType.IMAGE

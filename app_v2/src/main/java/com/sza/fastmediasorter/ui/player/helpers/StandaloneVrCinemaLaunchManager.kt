@@ -69,6 +69,7 @@ class StandaloneVrCinemaLaunchManager @Inject constructor(
                 mediaType = VrMediaType.VIDEO,
                 source = VrLaunchPoint.CONTROLS_ROW,
                 snapshot = null,
+                displayTitle = file.name,
             )
             when (val result = startVrPlaybackUseCase(request, returnTarget = null)) {
                 StartVrPlaybackUseCase.DispatchResult.Started -> Unit

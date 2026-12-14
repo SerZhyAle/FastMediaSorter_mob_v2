@@ -265,6 +265,8 @@ class BrowseFolderPickerHandler(
         // refused as DESTINATION_NOT_SUPPORTED, so only the resolved real-path branch reaches this.
         if (dirFailed == 0 && succeededSources.isNotEmpty()) {
             fileOperationsManager.saveDirectoryUndoRecord(op.operationType, succeededSources, destinationPath)
+        } else if (dirSucceeded > 0) {
+            fileOperationsManager.saveDirectoryUndoRecord(op.operationType, emptyList(), destinationPath)
         }
         // A destination the tree layer cannot address is a different fact from "some operations
         // failed" - the user has to choose another destination, not retry the same one.

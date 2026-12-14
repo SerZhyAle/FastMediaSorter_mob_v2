@@ -659,6 +659,10 @@ h1 img {
     width: 1.35rem;
 }
 
+:where(html[data-theme="light"]) .quickstart li::before {
+    color: var(--acc-strong);
+}
+
 .note {
     border-left: 3px solid var(--gold);
     padding: 0.9rem 1.1rem;

@@ -79,6 +79,10 @@ class AttachExchangeResourcesUseCaseTest {
         val made = resources.resources.single()
         assertEquals(ResourceType.SFTP, made.type)
         assertEquals("sftp://192.168.1.5:2222/Photos", made.path)
+        assertTrue(made.scanSubdirectories)
+        assertTrue(made.showSubfoldersAsItems)
+        assertTrue(made.isWritable)
+        assertTrue(!made.isReadOnly)
         assertEquals(entry.identity, made.exchangeAccount)
         assertEquals("r1", made.exchangeResourceId)
         assertEquals(

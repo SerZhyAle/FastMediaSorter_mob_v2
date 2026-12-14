@@ -23,12 +23,15 @@ import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -49,13 +52,23 @@ class ExchangeTicketChannelRepository @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : TicketChannelRemote {
 
-    override val status: Flow<TicketDirectChannelStatus> = accounts.ticketEntry().flatMapLatest { entry ->
-        if (entry == null) {
-            flowOf<TicketDirectChannelStatus>(TicketDirectChannelStatus.NotConfigured)
-        } else {
-            flow { emit(inspectChannel(entry)) }
-        }
-    }.distinctUntilChanged()
+    private val statusRefresh = MutableStateFlow(0L)
+
+    override val status: Flow<TicketDirectChannelStatus> = combine(
+        accounts.ticketEntry().distinctUntilChanged(),
+        statusRefresh,
+    ) { entry, _ -> entry }
+        .flatMapLatest { entry ->
+            if (entry == null) {
+                flowOf<TicketDirectChannelStatus>(TicketDirectChannelStatus.NotConfigured)
+            } else {
+                flow { emit(inspectChannel(entry)) }
+            }
+        }.distinctUntilChanged()
+
+    override suspend fun refreshStatus() {
+        statusRefresh.update { it + 1L }
+    }
 
     override val available: Flow<Boolean> =
         status.map { it is TicketDirectChannelStatus.Ready }.distinctUntilChanged()

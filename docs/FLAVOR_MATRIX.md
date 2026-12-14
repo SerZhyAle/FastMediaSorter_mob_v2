@@ -36,7 +36,7 @@ Regenerate with `pwsh -NoProfile -File scripts/docs/generate-flavor-matrix.ps1`.
 | `SUPPORT_DOCUMENTS` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [+] |
 | `ENABLE_ANIMATIONS` | [+] | [+] | [-] | [+] | [+] | [+] | [+] | [+] |
 | `ENABLE_EPUB` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [+] |
-| `ENABLE_TRANSLATION` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
+| `ENABLE_TRANSLATION` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
 | `ENABLE_PERSISTENT_AUDIO_PLAYBACK` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [+] |
 | `SUPPORTS_DEFAULT_PLAYER` | [+] | [+] | [-] | [+] | [+] | [+] | [+] | [+] |
 | `SUPPORT_VR_PLAYER` | [-] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
@@ -66,11 +66,12 @@ and the `SRC_` name is what `scripts/all_features/add.ps1 -Gate` accepts for suc
 | `SRC_PLAY_SERVICES_ENABLED` | [+] | [+] | [+] | [+] | [+] | [+] | [+] | [-] |
 | `SRC_WEAR_GMS` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
 | `SRC_OCR_ENABLED` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
-| `SRC_TRANSLATION_ENABLED` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
-| `SRC_TRANSLATION_ML_KIT` | [+] | [+] | [-] | [-] | [+] | [+] | [+] | [-] |
+| `SRC_TRANSLATION_ENABLED` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
+| `SRC_TRANSLATION_ML_KIT` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
 | `SRC_SCREEN_CAPTURE` | [+]? | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
 | `SRC_LAUNCHER_ENABLED` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
 | `SRC_NETWORK_MONITOR` | [+] | [+] | [-] | [-] | [-] | [-] | [-] | [-] |
+| `SRC_BROADCAST_SOURCE` | [+] | [+] | [-] | [-] | [+] | [-] | [-] | [-] |
 | `SRC_VR` | [-] | [+] | [-] | [-] | [-] | [-] | [+] | [-] |
 | `SRC_VR_ONLY` | [-] | [-] | [-] | [-] | [-] | [+] | [+] | [-] |
 

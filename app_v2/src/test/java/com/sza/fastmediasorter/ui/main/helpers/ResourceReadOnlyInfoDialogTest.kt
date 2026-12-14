@@ -6,7 +6,9 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.ui.main.ResourceAdapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -110,5 +112,38 @@ class ResourceReadOnlyInfoDialogTest {
         assertEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(pink))
         assertEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(deepPurple))
         assertNotEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(zeroAlphaYellow))
+    }
+
+    @Test
+    fun `shouldShowReadOnlyLock hides lock for writable SFTP even when isWritable is false`() {
+        val resource = createMediaResource(
+            type = ResourceType.SFTP,
+            path = "sftp://192.168.1.10:2222/Photos",
+            isWritable = false,
+            isReadOnly = false,
+        )
+        assertFalse(ResourceAdapter.shouldShowReadOnlyLock(resource))
+    }
+
+    @Test
+    fun `shouldShowReadOnlyLock shows lock for SFTP when isReadOnly is true`() {
+        val resource = createMediaResource(
+            type = ResourceType.SFTP,
+            path = "sftp://192.168.1.10:2222/Photos",
+            isWritable = true,
+            isReadOnly = true,
+        )
+        assertTrue(ResourceAdapter.shouldShowReadOnlyLock(resource))
+    }
+
+    @Test
+    fun `shouldShowReadOnlyLock shows lock for non-writable LOCAL resource`() {
+        val resource = createMediaResource(
+            type = ResourceType.LOCAL,
+            path = "/storage/emulated/0/Photos",
+            isWritable = false,
+            isReadOnly = false,
+        )
+        assertTrue(ResourceAdapter.shouldShowReadOnlyLock(resource))
     }
 }

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.02 22:18</sub>
+<sub class="doc-stamp">26.12.13 20:47</sub>
 
 # FastMediaSorter curated stream catalog
 
@@ -222,24 +222,35 @@ the scripts that apply them: facet normalization (S2233) and name repair (S2645)
 
 ## Inclusion policy
 
-The catalog accepts a live TV stream only when it has both a playable signal and explicit source
-provenance. Liveness is necessary but not sufficient: a responsive restream is not promoted merely
-because it answers an HLS request.
+Owner ruling 2026-12-13: **a channel that plays belongs in the catalog, whoever transmits it; a channel that
+does not play does not.** Provenance is not a condition for a row to ship, and the licence note on a row
+blocks nothing.
 
-Allowed live TV sources are:
+"Plays" means the deep-signal probe below read real media from the build machine.
+
+Where live TV rows come from:
 
 - Direct public HLS feeds published by the broadcaster or public institution, including Red Bull TV,
-  Bloomberg TV, Euronews, DW, France 24, Al Jazeera, CGTN and RT India. NASA Live is admitted only
-  when its current official event feed passes the same segment-level signal check.
-- A deliberately small subset of [iptv-org](https://github.com/iptv-org/iptv), where both the stable
-  channel id and actual delivery host are in the collector's official-source allowlist. The index is
-  a discovery aid, not proof that every listed stream is authorised.
-- Other direct broadcaster sites after a maintainer verifies that the page and HLS delivery host
-  belong to the same broadcaster or its documented CDN.
+  Bloomberg TV, Euronews, DW, France 24, Al Jazeera, CGTN and RT India (axis `official`).
+- A small allowlisted subset of [iptv-org](https://github.com/iptv-org/iptv) (axes `livetv` and `geo`). The
+  allowlist keeps the routine run short; it does not decide what may ship.
+- The whole iptv-org index (axis `iptvindex`, opt-in), see below.
 
-The collector does not import grey-area IPTV restreams, anonymous IP-address streams, or an
-unreviewed iptv-org entry. Existing catalog rows are not retroactively deleted by discovery; review
-them separately before any future curated rebuild.
+### Whole iptv-org index (`iptvindex`)
+
+```
+pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis iptvindex -IptvIdPattern '^[t-z]' -Throttle 32
+```
+
+- Probes every address of every open channel in the index and keeps one playing address per channel. A channel
+  the catalog already carries, by address or by the channel id in its notes, is skipped, so a repeated run adds
+  only what is new.
+- `-IptvIdPattern` is a regular expression over the channel id; without it the run covers the whole index.
+- There is no row cap, on purpose. The index is in alphabetical order, so a cap is an alphabetical cut. The import
+  of 2026-06-22 was capped at 1500 channels per pass: the all-countries pass ended at E, the pass over 15
+  countries at S, and the catalog had no Live TV channel named T to Z until 2026-12-13.
+- A whole-index run would take the video rows past the 4114 tiles one preview sheet can hold
+  (`STREAM-BANK`, atlas document), so it needs that settled first.
 
 ### Community sources (S1476, opt-in axes)
 
@@ -277,8 +288,8 @@ may play for a user in their own country. They carry the `access=geo` tag so the
 
 Sources: [radio-browser.info](https://www.radio-browser.info/) community radio,
 [SomaFM](https://somafm.com/) listener-supported radio, verified official broadcaster / government live
-feeds, vendor TEST/sample streams, and Creative-Commons / public-domain media. iptv-org is used only
-through the official-source allowlist described above.
+feeds, vendor TEST/sample streams, and Creative-Commons / public-domain media. The iptv-org index is
+read through the axes described above.
 
 ## Maintenance: unified collector
 

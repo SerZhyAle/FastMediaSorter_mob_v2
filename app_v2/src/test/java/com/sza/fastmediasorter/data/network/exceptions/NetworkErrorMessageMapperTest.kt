@@ -71,6 +71,13 @@ class NetworkErrorMessageMapperTest {
         assertEquals(COMPANION_UNREACHABLE, companion)
     }
 
+    @Test
+    fun `offline phone reports device offline instead of bare connection lost`() {
+        val exception = NetworkConnectionLostException("gone")
+        val offline = contextAware(exception, ResourceType.SFTP, companionOrigin = true, networkUp = false)
+        assertEquals(PHONE_OFFLINE, offline)
+    }
+
     private fun contextAware(
         exception: NetworkException,
         type: ResourceType,
@@ -82,6 +89,7 @@ class NetworkErrorMessageMapperTest {
             every { getString(R.string.error_network_access_denied) } returns ACCESS_DENIED
             every { getString(R.string.error_companion_unreachable) } returns COMPANION_UNREACHABLE
             every { getString(R.string.error_network_connection_lost) } returns CONNECTION_LOST
+            every { getString(R.string.error_network_phone_offline) } returns PHONE_OFFLINE
         }
         val analyzer = mockk<NetworkContextAnalyzer>(relaxed = true) {
             every { hasAnyNetwork() } returns networkUp
@@ -109,5 +117,6 @@ class NetworkErrorMessageMapperTest {
         const val ACCESS_DENIED = "access-denied"
         const val COMPANION_UNREACHABLE = "companion-unreachable"
         const val CONNECTION_LOST = "connection-lost"
+        const val PHONE_OFFLINE = "phone-offline"
     }
 }

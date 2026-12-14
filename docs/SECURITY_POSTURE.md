@@ -1,8 +1,8 @@
-<sub class="doc-stamp">26.12.11 10:22</sub>
+<sub class="doc-stamp">26.12.13 19:00</sub>
 
 # Security posture - what this app can touch and what it can send
 
-**Last reconciled:** 2026-12-11
+**Last reconciled:** 2026-12-13
 **Contract:** canon `rules/SECURITY_AND_PRIVACY.md` section 7 (the permission and network-surface inventories).
 **Checked by:** `scripts/quality/assert-security-posture.ps1`, run in the release scope (`scripts/quality/assert-release-scope-gates.ps1`, step 0.4 of `/spec-prerelease`).
 
@@ -33,7 +33,7 @@ the request itself.
 | `android.permission.ACCESS_FINE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | launcher speed, altitude, compass-altitude and trip gadgets; Network Monitor GNSS section and Wi-Fi section (SSID/BSSID); phone and watch Tourist dashboard precise GPS and GNSS; watch satellite section | `perm_rationale_location`, `perm_rationale_location_extended` | yes |
 | `android.permission.ACCESS_LOCAL_NETWORK` | `app_v2/src/main` | standard, noLegal, photos, legacy, vr, foss | SMB, SFTP, FTP and DLNA resources and their discovery | `perm_rationale_access_local_network` | yes |
 | `android.permission.ACCESS_NETWORK_STATE` | `app_v2/src/main` | all seven | connectivity checks before a network resource or a stream is opened | `-` | no |
-| `android.permission.ACCESS_NOTIFICATION_POLICY` | `app_v2/src/main` | all seven | remote-control `device dnd-set` verb, available only after the person grants notification policy access on its system screen | `perm_rationale_access_notification_policy` | yes, on a system screen |
+| `android.permission.ACCESS_NOTIFICATION_POLICY` | `app_v2/src/main` | standard, noLegal, lite, photos, legacy, foss (`src/vrOnly` removes it from vr) | remote-control `device dnd-set` verb, available only after the person grants notification policy access on its system screen | `perm_rationale_access_notification_policy` | yes, on a system screen |
 | `android.permission.ACCESS_WIFI_STATE` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | Network Monitor Wi-Fi section; companion discovery | `-` | no |
 | `android.permission.ACTIVITY_RECOGNITION` | `app_v2/src/noLegal`, `wear/src/noLegal` | noLegal, `wear:noLegal` | launcher steps gadget (S1614 moved it off the store flavors) | `perm_rationale_activity_recognition` | yes |
 | `android.permission.BLUETOOTH` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor Bluetooth section (API <= 30) | `-` | no |
@@ -74,7 +74,7 @@ the request itself.
 | `android.permission.VIBRATE` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | haptic feedback on pairing and beam success | `-` | no |
 | `android.permission.WAKE_LOCK` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | background work and playback holding the CPU awake | `-` | no |
 | `android.permission.WRITE_EXTERNAL_STORAGE` | `app_v2/src/main` | all seven | moving and deleting sorted files (API <= 28) | `perm_rationale_read_external_storage` | yes |
-| `android.permission.WRITE_SETTINGS` | `app_v2/src/main` | all seven | brightness gesture action (the grant dialog precedes the system screen) and remote-control `device brightness-set` verb | `perm_rationale_write_settings` | yes, on a system screen |
+| `android.permission.WRITE_SETTINGS` | `app_v2/src/main` | standard, noLegal, lite, photos, legacy, foss (`src/vrOnly` removes it from vr) | brightness gesture action (the grant dialog precedes the system screen) and remote-control `device brightness-set` verb | `perm_rationale_write_settings` | yes, on a system screen |
 | `com.android.alarm.permission.SET_ALARM` | `wear/src/main` | `wear:standard`, `wear:noLegal` | the face slot's Timer and Alarms zones open the system alarm screens (S5209) | `-` | no |
 | `com.oculus.permission.HAND_TRACKING` | `app_v2/src/vr` | vr, noLegal | hand tracking in the immersive browse surfaces | `-` | no |
 
@@ -117,6 +117,9 @@ Every surface that opens a listening port, initiates an outbound connection, or 
 | Google Cast | `core/cast` + `src/castEnabled` | standard, noLegal, lite, photos, legacy | discovery on, casting off | the user picking a cast device | the cast session | the media being played, to the chosen device on the local network |
 | Wear Data Layer | `src/wearGms/PhoneWearListenerService`, `wear/.../WatchWearListenerService` | standard, noLegal + their watch counterparts | yes, once a watch is paired | pairing a watch | the pairing | resource metadata, favourites, playback state and transferred files, between phone and paired watch only |
 | Stream playback (HLS, DASH, RTSP, HTTP) | Media3 ExoPlayer, NewPipe extractor | every flavor with stream support | no | the user opening a stream | the playback session | requests to the stream URL the user supplied |
+| Channel catalog size check and import | `domain/delivery/DeliveryAssetSize.kt` (`stream-catalog.zip`) | every flavor with stream support | no | the user opening or importing the built-in channel catalog | the check or download request | HTTPS request to GitHub release assets (`github.com/SerZhyAle/FastMediaSorter_mob_v2`) |
+| Online audio cover art search | `domain/usecase/SearchAudioCoverUseCase.kt`, `ui/player/AudioCoverArtLoader.kt` | all flavors with audio | off in code defaults and `vr_headset`; on in selected non-headset presets | `searchAudioCoversOnline` in Settings -> Audio | per track without embedded cover or cache hit | track artist/title tags or cleaned file/folder name to iTunes Search API, Deezer Search API, MusicBrainz and Cover Art Archive |
+| Lyrics search | `domain/usecase/SearchLyricsUseCase.kt` | all flavors with audio | no | the user opening lyrics for a playing track | per lyrics lookup | track artist and title query to Musixmatch, Genius and AZLyrics |
 | Remote image loading | Glide over OkHttp | all seven | no | a remote thumbnail or avatar being shown | per request | image requests to cloud and map endpoints |
 | Map gadgets | launcher map tiles | standard, noLegal | no | the user adding a map gadget | while the tile is on screen | the area coordinates, to an online map-tile service, and a reverse-geocode lookup |
 | External IP check | Network Monitor | standard, noLegal | no | the user asking for it | the request | the request itself, to a third-party IP-echo service that sees the address; the result is shown, not stored |
@@ -175,8 +178,10 @@ items DE (the honest text), DO (Drive not sealed) and DQ (what the server keeps 
 
 No analytics, crash-reporting or advertising SDK is linked into either module: `gradle/libs.versions.toml`,
 `app_v2/build.gradle.kts` and `wear/build.gradle.kts` carry no Firebase, Crashlytics, App Center, Sentry, Adjust,
-AppsFlyer, Amplitude, Mixpanel or ads artifact. ML Kit's transitive Firebase data-transport service is actively
-removed in `app_v2/src/main/AndroidManifest.xml`, not consumed. The Google Play services artifacts present are
+AppsFlyer, Amplitude, Mixpanel or ads artifact. ML Kit Translation and Language Identification are linked only in
+`standard`, `legacy` and `noLegal` (omitted from `lite`, `photos`, `vr`, `xr` and `foss`); `app_v2/src/main/AndroidManifest.xml`
+removes ML Kit's `JobInfoSchedulerService` to prevent ANRs, and `docs/PRIVACY_POLICY*.md` discloses Google ML Kit's
+own SDK device/usage metrics for editions that bundle it. The Google Play services artifacts present are
 sign-in and Block Store (Drive picker), Cast (Chromecast) and Wearable (the watch Data Layer) - each the transport
 of a feature the user starts.
 

@@ -103,10 +103,12 @@
     <string name="remote_command_verb_schedule_history">Show scheduled task history</string>
     <string name="remote_command_verb_schedule_run">Run a scheduled task now</string>
     <string name="remote_command_verb_schedule_run_id">Run scheduled task #%1$d now</string>
+    <string name="remote_command_verb_schedule_run_task">Run scheduled task now: %1$s</string>
     <string name="remote_command_verb_schedule_add">Add a scheduled task</string>
     <string name="remote_command_verb_schedule_add_desc">Add scheduled task (%1$s)</string>
     <string name="remote_command_verb_schedule_remove">Remove a scheduled task</string>
     <string name="remote_command_verb_schedule_remove_id">Remove scheduled task #%1$d</string>
+    <string name="remote_command_verb_schedule_remove_task">Remove scheduled task: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp;amp; Organizer for Watch</string>
     <string name="external_control_summary_controllers">%1$d/%2$d allowed - %3$d online</string>
     <string name="external_control_summary_targets">%1$d online - %2$d</string>
@@ -245,4 +247,13 @@
     <string name="external_control_state_line_volume">volume %1$d%%</string>
     <string name="external_control_state_line_keep_awake">keep awake</string>
     <string name="external_control_state_line_exchange">exchange connected</string>
+    <string name="external_control_share_proposal_queued">Waiting for confirmation on that device - the folder is not open yet. Once allowed, it will appear in \"%1$s\" if that device publishes folders to your account.</string>
+    <string name="external_control_share_proposal_duplicate">This folder was already requested - still waiting for confirmation on that device.</string>
+    <string name="external_control_share_proposal_already_shared">This folder is already shared on that device. You can add it from \"%1$s\" if that device publishes folders to your account.</string>
+    <string name="external_control_share_proposal_full">Too many folder requests are waiting on that device. Answer them there and try again.</string>
+    <string name="external_control_send_folder">Folder: %1$s</string>
+    <string name="external_control_outcome_proposal_queued">waiting for confirmation there</string>
+    <string name="external_control_outcome_proposal_duplicate">already waiting for confirmation</string>
+    <string name="external_control_outcome_proposal_already_shared">already shared</string>
+    <string name="external_control_outcome_proposal_full">too many requests waiting there</string>
 </resources>

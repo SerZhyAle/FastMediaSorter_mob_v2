@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.settings.ticket
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
@@ -93,6 +94,10 @@ data class TicketComposerUiState(
     val driveAccount: String? = null,
     /** S5555: confirmation prompt before sending a duplicate note. */
     val duplicatePrompt: DuplicateSendPrompt? = null,
+    /** S5601: live network availability so queued rows only mention waiting for network when offline. */
+    val networkAvailable: Boolean = true,
+    /** Persistent refusal banner for actionable form failures; cleared when the user modifies the draft. */
+    val formError: TicketComposerNotice? = null,
 )
 
 @HiltViewModel
@@ -102,8 +107,9 @@ class TicketComposerViewModel @Inject constructor(
     private val observeOutbox: ObserveTicketOutboxUseCase,
     private val grantAccess: GrantTicketDriveAccessUseCase,
     private val attachFeedbackLogs: AttachFeedbackLogsUseCase,
-    observeFolders: ObserveFeedbackFoldersUseCase,
-    private val observeDriveAccount: ObserveTicketDriveAccountUseCase
+    private val observeFolders: ObserveFeedbackFoldersUseCase,
+    private val observeDriveAccount: ObserveTicketDriveAccountUseCase,
+    private val networkStateMonitor: NetworkStateMonitor,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(TicketComposerUiState())
@@ -133,8 +139,15 @@ class TicketComposerViewModel @Inject constructor(
                 val becameReady = choice.directStatus is TicketDirectChannelStatus.Ready &&
                     previousDirectStatus !is TicketDirectChannelStatus.Ready
                 previousDirectStatus = choice.directStatus
-                if (becameReady && hasWaitingDirectEntry()) {
-                    observeOutbox.refresh()
+                if (becameReady) {
+                    if (mutableState.value.destination == TicketDestination.ExchangeDirect &&
+                        mutableState.value.projects == null
+                    ) {
+                        launch { loadProjects(TicketDestination.ExchangeDirect) }
+                    }
+                    if (hasWaitingDirectEntry()) {
+                        observeOutbox.refresh()
+                    }
                 }
             }
         }
@@ -146,6 +159,18 @@ class TicketComposerViewModel @Inject constructor(
             outbox.collect { rows ->
                 val needed = rows.any(TicketOutboxEntry::needsDriveAccess)
                 mutableState.update { it.copy(driveAccessNeeded = needed) }
+            }
+        }
+        networkStateMonitor.ensureMonitoring()
+        viewModelScope.launch {
+            var wasOnline = networkStateMonitor.internetAvailable.value
+            networkStateMonitor.internetAvailable.collect { online ->
+                mutableState.update { it.copy(networkAvailable = online) }
+                val becameOnline = online && !wasOnline
+                wasOnline = online
+                if (becameOnline && hasPendingUploadEntry()) {
+                    launchDeliveryPass()
+                }
             }
         }
         refresh()
@@ -194,7 +219,10 @@ class TicketComposerViewModel @Inject constructor(
 
     fun addAttachments(sources: List<TicketAttachmentSource>) {
         mutableState.update { state ->
-            state.copy(attachments = (state.attachments + sources).distinctBy { it.uri })
+            state.copy(
+                attachments = (state.attachments + sources).distinctBy { it.uri },
+                formError = null,
+            )
         }
     }
 
@@ -202,8 +230,15 @@ class TicketComposerViewModel @Inject constructor(
         mutableState.update { state ->
             state.copy(
                 attachments = state.attachments.filterNot { it.uri == uri },
-                logArchiveUri = state.logArchiveUri.takeUnless { it == uri }
+                logArchiveUri = state.logArchiveUri.takeUnless { it == uri },
+                formError = null,
             )
+        }
+    }
+
+    fun onDraftTextChanged() {
+        if (mutableState.value.formError != null) {
+            mutableState.update { it.copy(formError = null) }
         }
     }
 
@@ -215,7 +250,7 @@ class TicketComposerViewModel @Inject constructor(
     fun attachLogs() {
         val current = mutableState.value
         if (current.buildingLogs || current.busy) return
-        mutableState.update { it.copy(buildingLogs = true) }
+        mutableState.update { it.copy(buildingLogs = true, formError = null) }
         viewModelScope.launch {
             val outcome = runCatching { attachFeedbackLogs() }
             outcome.exceptionOrNull()?.rethrowIfCancellation()
@@ -248,11 +283,13 @@ class TicketComposerViewModel @Inject constructor(
         val current = mutableState.value
         if (current.busy || current.buildingLogs) return
         if (text.isBlank() && current.attachments.isEmpty()) {
-            mutableState.update { it.copy(notice = TicketComposerNotice.EmptyDraft) }
+            mutableState.update {
+                it.copy(notice = TicketComposerNotice.EmptyDraft, formError = TicketComposerNotice.EmptyDraft)
+            }
             return
         }
         val project = current.projects?.getOrNull(projectIndex - 1)?.key
-        mutableState.update { it.copy(busy = true, duplicatePrompt = null) }
+        mutableState.update { it.copy(busy = true, duplicatePrompt = null, formError = null) }
         viewModelScope.launch {
             val draft = TicketDraft(
                 text = text,
@@ -285,13 +322,18 @@ class TicketComposerViewModel @Inject constructor(
                             attachments = emptyList(),
                             logArchiveUri = null,
                             notice = TicketComposerNotice.Queued,
+                            formError = null,
                             sentCount = state.sentCount + 1
                         )
                     },
                     onFailure = { error ->
-                        state.copy(busy = false, notice = stageFailureNotice(error))
+                        val failure = stageFailureNotice(error)
+                        state.copy(busy = false, notice = failure, formError = failure)
                     }
                 )
+            }
+            if (staged.isSuccess) {
+                launchDeliveryPass()
             }
         }
     }
@@ -327,10 +369,32 @@ class TicketComposerViewModel @Inject constructor(
         }
     }
 
+    /** Re-queries the exchange directory while the form stays open with a configured exchange account. */
+    suspend fun pollDirectChannel(intervalMs: Long = DIRECT_CHANNEL_POLL_INTERVAL_MS) {
+        while (true) {
+            foldersState.filterNotNull().first { it.directConfigured }
+            delay(intervalMs)
+            if (foldersState.value?.directConfigured == true) {
+                observeFolders.refreshDirectStatus()
+            }
+        }
+    }
+
     private fun hasWaitingDirectEntry(): Boolean = outbox.value.any { entry ->
         entry.destination == TicketDestination.ExchangeDirect &&
             entry.state == TicketOutboxState.WAITING &&
             !entry.isUserBlocked
+    }
+
+    private fun hasPendingUploadEntry(): Boolean = outbox.value.any { entry ->
+        entry.state == TicketOutboxState.QUEUED ||
+            (entry.state == TicketOutboxState.WAITING && !entry.isUserBlocked)
+    }
+
+    private fun launchDeliveryPass() {
+        viewModelScope.launch {
+            runCatching { observeOutbox.deliverQueued() }.onFailure { it.rethrowIfCancellation() }
+        }
     }
 
     private fun needsForegroundPoll(entry: TicketOutboxEntry): Boolean =
@@ -368,7 +432,10 @@ class TicketComposerViewModel @Inject constructor(
     }
 
     fun refresh() {
-        viewModelScope.launch { observeOutbox.refresh() }
+        viewModelScope.launch {
+            observeFolders.refreshDirectStatus()
+            observeOutbox.refresh()
+        }
     }
 
     fun discard(packetId: String) {
@@ -396,13 +463,16 @@ class TicketComposerViewModel @Inject constructor(
                     }
                 )
             }
+            if (result.isSuccess) {
+                launchDeliveryPass()
+            }
         }
     }
 
     /** S5090: load text, project, destination and attachments of [packetId] back into the form. */
     fun restore(packetId: String) {
         if (mutableState.value.busy || mutableState.value.buildingLogs) return
-        mutableState.update { it.copy(busy = true) }
+        mutableState.update { it.copy(busy = true, formError = null) }
         viewModelScope.launch {
             val result = observeOutbox.restore(packetId)
             mutableState.update { state ->
@@ -452,5 +522,6 @@ class TicketComposerViewModel @Inject constructor(
         const val VERDICT_POLL_INTERVAL_MS = 5_000L
         const val WAITING_POLL_INTERVAL_MS = 10_000L
         const val QUEUED_POLL_INTERVAL_MS = 3_000L
+        const val DIRECT_CHANNEL_POLL_INTERVAL_MS = 15_000L
     }
 }

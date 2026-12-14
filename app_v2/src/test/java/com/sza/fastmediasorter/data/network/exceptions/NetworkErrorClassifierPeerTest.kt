@@ -33,6 +33,19 @@ class NetworkErrorClassifierPeerTest {
     }
 
     @Test
+    fun `the online-exchange unreachable verdict maps to ONLINE_EXCHANGE_UNREACHABLE`() {
+        val failure = SftpPeerUnreachableFromHereException(
+            SocketTimeoutException("connect timed out"),
+            viaExchange = true,
+        )
+        val classified = NetworkErrorClassifier.classify(failure)
+        assertEquals(
+            NetworkPeerUnreachableException.Reason.ONLINE_EXCHANGE_UNREACHABLE,
+            (classified as NetworkPeerUnreachableException).reason,
+        )
+    }
+
+    @Test
     fun `an auth rejection still wins over a peer wrapper`() {
         val failure = SftpPeerUnreachableFromHereException(JSchException("Auth fail"))
         assertTrue(NetworkErrorClassifier.classify(failure) is NetworkAuthRejectedException)

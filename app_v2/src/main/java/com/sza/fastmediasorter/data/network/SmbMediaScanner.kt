@@ -533,13 +533,14 @@ class SmbMediaScanner @Inject constructor(
                                 type = MediaType.IMAGE,
                                 sourcePath = fullPath
                             )
-                            // For directories, count immediate children
+                            // For directories, count immediate children (including subdirectories)
                             val childCount = smbClient.scanMediaFiles(
                                 connectionInfo = connectionInfo.connectionInfo,
                                 remotePath = if (connectionInfo.remotePath.isEmpty()) fileInfo.name else "${connectionInfo.remotePath}/${fileInfo.name}",
                                 extensions = null,
                                 scanSubdirectories = false,
-                                progressCallback = null
+                                progressCallback = null,
+                                includeDirectories = true,
                             ).let { scanResult ->
                                 when (scanResult) {
                                     is SmbResult.Success -> scanResult.data.size

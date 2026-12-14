@@ -72,7 +72,13 @@ class OcrLineGeometryTest {
     fun `a comma survives because it is not tall`() {
         val comma = word(",", left = 60, right = 66, height = 20)
 
-        assertFalse(OcrLineGeometry.isArtifactWord(comma, medianHeightPx = 20, maxHeightRatio = 2.0f))
+        assertFalse(
+            OcrLineGeometry.isArtifactWord(
+                comma,
+                medianHeightPx = 20,
+                maxHeightRatio = OcrLineGeometry.DEFAULT_MAX_HEIGHT_RATIO,
+            )
+        )
         val block = line(word("Hi", left = 0, right = 50, height = 20), comma)
         assertEquals(Rect(0, 0, 66, 20), OcrLineGeometry.tightenedBounds(block))
     }
@@ -81,21 +87,71 @@ class OcrLineGeometryTest {
     fun `a tall real word survives because it carries letters`() {
         val capital = word("ROME", left = 0, right = 80, height = 90)
 
-        assertFalse(OcrLineGeometry.isArtifactWord(capital, medianHeightPx = 20, maxHeightRatio = 2.0f))
+        assertFalse(
+            OcrLineGeometry.isArtifactWord(
+                capital,
+                medianHeightPx = 20,
+                maxHeightRatio = OcrLineGeometry.DEFAULT_MAX_HEIGHT_RATIO,
+            )
+        )
     }
 
     @Test
     fun `a tall digit-only word survives because digits are text`() {
         val year = word("1984", left = 0, right = 80, height = 90)
 
-        assertFalse(OcrLineGeometry.isArtifactWord(year, medianHeightPx = 20, maxHeightRatio = 2.0f))
+        assertFalse(
+            OcrLineGeometry.isArtifactWord(
+                year,
+                medianHeightPx = 20,
+                maxHeightRatio = OcrLineGeometry.DEFAULT_MAX_HEIGHT_RATIO,
+            )
+        )
     }
 
     @Test
     fun `a tall stroke is an artifact by both conditions`() {
         val stroke = word("|", left = 0, right = 6, height = 90)
 
-        assertTrue(OcrLineGeometry.isArtifactWord(stroke, medianHeightPx = 20, maxHeightRatio = 2.0f))
+        assertTrue(
+            OcrLineGeometry.isArtifactWord(
+                stroke,
+                medianHeightPx = 20,
+                maxHeightRatio = OcrLineGeometry.DEFAULT_MAX_HEIGHT_RATIO,
+            )
+        )
+    }
+
+    @Test
+    fun `a pronoun misread as a pipe at 1_44x median survives the derived ratio`() {
+        val misreadPronoun = word("|", left = 70, right = 78, height = 26)
+
+        assertFalse(
+            OcrLineGeometry.isArtifactWord(
+                misreadPronoun,
+                medianHeightPx = 18,
+                maxHeightRatio = OcrLineGeometry.DEFAULT_MAX_HEIGHT_RATIO,
+            )
+        )
+    }
+
+    @Test
+    fun `a border artifact above 1_8x median is dropped by the derived ratio`() {
+        val psm11Stroke = word("|", left = 50, right = 56, height = 33)
+        val block = line(
+            word("OCR", left = 0, right = 24, height = 11),
+            word("language:", left = 30, right = 80, height = 11),
+            word("|", left = 90, right = 91, height = 26),
+        )
+
+        assertTrue(
+            OcrLineGeometry.isArtifactWord(
+                psm11Stroke,
+                medianHeightPx = 18,
+                maxHeightRatio = OcrLineGeometry.DEFAULT_MAX_HEIGHT_RATIO,
+            )
+        )
+        assertEquals(Rect(0, 0, 80, 11), OcrLineGeometry.tightenedBounds(block))
     }
 
     @Test

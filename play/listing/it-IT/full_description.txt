@@ -10,9 +10,9 @@ Ordinare è ciò per cui l'app esiste:
 • Cestino con 5 minuti per recuperare, miniature, ordinamento e filtri avanzati, selezione multipla e riordino trascinando.
 • Condividi una cartella di rete come codice QR: un altro dispositivo entra scansionandolo.
 
-Perché l'app chiede l'accesso a tutti i file:
+Perché la versione Google Play usa le autorizzazioni per i contenuti multimediali:
 
-L'ordinamento deve raggiungere le cartelle che scegli, non solo la memoria privata dell'app - un gestore di file che non può scrivere nella cartella di destinazione non fa proprio nulla. Per questo viene richiesta l'autorizzazione a tutti i file, ed è su di essa che poggia il flusso di lavoro principale. Per questo motivo nulla lascia il tuo dispositivo: non c'è alcun account né telemetria.
+La versione Google Play usa le autorizzazioni multimediali di Android per organizzare foto, video e audio nella tua raccolta multimediale condivisa. Non richiede l'autorizzazione separata per l'accesso a tutti i file.
 
 Perché l'app chiede la posizione:
 

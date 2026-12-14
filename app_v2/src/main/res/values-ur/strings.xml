@@ -1197,7 +1197,7 @@
     <string name="sleep_timer_title">نیند کا ٹائمر</string>
     <string name="sleep_timer_off">آف</string>
     <string name="sleep_timer_minutes">%d منٹ</string>
-    <string name="sleep_timer_hours">%1$dh %2$d منٹ</string>
+    <string name="sleep_timer_hours">%1$d گھنٹے %2$d منٹ</string>
     <string name="sleep_timer_cancelled">سلیپ ٹائمر منسوخ کر دیا گیا۔</string>
     <string name="sleep_timer_set">سلیپ ٹائمر %s کے لیے سیٹ ہے۔</string>
     <string name="default_remember_file_list">فائل کی فہرستیں یاد رکھیں (نئے وسائل کے لیے پہلے سے طے شدہ)</string>
@@ -2346,8 +2346,8 @@
     <string name="settings_debug_log_mirror_desc">ڈیبگ لاگ کو اس فولڈر میں نقل کرتا ہے جو اس وقت ناظر میں کھلا ہے۔ طے شدہ طور پر بند۔</string>
     <string name="error_destination_insufficient_space">%1$s پر کافی جگہ نہیں ہے - مزید %2$s درکار ہے۔ وہاں جگہ خالی کریں یا کوئی دوسری منزل منتخب کریں۔</string>
     <string name="removable_volumes_section">ہٹنے والا میڈیا</string>
-    <string name="removable_volume_button_label">%1$s - %2$s مفت</string>
-    <string name="removable_volume_button_description">ہٹنے والا میڈیم %1$s، %2$s مفت۔ اس والیوم کو کھولتا ہے۔</string>
+    <string name="removable_volume_button_label">%1$s - %2$s خالی</string>
+    <string name="removable_volume_button_description">ہٹنے والا میڈیم %1$s، %2$s خالی۔ اس والیوم کو کھولتا ہے۔</string>
     <string name="removable_volume_access_request">%1$s کو پڑھنے کے لیے، اگلے کھلنے والے سسٹم ڈائیلاگ میں اس والیوم کو منتخب کریں - ایپ کو صرف آپ کے منتخب کردہ فولڈر تک رسائی حاصل ہوتی ہے۔</string>
     <string name="launcher_edit_resize_hint_drag">گیجٹ کا سائز بدلنے کے لیے یہ کونا گھسیٹیں۔</string>
     <string name="launcher_edit_kind_action">لانچر عمل</string>
@@ -2766,7 +2766,7 @@
     <string name="launcher_gadget_map_unavailable">پوزیشن ابھی دستیاب نہیں ہے۔</string>
     <string name="launcher_gadget_map_stale">آخری بار معلوم ہوا۔</string>
     <string name="launcher_gadget_map_actions_at">%1$s کا نقشہ۔ نقشہ ایپلیکیشن کھولنے کے لیے تھپتھپائیں۔</string>
-    <string name="browse_empty_filtered_out">%1$d فائلیں زیادہ سے زیادہ فائل سائز کی ترتیب کے ذریعے چھپی ہوئی ہیں۔</string>
+    <string name="browse_empty_filtered_out">فائل سائز کی حد کی وجہ سے %1$d فائلیں چھپی ہوئی ہیں۔</string>
     <string name="browse_empty_filtered_out_hint">انہیں دیکھنے کے لیے ترتیبات میں فائل کا زیادہ سے زیادہ سائز بڑھائیں۔</string>
     <string name="network_monitor_permission_grant">اجازت نہیں دی گئی۔ اسے دینے کے لیے تھپتھپائیں۔</string>
     <string name="network_monitor_permission_open_settings">اجازت مسدود ہے۔ ایپ کی ترتیبات کھولنے کے لیے تھپتھپائیں۔</string>

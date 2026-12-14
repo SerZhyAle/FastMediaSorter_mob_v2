@@ -214,6 +214,14 @@ class PermissionRegistryRepositoryImplTest {
         val entries = repo.getEntries().associateBy { it.id }
         val welcomeIds = repo.getWelcomeEntries().map { it.id }.toSet()
 
+        if (!BuildConfig.DECLARES_WRITE_SETTINGS || !BuildConfig.DECLARES_NOTIFICATION_POLICY) {
+            assertFalse(
+                "a permission the manifest strips must not be offered",
+                "write_settings" in entries || "access_notification_policy" in entries,
+            )
+            return
+        }
+
         val writeSettings = entries["write_settings"]
         assertNotNull("write_settings must be registered", writeSettings)
         assertEquals(Manifest.permission.WRITE_SETTINGS, writeSettings!!.manifestName)

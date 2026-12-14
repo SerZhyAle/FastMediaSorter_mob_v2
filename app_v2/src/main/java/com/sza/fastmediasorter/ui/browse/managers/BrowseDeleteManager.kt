@@ -47,7 +47,8 @@ class BrowseDeleteManager(
     private val removeFiles: (List<String>) -> Unit,
     private val reloadFiles: () -> Unit,
     private val loadResource: () -> Unit,
-    private val refreshResourceCounts: suspend (Long) -> Unit = {}
+    private val refreshResourceCounts: suspend (Long) -> Unit = {},
+    private val clearUndoOperation: () -> Unit = {}
 ) {
     // Paths of the last delete handed to the worker, run again after a grant-only consent.
     @Volatile
@@ -179,6 +180,7 @@ class BrowseDeleteManager(
         }
 
         if (filesToRemove.isNotEmpty()) removeFiles(filesToRemove)
+        clearUndoOperation()
         clearSelection()
         reloadFiles()
         stateFlow.value.resource?.id?.let { resourceId ->
@@ -238,6 +240,7 @@ class BrowseDeleteManager(
             when (val result = deleteByFileSizeUseCase.execute(files)) {
                 is FileOperationResult.Success -> {
                     withContext(Dispatchers.Main) {
+                        clearUndoOperation()
                         sendEvent(
                             BrowseEvent.ShowMessage(
                                 TransferDoneMessage.format(context, FileOperationType.DELETE, result.processedCount)
@@ -248,6 +251,7 @@ class BrowseDeleteManager(
                 }
                 is FileOperationResult.PartialSuccess -> {
                     withContext(Dispatchers.Main) {
+                        if (result.processedCount > 0) clearUndoOperation()
                         sendEvent(
                             BrowseEvent.ShowError(
                                 context.getString(R.string.error_partial_success),

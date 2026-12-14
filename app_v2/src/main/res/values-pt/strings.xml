@@ -2351,8 +2351,8 @@
     <string name="settings_debug_log_mirror_desc">Copia o registro de depuração para a pasta aberta no momento no visualizador. Desativado por padrão.</string>
     <string name="error_destination_insufficient_space">Espaço insuficiente em %1$s - são necessários mais %2$s. Libere espaço lá ou escolha outro destino.</string>
     <string name="removable_volumes_section">Mídia removível</string>
-    <string name="removable_volume_button_label">%1$s - %2$s grátis</string>
-    <string name="removable_volume_button_description">Mídia removível %1$s, %2$s grátis. Abre este volume.</string>
+    <string name="removable_volume_button_label">%1$s - %2$s livres</string>
+    <string name="removable_volume_button_description">Mídia removível %1$s, %2$s livres. Abre este volume.</string>
     <string name="removable_volume_access_request">Para ler %1$s, selecione este volume na caixa de diálogo do sistema que se abrirá em seguida - o aplicativo terá acesso apenas à pasta que você escolher.</string>
     <string name="launcher_edit_resize_hint_drag">Arraste este canto para redimensionar o gadget.</string>
     <string name="launcher_edit_kind_action">Ação do launcher</string>
@@ -2771,7 +2771,7 @@
     <string name="launcher_gadget_map_unavailable">A vaga não está disponível no momento.</string>
     <string name="launcher_gadget_map_stale">Última informação</string>
     <string name="launcher_gadget_map_actions_at">Mapa de %1$s. Toque para abrir o aplicativo de mapa.</string>
-    <string name="browse_empty_filtered_out">Os arquivos %1$d ficam ocultos devido à configuração de tamanho máximo de arquivo.</string>
+    <string name="browse_empty_filtered_out">%1$d arquivos estão ocultos pelo limite de tamanho de arquivo.</string>
     <string name="browse_empty_filtered_out_hint">Aumente o tamanho máximo do arquivo nas Configurações para visualizá-los.</string>
     <string name="network_monitor_permission_grant">Permissão não concedida. Toque para conceder.</string>
     <string name="network_monitor_permission_open_settings">A permissão está bloqueada. Toque para abrir as configurações do aplicativo.</string>

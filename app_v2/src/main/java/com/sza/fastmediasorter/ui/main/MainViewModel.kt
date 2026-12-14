@@ -107,7 +107,12 @@ data class MainState(
 }
 
 sealed class MainEvent {
-    data class ShowError(val message: String, val details: String? = null) : MainEvent()
+    data class ShowError(
+        val message: String,
+        val details: String? = null,
+        val retryResource: MediaResource? = null,
+        val retrySlideshowMode: Boolean = false,
+    ) : MainEvent()
     data class ShowInfo(val message: String, val details: String? = null) : MainEvent()
     data class ShowMessage(val message: String) : MainEvent()
     data class ShowResourceMessage(val resId: Int, val args: Array<Any> = emptyArray()) : MainEvent() {
@@ -659,9 +664,8 @@ class MainViewModel @Inject constructor(
             is ResourceNavigationCoordinator.NavigationResult.RequestPin -> {
                 sendEvent(MainEvent.RequestPassword(result.resource, result.forSlideshow))
             }
-            is ResourceNavigationCoordinator.NavigationResult.Error -> {
-                sendEvent(MainEvent.ShowError(result.message, result.details))
-            }
+            is ResourceNavigationCoordinator.NavigationResult.Error ->
+                sendEvent(MainEvent.ShowError(result.message, result.details, resource, slideshowMode))
             is ResourceNavigationCoordinator.NavigationResult.Info -> {
                 sendEvent(MainEvent.ShowMessage(result.message))
             }

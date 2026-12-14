@@ -2,6 +2,9 @@ package com.sza.fastmediasorter.data.network.exceptions
 
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.SftpException
+import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.data.remote.sftp.HostKeyMismatchException
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,5 +56,24 @@ class BrowseFriendlyErrorResolverTest {
     @Test
     fun `a failure with no status is not judged by its text`() {
         assertFalse(BrowseFriendlyErrorResolver.isServerNotFound(IOException("no such file")))
+    }
+
+    @Test
+    fun `host key mismatch is not a connectivity failure and resolves to host key changed`() {
+        val mismatch = HostKeyMismatchException(expected = "SHA256:aaa", actual = "SHA256:bbb")
+        val wrapped = IOException("Connection failed", mismatch)
+
+        assertTrue(BrowseFriendlyErrorResolver.isHostKeyChanged(wrapped))
+        assertFalse(BrowseFriendlyErrorResolver.isConnectivityFailure(wrapped))
+        assertEquals(R.string.error_network_host_key_changed, BrowseFriendlyErrorResolver.resolveRes(wrapped))
+    }
+
+    @Test
+    fun `classified NetworkHostKeyChangedException resolves to host key changed`() {
+        val changed = NetworkHostKeyChangedException("Connection rejected: host key changed")
+
+        assertTrue(BrowseFriendlyErrorResolver.isHostKeyChanged(changed))
+        assertFalse(BrowseFriendlyErrorResolver.isConnectivityFailure(changed))
+        assertEquals(R.string.error_network_host_key_changed, BrowseFriendlyErrorResolver.resolveRes(changed))
     }
 }

@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.SftpTunnelState
 import com.sza.fastmediasorter.domain.repository.SftpServerRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -49,6 +50,8 @@ class ManageExchangeProducerUseCase @Inject constructor(
     val outgoing: Flow<DeviceExchangeAccountEntry?> get() = accounts.outgoing
 
     val publishing: Flow<Boolean> get() = server.exchangeConfig.map { it.enabled }.distinctUntilChanged()
+
+    val tunnelState: StateFlow<SftpTunnelState> get() = server.tunnelState
 
     /** Only a guest outgoing entry, or none, gets here: item DS leaves no producing entry unassigned. */
     suspend fun startPublishing(): ExchangePublishStart {

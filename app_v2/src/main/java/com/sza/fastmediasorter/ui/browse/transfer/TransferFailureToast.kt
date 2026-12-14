@@ -27,12 +27,20 @@ internal object TransferFailureToast {
     ) {
         if (NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val text = when (event) {
-            is BrowseFileTransferTerminalEvent.Failure -> failureText(context, request, ioDispatcher)
-            is BrowseFileTransferTerminalEvent.PartialSuccess -> context.getString(
-                R.string.error_some_operations_failed,
-                event.failedCount,
-                event.processedCount + event.failedCount,
-            )
+            is BrowseFileTransferTerminalEvent.Failure -> if (event.pinRefused) {
+                context.getString(R.string.error_network_pin_refused)
+            } else {
+                failureText(context, request, ioDispatcher)
+            }
+            is BrowseFileTransferTerminalEvent.PartialSuccess -> if (event.pinRefused) {
+                context.getString(R.string.error_network_pin_refused)
+            } else {
+                context.getString(
+                    R.string.error_some_operations_failed,
+                    event.failedCount,
+                    event.processedCount + event.failedCount,
+                )
+            }
             else -> return
         }
         Timber.i("TransferFailureToast: notifications blocked, showing the failure as a toast")

@@ -542,14 +542,53 @@
                         android:textIsSelectable="true"
                         android:text="@string/settings_sftp_server_status_off" />
 
-                    <TextView
-                        android:id="@+id/textSftpServerCredentials"
-                        android:layout_width="match_parent"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSftpServerOtherAppsToggle"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_tiny"
-                        android:textColor="@color/text_color_secondary"
-                        android:textIsSelectable="true"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:text="@string/settings_sftp_other_apps_toggle"
                         android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/containerSftpServerOtherApps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/textSftpServerAddress"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_tiny"
+                            android:textColor="@color/text_color_secondary"
+                            android:textIsSelectable="true"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/textSftpServerCredentials"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_tiny"
+                            android:textColor="@color/text_color_secondary"
+                            android:textIsSelectable="true"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSftpServerTogglePassword"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_tiny"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:text="@string/settings_sftp_server_show_password"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the phone as a server: lifetime, launcher mode, mobile data. -->
                     <com.google.android.material.button.MaterialButton
@@ -757,6 +796,33 @@
                         android:textColor="@color/text_color_secondary"
                         android:textIsSelectable="true"
                         android:text="@string/settings_sftp_exchange_status_off" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSftpExchangeOtherAppsToggle"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:text="@string/settings_sftp_other_apps_toggle"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/containerSftpExchangeOtherApps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/textSftpExchangeOtherAppsAddress"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_tiny"
+                            android:textColor="@color/text_color_secondary"
+                            android:textIsSelectable="true" />
+                    </LinearLayout>
 
                     <!-- The publish switch names the outgoing entry; the entries themselves live on "My devices". -->
                     <TextView

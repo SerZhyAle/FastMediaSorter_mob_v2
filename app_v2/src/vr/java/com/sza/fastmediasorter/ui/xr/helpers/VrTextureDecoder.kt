@@ -3,12 +3,14 @@ package com.sza.fastmediasorter.ui.xr.helpers
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import com.bumptech.glide.Glide
 import com.sza.fastmediasorter.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 
 /**
@@ -94,6 +96,77 @@ class VrTextureDecoder(private val context: Context) {
             Decoded(bytes, bitmap.width, bitmap.height)
         } finally {
             returnToPool(bitmap)
+        }
+    }
+
+    /** Decode a content:// image URI directly through ContentResolver within the 96 MB budget. */
+    suspend fun decodeUri(uri: Uri, label: String): Decoded? = withContext(Dispatchers.IO) {
+        val bitmap = decodeUriSampled(uri, label) ?: return@withContext null
+        try {
+            val bytes = copyBitmapToRgbaBytes(bitmap) ?: return@withContext null
+            Timber.d("decoded content URI %s: %dx%d", label, bitmap.width, bitmap.height)
+            Decoded(bytes, bitmap.width, bitmap.height)
+        } finally {
+            returnToPool(bitmap)
+        }
+    }
+
+    private fun decodeUriSampled(uri: Uri, label: String): Bitmap? {
+        val boundsOpts = readUriBounds(uri, label) ?: return null
+        val sample = pickSampleSizeForBudget(boundsOpts.outWidth, boundsOpts.outHeight)
+        val opts = BitmapFactory.Options().apply {
+            inMutable = true
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inSampleSize = sample
+        }
+        return decodeUriStream(uri, label, opts)
+    }
+
+    private fun readUriBounds(uri: Uri, label: String): BitmapFactory.Options? {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val opened = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            } != null || boundsOpts.outWidth > 0
+        } catch (e: IOException) {
+            Timber.w(e, "readUriBounds: open failed for %s", label)
+            false
+        } catch (e: SecurityException) {
+            Timber.w(e, "readUriBounds: permission denied for %s", label)
+            false
+        }
+        val valid = opened && boundsOpts.outWidth > 0 && boundsOpts.outHeight > 0
+        if (!valid) {
+            Timber.w("readUriBounds: bounds preflight failed for %s", label)
+        }
+        return if (valid) boundsOpts else null
+    }
+
+    private fun decodeUriStream(uri: Uri, label: String, opts: BitmapFactory.Options): Bitmap? {
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, opts)
+            }
+        } catch (oom: OutOfMemoryError) {
+            Timber.w(oom, "decodeUriStream: OOM for %s; retry at sample=%d", label, opts.inSampleSize * 2)
+            opts.inSampleSize *= 2
+            try {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, opts)
+                }
+            } catch (oom2: OutOfMemoryError) {
+                Timber.e(oom2, "decodeUriStream: OOM even at sample=%d for %s", opts.inSampleSize, label)
+                null
+            } catch (e: IOException) {
+                Timber.w(e, "decodeUriStream: retry open failed for %s", label)
+                null
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "decodeUriStream: open failed for %s", label)
+            null
+        } catch (e: SecurityException) {
+            Timber.w(e, "decodeUriStream: permission denied for %s", label)
+            null
         }
     }
 

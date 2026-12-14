@@ -49,4 +49,17 @@ class SftpRootProofUserInfoTest {
             )
         )
     }
+
+    @Test
+    fun `a single instance answers only once so one typed PIN spends at most one proof`() {
+        val info = SftpRootProofUserInfo(proof, "shared")
+        val prompts = arrayOf("Resource", "Password", "PIN")
+        val echo = booleanArrayOf(false, false, false)
+
+        val first = info.promptKeyboardInteractive("host", "", "", prompts, echo)
+        val second = info.promptKeyboardInteractive("host", "", "", prompts, echo)
+
+        assertArrayEquals(arrayOf("Music", "shared", "4711"), first)
+        assertNull(second)
+    }
 }

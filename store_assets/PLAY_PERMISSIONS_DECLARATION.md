@@ -1,29 +1,32 @@
-<sub class="doc-stamp">26.12.03 23:27</sub>
+<sub class="doc-stamp">26.12.13 14:30</sub>
 
-# Play Console - All files access declaration (S1989)
+# Play Console permission declarations and history
 
-Source of truth for the **Permissions Declaration Form** in Play Console
-(`App content -> Sensitive app permissions -> All files access`).
+This file contains separate materials for the retired phone All files access declaration, the Wear
+photos and videos declaration, and the active location declaration. Their status is independent.
 
-The form lives only in the web console, so before this file existed its text could never be reviewed,
-edited or re-read before submission. That is how the text below got submitted in a form a reviewer
-could refute in a minute, and the update was rejected with
-`All Files Access Permission policy: Not a core feature` on 2026-08-24.
+## All files access - historical only (S1989)
 
-Edit **here** first, then paste into the console. Do not compose the text in the console.
+The standard Google Play phone artifact does not declare `MANAGE_EXTERNAL_STORAGE` (S2012). The
+fields, video, and review notes in the historical All files access section preserve the 2026-08-24
+submission history. Do not paste them into a current phone submission. The current locale descriptions
+explain the media permissions used by the standard Play artifact. The App category,
+Wear, and location sections retain their separate current state.
+
+The form lives only in the web console. The text below records what was submitted and why the update
+was rejected with `All Files Access Permission policy: Not a core feature` on 2026-08-24.
 
 The other hand-pasted Console form is the Data safety location section, whose source is
 `PLAY_DATA_SAFETY_LOCATION.md` (S2083). Same shape, same reason: no API endpoint, so the repository
 is the only reviewable copy.
 
-The listing half of the same argument lives in `play/listing/<locale>/` and is published by
-`scripts/release/publish-play-listing.ps1`. Both halves are read together by the reviewer: the policy
-requires the core function to be *prominently documented and promoted* in the store description, so a
-declaration that claims file organizing and a description that reads as a media player fail as a pair.
+The current phone listing lives in `play/listing/<locale>/` and is published by
+`scripts/release/publish-play-listing.ps1`. Its permission paragraph describes the standard artifact's
+media permissions; the former declaration/listing pairing below is historical.
 
 ---
 
-## Usage selection
+## Historical usage selection
 
 - `Core functionality` - **checked**.
 - The other five usage options - **unchecked**.
@@ -34,7 +37,7 @@ weakest of them.
 
 ---
 
-## Field 1 - "All files access" (limit 500 characters)
+## Historical field 1 - "All files access" (limit 500 characters)
 
 Uses 492 of 500 characters.
 
@@ -42,7 +45,7 @@ Uses 492 of 500 characters.
 Core feature: sorting files into folders the user chooses. The user opens a source folder, views each file, then copies, moves, renames or deletes it into a destination folder anywhere on shared storage. This is the app's core function and the opening line of its store listing. Without all-files access the app cannot read the source folder the user picked or write into the destination folder, so the sort loop cannot run and the app does nothing. Every file type is sorted, not only media.
 ```
 
-## Field 2 - "Technical reason" (limit 500 characters)
+## Historical field 2 - "Technical reason" (limit 500 characters)
 
 Uses 474 of 500 characters.
 
@@ -52,10 +55,10 @@ MediaStore indexes media collections only; the app also sorts PDF, EPUB, TXT and
 
 ---
 
-## Evidence video
+## Historical evidence video
 
-The form takes a video link (an unlisted YouTube upload is accepted). Record the operation that is
-broken without the permission, and nothing else:
+The former form took a video link (an unlisted YouTube upload was accepted). The archived evidence
+plan described the operation that was broken without the permission:
 
 1. Grant All files access, then open a source folder that is **not** a media collection - `Download`
    or a folder created by hand at the root of shared storage.
@@ -64,12 +67,12 @@ broken without the permission, and nothing else:
    arriving there.
 4. Show a scheduled transfer between two folders running with no picker and no user interaction.
 
-Do not pad the video with the viewers, the players, the camera or the radio. They are what made the
-listing read as a media player in the first place.
+The archived video excluded the viewers, players, camera and radio because they had made the former
+listing read as a media player.
 
-### The take of 2026-08-24
+### Historical take of 2026-08-24
 
-**This is the link to paste into the form:** https://youtube.com/shorts/FstAoyHtCXI
+**Historical evidence link (do not submit):** https://youtube.com/shorts/FstAoyHtCXI
 
 Uploaded 2026-08-24 as `allfiles evidence` on the owner's channel. Verified reachable without signing
 in - YouTube's oEmbed endpoint answers `200` for it, which it does for public and unlisted videos and
@@ -122,10 +125,10 @@ any material an outside reviewer will see.
 
 ---
 
-## What the previous, rejected submission said
+## Historical review notes from the rejected submission
 
-Kept verbatim so the next operator does not re-derive it. Each of the three lines below is enough on
-its own to lose the review.
+These notes preserve the reasoning from the rejected 2026-08-24 submission. They are historical and
+do not describe the current standard Play permission set.
 
 - `SAF insufficient for batch file sorting across directories` - refutable. SAF does perform batch
   operations: `ACTION_OPEN_DOCUMENT_TREE` yields a tree, and `DocumentsContract.moveDocument` and
@@ -133,20 +136,22 @@ its own to lose the review.
   covers one tree, so a move between two independently chosen folders needs a grant for each.
 - `File organizer apps explicitly permitted MANAGE_EXTERNAL_STORAGE per Google policy` - a verdict,
   and the reviewer is the one who delivers it. Describe the operation that breaks instead.
-- The declaration claimed a file organizer while the store description opened with
+- The declaration claimed a file organizer while the then-current store description opened with
   `an all-in-one file manager and media player` and then spent most of its length on the video
-  player, music, TV, radio, OCR and AR translation. That listing has since been rewritten to lead
-  with sorting; keep it that way, and keep both halves in step whenever either is edited.
+  player, music, TV, radio, OCR and AR translation. The current listing has since been rewritten to
+  lead with sorting and to describe the standard artifact's media permissions. The old declaration
+  pairing is historical.
 
 ---
 
 ## App category
 
-The category is `Tools` (owner decision 2026-09-24, replacing `Photography`). It matches a
-declaration whose core functionality is file organizing and a listing that presents the app as a
-device shell built around the file-sorting core. Console step: `PLAY_CONSOLE_CHECKLIST.md` section D.
+The category is `Tools` (owner decision 2026-09-24, replacing `Photography`). It reflects the app's
+file-organizing function and the listing's device-side positioning, not an All files access request.
+Console step: `PLAY_CONSOLE_CHECKLIST.md` section D.
 
-The core-function claim above and the opening block of `play/listing/en-US/full_description.txt` must keep saying the same thing.
+The current listing's media-permissions paragraph must match the standard Play artifact and must not
+claim `MANAGE_EXTERNAL_STORAGE`.
 
 ---
 

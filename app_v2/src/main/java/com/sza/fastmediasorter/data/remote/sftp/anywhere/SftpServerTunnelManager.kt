@@ -883,6 +883,7 @@ private val FORWARDED_TYPES = setOf(
     ExchangeNotesEnvelopes.TYPE_NOTES_CHANGED,
     DeviceExchangeEnvelope.TYPE_COMMAND_REQUEST,
     DeviceExchangeEnvelope.TYPE_COMMAND_RESULT,
+    DeviceExchangeEnvelope.TYPE_FILE_ARRIVED,
 )
 private val KEEPALIVE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_KEEPALIVE)
 private val LIST = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST)

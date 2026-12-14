@@ -44,7 +44,7 @@
     <string name="ticket_inbox_refusal_filing">на этот раз не удалось оформить - попробуйте позже</string>
     <string name="ticket_inbox_refusal_generic">не удалось прочитать - отправьте ещё раз</string>
     <string name="ticket_inbox_refusal_incomplete">не все файлы успели дойти до ПК - нажмите «Отправить снова» или откройте тикет</string>
-    <string name="ticket_inbox_resend">Повторить попытку отправки тикета</string>
+    <string name="ticket_inbox_resend">Отправить снова</string>
     <string name="ticket_inbox_restore">Восстановить тикет в форму</string>
     <string name="ticket_inbox_resent_notice">Тикет снова поставлен в очередь на отправку</string>
     <string name="ticket_inbox_resend_failed">Не удалось отправить тикет снова: %1$s</string>
@@ -56,7 +56,8 @@
     <string name="ticket_inbox_voice_caption">Запись</string>
     <string name="ticket_inbox_attach_caption">Файл</string>
     <string name="ticket_inbox_logs_caption">Лог</string>
-    <string name="ticket_inbox_destination_exchange_direct">Мой компьютер</string>
+    <string name="ticket_inbox_destination_exchange_direct">Мой компьютер (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">Мой компьютер (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">На сервере - ждёт компьютер</string>
     <string name="ticket_inbox_state_direct_received">Получен компьютером</string>
     <string name="ticket_inbox_state_direct_waiting">Ждёт отправки на компьютер: %1$s</string>
@@ -67,7 +68,7 @@
     <string name="ticket_inbox_direct_reason_guest">Гостевой аккаунт не может отправлять прямые тикеты. Войдите в свой аккаунт или выберите другое назначение.</string>
     <string name="ticket_inbox_direct_reason_not_accepted">Сервер обмена в этот раз не принял тикет. Тикет остаётся на телефоне и будет отправлен снова.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Не удалось связаться с сервером обмена - проверьте подключение и попробуйте позже.</string>
-    <string name="ticket_inbox_refusal_expired">срок действия тикета истёк до того, как компьютер его открыл - нажмите «Отправить ещё раз»</string>
+    <string name="ticket_inbox_refusal_expired">срок действия тикета истёк до того, как компьютер его открыл - нажмите «Отправить снова»</string>
     <string name="ticket_inbox_intro">Задача для себя: она доставляется на ваш компьютер. Чтобы написать кому-то другому, используйте «Отправить отзыв».</string>
     <string name="ticket_inbox_account">Аккаунт Google: %1$s</string>
     <string name="ticket_inbox_account_none">Вход в аккаунт Google ещё не выполнен. Тикет подождёт на телефоне, пока вы не разрешите доступ к Google Диску.</string>

@@ -16,7 +16,6 @@ import com.sza.fastmediasorter.ui.common.copy.UiMessageFamily
 import com.sza.fastmediasorter.ui.common.copy.UiMessageProjector
 import com.sza.fastmediasorter.ui.common.copy.UiMessageSpec
 import com.sza.fastmediasorter.ui.common.dialog.AppDialog
-import com.sza.fastmediasorter.ui.dialog.HostKeyRepinPrompter
 import com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog
 import com.sza.fastmediasorter.ui.exchange.drive.DriveChannelBrowseDialogFragment
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +37,7 @@ class BrowseErrorDisplayManager(
     private val onShowCloudAuthDialog: (CloudProvider) -> Unit,
     private val onUndoRequested: () -> Unit,
     private val getCurrentCloudProvider: () -> CloudProvider?,
-    private val hostKeyRepinPrompter: HostKeyRepinPrompter
+    private val recoveryPrompters: BrowseRecoveryPrompters
 ) {
 
     /**
@@ -66,7 +65,21 @@ class BrowseErrorDisplayManager(
         }
 
         val renderStatic = { renderError(message, details, exception) }
-        if (!hostKeyRepinPrompter.offer(activity, coroutineScope, exception, renderStatic)) renderStatic()
+        if (!recoveryPrompters.hostKey.offer(activity, coroutineScope, exception, renderStatic)) renderStatic()
+    }
+
+    /** Prompts for a renewed resource PIN directly from Browse and runs [onAccepted] when saved. */
+    fun offerResourcePin(resourceId: Long, onAccepted: () -> Unit) {
+        val offered = recoveryPrompters.resourcePin.offer(
+            activity = activity,
+            scope = coroutineScope,
+            resourceId = resourceId,
+            onAccepted = onAccepted,
+            onUnavailable = { renderError(activity.getString(R.string.error_network_pin_refused), null, null) },
+        )
+        if (!offered) {
+            renderError(activity.getString(R.string.error_network_pin_refused), null, null)
+        }
     }
 
     /**

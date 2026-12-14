@@ -181,6 +181,8 @@ object FileOperationErrorFormatter {
             // rule so it gets its own user message (Music/Movies/Pictures/Downloads guidance).
             lower.contains("localdestinationpermissiondenied") ||
                 lower.contains("local destination not writable") -> ErrorType.LOCAL_SCOPED_STORAGE_DENIED
+            lower.contains("pin of the resource was not accepted") ||
+                lower.contains("pin was not accepted") -> ErrorType.PIN_REFUSED
             lower.contains("authentication") || lower.contains("logon failure") -> ErrorType.AUTHENTICATION
             lower.contains("permission") || lower.contains("access denied") -> ErrorType.PERMISSION
             lower.contains("not found") || lower.contains("does not exist") -> ErrorType.NOT_FOUND
@@ -201,6 +203,7 @@ object FileOperationErrorFormatter {
         return when (errorType) {
             ErrorType.LOCAL_SCOPED_STORAGE_DENIED ->
                 context.getString(R.string.error_reason_local_destination_permission_denied)
+            ErrorType.PIN_REFUSED -> context.getString(R.string.error_network_pin_refused)
             ErrorType.AUTHENTICATION -> context.getString(R.string.error_reason_authentication)
             ErrorType.PERMISSION -> context.getString(R.string.error_reason_permission)
             ErrorType.NOT_FOUND -> context.getString(R.string.error_reason_not_found)
@@ -236,6 +239,7 @@ object FileOperationErrorFormatter {
         // from the generic PERMISSION case so the message can suggest Music/Movies/
         // Pictures/Downloads as alternatives.
         LOCAL_SCOPED_STORAGE_DENIED,
+        PIN_REFUSED,
         AUTHENTICATION,
         PERMISSION,
         NOT_FOUND,

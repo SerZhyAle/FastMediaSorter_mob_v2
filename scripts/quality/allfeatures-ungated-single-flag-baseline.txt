@@ -1,26 +1,5 @@
 # S2937: ids of ungated ledger records whose flavors set equals the row of exactly one flag. Debt set, shrink-only: an id leaves as its record gains a gate (-FeatGate / patch.ps1 -Gate). Writer: assert-allfeatures-sync.ps1 -UpdateBaseline.
-# Reason (2026-11-15): S4634: S4621 settings page rail record removed - feature reverted on owner order 2026-11-15
-broadcast.broadcast-control-re-entry
-broadcast.broadcast-lens-choice-remembered
-broadcast.broadcast-screen-collapsible-groups-and-list-selectors
-broadcast.broadcast-settings-survive-a-backup-restore
-broadcast.broadcast-share-row-caption-fits-without-mid-word
-broadcast.broadcast-torch-and-bright-frame
-broadcast.camera-broadcast-orientation-and-aspect
-broadcast.deliberate-broadcast-end-viewers-can-tell-from-a
-broadcast.exchange-auto-publish
-broadcast.guest-grant
-broadcast.instant-first-picture-for-new-viewers
-broadcast.landscape-fullscreen-live-picture
-broadcast.link-password-dialog-shows-the-live-protection
-broadcast.live-control-buttons-even-grid-at-large-font
-broadcast.live-indicator-elapsed-time
-broadcast.live-mode-and-lens-switch-full-screen-broadcast
-broadcast.password-protected-broadcast-through-the-exchange-server
-broadcast.phone-live-broadcast-over-lan
-broadcast.phone-screen-broadcast
-broadcast.ready-file-broadcast
-broadcast.unified-broadcast-screen
+# Reason (2026-12-13): FMSAND-5597: ENABLE_TRANSLATION dropped vr/xr and now shares [legacy,noLegal,standard] with SUPPORT_BROADCAST_SOURCE, moving 27 pre-existing ungated rows from single-flag to shared-row baseline
 browse.grouped-file-overflow-menu
 cloud.cross-device-transfer-queue
 cloud.google-sign-in-app-folder-consent
@@ -48,18 +27,14 @@ media-browsing.pagination-for-large-folders
 media-browsing.persisted-file-list-cache
 media-browsing.random-shuffle-with-re-shuffle
 media-browsing.read-only-resource-mode
-media-browsing.resource-access-pin-protection
 media-browsing.scroll-navigation-buttons
 media-browsing.session-file-filter
 media-browsing.show-hidden-files-toggle
 media-browsing.small-controls-and-compact-elements-modes
 media-browsing.sort-modes
 media-browsing.subfolder-navigation-with-path-stack
-media-browsing.thumbnail-loading
-media-browsing.wear-paired-phone-resource-dedup
 network-and-cloud.google-account-binding-stable-across-updates
 network-and-cloud.reuse-of-a-recent-unreachable-sftp-failure
-network-cloud.broadcast-announce-via-google-drive
 network-cloud.cloud-copy-keeps-file-name
 network-cloud.cloud-settings-backup-to-google-drive
 network-cloud.companion-import-password-prompt
@@ -86,15 +61,12 @@ network-cloud.sftp-ssh-private-key-authentication
 network-cloud.smb-share-enumeration
 network.companion-dead-recovery-channels
 ocr-translation.offline-ocr-engine-paddleocr
-programs.broadcast-settings-section
-programs.phone-live-audio-broadcast
 resource-list.drag-to-reorder-resources
 resource-list.top-panel-uniform-width
 resources.companion-import-add-or-update-toast-summary
 scheduled-operations.local-folder-as-scheduled-op-sender-receiver
 scheduled-operations.stalled-schedule-notification
 screen-capture.panel-programs-scenarios
-settings-navigation.in-app-help-broadcast-control-page
 settings-navigation.settings-backup-and-restore-via-google-drive
 settings.two-column-collapsed-settings-groups-in-landscape
 settings.unused_credentials_cleanup
@@ -102,7 +74,6 @@ setup-onboarding.default-player-onboarding-explains-the-choice-and-its
 setup-onboarding.protocol-usage-examples-on-the-network-sources-onboarding
 setup-onboarding.set-as-default-player-per-media-type
 sharing.remote_materialization_cloud_http
-slideshow.background-music-from-resource
 slideshow.countdown-display-before-slide-advance
 slideshow.image-and-gif-rotation-with-custom-interval
 slideshow.keep-screen-awake-during-slideshow
@@ -125,7 +96,6 @@ streams.landscape-multi-column-list
 streams.long-press-pin
 streams.persist-filter-sort
 streams.persist-scroll-position
-streams.phone-camera-broadcast-lens-choice-and-camera-mute
 streams.pinned-only-filter
 streams.refresh-health-probe
 streams.retap-to-stop

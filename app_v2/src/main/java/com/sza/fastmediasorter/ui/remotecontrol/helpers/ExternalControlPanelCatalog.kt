@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.ui.remotecontrol.helpers
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.core.text.BidiFormatter
+import com.google.gson.JsonObject
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetArg
@@ -228,6 +230,42 @@ internal object ExternalControlPanelCatalog {
         val candidate = if (dot > 0) trimmed.substring(0, dot) else trimmed
         return candidate.trim().trimEnd('.')
     }
+
+    /** Builds the pre-send confirmation body, naming the target folder when the command acts on one. */
+    fun confirmMessage(context: Context, verb: RemoteTargetVerb, args: JsonObject): String? {
+        val folderKey = when {
+            args.has(ARG_FOLDER) -> ARG_FOLDER
+            args.has(ARG_PATH) -> ARG_PATH
+            verb.name == VERB_SHARE_REMOVE && args.has(ARG_NAME) -> ARG_NAME
+            else -> null
+        }
+        val folder = folderKey
+            ?.let(args::get)
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+        val parts = buildList {
+            if (folder != null) {
+                add(
+                    context.getString(
+                        R.string.external_control_send_folder,
+                        BidiFormatter.getInstance().unicodeWrap(folder),
+                    ),
+                )
+            }
+            verb.riskClass?.let { add(context.getString(RemoteDeviceWords.controllerClassLabel(it))) }
+            if (verb.returns == RemoteTargetVerb.RETURNS_AFTER_SIGN_IN) {
+                add(context.getString(R.string.external_control_restart_returns_after_sign_in))
+            }
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    private const val ARG_FOLDER = "folder"
+    private const val ARG_PATH = "path"
+    private const val ARG_NAME = "name"
+    private const val VERB_SHARE_REMOVE = "share remove"
 
     private val SPECIAL_NO_FORM_VERBS = ROW_ACTION_VERBS + setOf(
         "device volume-set",

@@ -1,0 +1,357 @@
+package com.sza.fastmediasorter.ui.browse.managers
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
+import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.mutation.MutationJournal
+import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
+import com.sza.fastmediasorter.domain.usecase.MediaScanner
+import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
+import com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase
+import com.sza.fastmediasorter.testing.MainDispatcherRule
+import com.sza.fastmediasorter.testing.createMediaResource
+import com.sza.fastmediasorter.ui.browse.BrowseState
+import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicBoolean
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class BrowseSubfolderAndFilterBugfixTest {
+
+    @get:Rule
+    val dispatcherRule = MainDispatcherRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun `buildResourceInfo uses item plural when subfolder listing has directories and file plural for files`() {
+        val utility = BrowseUtilityManager(context)
+        val resource = createMediaResource(
+            name = "LAB Evening",
+            path = "sftp://host:22/LAB Evening",
+            type = ResourceType.SFTP,
+        )
+        val rootSubfoldersState = BrowseState(
+            resource = resource,
+            isSubfolderMode = true,
+            currentPath = "sftp://host:22/LAB Evening",
+            totalFileCount = SUBFOLDER_ROOT_COUNT,
+            mediaFiles = listOf(dirItem("photos", "sftp://host:22/LAB Evening/photos")),
+        )
+        val leafFolderState = BrowseState(
+            resource = resource,
+            isSubfolderMode = true,
+            currentPath = "sftp://host:22/LAB Evening/photos",
+            pathStack = listOf("sftp://host:22/LAB Evening"),
+            currentFolderName = "photos",
+            totalFileCount = SUBFOLDER_PHOTOS_COUNT,
+            mediaFiles = listOf(fileItem("a.jpg", "sftp://host:22/LAB Evening/photos/a.jpg")),
+        )
+
+        val rootInfo = utility.buildResourceInfo(rootSubfoldersState)
+        val photosInfo = utility.buildResourceInfo(leafFolderState)
+
+        assertTrue(rootInfo.contains("($SUBFOLDER_ROOT_COUNT items)"))
+        assertTrue(photosInfo.contains("($SUBFOLDER_PHOTOS_COUNT files)"))
+        assertTrue(photosInfo.contains("Root > photos"))
+    }
+
+    @Test
+    fun `navigateToFolder updates count per subfolder, avoids duplicate path, and keeps subfolder mode`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/LAB Evening"
+            val photosPath = "$rootPath/photos"
+            val deepPath = "$rootPath/tree-deep"
+            val resource = createMediaResource(
+                name = "LAB Evening",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                scanSubdirectories = true,
+                showSubfoldersAsItems = true,
+            )
+            val scanner = mockk<MediaScanner>(relaxed = true)
+            coEvery {
+                scanner.listDirectoryContents(photosPath, any(), any(), any(), any())
+            } returns listOf(
+                fileItem("1.jpg", "$photosPath/1.jpg"),
+                fileItem("2.jpg", "$photosPath/2.jpg"),
+            )
+            coEvery {
+                scanner.listDirectoryContents(deepPath, any(), any(), any(), any())
+            } returns listOf(dirItem("sub", "$deepPath/sub"))
+            coEvery {
+                scanner.listDirectoryContents(rootPath, any(), any(), any(), any())
+            } returns listOf(dirItem("photos", photosPath), dirItem("tree-deep", deepPath))
+            val scannerFactory = mockk<MediaScannerFactory>()
+            every { scannerFactory.getScanner(ResourceType.SFTP) } returns scanner
+
+            val state = MutableStateFlow(
+                BrowseState(
+                    resource = resource,
+                    isSubfolderMode = true,
+                    currentPath = rootPath,
+                    totalFileCount = SUBFOLDER_ROOT_COUNT,
+                    filteredOutCount = STALE_FILTERED_COUNT,
+                )
+            )
+            val manager = BrowseNavigationManager(
+                context = context,
+                scope = TestScope(dispatcherRule.testDispatcher),
+                ioDispatcher = dispatcherRule.testDispatcher,
+                stateFlow = state,
+                updateState = { transform -> state.value = transform(state.value) },
+                sendEvent = {},
+                setLoading = {},
+                mediaScannerFactory = scannerFactory,
+                cancelLoad = {},
+                onLoadMediaFiles = {},
+                onLoadResource = {},
+            )
+
+            manager.navigateToFolder(dirItem("photos", photosPath))
+            advanceUntilIdle()
+            assertEquals(2, state.value.totalFileCount)
+            assertEquals(0, state.value.filteredOutCount)
+            assertEquals("photos", state.value.currentFolderName)
+            assertEquals(listOf(rootPath), state.value.pathStack)
+
+            manager.navigateToFolder("$photosPath/")
+            advanceUntilIdle()
+            assertEquals(listOf(rootPath), state.value.pathStack)
+            assertEquals("photos", state.value.currentFolderName)
+
+            assertTrue(manager.navigateBack())
+            advanceUntilIdle()
+            assertTrue(state.value.isSubfolderMode)
+            assertNull(state.value.currentPath)
+            assertEquals(2, state.value.totalFileCount)
+
+            manager.navigateToFolder(dirItem("tree-deep", deepPath))
+            advanceUntilIdle()
+            assertEquals(1, state.value.totalFileCount)
+        }
+
+    @Test
+    fun `launchReload refreshes active subfolder when clearList is false and reloads root when clearList is true`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/LAB Evening"
+            val photosPath = "$rootPath/photos"
+            val resource = createMediaResource(
+                id = 7L,
+                name = "LAB Evening",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                scanSubdirectories = true,
+                showSubfoldersAsItems = true,
+            )
+            val state = MutableStateFlow(
+                BrowseState(
+                    resource = resource,
+                    isSubfolderMode = true,
+                    currentPath = photosPath,
+                    pathStack = listOf(rootPath),
+                    currentFolderName = "photos",
+                )
+            )
+            var rootReloadCount = 0
+            val reloadedSubfolders = mutableListOf<String>()
+            val manager = BrowseRefreshManager(
+                syncMediaStoreUseCase = mockk(relaxed = true),
+                smbOperationsUseCase = mockk(relaxed = true),
+                cachedFileListRepository = mockk(relaxed = true),
+                mutationJournal = MutationJournal(),
+                resourceId = 7L,
+                scope = TestScope(dispatcherRule.testDispatcher),
+                ioDispatcher = dispatcherRule.testDispatcher,
+                stateFlow = state,
+                updateState = { transform -> state.value = transform(state.value) },
+                setLastEmittedMediaFilesNull = {},
+                setIgnoringFileChanges = {},
+                loadResource = { rootReloadCount++ },
+            ).apply {
+                reloadCurrentSubfolder = { path -> reloadedSubfolders.add(path) }
+            }
+
+            manager.launchReload(clearList = false)
+            advanceUntilIdle()
+            assertEquals(listOf(photosPath), reloadedSubfolders)
+            assertEquals(0, rootReloadCount)
+
+            manager.launchReload(clearList = true)
+            advanceUntilIdle()
+            assertEquals(1, rootReloadCount)
+        }
+
+    @Test
+    fun `reportFilterSuppressedFiles probes non-recursively in subfolder mode and loadResource resets`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/LAB Evening"
+            val resource = createMediaResource(
+                id = 9L,
+                name = "LAB Evening",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                scanSubdirectories = true,
+                showSubfoldersAsItems = true,
+            )
+            val scanner = mockk<MediaScanner>(relaxed = true)
+            coEvery { scanner.getFileCount(rootPath, any(), any(), any(), false, any()) } returns 0
+            coEvery { scanner.getFileCount(rootPath, any(), any(), any(), true, any()) } returns NESTED_FILE_COUNT
+            val scannerFactory = mockk<MediaScannerFactory>()
+            every { scannerFactory.getScanner(ResourceType.SFTP) } returns scanner
+
+            val state = MutableStateFlow(
+                BrowseState(
+                    resource = resource,
+                    isSubfolderMode = true,
+                    currentPath = rootPath,
+                    currentFolderName = "photos",
+                    folderNameStack = listOf("old"),
+                    filteredOutCount = STALE_FILTERED_COUNT,
+                    typeGatedOutCount = 1,
+                )
+            )
+            val settings = AppSettings(imageSizeMin = SIZE_MIN_BYTES)
+            val resolveScanFilter = ResolveScanFilterUseCase(mockk<MediaCapabilities>(relaxed = true))
+            val loadManager = createLoadManager(resource, rootPath, scannerFactory, state, settings, resolveScanFilter)
+
+            val scanFilter = resolveScanFilter(resource, settings)
+            loadManager.reportFilterSuppressedFiles(resource, scanFilter, unfilteredFileCount = 0)
+
+            assertEquals(0, state.value.filteredOutCount)
+            coVerify(exactly = 1) { scanner.getFileCount(rootPath, any(), any(), any(), false, any()) }
+            coVerify(exactly = 0) { scanner.getFileCount(rootPath, any(), any(), any(), true, any()) }
+
+            val subfolderPath = "$rootPath/photos"
+            coEvery {
+                scanner.getFileCount(subfolderPath, any(), any(), any(), false, any())
+            } returns SIZE_REFUSED_COUNT
+            state.value = state.value.copy(currentPath = subfolderPath)
+            loadManager.reportFilterSuppressedFiles(resource, scanFilter, unfilteredFileCount = 0)
+            assertEquals(SIZE_REFUSED_COUNT, state.value.filteredOutCount)
+            assertFalse(state.value.filteredOutCount == 0)
+
+            loadManager.loadResource()
+            advanceUntilIdle()
+            assertNull(state.value.currentFolderName)
+            assertTrue(state.value.folderNameStack.isEmpty())
+            assertEquals(0, state.value.filteredOutCount)
+            assertEquals(0, state.value.typeGatedOutCount)
+        }
+
+    @Suppress("LongParameterList")
+    private fun createLoadManager(
+        resource: com.sza.fastmediasorter.domain.model.MediaResource,
+        rootPath: String,
+        scannerFactory: MediaScannerFactory,
+        state: MutableStateFlow<BrowseState>,
+        settings: AppSettings,
+        resolveScanFilter: ResolveScanFilterUseCase,
+    ): BrowseResourceLoadManager {
+        val getResourcesUseCase = mockk<GetResourcesUseCase>(relaxed = true)
+        coEvery { getResourcesUseCase.getById(9L) } returns resource
+        val gate = mockk<RemoteSourceAvailabilityGate>(relaxed = true)
+        every { gate.isEnabled(any()) } returns true
+        val cacheManager = mockk<BrowseCacheManager>(relaxed = true)
+        every { cacheManager.checkCache(any(), any(), any()) } returns
+            BrowseCacheManager.CacheCheckResult.UseCache(listOf(dirItem("photos", "$rootPath/photos")))
+
+        return BrowseResourceLoadManager(
+            context = context,
+            updateResourceUseCase = mockk(relaxed = true),
+            cachedFileListRepository = mockk(relaxed = true),
+            googleDriveClient = mockk(relaxed = true),
+            dropboxClient = mockk(relaxed = true),
+            oneDriveClient = mockk(relaxed = true),
+            favoritesUseCase = mockk(relaxed = true),
+            audioMetadataLoader = mockk(relaxed = true),
+            cleanupOrphanedTempFilesUseCase = mockk(relaxed = true),
+            getResourcesUseCase = getResourcesUseCase,
+            remoteSourceGate = gate,
+            resolveScanFilter = resolveScanFilter,
+            mediaScannerFactory = scannerFactory,
+            cacheManager = cacheManager,
+            loadingManager = mockk(relaxed = true),
+            scope = TestScope(dispatcherRule.testDispatcher),
+            ioDispatcher = dispatcherRule.testDispatcher,
+            exceptionHandler = CoroutineExceptionHandler { _, _ -> },
+            stateFlow = state,
+            updateState = { transform -> state.value = transform(state.value) },
+            sendEvent = {},
+            setLoading = {},
+            isLoading = { false },
+            getSettings = { settings },
+            resourceId = 9L,
+            awaitSourceAccess = {},
+            skipAvailabilityCheck = true,
+            paginationThreshold = DEFAULT_PAGINATION,
+            setLoadFilesJobRef = {},
+            setLoadResourceJobRef = {},
+            setStopButtonTimerJobRef = {},
+            shouldStopScanRef = AtomicBoolean(false),
+            loadFavorites = {},
+            onFilesLoadedSaveAndEnrich = { _, _ -> },
+            onHandleLoadingError = { _, _ -> },
+            schedulePlayerWarmup = {},
+            filterForDisplay = { it },
+            updateResourceMetadata = { _, _, _ -> },
+            startFileObserver = {},
+            sortFiles = { files, _, _ -> files },
+        )
+    }
+
+    private fun dirItem(name: String, path: String) = MediaFile(
+        name = name,
+        path = path,
+        size = 0L,
+        createdDate = 0L,
+        type = MediaType.IMAGE,
+        isDirectory = true,
+    )
+
+    private fun fileItem(name: String, path: String) = MediaFile(
+        name = name,
+        path = path,
+        size = SAMPLE_FILE_BYTES,
+        createdDate = SAMPLE_TIME_MS,
+        type = MediaType.IMAGE,
+        isDirectory = false,
+    )
+
+    private companion object {
+        const val SUBFOLDER_ROOT_COUNT = 4
+        const val SUBFOLDER_PHOTOS_COUNT = 12
+        const val STALE_FILTERED_COUNT = 51
+        const val NESTED_FILE_COUNT = 51
+        const val SIZE_REFUSED_COUNT = 3
+        const val SIZE_MIN_BYTES = 10_000L
+        const val DEFAULT_PAGINATION = 500
+        const val SAMPLE_FILE_BYTES = 2048L
+        const val SAMPLE_TIME_MS = 1_000L
+    }
+}

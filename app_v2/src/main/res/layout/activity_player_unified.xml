@@ -115,6 +115,9 @@
 
         </LinearLayout>
 
+        <!-- Animated image play/pause - fixed anchor before slideshow/nav, visible only for decoded animated images -->
+        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnPlayPauseCmd" android:layout_width="@dimen/token_touch_target_min" android:layout_height="@dimen/token_touch_target_min" android:layout_gravity="center_vertical" android:contentDescription="@string/play_pause" android:src="@drawable/ic_pause" android:visibility="gone" />
+
         <!-- S0103: Slideshow - fixed anchor before nav block -->
         <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnSlideshowCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:contentDescription="@string/slideshow" android:src="@drawable/ic_slideshow" android:visibility="gone" />
 

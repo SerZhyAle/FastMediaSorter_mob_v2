@@ -72,15 +72,26 @@ object LetterboxBarsFrameBuilder {
         fun at(index: Int): Int = uniform ?: perEntry[index]
     }
 
-    /** Rules 4-6. */
-    private fun resolveBand(edge: IntArray): BandFill {
-        val samples = LetterboxFillMath.steppedIndices(edge.size).map { edge[it] }.toIntArray()
-        return if (LetterboxFillMath.barMode(samples) == BarMode.UNIFORM) {
+    /** Rules 4-6 (0.4 section 11): both bands share one frame mode; each band uses its own edge samples. */
+    private fun resolveBands(nearEdge: IntArray, farEdge: IntArray): Pair<BandFill, BandFill> {
+        val nearSamples = sampleEdge(nearEdge)
+        val farSamples = sampleEdge(farEdge)
+        val mode = LetterboxFillMath.frameMode(
+            LetterboxFillMath.barMode(nearSamples),
+            LetterboxFillMath.barMode(farSamples),
+        )
+        return fillBand(nearEdge, nearSamples, mode) to fillBand(farEdge, farSamples, mode)
+    }
+
+    private fun sampleEdge(edge: IntArray): IntArray =
+        LetterboxFillMath.steppedIndices(edge.size).map { edge[it] }.toIntArray()
+
+    private fun fillBand(edge: IntArray, samples: IntArray, mode: BarMode): BandFill =
+        if (mode == BarMode.UNIFORM) {
             BandFill(LetterboxFillMath.trimmedMeanColor(samples), edge)
         } else {
             BandFill(null, LetterboxFillMath.smoothedColors(edge, LetterboxFillMath.smoothRadius(edge.size)))
         }
-    }
 
     private fun paintPillarbox(out: Bitmap, displayed: Bitmap, rect: ImageRect, background: Int) {
         val surfaceW = out.width
@@ -91,8 +102,7 @@ object LetterboxBarsFrameBuilder {
             surfaceH
         )
         val farEdge = edgeList(readColumn(displayed, LetterboxFillMath.edgeIndex(rect.width, true)), rect.top, surfaceH)
-        val nearFill = resolveBand(nearEdge)
-        val farFill = resolveBand(farEdge)
+        val (nearFill, farFill) = resolveBands(nearEdge, farEdge)
         val bands = LetterboxFillMath.barBands(surfaceW, rect.left, rect.width)
         val row = IntArray(surfaceW)
         for (y in 0 until surfaceH) {
@@ -114,8 +124,7 @@ object LetterboxBarsFrameBuilder {
             surfaceW
         )
         val farEdge = edgeList(readRow(displayed, LetterboxFillMath.edgeIndex(rect.height, true)), rect.left, surfaceW)
-        val nearFill = resolveBand(nearEdge)
-        val farFill = resolveBand(farEdge)
+        val (nearFill, farFill) = resolveBands(nearEdge, farEdge)
         val bands = LetterboxFillMath.barBands(surfaceH, rect.top, rect.height)
         val row = IntArray(surfaceW)
         for (y in 0 until surfaceH) {

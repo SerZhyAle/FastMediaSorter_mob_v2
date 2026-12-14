@@ -148,8 +148,8 @@ without = m.normalize(raw, args, now)['errorIssues'][0]['stack']
 class Call:
     def __init__(self, log, params):
         self.log, self.params = log, params
-    def execute(self):
-        self.log.append(self.params)
+    def execute(self, num_retries=0):
+        self.log.append({**self.params, 'numRetries': num_retries})
         return {'errorReports': []}
 
 class Reports:
@@ -189,6 +189,10 @@ Assert-That 'R-STACK2 one reports.search per named issue, filtered by its cluste
      $calls[0].interval_endTime_day -eq 11 -and $calls[0].interval_endTime_timeZone_id -eq 'UTC' -and
      (@($stackCheck.keys) -join ',') -eq 'abc123') `
     "calls=$($calls | ConvertTo-Json -Compress -Depth 4) keys=$(@($stackCheck.keys) -join ',')"
+
+Assert-That 'R-RETRY every API call retries a transient 5xx instead of losing the read (FMSAND-3073)' `
+    ($calls[0].numRetries -ge 1 -and (Get-Content -LiteralPath $pyScript -Raw) -notmatch '\.execute\(\)') `
+    "numRetries=$($calls[0].numRetries)"
 
 # --- R5..R6: refusal classification through the shipped describe_http_error() ---
 $lines = Invoke-ReaderPython @"

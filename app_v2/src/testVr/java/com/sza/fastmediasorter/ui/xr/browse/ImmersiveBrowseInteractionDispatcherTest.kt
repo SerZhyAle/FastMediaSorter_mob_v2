@@ -154,4 +154,74 @@ class ImmersiveBrowseInteractionDispatcherTest {
         assertEquals(0, dispatcher.hoveredIndex)
         assertTrue(dispatcher.isStickSelection)
     }
+
+    @Test
+    fun header_up_button_click_fires_even_inside_left_edge_band() {
+        val page = cells(renderer.pageSize * 2)
+        renderer.layout(page, pageOffset = 0, canNavigateUp = true)
+        var navigatedUp = 0
+        var scrolled = 0
+        dispatcher.onNavigateUp = { navigatedUp++ }
+        dispatcher.onPageScroll = { scrolled++ }
+
+        val uvX = renderer.upButtonBounds.centerX() / ImmersiveBrowseGridRenderer.PANEL_WIDTH
+        val uvY = 1f - renderer.upButtonBounds.centerY() / ImmersiveBrowseGridRenderer.PANEL_HEIGHT
+        dispatcher.dispatch(
+            uvX = uvX,
+            uvY = uvY,
+            isHover = true,
+            isClick = true,
+            cells = page,
+            pageOffset = 0,
+        )
+
+        assertEquals(1, navigatedUp)
+        assertEquals(0, scrolled)
+        assertEquals(ImmersiveBrowseGridRenderer.HeaderButton.UP, dispatcher.hoveredHeaderButton)
+    }
+
+    @Test
+    fun header_exit_button_click_fires_even_inside_right_edge_band() {
+        val page = cells(renderer.pageSize * 2)
+        renderer.layout(page, pageOffset = 0, canNavigateUp = false)
+        var exited = 0
+        var scrolled = 0
+        dispatcher.onExit = { exited++ }
+        dispatcher.onPageScroll = { scrolled++ }
+
+        val uvX = renderer.exitButtonBounds.centerX() / ImmersiveBrowseGridRenderer.PANEL_WIDTH
+        val uvY = 1f - renderer.exitButtonBounds.centerY() / ImmersiveBrowseGridRenderer.PANEL_HEIGHT
+        dispatcher.dispatch(
+            uvX = uvX,
+            uvY = uvY,
+            isHover = true,
+            isClick = true,
+            cells = page,
+            pageOffset = 0,
+        )
+
+        assertEquals(1, exited)
+        assertEquals(0, scrolled)
+        assertEquals(ImmersiveBrowseGridRenderer.HeaderButton.EXIT, dispatcher.hoveredHeaderButton)
+    }
+
+    @Test
+    fun up_button_is_empty_at_root_and_does_not_fire() {
+        val page = cells(8)
+        renderer.layout(page, pageOffset = 0, canNavigateUp = false)
+        var navigatedUp = 0
+        dispatcher.onNavigateUp = { navigatedUp++ }
+
+        dispatcher.dispatch(
+            uvX = 0.05f,
+            uvY = 0.94f,
+            isHover = true,
+            isClick = true,
+            cells = page,
+            pageOffset = 0,
+        )
+
+        assertEquals(0, navigatedUp)
+        assertEquals(ImmersiveBrowseGridRenderer.HeaderButton.NONE, dispatcher.hoveredHeaderButton)
+    }
 }

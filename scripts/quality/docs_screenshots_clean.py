@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect debug-build marks in published documentation PNG screenshots (S4993)."""
+"""Detect blank black frames and debug-build marks in published documentation PNG screenshots (S4993)."""
 
 import argparse
 import concurrent.futures
@@ -46,6 +46,11 @@ CLIPPED_DEBUG_GROUP_RE = re.compile(
     r"(?:DEBUG\s+LOGS\s+AND\s+TEST|TEST\s+TOOLS|LANCE\s+AND\s+TACT\s+TANL|LANE\s+AND\s+TACT\s+TANL)",
     re.IGNORECASE,
 )
+# Named luminance thresholds separating blank / nearly uniform black frames from dark UI screens
+BLANK_FRAME_MAX_MEAN = 10.0
+BLANK_FRAME_MAX_STDDEV = 3.0
+BLANK_FRAME_VISIBLE_LUMA = 24
+BLANK_FRAME_MIN_VISIBLE_RATIO = 0.0005
 
 
 def find_tesseract(explicit: str | None) -> str | None:
@@ -80,6 +85,29 @@ def normalize_crop_for_ocr(crop: Image.Image, scale: int) -> Image.Image:
     return prepared.resize((prepared.width * scale, prepared.height * scale), Image.BICUBIC)
 
 
+def detect_blank_frame(gray: Image.Image) -> str | None:
+    total_pixels = gray.width * gray.height
+    if total_pixels == 0:
+        return "blank-frame: empty image"
+
+    stat = ImageStat.Stat(gray)
+    mean = stat.mean[0]
+    stddev = stat.stddev[0]
+    _, max_luma = gray.getextrema()
+    visible_ratio = sum(gray.histogram()[BLANK_FRAME_VISIBLE_LUMA:]) / total_pixels
+
+    if (
+        mean <= BLANK_FRAME_MAX_MEAN
+        and stddev <= BLANK_FRAME_MAX_STDDEV
+        and (max_luma < BLANK_FRAME_VISIBLE_LUMA or visible_ratio < BLANK_FRAME_MIN_VISIBLE_RATIO)
+    ):
+        return (
+            f"blank-frame: mean={mean:.2f}, stddev={stddev:.2f}, "
+            f"max={max_luma}, visible={visible_ratio:.4%}"
+        )
+    return None
+
+
 def detect_file(tesseract_exe: str, path: Path, repo_root: Path) -> tuple[str, list[str]]:
     try:
         rel = path.resolve().relative_to(repo_root.resolve()).as_posix()
@@ -88,6 +116,13 @@ def detect_file(tesseract_exe: str, path: Path, repo_root: Path) -> tuple[str, l
 
     im = Image.open(path).convert("RGB")
     w, h = im.size
+    gray = im.convert("L")
+
+    # 0. Reject fully black or nearly uniform black frames before running OCR
+    blank_reason = detect_blank_frame(gray)
+    if blank_reason is not None:
+        return rel, [blank_reason]
+
     reasons: list[str] = []
 
     # 1. Bottom-right VersionOverlayManager text (standard phone + wide tablet)
@@ -111,7 +146,7 @@ def detect_file(tesseract_exe: str, path: Path, repo_root: Path) -> tuple[str, l
                     reasons.append(f"version-overlay: {n_clean}")
 
     # 2. Full-image OCR for -DEBUG version strings, Debug settings group, and Chucker
-    f_mean = ImageStat.Stat(im.convert("L")).mean[0]
+    f_mean = ImageStat.Stat(gray).mean[0]
     f_im = ImageOps.invert(im) if f_mean < 100 else im
     full_text = ocr_image(tesseract_exe, f_im, "11")
     full_lines = [ln.strip() for ln in full_text.splitlines() if ln.strip()]
@@ -206,9 +241,9 @@ def detect_file(tesseract_exe: str, path: Path, repo_root: Path) -> tuple[str, l
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Scan documentation PNGs for debug-build marks.")
+    parser = argparse.ArgumentParser(description="Scan documentation PNGs for blank black frames and debug-build marks.")
     parser.add_argument("--root", default=".", help="Repository root for relative paths.")
-    parser.add_argument("--dir", default="documentation/assets/images", help="Directory to scan recursively.")
+    parser.add_argument("--dir", action="append", help="Directory to scan recursively. May be repeated.")
     parser.add_argument("--files", nargs="*", help="Specific PNG file paths to scan.")
     parser.add_argument("--tesseract", default=None, help="Explicit path to tesseract executable.")
     parser.add_argument("--json", action="store_true", help="Emit JSON array to stdout.")
@@ -233,13 +268,12 @@ def main() -> int:
                 return 2
             targets.append(p)
     else:
-        scan_dir = Path(args.dir)
-        if not scan_dir.is_absolute():
-            scan_dir = repo_root / scan_dir
-        if not scan_dir.is_dir():
-            print(f"docs_screenshots_clean: directory not found: {scan_dir}", file=sys.stderr)
-            return 2
-        targets = sorted(scan_dir.rglob("*.png"))
+        for directory in args.dir or ["documentation/assets/images"]:
+            scan_dir = repo_root / directory
+            if not scan_dir.is_dir():
+                print(f"docs_screenshots_clean: directory not found: {scan_dir}", file=sys.stderr)
+                return 2
+            targets.extend(sorted(scan_dir.rglob("*.png")))
 
     findings = []
     if len(targets) <= 1:

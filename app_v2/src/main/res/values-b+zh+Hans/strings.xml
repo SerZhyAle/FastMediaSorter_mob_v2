@@ -1197,7 +1197,7 @@
     <string name="sleep_timer_title">睡眠定时器</string>
     <string name="sleep_timer_off">关闭</string>
     <string name="sleep_timer_minutes">%d 分钟</string>
-    <string name="sleep_timer_hours">%1$dh %2$d 分钟</string>
+    <string name="sleep_timer_hours">%1$d 小时 %2$d 分钟</string>
     <string name="sleep_timer_cancelled">睡眠定时器已取消</string>
     <string name="sleep_timer_set">睡眠定时器设置为 %s</string>
     <string name="default_remember_file_list">记住文件列表（新资源的默认设置）</string>
@@ -2346,8 +2346,8 @@
     <string name="settings_debug_log_mirror_desc">把调试日志复制到查看器中当前打开的文件夹。默认关闭。</string>
     <string name="error_destination_insufficient_space">%1$s 空间不足，还需要 %2$s。腾出空间，或选择其他目标位置。</string>
     <string name="removable_volumes_section">可移动介质</string>
-    <string name="removable_volume_button_label">%1$s - %2$s 免费</string>
-    <string name="removable_volume_button_description">可移除的中等尺寸 %1$s，%2$s 免费。打开此卷。</string>
+    <string name="removable_volume_button_label">%1$s - 可用 %2$s</string>
+    <string name="removable_volume_button_description">可移动存储 %1$s，可用空间 %2$s。打开此存储卷。</string>
     <string name="removable_volume_access_request">要读取 %1$s，请在接下来打开的系统对话框中选择此卷 - 该应用程序只能访问您选择的文件夹。</string>
     <string name="launcher_edit_resize_hint_drag">拖动此角可调整小部件大小。</string>
     <string name="launcher_edit_kind_action">启动器操作</string>
@@ -2766,7 +2766,7 @@
     <string name="launcher_gadget_map_unavailable">目前该职位暂无空缺</string>
     <string name="launcher_gadget_map_stale">最后已知</string>
     <string name="launcher_gadget_map_actions_at">%1$s 的地图。点按即可打开地图应用</string>
-    <string name="browse_empty_filtered_out">%1$d 个文件因最大文件大小设置而被隐藏。</string>
+    <string name="browse_empty_filtered_out">文件大小限制隐藏了 %1$d 个文件。</string>
     <string name="browse_empty_filtered_out_hint">在设置中提高最大文件大小即可查看。</string>
     <string name="network_monitor_permission_grant">权限未授予。点击授予。</string>
     <string name="network_monitor_permission_open_settings">权限已被阻止。点击打开应用设置。</string>

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.addresource
 
 import android.Manifest
 import android.app.Dialog
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
@@ -72,7 +73,13 @@ internal class AddResourceScanManager(
             targetVolume = targetVolume,
             removableVolumes = lastKnownRemovableVolumes,
         )
-        folderPickerLauncher.launch(initialUri)
+        try {
+            folderPickerLauncher.launch(initialUri)
+        } catch (e: ActivityNotFoundException) {
+            Timber.d("FMSAND-5595: folder picker ActivityNotFoundException")
+            Timber.w(e, "AddResourceScanManager: system folder picker unavailable")
+            Toast.makeText(activity, R.string.folder_picker_unavailable, Toast.LENGTH_LONG).show()
+        }
     }
 
     /**

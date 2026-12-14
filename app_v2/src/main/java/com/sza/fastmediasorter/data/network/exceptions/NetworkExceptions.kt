@@ -95,6 +95,9 @@ class NetworkPeerUnreachableException(
 
         /** The producer announced itself on Drive within its TTL, yet none of its addresses answered (section 7). */
         UNREACHABLE_FROM_THIS_NETWORK,
+
+        /** The producer is online in the exchange server directory, yet none of its paths answered right now. */
+        ONLINE_EXCHANGE_UNREACHABLE,
     }
 }
 

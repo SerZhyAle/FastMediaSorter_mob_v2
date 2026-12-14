@@ -433,4 +433,12 @@
     <string name="exchange_devices_watch_open_settings">Відкрити налаштування</string>
     <string name="exchange_failure_no_other_device">У цьому акаунті ще немає інших ваших пристроїв. Спочатку увійдіть у нього на іншому пристрої.</string>
     <string name="exchange_clipboard_own_value">Ви надіслали це з цього телефону. Воно відкриється на інших ваших пристроях.</string>
+    <string name="exchange_failure_no_receiver_file">Цільовий пристрій не приймає вхідні файли. Увімкніть приймання файлів на цьому пристрої.</string>
+    <string name="exchange_failure_limit_reached_file">Сервер не може прийняти ці файли: перевищено ліміт розміру або черга передавання заполнена.</string>
+    <string name="exchange_failure_capacity_file">Сервер зараз зайнятий. Спробуйте надіслати файли пізніше.</string>
+    <string name="exchange_file_inbox_channel_name">Отримані файли</string>
+    <string name="exchange_file_inbox_received_single">Отримано файл від %1$s</string>
+    <string name="exchange_file_inbox_received_multiple">Отримано файлів від %2$s: %1$d</string>
+    <string name="exchange_file_inbox_received_body_single">%1$s збережено в папку вхідних</string>
+    <string name="exchange_file_inbox_received_body_multiple">Збережено в папку вхідних: %1$s</string>
 </resources>

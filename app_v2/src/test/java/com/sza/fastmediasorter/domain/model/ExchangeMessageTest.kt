@@ -62,6 +62,9 @@ class ExchangeMessageTest {
             ExchangeMessage.COMMAND_DECLINED to null,
             ExchangeMessage.COMMAND_EXPIRED to null,
             ExchangeMessage.COMMAND_TIMEOUT to null,
+            ExchangeMessage.NO_RECEIVER_FILE to null,
+            ExchangeMessage.LIMIT_REACHED_FILE to null,
+            ExchangeMessage.CAPACITY_FILE to null,
             ExchangeMessage.NO_OTHER_DEVICE to null,
             ExchangeMessage.TOKEN_NOT_STORED to null,
         )
@@ -141,6 +144,15 @@ class ExchangeMessageTest {
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCommand("unknown-verb"))
         assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofCommand(null))
         assertEquals(ExchangeMessage.UNAVAILABLE, ExchangeMessage.ofWire("unavailable"))
+    }
+
+    @Test
+    fun `a file reason maps to its own row and an unknown one falls back to wire`() {
+        assertEquals(ExchangeMessage.NO_RECEIVER_FILE, ExchangeMessage.ofFile("no-receiver"))
+        assertEquals(ExchangeMessage.LIMIT_REACHED_FILE, ExchangeMessage.ofFile("limit-reached"))
+        assertEquals(ExchangeMessage.CAPACITY_FILE, ExchangeMessage.ofFile("capacity"))
+        assertEquals(ExchangeMessage.NOT_PERMITTED, ExchangeMessage.ofFile("not-permitted"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofFile("something-new"))
     }
 
     @Test

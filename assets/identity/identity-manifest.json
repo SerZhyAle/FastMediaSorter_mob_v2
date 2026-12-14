@@ -1390,7 +1390,7 @@
       "format": "png",
       "width": 1440,
       "height": 1440,
-      "sha256": "cf0447283ff576c103a30e858da3e4fe5076cdf9ae53b7e04838f0f38805452e",
+      "sha256": "b0c14bc55a020fedd594d1bf51217aed7ffe05990ba4bd20a6a7292872c0cd5b",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1401,7 +1401,7 @@
       "format": "png",
       "width": 1008,
       "height": 1440,
-      "sha256": "b8798657acd491504f65c12a84a317807a415297bafd806b5c8ab9461e82b3e0",
+      "sha256": "ba1f6e55ac30d09dad27102a8cc4e3cc3a1c3e421447d79cbbc464c92b2cb54b",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1412,7 +1412,7 @@
       "format": "png",
       "width": 3000,
       "height": 900,
-      "sha256": "41c0a8e4237d305f65e5a843ae025d0d414e26b8f0cbf72ac2911f6330b53167",
+      "sha256": "ae92f13810ebcab4e661e726acbf3f6e2f8f95c865f870c23344a6d328b6e05e",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"
@@ -1434,7 +1434,7 @@
       "format": "png",
       "width": 2545,
       "height": 480,
-      "sha256": "3c824385d9438919e1e5f2f42053dc866ef636cd8503fee6bcf266068b0560cf",
+      "sha256": "5cb05848e8134d29a6715bc0ddd38a55a462d2e4be192533188d68003ec368b3",
       "source": "composed by scripts/release/compose-meta-store-assets.py",
       "licence": "own work",
       "renderedFrom": "27abebee18f74f5da455fdc2275a3bd3dd70502fe2814cc41b239a57e43bd656"

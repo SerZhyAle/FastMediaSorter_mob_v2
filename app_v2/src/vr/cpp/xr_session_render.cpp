@@ -299,6 +299,7 @@ namespace fms::xr
         constexpr int kInputEventGridRight = 8;
         constexpr int kInputEventGridUp = 9;
         constexpr int kInputEventGridDown = 10;
+        constexpr int kInputEventBack = 11;
 
         void pollEvents()
         {
@@ -319,17 +320,49 @@ namespace fms::xr
                         xrBeginSession(g.session, &bi);
                         g.sessionRunning = true;
                     }
+                    else if (st->state == XR_SESSION_STATE_FOCUSED)
+                    {
+                        if (!g.sessionFocused)
+                        {
+                            g.sessionFocused = true;
+                            xr_input_reset_interaction_state();
+                            triggerJniSessionFocusChanged(true);
+                        }
+                    }
+                    else if (st->state == XR_SESSION_STATE_VISIBLE || st->state == XR_SESSION_STATE_SYNCHRONIZED || st->state == XR_SESSION_STATE_IDLE)
+                    {
+                        if (g.sessionFocused)
+                        {
+                            g.sessionFocused = false;
+                            xr_input_reset_interaction_state();
+                            triggerJniSessionFocusChanged(false);
+                        }
+                    }
                     else if (st->state == XR_SESSION_STATE_STOPPING)
                     {
+                        if (g.sessionFocused)
+                        {
+                            g.sessionFocused = false;
+                            triggerJniSessionFocusChanged(false);
+                        }
                         xrEndSession(g.session);
                         g.sessionRunning = false;
                     }
                     else if (st->state == XR_SESSION_STATE_EXITING || st->state == XR_SESSION_STATE_LOSS_PENDING)
                     {
+                        if (g.sessionFocused)
+                        {
+                            g.sessionFocused = false;
+                            triggerJniSessionFocusChanged(false);
+                        }
                         g.exitRequested.store(true);
                     }
                     break;
                 }
+                case XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED:
+                    LOGD("interaction profile changed; resetting input latches");
+                    xr_input_reset_interaction_state();
+                    break;
                 case XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING:
                     g.exitRequested.store(true);
                     break;
@@ -474,17 +507,20 @@ namespace fms::xr
 
         void pollActions(XrTime predictedTime)
         {
-            if (!g.sessionRunning)
+            if (!g.sessionRunning || !g.sessionFocused)
                 return;
 
             xr_input_poll(g.localSpace, predictedTime);
 
-            // S1271: the left menu button toggles the settings panel. The edge detection lives in
-            // xr_input_poll (menuClicked is a rising edge), so this emits exactly one managed
-            // callback per press without touching exit / trigger / thumbstick / grip handling.
-            if (g_handInputStates[0].menuClicked)
+            // S1271: the left menu button or hand palm-menu gesture toggles the settings/menu panel.
+            if (g_handInputStates[0].menuClicked || g_handInputStates[1].menuClicked)
             {
                 triggerJniInputCallback(kInputEventMenuToggle);
+            }
+
+            if (g_handInputStates[0].backClicked || g_handInputStates[1].backClicked)
+            {
+                triggerJniInputCallback(kInputEventBack);
             }
 
             // S0290 Phase 10 (owner feedback round 2 2026-05-22): tighten thresholds to combat
@@ -742,7 +778,7 @@ namespace fms::xr
                     (vs.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) &&
                     (vs.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT))
                 {
-                    if (viewCount > 0)
+                    if (viewCount > 0 && g.sessionFocused)
                     {
                         xr_hud_update(views[0].pose, 0.013f);
                         xr_subtitle_update(views[0].pose);

@@ -456,9 +456,18 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         }
 
         override fun onCloud(form: com.sza.fastmediasorter.databinding.ViewAddResourceCloudBinding) {
-            form.cardGoogleDrive.setOnClickListener {
-                com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("GoogleDriveCard", "AddResource")
-                viewModel.loadCloudAccounts(com.sza.fastmediasorter.data.cloud.CloudProvider.GOOGLE_DRIVE.name)
+            val googleDriveAvailable =
+                com.sza.fastmediasorter.core.util.GmsAvailabilityChecker.isPlayServicesPresent(
+                    this@AddResourceActivity
+                )
+            form.cardGoogleDrive.isVisible = googleDriveAvailable
+            if (googleDriveAvailable) {
+                form.cardGoogleDrive.setOnClickListener {
+                    com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("GoogleDriveCard", "AddResource")
+                    viewModel.loadCloudAccounts(com.sza.fastmediasorter.data.cloud.CloudProvider.GOOGLE_DRIVE.name)
+                }
+            } else {
+                Timber.d("FMSAND-5596: hiding Google Drive card in AddResourceActivity without Play Services")
             }
             form.cardDropbox.setOnClickListener {
                 com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("DropboxCard", "AddResource")

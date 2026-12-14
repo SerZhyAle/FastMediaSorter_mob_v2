@@ -70,6 +70,8 @@ internal class FakeExchangeServer(
             DeviceExchangeEnvelope.TYPE_CLIPBOARD_GET,
             DeviceExchangeEnvelope.TYPE_TICKET_PUT,
             DeviceExchangeEnvelope.TYPE_TICKET_GET,
+            DeviceExchangeEnvelope.TYPE_FILE_PUT,
+            DeviceExchangeEnvelope.TYPE_FILE_GET,
         )
     }
 }

@@ -69,9 +69,9 @@ class BrowseFileOverflowMenuManager @Inject constructor(
             entries.topLevel += MenuEntry(context.getString(R.string.action_open)) { onOpen(file) }
         }
 
-        // S0962: "Open in VR Cinema" - video files only, gated on runtime VR availability
+        // S0962: "Open in VR Cinema" - local video files only, gated on runtime VR availability
         // (device XR-capable AND master toggle on). Hidden on non-VR flavors via the No-Op facade.
-        if (file.type == MediaType.VIDEO && supportsPlayer && vrCinemaLaunchManager.isAvailable) {
+        if (canOpenInVrCinema(file, supportsPlayer)) {
             entries.topLevel += MenuEntry(context.getString(R.string.action_open_in_vr_cinema)) {
                 vrCinemaLaunchManager.launch(file, menuContext.siblings)
             }
@@ -365,6 +365,14 @@ class BrowseFileOverflowMenuManager @Inject constructor(
             }
         }
     }
+
+    private fun canOpenInVrCinema(file: MediaFile, supportsPlayer: Boolean): Boolean {
+        if (file.type != MediaType.VIDEO || !supportsPlayer) return false
+        return vrCinemaLaunchManager.isAvailable && isVrLocalVideoPath(file.path)
+    }
+
+    private fun isVrLocalVideoPath(path: String): Boolean =
+        path.startsWith("/") || path.startsWith("file://") || path.startsWith("content://")
 
     private companion object {
         const val FD_SEC_SUFFIX = ".fd-sec"

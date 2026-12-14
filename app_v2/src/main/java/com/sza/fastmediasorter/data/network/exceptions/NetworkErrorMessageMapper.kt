@@ -36,6 +36,8 @@ object NetworkErrorMessageMapper {
                 R.string.error_sftp_peer_tunnel_not_registered
             NetworkPeerUnreachableException.Reason.UNREACHABLE_FROM_THIS_NETWORK ->
                 R.string.error_sftp_peer_unreachable_here
+            NetworkPeerUnreachableException.Reason.ONLINE_EXCHANGE_UNREACHABLE ->
+                R.string.error_sftp_peer_online_exchange_unreachable
         }
         is NetworkConnectionLostException -> R.string.error_network_connection_lost
         is NetworkUnsupportedOperationException -> R.string.error_network_unsupported
@@ -95,7 +97,7 @@ object NetworkErrorMessageMapper {
                     (resourceType == ResourceType.SFTP || resourceType == ResourceType.FTP)
                 val contextual: String? = when {
                     !contextAnalyzer.hasAnyNetwork() -> {
-                        context.getString(R.string.error_network_connection_lost)
+                        context.getString(R.string.error_network_phone_offline)
                     }
                     resourceType == ResourceType.SMB -> {
                         smbConnectivityMessage(context, resourcePath, contextAnalyzer)

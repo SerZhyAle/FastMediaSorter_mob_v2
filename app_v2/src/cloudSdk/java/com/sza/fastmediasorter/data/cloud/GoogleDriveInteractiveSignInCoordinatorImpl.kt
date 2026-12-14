@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.core.util.GmsAvailabilityChecker
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
+import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
@@ -14,12 +15,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Interactive Google Drive sign-in via GMS Identity, falling back to the browser flow.
+ * Interactive Google Drive sign-in via GMS Identity.
  *
  * S0403: lives in `src/cloudSdk` beside the GMS identity code it drives (the Drive scope consent
  * itself runs in the identity repository since S4427). Shared code depends on the
- * [GoogleDriveInteractiveSignInCoordinator] contract in
- * `src/main`.
+ * [GoogleDriveInteractiveSignInCoordinator] contract in `src/main`.
  */
 @Singleton
 class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
@@ -29,11 +29,17 @@ class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
 ) : GoogleDriveInteractiveSignInCoordinator {
 
     override suspend fun start(activity: Activity): GoogleDriveInteractiveSignInCoordinator.StartResult {
-        return if (shouldUseBrowserAuth()) {
-            startBrowserSignIn(activity)
-        } else {
-            GoogleDriveInteractiveSignInCoordinator.StartResult.Immediate(runIdentitySignIn(activity))
+        val gmsStatus = GmsAvailabilityChecker.recheckFor(
+            context,
+            GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER
+        )
+        if (gmsStatus == GmsAvailabilityChecker.Status.UNAVAILABLE) {
+            Timber.d("FMSAND-5596: Drive interactive sign-in refused because Play Services are unavailable")
+            return GoogleDriveInteractiveSignInCoordinator.StartResult.Immediate(
+                AuthResult.Error(context.getString(R.string.s5596_google_sign_in_unavailable_summary))
+            )
         }
+        return GoogleDriveInteractiveSignInCoordinator.StartResult.Immediate(runIdentitySignIn(activity))
     }
 
     override fun consumePendingInteractiveResult(): AuthResult? =
@@ -73,7 +79,12 @@ class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
 
                 is IdentitySignInResult.Failed -> {
                     Timber.e(result.cause, "Google Drive Credential Manager sign-in failed: ${result.reason}")
-                    AuthResult.Error("Google sign-in failed: ${result.reason}")
+                    val message = if (result.reason == IdentityFailureReason.PlayServicesUnavailable) {
+                        context.getString(R.string.s5596_google_sign_in_unavailable_summary)
+                    } else {
+                        "Google sign-in failed: ${result.reason}"
+                    }
+                    AuthResult.Error(message)
                 }
             }
         } catch (exception: Exception) {
@@ -84,31 +95,4 @@ class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
             )
         }
     }
-
-    // Launching the Custom Tab can fail with any runtime type from the browser package; the user
-    // gets the launch-failed message instead of a crash.
-    @Suppress("TooGenericExceptionCaught")
-    private fun startBrowserSignIn(activity: Activity): GoogleDriveInteractiveSignInCoordinator.StartResult {
-        return try {
-            browserAuthManager.startInteractiveSignIn(activity)
-            GoogleDriveInteractiveSignInCoordinator.StartResult.AwaitResume
-        } catch (exception: GoogleDriveBrowserUnavailableException) {
-            GoogleDriveInteractiveSignInCoordinator.StartResult.Immediate(
-                AuthResult.Error(
-                    exception.message ?: context.getString(R.string.s0294_google_drive_browser_required_message)
-                )
-            )
-        } catch (exception: Exception) {
-            Timber.e(exception, "Failed to start Google Drive browser sign-in")
-            GoogleDriveInteractiveSignInCoordinator.StartResult.Immediate(
-                AuthResult.Error(context.getString(R.string.s0294_google_drive_browser_launch_failed_message))
-            )
-        }
-    }
-
-    private fun shouldUseBrowserAuth(): Boolean =
-        GmsAvailabilityChecker.recheckFor(
-            context,
-            GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER
-        ) == GmsAvailabilityChecker.Status.UNAVAILABLE
 }

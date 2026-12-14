@@ -2529,7 +2529,7 @@
     <string name="transfer_destination_unreachable">Сервер назначения недоступен - передача прервана</string>
     <string name="rotate_content_90_title">Повернуть на 90°</string>
     <string name="rotate_content_90_desc">Повернуть кадр на 90 градусов по часовой стрелке</string>
-    <string name="error_network_host_key_changed">Сервер этой общей папки отличается от того, с которым вы связались. Ничего не загружено - ради вашей безопасности. Свяжитесь заново, только если доверяете этой сети.</string>
+    <string name="error_network_host_key_changed">По этому адресу отвечает другой компьютер, поэтому папка не открыта. Свяжите её заново, только если доверяете этой сети.</string>
     <string name="error_companion_repair_needed">Эту общую папку нужно связать заново. Откройте приложение-компаньон на ПК и отсканируйте его QR-код.</string>
     <string name="streams_pin">Закрепить</string>
     <string name="streams_unpin">Открепить</string>
@@ -4990,4 +4990,13 @@
     <string name="share_target_download_media_label">Загрузить медиафайл(ы)</string>
     <string name="launcher_settings_offer_incoming_links_title">Предлагать размещать на рабочий стол входящие ссылки</string>
     <string name="launcher_settings_offer_incoming_links_subtitle">Показывать пункт рабочего стола при отправке ссылки; если выключено, ссылка сразу загружается</string>
+    <string name="vr_cinema_local_only">VR-кинотеатр открывает папки на этом шлеме. Сетевые и облачные папки работают в обычном окне.</string>
+    <string name="folder_picker_unavailable">На этом устройстве нет системного выбора папок. Добавьте папку по пути или подключите сетевой источник.</string>
+    <string name="error_sftp_peer_online_exchange_unreachable">Компьютер в сети, но сейчас не удалось подключиться к этой папке. Проверьте подключение к серверу обмена и попробуйте снова.</string>
+    <string name="error_network_phone_offline">На этом устройстве нет подключения к сети. Включите Wi-Fi или мобильную связь и попробуйте снова.</string>
+    <string name="settings_sftp_server_status_running_plain">Работает</string>
+    <string name="settings_sftp_other_apps_toggle">Для других приложений</string>
+    <string name="settings_sftp_other_apps_address">Адрес: %1$s</string>
+    <string name="settings_sftp_server_show_password">Показать пароль</string>
+    <string name="settings_sftp_server_hide_password">Скрыть пароль</string>
 </resources>

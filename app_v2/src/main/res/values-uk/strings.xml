@@ -2505,7 +2505,7 @@
     <string name="transfer_destination_unreachable">Сервер призначення недоступний - передавання перервано</string>
     <string name="rotate_content_90_title">Повернути на 90°</string>
     <string name="rotate_content_90_desc">Повернути кадр на 90 градусів за годинниковою стрілкою</string>
-    <string name="error_network_host_key_changed">Сервер цієї спільної папки відрізняється від того, з яким ви пов\'язалися. Нічого не завантажено - задля вашої безпеки. Пов\'яжіть знову, лише якщо довіряєте цій мережі.</string>
+    <string name="error_network_host_key_changed">За цією адресою відповідає інший комп\'ютер, тому теку не відкрито. Пов\'яжіть її знову, лише якщо довіряєте цій мережі.</string>
     <string name="error_companion_repair_needed">Цю спільну папку потрібно пов\'язати знову. Відкрийте застосунок-компаньйон на ПК і відскануйте його QR-код.</string>
     <string name="streams_pin">Закріпити</string>
     <string name="streams_unpin">Відкріпити</string>
@@ -4975,4 +4975,13 @@
     <string name="share_target_download_media_label">Завантажити медіафайл(и)</string>
     <string name="launcher_settings_offer_incoming_links_title">Пропонувати розміщувати вхідні посилання на робочому столі</string>
     <string name="launcher_settings_offer_incoming_links_subtitle">Показувати пункт робочого стола під час надсилання посилання; якщо вимкнено, посилання одразу завантажується</string>
+    <string name="vr_cinema_local_only">VR-кінотеатр відкриває теки на цьому шоломі. Мережеві й хмарні теки працюють у звичайному вікні.</string>
+    <string name="folder_picker_unavailable">На цьому пристрої немає системного вибору тек. Додайте теку за шляхом або підключіть мережеве джерело.</string>
+    <string name="error_sftp_peer_online_exchange_unreachable">Комп\'ютер у мережі, але зараз не вдалося підключитися до цієї теки. Перевірте підключення до сервера обміну та спробуйте знову.</string>
+    <string name="error_network_phone_offline">На цьому пристрої немає підключення до мережі. Увімкніть Wi-Fi або мобільний зв\'язок і спробуйте знову.</string>
+    <string name="settings_sftp_server_status_running_plain">Працює</string>
+    <string name="settings_sftp_other_apps_toggle">Для інших застосунків</string>
+    <string name="settings_sftp_other_apps_address">Адреса: %1$s</string>
+    <string name="settings_sftp_server_show_password">Показати пароль</string>
+    <string name="settings_sftp_server_hide_password">Сховати пароль</string>
 </resources>

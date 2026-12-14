@@ -2351,8 +2351,8 @@
     <string name="settings_debug_log_mirror_desc">Copia el registro de depuración en la carpeta abierta en ese momento en el visor. Desactivado de forma predeterminada.</string>
     <string name="error_destination_insufficient_space">No hay suficiente espacio en %1$s - se necesitan %2$s más. Libera espacio ahí o elige otro destino.</string>
     <string name="removable_volumes_section">medios extraíbles</string>
-    <string name="removable_volume_button_label">%1$s - %2$s gratis</string>
-    <string name="removable_volume_button_description">Medio extraíble %1$s, %2$s gratis. Abre este volumen.</string>
+    <string name="removable_volume_button_label">%1$s - %2$s libres</string>
+    <string name="removable_volume_button_description">Medio extraíble %1$s, %2$s libres. Abre este volumen.</string>
     <string name="removable_volume_access_request">Para leer %1$s, seleccione este volumen en el cuadro de diálogo del sistema que se abre a continuación; la aplicación solo tendrá acceso a la carpeta que usted elija.</string>
     <string name="launcher_edit_resize_hint_drag">Arrastra esta esquina para cambiar el tamaño del gadget.</string>
     <string name="launcher_edit_kind_action">Acción del launcher</string>
@@ -2771,7 +2771,7 @@
     <string name="launcher_gadget_map_unavailable">Este puesto no está disponible en este momento.</string>
     <string name="launcher_gadget_map_stale">Último conocido</string>
     <string name="launcher_gadget_map_actions_at">Mapa de %1$s. Toca para abrir la aplicación del mapa.</string>
-    <string name="browse_empty_filtered_out">Los archivos %1$d están ocultos por la configuración del tamaño máximo de archivo.</string>
+    <string name="browse_empty_filtered_out">El límite de tamaño de archivo oculta %1$d archivos.</string>
     <string name="browse_empty_filtered_out_hint">Aumenta el tamaño máximo de archivo en Configuración para verlos.</string>
     <string name="network_monitor_permission_grant">Permiso denegado. Toca para concederlo.</string>
     <string name="network_monitor_permission_open_settings">El permiso está bloqueado. Toca para abrir la configuración de la aplicación.</string>

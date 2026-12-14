@@ -1,11 +1,16 @@
 package com.sza.fastmediasorter.ui.settings.helpers
 
 import android.content.Context
+import com.google.gson.JsonParser
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbManifestGenerator
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSendOutcome
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSentCommand
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetArg
+import com.sza.fastmediasorter.domain.remotecontrol.controller.SendRemoteCommandUseCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -135,5 +140,37 @@ class RemoteCommandLogTextTest {
             description = "A very long English manifest description that would overflow a single-line hint on a phone.",
         )
         assertEquals("custom-flag", RemoteCommandLogText.argLabel(context, unknownLong))
+    }
+
+    @Test
+    fun `sentLine and recordOf translate share add proposal outcomes instead of accepted`() {
+        val acceptedWord = context.getString(R.string.external_control_outcome_accepted)
+        val proposals = listOf("queued", "duplicate", "already-shared")
+        val lines = proposals.map { token ->
+            val outcome = RemoteSendOutcome.Answered(
+                status = RemoteCommandAnswer.STATUS_ACCEPTED,
+                exit = RemoteCommandAnswer.EXIT_OK,
+                reason = null,
+                data = JsonParser.parseString("""{"proposal":"$token"}""").asJsonObject,
+                truncated = false,
+            )
+            val (status, reason) = SendRemoteCommandUseCase.recordOf(outcome)
+            assertEquals(RemoteCommandAnswer.STATUS_ACCEPTED, status)
+            val sent = RemoteSentCommand(
+                requestId = "req-$token",
+                timeMillis = 1_700_000_000_000L,
+                targetDeviceId = "pc-1",
+                targetName = "SZAMEDIA",
+                verb = "share add",
+                summary = "Share a folder",
+                status = status,
+                reason = reason,
+            )
+            RemoteCommandLogText.sentLine(context, sent)
+        }
+        assertEquals(proposals.size, lines.toSet().size)
+        lines.forEach { line ->
+            assertFalse("unexpected '$acceptedWord' in '$line'", line.contains(acceptedWord, ignoreCase = true))
+        }
     }
 }

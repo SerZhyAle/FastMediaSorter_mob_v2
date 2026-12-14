@@ -23,6 +23,9 @@ private const val KEY_FEATURES = "features"
 private const val KEY_SERVER_VERSION = "serverVersion"
 private const val KEY_ACCOUNT_KIND = "accountKind"
 private const val KEY_TICKET_BYTES = "ticketBytes"
+private const val KEY_FILE_BYTES = "fileBytes"
+private const val KEY_FILES_PER_ACCOUNT = "filesPerAccount"
+private const val KEY_FILE_BYTES_PER_ACCOUNT = "fileBytesPerAccount"
 
 /** The members of `welcome` (7.2), which `enrolled` carries as well. */
 internal fun DeviceExchangeEnvelope.toWelcome(): DeviceExchangeWelcome = DeviceExchangeWelcome(
@@ -35,8 +38,14 @@ internal fun DeviceExchangeEnvelope.toWelcome(): DeviceExchangeWelcome = DeviceE
     serverVersion = string(KEY_SERVER_VERSION),
     // 19 item AO: a server that sends no kind is a 0.20 server, and every account on it is `member`.
     accountKind = string(KEY_ACCOUNT_KIND) ?: DeviceExchangeAccountEntry.ACCOUNT_KIND_MEMBER,
-    ticketBytes = members.get(KEY_TICKET_BYTES)
+    ticketBytes = longMember(KEY_TICKET_BYTES),
+    fileBytes = longMember(KEY_FILE_BYTES),
+    filesPerAccount = int(KEY_FILES_PER_ACCOUNT),
+    fileBytesPerAccount = longMember(KEY_FILE_BYTES_PER_ACCOUNT),
+)
+
+private fun DeviceExchangeEnvelope.longMember(key: String): Long? =
+    members.get(key)
         ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
         ?.asString
-        ?.toLongOrNull(),
-)
+        ?.toLongOrNull()

@@ -1,6 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.exchange
 
-import com.sza.fastmediasorter.data.network.exceptions.NetworkPinRefusedException
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpRootProofRegistry
 import com.sza.fastmediasorter.domain.model.ExchangeAttachPlanner
@@ -52,12 +52,13 @@ class VerifyExchangePinUseCase @Inject constructor(
             expectedFingerprint = access.pin,
         )
         val failure = sftp.verifyRootProof(info, root, pin).exceptionOrNull()
-        if (failure != null && failure !is NetworkPinRefusedException) {
+        val pinRefused = PinRefusedFinder.isPinRefused(failure)
+        if (failure != null && !pinRefused) {
             Timber.i("VerifyExchangePinUseCase: no proof on one address (%s)", failure.javaClass.simpleName)
         }
-        return when (failure) {
-            null -> ExchangePinAttempt.ACCEPTED
-            is NetworkPinRefusedException -> ExchangePinAttempt.REFUSED
+        return when {
+            failure == null -> ExchangePinAttempt.ACCEPTED
+            pinRefused -> ExchangePinAttempt.REFUSED
             else -> ExchangePinAttempt.UNREACHABLE
         }
     }

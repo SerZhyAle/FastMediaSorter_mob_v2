@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.remote.sftp
 
 import com.jcraft.jsch.UIKeyboardInteractive
 import com.jcraft.jsch.UserInfo
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Answers the one `keyboard-interactive` exchange a protected root offers: three hidden fields, in the exact
@@ -12,6 +13,10 @@ internal class SftpRootProofUserInfo(
     private val proof: SftpRootProof,
     private val password: String,
 ) : UserInfo, UIKeyboardInteractive {
+
+    // A single user PIN entry must spend at most one proof on the server; JSch would otherwise
+    // re-invoke keyboard-interactive within the same SSH session until MaxAuthTries trips.
+    private val answered = AtomicBoolean(false)
 
     override fun getPassphrase(): String? = null
 
@@ -34,8 +39,12 @@ internal class SftpRootProofUserInfo(
         echo: BooleanArray?,
     ): Array<String>? {
         val names = prompt?.map { it.trim().trimEnd(':').trim().lowercase() }
-        if (names != listOf("resource", "password", "pin")) return null
-        return answers(proof, password, prompt?.size ?: 0, echo)
+        val reply = if (names == listOf("resource", "password", "pin")) {
+            answers(proof, password, prompt?.size ?: 0, echo)
+        } else {
+            null
+        }
+        return if (reply != null && answered.compareAndSet(false, true)) reply else null
     }
 
     companion object {

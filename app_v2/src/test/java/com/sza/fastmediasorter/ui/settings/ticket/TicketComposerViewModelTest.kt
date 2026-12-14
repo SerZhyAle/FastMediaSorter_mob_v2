@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.settings.ticket
 
 import android.app.Activity
+import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
@@ -16,6 +18,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
+import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
@@ -25,6 +28,7 @@ import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCa
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
+import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -41,6 +45,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,12 +59,17 @@ class TicketComposerViewModelTest {
 
     private val outboxRows = MutableStateFlow<List<TicketOutboxEntry>>(emptyList())
     private val uploadProgressFlow = MutableStateFlow<TicketUploadProgress?>(null)
+    private val internetAvailableFlow = MutableStateFlow(true)
     private val fileTicket = mockk<FileTicketUseCase>()
     private val getProjects = mockk<GetTicketProjectsUseCase>()
     private val observeOutbox = mockk<ObserveTicketOutboxUseCase>()
     private val grantAccess = mockk<GrantTicketDriveAccessUseCase>()
     private val attachFeedbackLogs = mockk<AttachFeedbackLogsUseCase>()
     private val observeFolders = mockk<ObserveFeedbackFoldersUseCase>()
+    private val networkStateMonitor = mockk<NetworkStateMonitor> {
+        every { ensureMonitoring() } just Runs
+        every { internetAvailable } returns internetAvailableFlow
+    }
     private val activity = mockk<Activity>()
 
     private fun viewModel(
@@ -72,10 +82,12 @@ class TicketComposerViewModelTest {
         every { observeOutbox.uploadProgress() } returns uploadProgressFlow
         coEvery { observeOutbox.refresh() } just Runs
         coEvery { observeOutbox.pollInFlight() } just Runs
+        coEvery { observeOutbox.deliverQueued() } returns TicketDeliveryReport(delivered = 0, waiting = 0)
         coEvery { observeOutbox.findDuplicate(any()) } returns null
         coEvery { observeOutbox.lastDestination() } returns savedDestination
         coEvery { observeOutbox.saveLastDestination(any()) } just Runs
         every { observeFolders() } returns foldersFlow
+        coEvery { observeFolders.refreshDirectStatus() } just Runs
         return TicketComposerViewModel(
             fileTicket,
             getProjects,
@@ -83,7 +95,8 @@ class TicketComposerViewModelTest {
             grantAccess,
             attachFeedbackLogs,
             observeFolders,
-            mockk<ObserveTicketDriveAccountUseCase> { every { this@mockk.invoke() } returns driveAccountFlow }
+            mockk<ObserveTicketDriveAccountUseCase> { every { this@mockk.invoke() } returns driveAccountFlow },
+            networkStateMonitor,
         )
     }
 
@@ -535,6 +548,114 @@ class TicketComposerViewModelTest {
         pollJob.cancel()
 
         coVerify(atLeast = 1) { observeOutbox.pollInFlight() }
+    }
+
+    @Test
+    fun `send triggers immediate deliverQueued after staging succeeds`() = runTest {
+        coEvery { fileTicket(any()) } returns Result.success("pkt-now")
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.send("Urgent note", 0)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { observeOutbox.deliverQueued() }
+    }
+
+    @Test
+    fun `networkAvailable mirrors NetworkStateMonitor internetAvailable flow`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.networkAvailable)
+
+        internetAvailableFlow.value = false
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.networkAvailable)
+
+        outboxRows.value = listOf(entry(failure = null, state = TicketOutboxState.QUEUED))
+        internetAvailableFlow.value = true
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.networkAvailable)
+        coVerify(exactly = 1) { observeOutbox.deliverQueued() }
+    }
+
+    @Test
+    fun `receiver appearing while form is open clears direct warning and polls directory`() = runTest {
+        val foldersFlow = MutableStateFlow(
+            FeedbackFolderChoice(
+                available = false,
+                directAvailable = false,
+                directStatus = TicketDirectChannelStatus.NoReceiver,
+            )
+        )
+        val viewModel = viewModel(
+            savedDestination = TicketDestination.ExchangeDirect,
+            foldersFlow = foldersFlow,
+        )
+        val collectJob = backgroundScope.launch { viewModel.folders.collect {} }
+        advanceUntilIdle()
+
+        assertEquals(
+            R.string.ticket_inbox_direct_reason_no_receiver,
+            TicketDestinationPickerManager.directStatusMessageRes(
+                viewModel.folders.value.directStatus,
+                viewModel.state.value.destination,
+            ),
+        )
+
+        val pollJob = launch { viewModel.pollDirectChannel(intervalMs = TEST_POLL_MS) }
+        advanceTimeBy(TEST_POLL_MS + 1L)
+        coVerify(atLeast = 1) { observeFolders.refreshDirectStatus() }
+
+        foldersFlow.value = FeedbackFolderChoice(
+            available = true,
+            directAvailable = true,
+            directStatus = TicketDirectChannelStatus.Ready(listOf("SZAMEDIA")),
+        )
+        advanceUntilIdle()
+
+        assertNull(
+            TicketDestinationPickerManager.directStatusMessageRes(
+                viewModel.folders.value.directStatus,
+                viewModel.state.value.destination,
+            ),
+        )
+        coVerify(exactly = 2) { getProjects(TicketDestination.ExchangeDirect) }
+        pollJob.cancel()
+        collectJob.cancel()
+    }
+
+    @Test
+    fun `actionable form refusal persists in formError until user removes attachment or edits text`() = runTest {
+        val huge = TicketAttachmentSource(
+            uri = "content://provider/huge.mp4",
+            displayName = "huge.mp4",
+            mimeType = "video/mp4",
+            role = TicketAttachmentRole.OTHER,
+            sizeBytes = OVER_LIMIT_BYTES,
+        )
+        coEvery { fileTicket(any()) } returns Result.failure(TicketPacketLimitException.TooLarge(OVER_LIMIT_BYTES))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.addAttachments(listOf(huge))
+        viewModel.send("Too large", 0)
+        advanceUntilIdle()
+        viewModel.consumeNotice()
+
+        assertEquals(
+            TicketComposerNotice.PacketTooLarge(MAX_MIB, EXPECTED_EXCESS_MIB),
+            viewModel.state.value.formError,
+        )
+
+        viewModel.removeAttachment(huge.uri)
+        assertNull(viewModel.state.value.formError)
+
+        viewModel.send("   ", 0)
+        assertEquals(TicketComposerNotice.EmptyDraft, viewModel.state.value.formError)
+
+        viewModel.onDraftTextChanged()
+        assertNull(viewModel.state.value.formError)
     }
 
     private companion object {

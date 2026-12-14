@@ -18,7 +18,6 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.RefreshPickedTransferCountsUseCase
-import com.sza.fastmediasorter.ui.dialog.HostKeyRepinPrompter
 import dagger.Lazy
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +41,7 @@ class BrowseHostFactory @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val credentialsRepository: Lazy<NetworkCredentialsRepository>,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val hostKeyRepinPrompter: HostKeyRepinPrompter,
+    private val recoveryPrompters: BrowseRecoveryPrompters,
     private val refreshPickedTransferCounts: Lazy<RefreshPickedTransferCountsUseCase>,
     private val capabilityAvailability: com.sza.fastmediasorter.core.capability.CapabilityAvailability,
 ) {
@@ -87,7 +86,7 @@ class BrowseHostFactory @Inject constructor(
             unifiedFileCache = unifiedFileCache,
             restrictedTreeTargetPolicy = restrictedTreeTargetPolicy,
             mediaCapabilities = mediaCapabilities,
-            hostKeyRepinPrompter = hostKeyRepinPrompter,
+            recoveryPrompters = recoveryPrompters,
         ),
         hostManagers = hostManagers,
         uiHooks = uiHooks,

@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeSettingsGetResult
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsSaveResult
 import com.sza.fastmediasorter.domain.model.IntakeTextDispatch
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.model.SftpTunnelState
 import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ApplyStandardSettingsUseCase
@@ -75,6 +76,17 @@ sealed interface ExchangeServerStatus {
 
         /** True when signing in again can recover from this server refusal. */
         fun requiresSignInAgain(message: ExchangeMessage): Boolean = message in SIGN_IN_AGAIN_MESSAGES
+
+        /** Card status derived from a failed server call, or null when the call succeeded. */
+        fun fromFailure(call: ExchangeServerCall<*>): ExchangeServerStatus? = when (call) {
+            is ExchangeServerCall.Refused -> Failed(ExchangeMessage.ofWire(call.reason))
+            is ExchangeServerCall.Unreachable -> if (call.failure.message == ExchangeMessage.CERTIFICATE_CHANGED) {
+                Failed(ExchangeMessage.CERTIFICATE_CHANGED)
+            } else {
+                Offline
+            }
+            is ExchangeServerCall.Done -> null
+        }
     }
 }
 
@@ -246,6 +258,28 @@ class MyDevicesViewModel @Inject constructor(
             accounts.entries.collect { entries ->
                 entries.filter { it.identity !in statuses.value }.forEach(::refreshStatus)
             }
+        }
+        viewModelScope.launch {
+            combine(producer.outgoing, producer.tunnelState, ::Pair).collect { (outgoing, tunnel) ->
+                if (outgoing == null) return@collect
+                val refusal = when (tunnel) {
+                    SftpTunnelState.CertificateChanged ->
+                        ExchangeServerStatus.Failed(ExchangeMessage.CERTIFICATE_CHANGED)
+                    is SftpTunnelState.Refused ->
+                        ExchangeServerStatus.Failed(ExchangeMessage.ofWire(tunnel.reason))
+                    else -> null
+                }
+                if (refusal != null) {
+                    statuses.update { it + (outgoing.identity to refusal) }
+                }
+            }
+        }
+    }
+
+    /** Re-checks every known server card so certificate changes or refusals show without opening the card. */
+    fun refreshStatuses() {
+        viewModelScope.launch {
+            accounts.entries.first().forEach(::refreshStatus)
         }
     }
 
@@ -545,8 +579,7 @@ class MyDevicesViewModel @Inject constructor(
         viewModelScope.launch {
             val status = when (val call = accounts.directory(entry)) {
                 is ExchangeServerCall.Done -> ExchangeServerStatus.Online(call.value.devices.size)
-                is ExchangeServerCall.Refused -> ExchangeServerStatus.Failed(ExchangeMessage.ofWire(call.reason))
-                is ExchangeServerCall.Unreachable -> ExchangeServerStatus.Offline
+                else -> ExchangeServerStatus.fromFailure(call) ?: ExchangeServerStatus.Offline
             }
             statuses.update { it + (entry.identity to status) }
         }
@@ -564,24 +597,22 @@ class MyDevicesViewModel @Inject constructor(
                 }.toMap()
                 ExchangeDevicesState.Loaded(entry, devices, notices)
             }
-            is ExchangeServerCall.Refused -> {
-                val status = ExchangeServerStatus.Failed(ExchangeMessage.ofWire(call.reason))
-                statuses.update { it + (entry.identity to status) }
-                ExchangeDevicesState.Failed(callFailure(call, entry))
-            }
-            is ExchangeServerCall.Unreachable -> {
-                statuses.update { it + (entry.identity to ExchangeServerStatus.Offline) }
+            is ExchangeServerCall.Refused, is ExchangeServerCall.Unreachable -> {
                 ExchangeDevicesState.Failed(callFailure(call, entry))
             }
         }
     }
 
-    private fun callFailure(call: ExchangeServerCall<*>, entry: DeviceExchangeAccountEntry): ExchangeDiagnosis =
-        when (call) {
+    private fun callFailure(call: ExchangeServerCall<*>, entry: DeviceExchangeAccountEntry): ExchangeDiagnosis {
+        ExchangeServerStatus.fromFailure(call)?.let { failed ->
+            statuses.update { it + (entry.identity to failed) }
+        }
+        return when (call) {
             is ExchangeServerCall.Refused -> diagnose(ExchangeMessage.ofWire(call.reason), entry.host)
             is ExchangeServerCall.Unreachable -> diagnose.fromLocal(call.failure, entry.host)
             is ExchangeServerCall.Done -> diagnose(ExchangeMessage.REFUSED, entry.host)
         }
+    }
 
     private fun watchMessage(outcome: WatchExchangeHandoverOutcome): MyDevicesMessage = when (outcome) {
         WatchExchangeHandoverOutcome.Enrolled ->

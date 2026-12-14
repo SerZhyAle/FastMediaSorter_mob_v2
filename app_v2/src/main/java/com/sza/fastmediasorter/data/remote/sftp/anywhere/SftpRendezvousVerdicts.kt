@@ -25,16 +25,29 @@ class SftpRendezvousVerdicts @Inject constructor() {
 
     // newSetFromMap, not newKeySet(): KeySetView is API 24 and the legacy flavor ships to API 23.
     private val unreachable: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val unreachableViaExchange: MutableSet<String> =
+        Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
-    fun markUnreachableFromHere(endpoints: Collection<HostPort>) {
-        endpoints.forEach { unreachable.add(key(it.host, it.port)) }
+    fun markUnreachableFromHere(endpoints: Collection<HostPort>, viaExchange: Boolean = false) {
+        endpoints.forEach {
+            val k = key(it.host, it.port)
+            unreachable.add(k)
+            if (viaExchange) unreachableViaExchange.add(k) else unreachableViaExchange.remove(k)
+        }
     }
 
     fun clear(endpoints: Collection<HostPort>) {
-        endpoints.forEach { unreachable.remove(key(it.host, it.port)) }
+        endpoints.forEach {
+            val k = key(it.host, it.port)
+            unreachable.remove(k)
+            unreachableViaExchange.remove(k)
+        }
     }
 
-    fun clearAll() = unreachable.clear()
+    fun clearAll() {
+        unreachable.clear()
+        unreachableViaExchange.clear()
+    }
 
     fun isUnreachableFromHere(host: String, port: Int): Boolean = key(host, port) in unreachable
 
@@ -43,11 +56,16 @@ class SftpRendezvousVerdicts @Inject constructor() {
      * and the failure is a connectivity one; an authentication or host-key verdict is never masked.
      */
     fun annotate(host: String, port: Int, failure: Throwable): Throwable {
-        if (!isUnreachableFromHere(host, port) || failure is SftpPeerUnreachableFromHereException) return failure
+        val k = key(host, port)
+        if (k !in unreachable || failure is SftpPeerUnreachableFromHereException) return failure
         val classified = NetworkErrorClassifier.classifySilently(failure)
         val connectivity = classified is NetworkTimeoutException ||
             (classified is NetworkConnectionLostException && classified !is WifiRequiredException)
-        return if (connectivity) SftpPeerUnreachableFromHereException(failure) else failure
+        return if (connectivity) {
+            SftpPeerUnreachableFromHereException(failure, viaExchange = k in unreachableViaExchange)
+        } else {
+            failure
+        }
     }
 
     fun <T> annotate(host: String, port: Int, result: Result<T>): Result<T> {
@@ -59,6 +77,12 @@ class SftpRendezvousVerdicts @Inject constructor() {
     private fun key(host: String, port: Int): String = "${host.lowercase()}:$port"
 }
 
-/** A connect to a producer that is online on Drive but answered on none of its endpoints from this network. */
-class SftpPeerUnreachableFromHereException(cause: Throwable) :
-    IOException("SFTP peer is online but unreachable from this network", cause)
+/**
+ * A connect to a producer that is online in Drive or the exchange directory but answered on none of its
+ * endpoints from this network. [viaExchange] is true when the producer is already registered on an exchange
+ * server and online there, so the user does not receive advice to turn on Access from anywhere.
+ */
+class SftpPeerUnreachableFromHereException(
+    cause: Throwable,
+    val viaExchange: Boolean = false,
+) : IOException("SFTP peer is online but unreachable from this network", cause)

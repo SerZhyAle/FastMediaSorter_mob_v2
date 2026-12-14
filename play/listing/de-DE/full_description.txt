@@ -10,9 +10,9 @@ Sortieren ist der Zweck der App:
 • Papierkorb mit 5 Minuten Wiederherstellung, Miniaturen, Sortierung und Filter, Mehrfachauswahl und Umsortieren per Ziehen.
 • Netzwerkordner als QR-Code teilen: ein anderes Gerät tritt durch Scannen bei.
 
-Warum die App Zugriff auf alle Dateien benötigt:
+Warum die Google-Play-Version Medienberechtigungen verwendet:
 
-Das Sortieren muss die Ordner erreichen, die Sie auswählen, und nicht nur den privaten Speicher der App - ein Dateimanager, der nicht in Ihren Zielordner schreiben kann, tut überhaupt nichts. Deshalb wird die Berechtigung für alle Dateien angefragt, und auf ihr beruht der gesamte Hauptablauf. Nichts verlässt deswegen Ihr Gerät: Es gibt kein Konto und keine Telemetrie.
+Die Google-Play-Version verwendet Android-Medienberechtigungen, um Fotos, Videos und Audiodateien in Ihrer gemeinsamen Mediathek zu organisieren. Sie fordert nicht die separate Berechtigung „Zugriff auf alle Dateien“ an.
 
 Warum die App den Standort benötigt:
 

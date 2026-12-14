@@ -51,6 +51,7 @@ enum class VrLaunchSourceKind : Serializable {
 data class VrPlaylistEntry(
     val fileUriString: String,
     val mediaType: VrMediaType,
+    val displayTitle: String? = null,
 ) : Serializable {
     companion object {
         private const val serialVersionUID: Long = 1L

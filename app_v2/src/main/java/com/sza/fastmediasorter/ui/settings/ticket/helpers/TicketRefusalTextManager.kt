@@ -1,14 +1,18 @@
 package com.sza.fastmediasorter.ui.settings.ticket.helpers
 
 import android.content.Context
+import android.text.format.Formatter
 import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
+import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
 
 /**
- * S5024 / S5555: human-readable status, refusal, and triage formatting for ticket outbox rows.
+ * S5024 / S5555 / S5601: human-readable status, refusal, and triage formatting for ticket outbox rows.
  *
  * The stored failure text is `<reason>: <detail>` with a reason name of INBOX-PACKET 4 first. The PC's detail is
  * English wire text that often repeats that name, so only the leading name (and safe duplicate target) is read.
@@ -18,6 +22,58 @@ class TicketRefusalTextManager(private val context: Context) {
     fun line(failure: String?): String = context.getString(reasonRes(failure))
 
     fun directWaitingLine(failure: String?): String = context.getString(directWaitingRes(failure))
+
+    /** S5601: formats an outbox row subtitle; QUEUED says sending when online and waits on network only offline. */
+    fun stateLine(
+        entry: TicketOutboxEntry,
+        upload: TicketUploadProgress? = null,
+        projects: List<TicketProject>? = null,
+        networkAvailable: Boolean = true,
+    ): String {
+        val active = upload?.takeIf { it.packetId == entry.packetId }
+        if (active != null) {
+            return if (active.totalBytes > 0L) {
+                context.getString(
+                    R.string.ticket_inbox_state_sending_progress,
+                    Formatter.formatShortFileSize(context, active.sentBytes),
+                    Formatter.formatShortFileSize(context, active.totalBytes),
+                )
+            } else {
+                context.getString(R.string.ticket_inbox_state_sending)
+            }
+        }
+        return when (entry.state) {
+            TicketOutboxState.QUEUED -> context.getString(queuedStateRes(networkAvailable))
+            TicketOutboxState.WAITING -> waitingStateLine(entry)
+            TicketOutboxState.SENT -> sentStateLine(entry)
+            TicketOutboxState.RECEIVED -> context.getString(R.string.ticket_inbox_state_direct_received)
+            TicketOutboxState.PROCESSED -> processedStateLine(entry, projects)
+            TicketOutboxState.FAILED -> failedStateLine(entry.failure, projects)
+        }
+    }
+
+    private fun waitingStateLine(entry: TicketOutboxEntry): String {
+        if (entry.needsDriveAccess) {
+            return context.getString(R.string.ticket_inbox_state_needs_access)
+        }
+        return when (entry.destination) {
+            TicketDestination.Drive ->
+                context.getString(R.string.ticket_inbox_state_waiting, entry.failure.orEmpty())
+            is TicketDestination.Folder ->
+                context.getString(R.string.ticket_inbox_state_folder_waiting, entry.failure.orEmpty())
+            TicketDestination.ExchangeDirect ->
+                context.getString(
+                    R.string.ticket_inbox_state_direct_waiting,
+                    directWaitingLine(entry.failure),
+                )
+        }
+    }
+
+    private fun sentStateLine(entry: TicketOutboxEntry): String = when (entry.destination) {
+        TicketDestination.Drive -> context.getString(R.string.ticket_inbox_state_sent)
+        is TicketDestination.Folder -> context.getString(R.string.ticket_inbox_state_folder_sent)
+        TicketDestination.ExchangeDirect -> context.getString(R.string.ticket_inbox_state_direct_sent)
+    }
 
     /** S5555: formats a FAILED row subtitle, including parsed duplicate target or NotFound guidance. */
     fun failedStateLine(failure: String?, projects: List<TicketProject>? = null): String {
@@ -142,6 +198,14 @@ class TicketRefusalTextManager(private val context: Context) {
             "PacketExpired" -> R.string.ticket_inbox_refusal_expired
             else -> R.string.ticket_inbox_refusal_generic
         }
+
+        @StringRes
+        fun queuedStateRes(networkAvailable: Boolean): Int =
+            if (networkAvailable) {
+                R.string.ticket_inbox_state_sending
+            } else {
+                R.string.ticket_inbox_state_queued
+            }
 
         @StringRes
         fun directWaitingRes(failure: String?): Int = when (failure) {

@@ -103,10 +103,12 @@
     <string name="remote_command_verb_schedule_history">Показати історію запланованих завдань</string>
     <string name="remote_command_verb_schedule_run">Запустити заплановане завдання зараз</string>
     <string name="remote_command_verb_schedule_run_id">Запустити заплановане завдання #%1$d зараз</string>
+    <string name="remote_command_verb_schedule_run_task">Запустити заплановане завдання зараз: %1$s</string>
     <string name="remote_command_verb_schedule_add">Додати заплановане завдання</string>
     <string name="remote_command_verb_schedule_add_desc">Додати заплановане завдання (%1$s)</string>
     <string name="remote_command_verb_schedule_remove">Видалити заплановане завдання</string>
     <string name="remote_command_verb_schedule_remove_id">Видалити заплановане завдання #%1$d</string>
+    <string name="remote_command_verb_schedule_remove_task">Видалити заплановане завдання: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp;amp; Organizer для годинника</string>
     <string name="external_control_summary_controllers">%1$d/%2$d дозволено - %3$d у мережі</string>
     <string name="external_control_summary_targets">%1$d у мережі - %2$d</string>
@@ -245,4 +247,13 @@
     <string name="external_control_state_line_volume">гучність %1$d%%</string>
     <string name="external_control_state_line_keep_awake">не засинає</string>
     <string name="external_control_state_line_exchange">обмін під\'єднано</string>
+    <string name="external_control_share_proposal_queued">На тому пристрої чекають підтвердження - тека ще не відкрита. Коли доступ дозволять, вона з\'явиться в «%1$s», якщо на тому пристрої ввімкнено публікацію тек в акаунт.</string>
+    <string name="external_control_share_proposal_duplicate">Запит для цієї теки вже надіслано - на тому пристрої досі чекають підтвердження.</string>
+    <string name="external_control_share_proposal_already_shared">Ця тека вже відкрита на тому пристрої. Її можна додати через «%1$s», якщо на тому пристрої ввімкнено публікацію тек в акаунт.</string>
+    <string name="external_control_share_proposal_full">На тому пристрої накопичилося забагато запитів на теки. Дайте відповідь там і спробуйте ще раз.</string>
+    <string name="external_control_send_folder">Тека: %1$s</string>
+    <string name="external_control_outcome_proposal_queued">чекає підтвердження там</string>
+    <string name="external_control_outcome_proposal_duplicate">уже чекає підтвердження</string>
+    <string name="external_control_outcome_proposal_already_shared">уже відкрита</string>
+    <string name="external_control_outcome_proposal_full">забагато запитів там</string>
 </resources>

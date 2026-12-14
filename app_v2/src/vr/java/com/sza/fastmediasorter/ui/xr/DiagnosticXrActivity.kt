@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.OpenableColumns
 import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.KeyEvent
@@ -157,13 +158,8 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
 
     private var mediaPlaylist: List<PlaylistItem> = emptyList()
     private var currentPlaylistIndex: Int = -1
-
-    // The copy a content-URI launch makes in cacheDir; nothing else removes it, so onDestroy does.
-    @Volatile
-    private var launchCacheFile: File? = null
-
-    // The fully copied content-URI launch file, or null when the copy failed or never ran.
-    private var contentLaunchFile: File? = null
+    private var resolvedContentDisplayName: String? = null
+    private var pausedBySessionFocusLoss = false
 
     // Kept per navigation so a slow decode or metadata read of a slide already left cannot land
     // on the quad after the one the banner now names.
@@ -558,26 +554,28 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
      * decision tree. Returns false only when a terminal failure path has already delivered a
      * return result and finished the Activity, so the caller must not start the render thread.
      */
+    private fun isDecodableImageItem(item: PlaylistItem?): Boolean {
+        if (item == null || item.mediaType != VrMediaType.IMAGE) return false
+        return item.source is VrPlaybackSource.LocalFile || item.source is VrPlaybackSource.ContentUri
+    }
+
     private suspend fun prepareInitialFrame(): Boolean {
         // S1233: the launched item is the one at currentPlaylistIndex, not the head of the list -
         // entering immersive on the tenth file of a folder used to decode the first one instead.
         // The image/video decision now comes from the carried type rather than an extension whitelist
         // that rejected webp and heic.
         val firstItem = mediaPlaylist.getOrNull(currentPlaylistIndex)
-        // S1218: only a local file is decodable here; an IMAGE is never a live source, so the cast
-        // narrows rather than filters - the branch simply does not apply to a network item.
-        val firstSource = firstItem?.source as? VrPlaybackSource.LocalFile
-        if (firstItem != null && firstItem.mediaType == VrMediaType.IMAGE && firstSource != null) {
-            val firstFile = firstSource.file
-            if (decodeImageToActivityBytes(firstFile)) return true
+        if (isDecodableImageItem(firstItem)) {
+            val firstSource = firstItem!!.source
+            if (decodeImageToActivityBytes(firstSource)) return true
             if (launchInput.launchMode == VrLaunchMode.FILE_URI) {
-                Timber.w("Failed to decode initial launch image ${firstFile.name}, returning DecoderFailed")
+                Timber.w("Failed to decode initial launch image %s, returning DecoderFailed", firstSource.displayName)
                 returnDispatcher.deliverReturnAndFinish(
                     VrLaunchResult.Unavailable(VrLaunchUnavailableReason.DecoderFailed)
                 )
                 return false
             }
-            Timber.w("Failed to decode initial image ${firstFile.name}, falling back to bundled")
+            Timber.w("Failed to decode initial image %s, falling back to bundled", firstSource.displayName)
         }
         if (decodeBundledAsset()) return true
         Timber.w("Failed to decode bundled fallback asset; returning DecoderFailed")
@@ -665,18 +663,19 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
                 val stream = VrPlaybackSource.NetworkStream(address, launchInput.displayTitle.orEmpty())
                 listOf(PlaylistItem(stream, launchInput.mediaType)) to 0
             } else {
-                val launchFile = resolveSingleLaunchFile(launchInput)
-                if (launchFile == null) {
+                val launchSource = resolveSingleLaunchSource(launchInput)
+                if (launchSource == null) {
                     Timber.w("DiagnosticXrActivity: invalid launch fileUriString=%s", launchInput.fileUriString)
                     returnDispatcher.deliverReturnAndFinish(
                         VrLaunchResult.Unavailable(VrLaunchUnavailableReason.InvalidUri)
                     )
                     return false
                 }
+                Timber.d("FMSAND-5595: prepareLaunchMedia source=%s", launchSource.displayName)
                 // S1233: the caller may hand over the surrounding resource list so PREV/NEXT have
                 // somewhere to go. Absent or unusable, this stays the single-element list it was.
                 resolveCarriedPlaylist(launchInput)
-                    ?: (listOf(PlaylistItem(VrPlaybackSource.LocalFile(launchFile), launchInput.mediaType)) to 0)
+                    ?: (listOf(PlaylistItem(launchSource, launchInput.mediaType)) to 0)
             }
             // S0963: RESOURCE_BROWSE is owned by ImmersiveBrowseActivity; the gateway never routes it
             // here. Reject defensively rather than scanning the diagnostic test folder.
@@ -707,9 +706,9 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         val items = mutableListOf<PlaylistItem>()
         var launchedIndex = -1
         input.playlist.forEachIndexed { index, entry ->
-            val file = resolvePlaylistEntryFile(entry) ?: return@forEachIndexed
+            val source = resolvePlaylistEntrySource(entry) ?: return@forEachIndexed
             if (index == input.playlistIndex) launchedIndex = items.size
-            items += PlaylistItem(VrPlaybackSource.LocalFile(file), entry.mediaType)
+            items += PlaylistItem(source, entry.mediaType)
         }
         // A list whose launched entry vanished (deleted between launch and here) would start playback
         // on an unrelated file, which is worse than not navigating at all.
@@ -720,52 +719,62 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         return if (usable) items to launchedIndex else null
     }
 
-    private fun resolvePlaylistEntryFile(entry: VrPlaylistEntry): File? {
+    private fun resolvePlaylistEntrySource(entry: VrPlaylistEntry): VrPlaybackSource? {
         val uri = Uri.parse(entry.fileUriString)
-        val file = when {
-            uri.scheme == "file" -> uri.path?.let(::File)
-            uri.scheme.isNullOrBlank() -> File(entry.fileUriString)
+        return when {
+            uri.scheme == "file" -> uri.path?.let(::File)?.takeIf { it.isFile }?.let { file ->
+                VrPlaybackSource.LocalFile(file, entry.displayTitle)
+            }
+            uri.scheme.isNullOrBlank() -> File(entry.fileUriString).takeIf { it.isFile }?.let { file ->
+                VrPlaybackSource.LocalFile(file, entry.displayTitle)
+            }
+            uri.scheme == "content" -> {
+                val title = entry.displayTitle?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment.orEmpty()
+                VrPlaybackSource.ContentUri(entry.fileUriString, title)
+            }
             else -> null
         }
-        return file?.takeIf { it.isFile }
     }
 
-    private fun resolveSingleLaunchFile(input: VrLaunchInput): File? {
+    private fun resolveSingleLaunchSource(input: VrLaunchInput): VrPlaybackSource? {
         val uriString = runCatching { input.requireFileUriString() }.getOrNull() ?: return null
         val uri = Uri.parse(uriString)
-        val file = when {
-            uri.scheme == "file" -> uri.path?.let(::File)
-            uri.scheme.isNullOrBlank() -> File(uriString)
-            "content" == uri.scheme -> contentLaunchFile
+        return when {
+            uri.scheme == "file" -> uri.path?.let(::File)?.takeIf { it.isFile }?.let { file ->
+                VrPlaybackSource.LocalFile(file, input.displayTitle)
+            }
+            uri.scheme.isNullOrBlank() -> File(uriString).takeIf { it.isFile }?.let { file ->
+                VrPlaybackSource.LocalFile(file, input.displayTitle)
+            }
+            uri.scheme == "content" -> {
+                val title = resolvedContentDisplayName
+                    ?: input.displayTitle?.takeIf { it.isNotBlank() }
+                    ?: uri.lastPathSegment.orEmpty()
+                VrPlaybackSource.ContentUri(uriString, title)
+            }
             else -> null
         }
-        return file?.takeIf { it.isFile }
     }
 
-    // The copy is the launch path's only blocking step, so it runs here, off the main thread,
-    // before prepareLaunchMedia reads its result synchronously.
     private suspend fun materialiseContentLaunchUri() {
-        val uri = runCatching { Uri.parse(launchInput.requireFileUriString()) }.getOrNull()
-        val isContentImage = launchInput.launchMode == VrLaunchMode.FILE_URI &&
-            launchInput.mediaType == VrMediaType.IMAGE &&
-            uri?.scheme == "content"
-        if (isContentImage && uri != null) contentLaunchFile = resolveContentUriToCacheFile(uri)
+        val uriString = runCatching { launchInput.requireFileUriString() }.getOrNull() ?: return
+        val uri = Uri.parse(uriString)
+        if (launchInput.launchMode == VrLaunchMode.FILE_URI && uri.scheme == "content") {
+            resolvedContentDisplayName = launchInput.displayTitle?.takeIf { it.isNotBlank() }
+                ?: queryContentDisplayName(uri)
+        }
     }
 
-    /** S0295 Phase 02 step 02.3: when the launch URI is a `content://` resource (the only realistic shape coming from the badge / overflow callers because they hand us a `MediaStore`-backed URI), drain it through `contentResolver.openInputStream` into a cache file the existing decode path can open as a [File]. Returns null on any IO error so the caller can surface a typed `Unavailable(InvalidUri)`. */
-    private suspend fun resolveContentUriToCacheFile(uri: Uri): File? = withContext(ioDispatcher) {
+    private suspend fun queryContentDisplayName(uri: Uri): String? = withContext(ioDispatcher) {
         runCatching {
-            val cacheFile = File(cacheDir, "vr_immerse_launch_${SystemClock.elapsedRealtime()}.bin")
-            // Owned from before the copy, so a copy that fails halfway still leaves nothing behind.
-            launchCacheFile = cacheFile
-            contentResolver.openInputStream(uri)?.use { input ->
-                cacheFile.outputStream().use { output ->
-                    input.copyTo(output)
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) cursor.getString(idx)?.takeIf { it.isNotBlank() } else null
+                } else {
+                    null
                 }
-            } ?: return@runCatching null
-            cacheFile
-        }.onFailure {
-            Timber.w(it, "DiagnosticXrActivity: failed to materialise content URI $uri to cache")
+            }
         }.getOrNull()
     }
 
@@ -1144,19 +1153,24 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         return true
     }
 
-    private suspend fun decodeImageToActivityBytes(file: File): Boolean {
-        val config = stereoConfigResolver.resolve(file.name)
+    private suspend fun decodeImageToActivityBytes(source: VrPlaybackSource): Boolean {
+        val displayName = source.displayName
+        val config = stereoConfigResolver.resolve(displayName)
         applyRenderConfig(config)
         hudRenderer.depthRowVisible = config.layout != StereoLayout.MONO
-        hudRenderer.currentFilename = file.name
+        hudRenderer.currentFilename = displayName
         if (isPanelHudMode()) {
             renderPanelHud()
         } else {
-            hudBanner.queueFilename(file.name, config.projection, config.layout)
+            hudBanner.queueFilename(displayName, config.projection, config.layout)
         }
 
         // S0382 Phase 04 / ADR-1: decode + RGBA copy off the main thread (VrTextureDecoder).
-        val decoded = textureDecoder.decodeFile(file) ?: return false
+        val decoded = when (source) {
+            is VrPlaybackSource.LocalFile -> textureDecoder.decodeFile(source.file)
+            is VrPlaybackSource.ContentUri -> textureDecoder.decodeUri(Uri.parse(source.uri), displayName)
+            is VrPlaybackSource.NetworkStream -> null
+        } ?: return false
         textureBytes = decoded.bytes
         textureWidth = decoded.width
         textureHeight = decoded.height
@@ -1224,6 +1238,7 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         val name = source.displayName
         Timber.d("Loading media item at index $currentPlaylistIndex: $name")
 
+        pausedBySessionFocusLoss = false
         hudRenderer.currentFilename = name
         imageLoadJob?.cancel()
         stereoMetadataJob?.cancel()
@@ -1244,33 +1259,36 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         }
 
         // S1233: the carried type decides, not the extension - see the PlaylistItem note.
-        if (item.mediaType == VrMediaType.IMAGE && source is VrPlaybackSource.LocalFile) {
-            val file = source.file
+        if (isDecodableImageItem(item)) {
             runtime.setVideoSurfaceEnabled(false)
             // S0290 Phase 11: decode off-main via the Glide pool (VrTextureDecoder). queueFrame stays on
             // Dispatchers.IO - it copies into the native pendingFrameData vector; the decoder returns the
             // bitmap to the pool internally so the main thread sees no GC pause per slide change.
             // S0960 graceful path: a null decode keeps the previous slide instead of crashing.
             imageLoadJob = lifecycleScope.launch(Dispatchers.IO) {
-                val decoded = textureDecoder.decodeFile(file)
+                val decoded = when (source) {
+                    is VrPlaybackSource.LocalFile -> textureDecoder.decodeFile(source.file)
+                    is VrPlaybackSource.ContentUri -> textureDecoder.decodeUri(Uri.parse(source.uri), name)
+                    is VrPlaybackSource.NetworkStream -> null
+                }
                 ensureActive()
                 if (decoded != null) {
                     runtime.queueFrame(decoded.bytes, decoded.width, decoded.height)
-                    Timber.d("Loaded and queued image: ${file.name} at ${decoded.width}x${decoded.height}")
+                    Timber.d("Loaded and queued image: $name at ${decoded.width}x${decoded.height}")
                 } else {
                     // S1221: the banner, the resolved layout and the playlist index have all already
                     // advanced to this file, so simply returning left the PREVIOUS slide on the quad
                     // wearing the new file's label. That is what got reported as broken stereo
                     // detection and cost a session's diagnosis. The banner must never describe a
                     // frame that is not there.
-                    Timber.w("Failed to decode image ${file.name}; surfacing the failure")
+                    Timber.w("Failed to decode image $name; surfacing the failure")
                     if (isPanelHudMode()) {
                         withContext(Dispatchers.Main) {
-                            hudRenderer.currentFilename = "$DECODE_FAILED_LABEL ${file.name}"
+                            hudRenderer.currentFilename = "$DECODE_FAILED_LABEL $name"
                             refreshTrackRowsAndRepaint()
                         }
                     } else {
-                        hudBanner.queueError(file.name, DECODE_FAILED_LABEL)
+                        hudBanner.queueError(name, DECODE_FAILED_LABEL)
                     }
                 }
             }
@@ -1293,6 +1311,14 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
             // dismissed and seeked would teach the user that the binding they just read about does
             // something unrelated to what it said.
             if (legendController?.dismiss() == true) return@runOnUiThread
+            if (eventType == INPUT_EVENT_BACK) {
+                if (settingsController?.isVisible == true) {
+                    toggleSettingsPanel()
+                } else {
+                    renderThread?.requestExit()
+                }
+                return@runOnUiThread
+            }
             // S1271: the menu button is a pure toggle - open the settings panel, or close it and
             // restore the strip. Checked before every media-gated branch for the same reason as
             // summon below: the panel must stay reachable with an empty playlist.
@@ -1370,6 +1396,44 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         }
     }
 
+    @Keep
+    fun onNativeSessionFocusChanged(focused: Boolean) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            Timber.d("FMSAND-5595: diagnostic focus=%b paused=%b", focused, pausedBySessionFocusLoss)
+            if (!focused) {
+                pausePlaybackOnFocusLoss()
+            } else if (pausedBySessionFocusLoss) {
+                resumePlaybackOnFocusGain()
+            }
+        }
+    }
+
+    private fun pausePlaybackOnFocusLoss() {
+        val player = playbackCtrl.player ?: return
+        if (!player.isPlaying) return
+        pausedBySessionFocusLoss = true
+        if (::playbackController.isInitialized) {
+            playbackController.pause()
+        } else {
+            player.pause()
+        }
+        hudRenderer.isPlaying = false
+        if (isPanelHudMode()) scheduleHudPanelRepaint()
+    }
+
+    private fun resumePlaybackOnFocusGain() {
+        pausedBySessionFocusLoss = false
+        val player = playbackCtrl.player ?: return
+        if (::playbackController.isInitialized) {
+            playbackController.play()
+        } else {
+            player.play()
+        }
+        hudRenderer.isPlaying = true
+        if (isPanelHudMode()) scheduleHudPanelRepaint()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Signal the render thread that HzOS has registered the volumetric window so
@@ -1430,6 +1494,7 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
 
     override fun onPause() {
         super.onPause()
+        pausedBySessionFocusLoss = false
         // S1281: no Handler message may outlive the session - its expiry would call into a runtime
         // that shutdownRenderThreadSync has already torn down.
         hudAutoHide.cancel()
@@ -1461,10 +1526,6 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         runtime.setHudQuadDistance(HUD_QUAD_DEFAULT_DISTANCE_M)
         reusablePanelHudBuffer = null
         reusablePanelHudBytes = null
-        launchCacheFile?.let { stale ->
-            if (!stale.delete()) Timber.w("DiagnosticXrActivity: launch cache copy %s not deleted", stale.name)
-        }
-        launchCacheFile = null
         // S1640: unsubscribe at the terminal boundary, never in surfaceDestroyed - the surface is
         // recreated while the activity lives, and removing there would leave it without callbacks.
         if (::surfaceView.isInitialized) {
@@ -1594,6 +1655,7 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
         private const val INPUT_EVENT_SEEK_FORWARD = 4
         private const val INPUT_EVENT_SEEK_BACK = 5
         private const val INPUT_EVENT_MENU_TOGGLE = 6 // S1271: left menu button - settings panel
+        private const val INPUT_EVENT_BACK = 11
 
         // S1271: settings-panel slider ranges. Distance mirrors the native clamp in
         // xr_hud_set_quad_distance; scale bounds keep the strip readable at either end.

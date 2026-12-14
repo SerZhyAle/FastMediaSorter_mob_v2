@@ -334,6 +334,7 @@ Describe 'StreamPublisher.Delivery' {
             '"Radio","News","Unknown FM","https://unknown.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Radio","News","Dead FM","https://dead.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Live TV","News","Geo TV","https://geo.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Live TV","News","Unmeasured TV","https://unmeasured.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","","geo"'
         ) | Set-Content -LiteralPath $csv -Encoding utf8
         @(
             '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"'
@@ -358,8 +359,9 @@ Describe 'StreamPublisher.Delivery' {
             $PruneFromReport = $report
             Invoke-CatalogMaintenance
             $kept = @(Import-Csv -LiteralPath $csv)
-            $kept.Count | Should Be 2
-            (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM'
+            $kept.Count | Should Be 3
+            (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM,Unmeasured TV'
+            (@($kept | ForEach-Object { $_.access }) -join ',') | Should Be ',,geo'
             (Get-Content -LiteralPath $liveReport -Raw).Trim() | Should Be 'keep-me-untouched'
             @(Get-ChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue).Count | Should Be 1
         }

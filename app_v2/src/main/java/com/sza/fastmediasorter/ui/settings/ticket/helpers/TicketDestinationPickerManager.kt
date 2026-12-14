@@ -5,6 +5,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
@@ -78,7 +79,7 @@ class TicketDestinationPickerManager(
                 formatDirectLabel(
                     choice.directReceiverNames,
                     context.getString(R.string.ticket_inbox_destination_exchange_direct),
-                )
+                ) { name -> context.getString(R.string.ticket_inbox_destination_exchange_direct_named, name) }
             )
         } else {
             emptyList()
@@ -103,16 +104,7 @@ class TicketDestinationPickerManager(
     }
 
     private fun renderDirectStatus(status: TicketDirectChannelStatus, selected: TicketDestination) {
-        if (selected != TicketDestination.ExchangeDirect) {
-            directStatusView.isVisible = false
-            return
-        }
-        val messageRes = when (status) {
-            TicketDirectChannelStatus.NoReceiver,
-            TicketDirectChannelStatus.NotConfigured -> R.string.ticket_inbox_direct_reason_no_receiver
-            TicketDirectChannelStatus.Unreachable -> R.string.ticket_inbox_direct_reason_unavailable
-            is TicketDirectChannelStatus.Ready -> null
-        }
+        val messageRes = directStatusMessageRes(status, selected)
         directStatusView.isVisible = messageRes != null
         if (messageRes != null) {
             directStatusView.setText(messageRes)
@@ -120,9 +112,23 @@ class TicketDestinationPickerManager(
     }
 
     companion object {
-        /** S5554: uses the single ready computer's own name when known, else the generic "My computer" label. */
-        fun formatDirectLabel(receiverNames: List<String>, fallback: String): String =
-            receiverNames.singleOrNull()?.trim()?.ifEmpty { null } ?: fallback
+        @StringRes
+        fun directStatusMessageRes(status: TicketDirectChannelStatus, selected: TicketDestination): Int? {
+            if (selected != TicketDestination.ExchangeDirect) return null
+            return when (status) {
+                TicketDirectChannelStatus.NoReceiver,
+                TicketDirectChannelStatus.NotConfigured -> R.string.ticket_inbox_direct_reason_no_receiver
+                TicketDirectChannelStatus.Unreachable -> R.string.ticket_inbox_direct_reason_unavailable
+                is TicketDirectChannelStatus.Ready -> null
+            }
+        }
+
+        /** Formats the direct computer label with the receiver name when a single ready PC is known. */
+        fun formatDirectLabel(
+            receiverNames: List<String>,
+            fallback: String,
+            namedLabel: (String) -> String = { name -> "$fallback ($name)" },
+        ): String = receiverNames.singleOrNull()?.trim()?.ifEmpty { null }?.let(namedLabel) ?: fallback
 
         /**
          * S5554: omits the project code when the project's name is unique in the list, appending ` (key)`

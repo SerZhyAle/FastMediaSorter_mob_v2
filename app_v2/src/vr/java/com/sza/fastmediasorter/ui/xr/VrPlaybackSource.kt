@@ -19,8 +19,13 @@ sealed class VrPlaybackSource {
     /** True when the source has no duration, no position and no neighbour - see strategic §6 Q2. */
     abstract val isLive: Boolean
 
-    data class LocalFile(val file: File) : VrPlaybackSource() {
-        override val displayName: String get() = file.name
+    data class LocalFile(val file: File, val title: String? = null) : VrPlaybackSource() {
+        override val displayName: String get() = title?.takeIf { it.isNotBlank() } ?: file.name
+        override val isLive: Boolean get() = false
+    }
+
+    data class ContentUri(val uri: String, val title: String) : VrPlaybackSource() {
+        override val displayName: String get() = title.ifBlank { uri }
         override val isLive: Boolean get() = false
     }
 

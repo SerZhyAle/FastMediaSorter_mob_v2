@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.transfer
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.domain.transfer.TempFileManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -101,7 +102,9 @@ class DirectoryTreeTransferManager @Inject constructor(
                     progressCallback?.invoke(transferred, 0, entry.name)
                     val copied = copyEntry(entry.path, target, sourceStrategy, destinationStrategy)
                     if (copied.isFailure) {
-                        failures += "${entry.name}: ${copied.exceptionOrNull()?.message.orEmpty()}"
+                        val copyErr = copied.exceptionOrNull()
+                        PinRefusedFinder.find(copyErr)?.let { return@withContext Result.failure(it) }
+                        failures += "${entry.name}: ${copyErr?.message.orEmpty()}"
                         Timber.w("DirectoryTreeTransferManager: entry failed - ${entry.path}")
                     } else {
                         transferred++

@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.VisibleForTesting
 import com.sza.fastmediasorter.core.util.DeviceCapabilities
+import com.sza.fastmediasorter.core.util.GmsAvailabilityChecker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,8 +51,12 @@ class SettingsSearchDeviceFeatureGate @Inject constructor(
         DeviceCapabilities.isOcrSupported(context)
     }
 
+    private val hasPlayServices: Boolean by lazy(LazyThreadSafetyMode.NONE) {
+        GmsAvailabilityChecker.isPlayServicesPresent(context)
+    }
+
     fun isAvailable(key: String): Boolean =
-        decide(key, supportsPictureInPicture, hasAccelerometer, supportsOcr)
+        decide(key, supportsPictureInPicture, hasAccelerometer, supportsOcr, hasPlayServices)
 
     internal companion object {
         /** Pure decision table - extracted so the key->signal mapping is unit-testable without a Context. */
@@ -60,13 +65,16 @@ class SettingsSearchDeviceFeatureGate @Inject constructor(
             key: String,
             supportsPictureInPicture: Boolean,
             hasAccelerometer: Boolean,
-            supportsOcr: Boolean
+            supportsOcr: Boolean,
+            hasPlayServices: Boolean = true
         ): Boolean = when (key) {
             "rowEnablePip", "rowStreamsEnablePip" -> supportsPictureInPicture
             "rowFollowSystemRotation", "rowFollowSystemRotationPlayer" -> hasAccelerometer
             // On a device that fails DeviceCapabilities.isOcrSupported these rows are GONE in the UI,
             // so indexing them would produce dead search results.
             "rowCameraOcrTranslationEnabled", "rowCameraOcrOnly" -> supportsOcr
+            // Google Drive backup/restore requires Play Services (Credential Manager); hidden on Quest/AOSP.
+            "btnBackup", "btnRestore" -> hasPlayServices
             else -> true
         }
     }

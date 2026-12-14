@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.10 01:30</sub>
+<sub class="doc-stamp">26.12.13 22:51</sub>
 
 # Play publishing state
 
@@ -795,6 +795,25 @@ app signing key is the one Play re-signs the served APKs with, shown on the Cons
 The release-readiness check "Signing fingerprint confirmation" (`docs/RELEASE_READINESS_STANDARD.md`)
 compares a release against this table. Rung 1 of `GOOGLE-PLAY` asks for more than these fingerprints
 (countries, internal-testing join link, batches, verdicts) and is not judged by this section.
+
+### Android developer verification
+
+Read in Play Console > Manage account > Android developer verification on 2026-12-13, after the last
+registration (FMSAND-1079). A package name counts for a key only while the pair is registered here.
+
+| Application id | State | Registered keys | Covers |
+|----------------|-------|-----------------|--------|
+| `com.sza.fastmediasorter` | Registered | Play app signing key `C3:56:..:8E:7E` and release key `6A:A6:..:35:A6`, both Verified | Play installs, GitHub APKs of standard, noLegal and VR, the watch app |
+| `com.sza.fastmediasorter.watchface` | Registered | three keys registered earlier, and release key `6A:A6:..:35:A6` added 2026-12-14; all four Verified | watch face from Play, and an APK of it signed with the release key |
+| `com.sza.fastmediasorter.photos` | Registered 2026-12-13 | release key | GitHub APK |
+| `com.sza.fastmediasorter.legacy` | Registered 2026-12-13 | release key | GitHub APK |
+| `com.sza.fastmediasorter.lite` | Registered 2026-12-13 | release key | GitHub APK |
+
+- Not registered, because nothing is distributed under them: `.fdroid`, `.debug`, `.staging`.
+- **A new application id.** Add the package name and the release key SHA-256 on the same console page. When
+  Google asks for proof of ownership, it shows a snippet: build any APK with that application id, put the
+  snippet into `assets/adi-registration.properties`, sign it with the release key and upload it there. The
+  proof APK is never distributed. `.photos` was accepted without one.
 
 ---
 

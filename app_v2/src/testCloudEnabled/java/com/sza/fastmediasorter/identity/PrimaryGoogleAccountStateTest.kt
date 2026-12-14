@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.identity
 
 import android.content.Context
+import com.sza.fastmediasorter.core.util.GmsAvailabilityChecker
 import com.sza.fastmediasorter.data.identity.transfer.TransferableSignInWriter
 import com.sza.fastmediasorter.domain.identity.GoogleAccessToken
 import com.sza.fastmediasorter.domain.identity.GoogleScope
@@ -13,8 +14,11 @@ import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
 import com.sza.fastmediasorter.domain.identity.transfer.TransferableSignInProviderKeys
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -328,6 +332,34 @@ class PrimaryGoogleAccountStateTest {
             val token = repo.getAccessToken(scopes)
 
             assertEquals(expectedToken.token, token?.token)
+        }
+
+    @Test
+    fun `signInPrimary uses recheckFor return value even when cached GMS status stays OK`() =
+        runTest(UnconfinedTestDispatcher()) {
+            coEvery { store.load() } returns null
+            repo = buildRepo()
+            mockkObject(GmsAvailabilityChecker)
+            try {
+                GmsAvailabilityChecker.resetStatusForTest()
+                every {
+                    GmsAvailabilityChecker.recheckFor(
+                        any(),
+                        GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER
+                    )
+                } returns GmsAvailabilityChecker.Status.UNAVAILABLE
+
+                val result = repo.signInPrimary(context, scopes)
+
+                assertEquals(IdentitySignInResult.Failed(IdentityFailureReason.PlayServicesUnavailable), result)
+                assertEquals(
+                    PrimaryGoogleAccountState.Error(IdentityFailureReason.PlayServicesUnavailable),
+                    repo.state.value
+                )
+            } finally {
+                unmockkObject(GmsAvailabilityChecker)
+                GmsAvailabilityChecker.resetStatusForTest()
+            }
         }
 
     // endregion

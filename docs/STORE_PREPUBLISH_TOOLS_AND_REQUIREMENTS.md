@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.18 15:45</sub>
+<sub class="doc-stamp">26.12.13 13:00</sub>
 
 # Pre-publication testing tools and requirements for eight distribution channels
 
@@ -78,8 +78,16 @@ How to read this file: entries marked **[Verified 2026-09-21]** were read live f
 
 ### Requirements (current)
 
+- **Account**: Samsung account, then Seller Portal registration (private or corporate seller), then **commercial seller status, which free apps need too**. The name must match the government ID exactly; the seller country cannot be changed later; an email on a public domain must be explained in the request. No page states that a private seller is exempt from the business documents. **[Verified 2026-12-13]** (prepare.html)
+- **Binary**: APK or AAB. For an AAB "Galaxy Store must manage the signing key" (own key uploaded, or Samsung's). Debugging off. All binaries of one app carry one signing key, each update a higher version code. **[Verified 2026-12-13]** (launch.html, self-check-list-galaxy.html; one-key rule read from a search summary only)
+- **Developer verification**: a binary whose package and key are not registered with Google's Android developer verification cannot be distributed in the countries that enforce it. **[Verified 2026-12-13]** (Content Publish API reference)
+- **Text limits are bytes, not characters**: title 100, short description 40, long description 4000, release notes 4000, support email 100, support and privacy URLs 200. No emoji. Default language English when the app is sold in two or more countries. **[Verified 2026-12-13]** (Content Publish API reference, self-check list, fastlane blog post)
+- **Images**: icon PNG 512x512 up to 1024 KB; 4-8 screenshots, JPG or PNG, 320-3840 px, at most 2:1; hero image 1200x675 only for Games. The registered name and icon must equal what the device shows. **[Verified 2026-12-13]** (same pages)
+- **Age rating**: 0, 4, 12, 16 or 18, mandatory. No page names IARC. **[Verified 2026-12-13]**
+- **Distribution guide lines that touch this app** (distribution-guide.html): 1.1.8 no automatic self-update; 1.2.8 and 3.2.2 no download of other apps; 1.3.7 metadata must not promote other app stores; 1.4.2 no change of the device's default settings; 3.1.2 privacy policy URL for an app that accesses user data. Nothing found on home-screen apps, donations or GitHub links. **[Verified 2026-12-13]**
+- **Automation**: the first version is published by hand; then the Content Publish API or Samsung's `galaxystore` fastlane plugin (2026-11-13) uploads binaries and texts, submits and runs a staged rollout. Language folders are Galaxy codes (`ENG`, `RUS`, `UKR`). **[Verified 2026-12-13]**
 - Commercial seller approval "can take several days"; D-U-N-S and international bank verification up to 10 business days; documents in English (or Korean for KR citizens). **[Verified 2026-09-21]**
-- Review/certification of each binary by Samsung; listing metadata, content rating questionnaire and privacy policy handled through Seller Portal; precise listing-asset pixel specs live in Seller Portal help, not on the public overview page - re-check inside Seller Portal at submission. **[Verified at structure level 2026-09-21]**
+- Review/certification of each binary by Samsung; listing metadata, content rating questionnaire and privacy policy handled through Seller Portal; how long the app review takes is not published. **[Verified at structure level 2026-09-21]**
 
 ---
 
@@ -167,7 +175,7 @@ How to read this file: entries marked **[Verified 2026-09-21]** were read live f
 - **Play phone**: confirm `targetSdk` of the shipping `standard` flavor is >= 36 before the 2026-08-31 deadline (compileSdk is 37 per the project operations index, so the headroom exists); keep the pre-launch report green per release (operator slice already exists: `store_assets/PLAY_CONSOLE_CHECKLIST.md`).
 - **Play Wear**: WO-G7 (same package + signing key for phone and wear) and the WO-V visual rules map onto S3362 (wear standard store first pass); 64-bit wear ABI check before 2026-09-15. Automated by S3364: WO-G7 identity parity runs as `scripts/quality/assert-wear-phone-identity-parity.ps1` and the 64-bit ABI as `scripts/quality/assert-wear-64bit-abi.ps1`, both in the release-scope gate batch; the WO-V visual rules stay manual.
 - **Meta (S0555 / S0556)**: VRC packaging limits (APK < 1 GB) need a size measurement of the `vr` flavor APK; the OpenXR diagnostic renderer needs a 72 Hz sustained check with OVR Metrics; entitlement check and privacy-policy URL are submission blockers. Automated by S3364: the packaging limits run as `scripts/quality/assert-meta-packaging-limits.ps1` (APK size, OBB size, signature scheme v2, arm64-v8a) in the release-scope gate batch; the 72 Hz OVR Metrics pass, the entitlement check and the privacy-policy URL stay manual.
-- **Samsung (S0775)**: RTL is the cheapest way to prove portrait/landscape and foldable behavior on Samsung hardware without owning it.
+- **Samsung (FMSAND-0775)**: listing texts, upload checklist and policy pre-check are ready in `store_assets/GALAXY_STORE_CHECKLIST.md`; the seller account is the blocker. RTL is the cheapest way to prove portrait/landscape and foldable behavior on Samsung hardware without owning it.
 - **winget / Microsoft Store / Edge / Chrome**: no deliverable of this repository ships through these channels today (the desktop companion lives in a separate repo); treat this file as the entry point when those publications start.
 
 ## Sources
@@ -182,6 +190,12 @@ How to read this file: entries marked **[Verified 2026-09-21]** were read live f
 - MQDH deploy docs: https://developers.meta.com/horizon/documentation/native/ (Deploy build on headset, 2026-04-17) [Verified via search 2026-09-21]
 - Samsung RTL: https://developer.samsung.com/remote-test-lab [Verified 2026-09-21]
 - Galaxy Store overview: https://developer.samsung.com/galaxy-store/overview.html [Verified 2026-09-21]
+- Galaxy Store seller account: https://developer.samsung.com/galaxy-store/prepare.html [Verified 2026-12-13]
+- Galaxy Store launch: https://developer.samsung.com/galaxy-store/launch.html [Verified 2026-12-13]
+- Galaxy Store distribution guide: https://developer.samsung.com/galaxy-store/distribution-guide.html [Verified 2026-12-13]
+- Galaxy Store self-check list: https://developer.samsung.com/galaxy-store/self-check-list-galaxy.html [Verified 2026-12-13]
+- Content Publish API reference: https://developer.samsung.com/galaxy-store/galaxy-store-developer-api/content-publish-api/reference.html [Verified 2026-12-13]
+- Galaxy Store fastlane plugin: https://developer.samsung.com/galaxy-store/galaxy-store-developer-api/fastlane-plugin/overview.html [Verified 2026-12-13]
 - winget manifests: https://learn.microsoft.com/windows/package-manager/package/manifest (2026-09-14) [Verified 2026-09-21]
 - winget-pkgs: https://github.com/microsoft/winget-pkgs [Verified 2026-09-21]
 - Komac: https://github.com/russellbanks/Komac [Verified 2026-09-21]

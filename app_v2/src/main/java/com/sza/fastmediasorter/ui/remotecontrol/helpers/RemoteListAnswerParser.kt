@@ -55,13 +55,16 @@ internal object RemoteListAnswerParser {
 
     private fun shareItem(obj: JsonObject): RemoteListRowItem {
         val name = obj.str("name")?.takeIf(String::isNotBlank)
-        val uri = obj.str("uri").orEmpty()
-        val display = name ?: uri
+        val folder = obj.str("folder")?.takeIf(String::isNotBlank)
+        val uri = obj.str("uri")?.takeIf(String::isNotBlank)
+        val state = obj.str("state")?.takeIf(String::isNotBlank)
+        val target = name ?: folder ?: uri.orEmpty()
+        val label = listOfNotNull(target.takeIf(String::isNotBlank), state).joinToString(" - ")
         return RemoteListRowItem(
-            id = display,
+            id = target,
             numericId = null,
-            label = display,
-            actionTarget = name ?: uri,
+            label = label,
+            actionTarget = target,
         )
     }
 

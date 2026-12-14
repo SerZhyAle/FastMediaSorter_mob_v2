@@ -1,16 +1,17 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.app.Activity
 import android.content.Context
-import android.print.PrintAttributes
-import android.print.PrintManager
+import android.content.ContextWrapper
 import android.webkit.WebView
+import com.sza.fastmediasorter.ui.player.print.PrintDispatchActivity
 import timber.log.Timber
 
 /**
  * noLegal Office print adapter (S0301 Phase 05).
  *
  * The embedded Office viewer renders documents into a read-only [WebView]; this adapter prints
- * exactly that rendered surface through Android's framework [PrintManager] +
+ * exactly that rendered surface through [PrintDispatchActivity] (plain [Activity] context) +
  * [WebView.createPrintDocumentAdapter]. This keeps Office printing on a real document path
  * instead of pretending every Office file is a PDF, and it never mutates the source file.
  *
@@ -20,29 +21,38 @@ import timber.log.Timber
 internal class OfficeDocumentPrintAdapter {
 
     /**
-     * Dispatch a print job for [webView]'s current content.
+     * Dispatch a print job for [webView]'s current content through [PrintDispatchActivity].
      *
-     * @return true when a job was handed to the framework PrintManager; false when printing is
-     * not possible (no PrintManager available). Any failure degrades gracefully without crashing.
+     * @return true when the print trampoline activity was launched; false when no live [Activity]
+     * context is available or dispatch fails. Any failure degrades gracefully without crashing.
      */
     fun print(webView: WebView, jobName: String): Boolean {
-        val context: Context = webView.context
-        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
-        if (printManager == null) {
-            Timber.w("OfficeDocumentPrintAdapter: PRINT_SERVICE unavailable")
+        val activity = findLiveActivity(webView.context)
+        if (activity == null) {
+            Timber.w("OfficeDocumentPrintAdapter: live Activity context unavailable")
             return false
         }
         return runCatching {
             val adapter = webView.createPrintDocumentAdapter(jobName)
-            printManager.print(
-                jobName,
-                adapter,
-                PrintAttributes.Builder().build(),
+            PrintDispatchActivity.startAdapter(
+                context = activity,
+                jobLabel = jobName,
+                adapter = adapter,
             )
-            true
         }.getOrElse { error ->
             Timber.w(error, "OfficeDocumentPrintAdapter: failed to dispatch print job")
             false
         }
+    }
+
+    private fun findLiveActivity(context: Context): Activity? {
+        var current: Context? = context
+        while (current is ContextWrapper) {
+            if (current is Activity) {
+                return current.takeUnless { it.isFinishing || it.isDestroyed }
+            }
+            current = current.baseContext
+        }
+        return (current as? Activity)?.takeUnless { it.isFinishing || it.isDestroyed }
     }
 }

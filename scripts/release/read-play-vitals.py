@@ -73,6 +73,9 @@ MEMORY_SETS = {
 RATE_BREAKDOWNS = {"overall": [], "byVersionCode": ["versionCode"], "byDeviceModel": ["deviceModel"]}
 MEMORY_DIMENSIONS = ["deviceRamBucket", "appState"]
 STACK_FRAMES = 8
+# The service answers a stray HTTP 503 now and then, and one of them used to lose the whole read. The
+# client backs off on 5xx and rate limits only, so a missing permission is still reported at once.
+API_RETRIES = 4
 
 
 class ReaderError(Exception):
@@ -175,7 +178,7 @@ def fetch_issue_reports(vitals, app, issues_response, start, end):
         if not cluster:
             continue
         reports[cluster] = vitals.errors().reports().search(
-            parent=app, filter=f'errorIssueId = "{cluster}"', pageSize=1, **interval_params(start, end)).execute()
+            parent=app, filter=f'errorIssueId = "{cluster}"', pageSize=1, **interval_params(start, end)).execute(num_retries=API_RETRIES)
     return reports
 
 
@@ -184,7 +187,7 @@ def paged(call_factory, key):
     items = []
     token = None
     while True:
-        response = call_factory(token).execute()
+        response = call_factory(token).execute(num_retries=API_RETRIES)
         items.extend(response.get(key, []) or [])
         token = response.get("nextPageToken")
         if not token:
@@ -215,20 +218,20 @@ def fetch_raw(service, args):
         return paged(call, "rows")
 
     for key, (attribute, metric_set, stem) in RATE_SETS.items():
-        got = resource(attribute).get(name=f"{app}/{metric_set}").execute()
+        got = resource(attribute).get(name=f"{app}/{metric_set}").execute(num_retries=API_RETRIES)
         raw["freshness"][key] = got
         start, end = window_for(got, args.days)
         for breakdown, dimensions in RATE_BREAKDOWNS.items():
             raw["queries"][f"{key}.{breakdown}"] = query(attribute, metric_set, start, end, dimensions, rate_metrics(stem))
 
     attribute, metric_set = LMK_SET
-    got = resource(attribute).get(name=f"{app}/{metric_set}").execute()
+    got = resource(attribute).get(name=f"{app}/{metric_set}").execute(num_retries=API_RETRIES)
     raw["freshness"]["lmkRate"] = got
     start, end = window_for(got, args.days)
     raw["queries"]["lmkRate.byVersionCode"] = query(attribute, metric_set, start, end, ["versionCode"], LMK_METRICS)
 
     for key, (attribute, metric_set, metric) in MEMORY_SETS.items():
-        got = resource(attribute).get(name=f"{app}/{metric_set}").execute()
+        got = resource(attribute).get(name=f"{app}/{metric_set}").execute(num_retries=API_RETRIES)
         raw["freshness"][key] = got
         start, end = window_for(got, args.days)
         raw["queries"][f"{key}.byRamBucketAppState"] = query(
@@ -247,7 +250,7 @@ def fetch_raw(service, args):
             params["pageToken"] = token
         return vitals.errors().issues().search(**params)
     # One page is the whole answer: the list is ordered and only the top of it reaches a ticket.
-    raw["errorIssues"] = issues(None).execute()
+    raw["errorIssues"] = issues(None).execute(num_retries=API_RETRIES)
     raw["errorReports"] = fetch_issue_reports(vitals, app, raw["errorIssues"], start, end)
 
     since = f'"{start.isoformat()}T00:00:00Z"'
@@ -398,7 +401,8 @@ def read_live(args):
     try:
         creds = service_account.Credentials.from_service_account_file(args.key, scopes=[SCOPE])
         service = build("playdeveloperreporting", "v1beta1", credentials=creds,
-                        cache_discovery=False, static_discovery=False)
+                        cache_discovery=False, static_discovery=False,
+                        num_retries=API_RETRIES)
         return fetch_raw(service, args)
     except HttpError as exc:
         raise ReaderError(describe_http_error(exc.resp.status, exc.content)) from exc

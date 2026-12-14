@@ -410,10 +410,15 @@ class SftpClient @Inject constructor(
 
         // Retry with fresh connection if retriable error (skip for thumbnail reads)
         val exception = firstResult.exceptionOrNull()
-        val shouldRetry = allowRetry && (
-            exception is IOException ||
-                (exception is SftpException && (exception.id == ChannelSftp.SSH_FX_FAILURE || exception.id == ChannelSftp.SSH_FX_BAD_MESSAGE))
-            )
+        // Never treat PIN refusal, host-key change, or local-network refusal (all IOException subclasses)
+        // as transient download errors.
+        val shouldRetry = allowRetry &&
+            exception != null &&
+            !SftpConnectionPool.stopsReconnect(exception) &&
+            (
+                exception is IOException ||
+                    (exception is SftpException && (exception.id == ChannelSftp.SSH_FX_FAILURE || exception.id == ChannelSftp.SSH_FX_BAD_MESSAGE))
+                )
 
         return if (firstResult.isFailure && shouldRetry) {
             Timber.d("SFTP: Invalidating connection and retrying readFileBytesRange: $remotePath")
@@ -511,9 +516,11 @@ class SftpClient @Inject constructor(
     )
 
     private fun isRetriableDownloadFailure(ex: Throwable): Boolean =
-        ex is IndexOutOfBoundsException ||
-            (ex is SftpException && (ex.id == ChannelSftp.SSH_FX_FAILURE || ex.id == ChannelSftp.SSH_FX_BAD_MESSAGE)) ||
-            ex is IOException
+        !SftpConnectionPool.stopsReconnect(ex) && (
+            ex is IndexOutOfBoundsException ||
+                (ex is SftpException && (ex.id == ChannelSftp.SSH_FX_FAILURE || ex.id == ChannelSftp.SSH_FX_BAD_MESSAGE)) ||
+                ex is IOException
+            )
 
     private suspend fun downloadAttempt(
         request: DownloadRequest,
@@ -748,7 +755,10 @@ class SftpClient @Inject constructor(
         expectedFingerprint: String? = null
     ): Result<String?> =
         reachabilityGate.localNetworkRefusal("SFTP", host)?.let { Result.failure<String?>(it) }
-            ?: SftpConnectionTester.testConnection(host, port, username, password, expectedFingerprint)
+            ?: SftpConnectionTester.testConnection(
+                host, port, username, password, expectedFingerprint,
+                router = tunnelRouter.get(), client = accountClient.get(),
+            )
 
     /**
      * Opens a session of its own that proves [root] with [pin] and stats the root: the check an attach runs
@@ -772,12 +782,8 @@ class SftpClient @Inject constructor(
         expectedFingerprint: String? = null
     ): Result<String?> = reachabilityGate.localNetworkRefusal("SFTP", host)?.let { Result.failure<String?>(it) }
         ?: SftpConnectionTester.testConnectionWithPrivateKey(
-            host,
-            port,
-            username,
-            privateKey,
-            passphrase,
-            expectedFingerprint
+            host, port, username, privateKey, passphrase, expectedFingerprint,
+            router = tunnelRouter.get(), client = accountClient.get(),
         )
 
     private fun ensureDirectoryExists(channel: ChannelSftp, remotePath: String) =

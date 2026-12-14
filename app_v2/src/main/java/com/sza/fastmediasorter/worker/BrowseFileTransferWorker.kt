@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.notification.NotificationIcons
 import com.sza.fastmediasorter.core.notification.NotificationIds
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.transfer.CloudFileHandle
 import com.sza.fastmediasorter.data.transfer.DirectoryOperationRefusal
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
@@ -31,6 +32,7 @@ import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import com.sza.fastmediasorter.domain.usecase.hostKeyMismatch
+import com.sza.fastmediasorter.domain.usecase.isPinRefused
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.browse.helpers.refusalMessage
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
@@ -291,68 +293,22 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         fileResult: FileOperationResult,
     ): BrowseFileTransferTerminalEvent {
         return when (fileResult) {
-            is FileOperationResult.Success -> {
-                val dirOutcome = runDirectoryOperations(request)
-                val fallbackPaths = fileResult.softDeleteFallbackPaths
-                val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, fallbackPaths.toSet())
-                if (dirOutcome.failedCount > 0) {
-                    BrowseFileTransferTerminalEvent.PartialSuccess(
-                        workId = id.toString(),
-                        operationType = request.operationType,
-                        processedCount = fileResult.processedCount + dirOutcome.succeededCount,
-                        failedCount = dirOutcome.failedCount,
-                        details = mergeErrorDetails(dirOutcome.errors),
-                        undoOperation = undo,
-                        skippedCount = fileResult.skippedCount,
-                        skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
-                        destinationName = request.destinationName,
-                        softDeleteFallbackCount = fallbackPaths.size,
-                    )
-                } else {
-                    BrowseFileTransferTerminalEvent.Success(
-                        workId = id.toString(),
-                        operationType = request.operationType,
-                        processedCount = fileResult.processedCount + dirOutcome.succeededCount,
-                        undoOperation = undo,
-                        skippedCount = fileResult.skippedCount,
-                        skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
-                        destinationName = request.destinationName,
-                        softDeleteFallbackCount = fallbackPaths.size,
-                    )
-                }
-            }
-            is FileOperationResult.PartialSuccess -> {
-                // S2586: the walk is gated on the destination being writable, not on the file half
-                // succeeding - a partial write proves the destination reachable, and the branches where
-                // it truly is not (Failure, AuthenticationRequired, PermissionRequired) are separate.
-                val dirOutcome = runDirectoryOperations(request)
-                BrowseFileTransferTerminalEvent.PartialSuccess(
-                    workId = id.toString(),
-                    operationType = request.operationType,
-                    processedCount = fileResult.processedCount + dirOutcome.succeededCount,
-                    failedCount = fileResult.failedCount + dirOutcome.failedCount,
-                    details = mergeErrorDetails(fileResult.errors, dirOutcome.errors),
-                    // FileOperationResult.PartialSuccess carries deletedPaths, not copiedFilePaths, so the
-                    // file half has nothing to reverse; undoing the folders alone would be the partial undo
-                    // S1326 refuses to build.
-                    undoOperation = null,
-                    skippedCount = fileResult.skippedCount,
-                    skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
-                    hostKeyExpected = fileResult.hostKeyMismatch()?.first,
-                    hostKeyActual = fileResult.hostKeyMismatch()?.second,
-                    destinationName = request.destinationName,
-                    softDeleteFallbackCount = fileResult.softDeleteFallbackPaths.size,
-                )
-            }
-            is FileOperationResult.Failure -> BrowseFileTransferTerminalEvent.Failure(
-                workId = id.toString(),
-                operationType = request.operationType,
-                message = fileResult.error,
-                details = fileResult.formatArgs.firstOrNull()?.toString(),
-                hostKeyExpected = fileResult.hostKeyMismatch()?.first,
-                hostKeyActual = fileResult.hostKeyMismatch()?.second,
-                destinationName = request.destinationName,
+            is FileOperationResult.Success -> buildSuccessTerminalEvent(
+                id.toString(),
+                request,
+                fileResult,
+                runDirectoryOperations(request)
             )
+            is FileOperationResult.PartialSuccess -> {
+                val filePinRefused = fileResult.isPinRefused()
+                val dirOutcome = if (filePinRefused) {
+                    DirectoryOutcome(pinRefused = true)
+                } else {
+                    runDirectoryOperations(request)
+                }
+                buildPartialTerminalEvent(id.toString(), request, fileResult, dirOutcome, filePinRefused)
+            }
+            is FileOperationResult.Failure -> buildFailureTerminalEvent(id.toString(), request, fileResult)
             is FileOperationResult.AuthenticationRequired -> BrowseFileTransferTerminalEvent.AuthenticationRequired(
                 workId = id.toString(),
                 operationType = request.operationType,
@@ -383,8 +339,9 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         var entriesProcessed = 0
         val errors = mutableListOf<String>()
         val succeededSources = mutableListOf<String>()
+        var pinRefused = false
         val job = currentCoroutineContext()[Job]
-        directorySources.forEach { source ->
+        for (source in directorySources) {
             currentCoroutineContext().ensureActive()
             val onEntry: (Int, Int, String) -> Unit = { processed, total, entryName ->
                 // The walk is not a suspending caller, so cancellation is surfaced by throwing from
@@ -402,11 +359,18 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                     directoryOperationHandler.executeDeleteDirectory(source.path, onEntry)
                 else -> kotlin.Result.failure(IllegalArgumentException("Unsupported op=${request.operationType}"))
             }
-            result.onSuccess { count ->
+            val failure = result.exceptionOrNull()
+            if (failure == null) {
+                val count = result.getOrDefault(0)
                 succeeded += if (request.operationType == FileOperationType.DELETE) count else 1
                 succeededSources += source.path
+            } else {
+                errors += directoryFailureText(failure, source.displayName)
+                if (PinRefusedFinder.isPinRefused(failure)) {
+                    pinRefused = true
+                    break
+                }
             }
-                .onFailure { errors += directoryFailureText(it, source.displayName) }
         }
         return DirectoryOutcome(
             succeededCount = succeeded,
@@ -414,19 +378,9 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             entriesProcessed = entriesProcessed,
             errors = errors,
             succeededSources = succeededSources,
+            pinRefused = pinRefused,
         ).also { directoryOutcome = it }
     }
-
-    /**
-     * S2586: caps the merged error text once, over every source list together, so a merge of two halves
-     * honours [MAX_ERROR_DETAILS] instead of doubling it.
-     */
-    private fun mergeErrorDetails(vararg errorLists: List<String>): String? =
-        errorLists.asSequence()
-            .flatten()
-            .take(MAX_ERROR_DETAILS)
-            .joinToString("\n")
-            .ifBlank { null }
 
     /**
      * S1325: a refusal carries a reason the user can act on, so it is translated here instead of
@@ -645,13 +599,18 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             }
             is BrowseFileTransferTerminalEvent.PartialSuccess -> {
                 builder.setContentTitle(context.getString(R.string.browse_transfer_notif_title_done))
-                applyResultText(
-                    builder,
+                val partialSummary = if (event.pinRefused) {
+                    context.getString(R.string.error_network_pin_refused)
+                } else {
                     context.getString(
                         R.string.error_some_operations_failed,
                         event.failedCount,
                         event.processedCount + event.failedCount,
-                    ),
+                    )
+                }
+                applyResultText(
+                    builder,
+                    partialSummary,
                     event.details,
                     TransferSkipSummary.format(context, event.skippedCount, event.skippedNames),
                 )
@@ -670,8 +629,10 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                 // unreachable", ..) and the in-app error surface shows it. The notification used a
                 // fixed string instead, so a user who had left the app - the case the background
                 // worker exists for - learned only that something failed, not what to fix.
-                val reason = event.message.ifBlank {
-                    context.getString(R.string.browse_transfer_notif_text_failed)
+                val reason = when {
+                    event.pinRefused -> context.getString(R.string.error_network_pin_refused)
+                    event.message.isNotBlank() -> event.message
+                    else -> context.getString(R.string.browse_transfer_notif_text_failed)
                 }
                 builder.setContentText(reason)
                 // A reason can exceed one collapsed line; without BigTextStyle it is truncated
@@ -764,11 +725,10 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         }
     }
 
-    companion object {
+    private companion object {
         private const val CHANNEL_ID = "browse_file_transfer_channel"
         private const val NOTIF_ID_PROGRESS = NotificationIds.BROWSE_TRANSFER_PROGRESS
         private const val RESULT_TIMEOUT_MS = 20 * 60 * 1000L
-        private const val MAX_ERROR_DETAILS = 5
         private const val PROGRESS_PERCENT_MAX = 100
 
         // S1226: minimum gap between published progress updates. The copy layer emits per buffer
@@ -782,6 +742,106 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             // S1861: wear:// joins the list so the paired-watch destination reaches the transport
             // branch with its scheme intact instead of being resolved as a relative directory.
             listOf("smb://", "sftp://", "ftp://", "cloud://", "content://", "wear://")
+    }
+}
+
+private const val MAX_ERROR_DETAILS = 5
+
+private fun buildSuccessTerminalEvent(
+    workId: String,
+    request: BrowseFileTransferRequest,
+    fileResult: FileOperationResult.Success,
+    dirOutcome: DirectoryOutcome,
+): BrowseFileTransferTerminalEvent {
+    val fallbackPaths = fileResult.softDeleteFallbackPaths
+    val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, fallbackPaths.toSet())
+    return if (dirOutcome.failedCount > 0) {
+        BrowseFileTransferTerminalEvent.PartialSuccess(
+            workId = workId,
+            operationType = request.operationType,
+            processedCount = fileResult.processedCount + dirOutcome.succeededCount,
+            failedCount = dirOutcome.failedCount,
+            details = dirOutcome.errors.take(MAX_ERROR_DETAILS)
+                .joinToString("\n")
+                .ifBlank { null },
+            undoOperation = undo,
+            skippedCount = fileResult.skippedCount,
+            skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
+            destinationName = request.destinationName,
+            softDeleteFallbackCount = fallbackPaths.size,
+            pinRefused = dirOutcome.pinRefused,
+            pinRefusedResourceId = if (dirOutcome.pinRefused) pinRefusedResourceId(request) else null,
+        )
+    } else {
+        BrowseFileTransferTerminalEvent.Success(
+            workId = workId,
+            operationType = request.operationType,
+            processedCount = fileResult.processedCount + dirOutcome.succeededCount,
+            undoOperation = undo,
+            skippedCount = fileResult.skippedCount,
+            skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
+            destinationName = request.destinationName,
+            softDeleteFallbackCount = fallbackPaths.size,
+        )
+    }
+}
+
+private fun buildPartialTerminalEvent(
+    workId: String,
+    request: BrowseFileTransferRequest,
+    fileResult: FileOperationResult.PartialSuccess,
+    dirOutcome: DirectoryOutcome,
+    filePinRefused: Boolean,
+): BrowseFileTransferTerminalEvent.PartialSuccess {
+    val anyPinRefused = filePinRefused || dirOutcome.pinRefused
+    val mergedDetails = (fileResult.errors.asSequence() + dirOutcome.errors.asSequence())
+        .take(MAX_ERROR_DETAILS)
+        .joinToString("\n")
+        .ifBlank { null }
+    return BrowseFileTransferTerminalEvent.PartialSuccess(
+        workId = workId,
+        operationType = request.operationType,
+        processedCount = fileResult.processedCount + dirOutcome.succeededCount,
+        failedCount = fileResult.failedCount + dirOutcome.failedCount,
+        details = mergedDetails,
+        undoOperation = null,
+        skippedCount = fileResult.skippedCount,
+        skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
+        hostKeyExpected = fileResult.hostKeyMismatch()?.first,
+        hostKeyActual = fileResult.hostKeyMismatch()?.second,
+        destinationName = request.destinationName,
+        softDeleteFallbackCount = fileResult.softDeleteFallbackPaths.size,
+        pinRefused = anyPinRefused,
+        pinRefusedResourceId = if (anyPinRefused) pinRefusedResourceId(request) else null,
+    )
+}
+
+private fun buildFailureTerminalEvent(
+    workId: String,
+    request: BrowseFileTransferRequest,
+    fileResult: FileOperationResult.Failure,
+): BrowseFileTransferTerminalEvent.Failure {
+    val pinRefused = fileResult.isPinRefused()
+    return BrowseFileTransferTerminalEvent.Failure(
+        workId = workId,
+        operationType = request.operationType,
+        message = fileResult.error,
+        details = fileResult.formatArgs.firstOrNull()?.toString(),
+        hostKeyExpected = fileResult.hostKeyMismatch()?.first,
+        hostKeyActual = fileResult.hostKeyMismatch()?.second,
+        destinationName = request.destinationName,
+        pinRefused = pinRefused,
+        pinRefusedResourceId = if (pinRefused) pinRefusedResourceId(request) else null,
+    )
+}
+
+private fun pinRefusedResourceId(request: BrowseFileTransferRequest): Long? {
+    val sourceIsSftp = request.sources.any { it.path.startsWith("sftp:", ignoreCase = true) }
+    val destIsSftp = request.destinationPath.startsWith("sftp:", ignoreCase = true)
+    return when {
+        sourceIsSftp && !destIsSftp -> request.sourceResourceId
+        !sourceIsSftp && destIsSftp -> request.destinationResourceId ?: request.sourceResourceId
+        else -> request.sourceResourceId
     }
 }
 
@@ -799,6 +859,7 @@ private data class DirectoryOutcome(
     val errors: List<String> = emptyList(),
     /** S1326: source paths of the folders that fully succeeded, for the undo record. */
     val succeededSources: List<String> = emptyList(),
+    val pinRefused: Boolean = false,
 )
 
 /**

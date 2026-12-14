@@ -65,6 +65,12 @@ interface RemoteVerbHandler {
     /** The request in the phone's own words for the consent prompt, arguments included (REMOTE-CONTROL rule 10). */
     fun describe(context: Context, args: JsonObject): String
 
+    /**
+     * Suspend variant of [describe] for handlers that look up local state before showing the
+     * consent prompt.
+     */
+    suspend fun describeForPrompt(context: Context, args: JsonObject): String = describe(context, args)
+
     /** Runs with arguments the decider already checked against [RemoteVerbSpec.args]. */
     suspend fun run(args: JsonObject): RemoteCommandAnswer
 
