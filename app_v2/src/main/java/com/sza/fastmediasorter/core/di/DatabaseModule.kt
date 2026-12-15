@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.core.storage.StorageFullGate
 import com.sza.fastmediasorter.core.util.CachedMediaMetadataExtractor
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.AppLaunchPanelTileDao
+import com.sza.fastmediasorter.data.local.db.AutoSortRuleDao
 import com.sza.fastmediasorter.data.local.db.CachedFileListDao
 import com.sza.fastmediasorter.data.local.db.DeviceProfileDao
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
@@ -53,6 +54,7 @@ import com.sza.fastmediasorter.data.local.db.MIGRATION_62_63
 import com.sza.fastmediasorter.data.local.db.MIGRATION_63_64
 import com.sza.fastmediasorter.data.local.db.MIGRATION_64_65
 import com.sza.fastmediasorter.data.local.db.MIGRATION_65_66
+import com.sza.fastmediasorter.data.local.db.MIGRATION_66_67
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsDao
 import com.sza.fastmediasorter.data.local.db.NetworkMeasurementDao
 import com.sza.fastmediasorter.data.local.db.PendingRevocationDao
@@ -187,7 +189,8 @@ object DatabaseModule {
                 MIGRATION_62_63,
                 MIGRATION_63_64,
                 MIGRATION_64_65,
-                MIGRATION_65_66
+                MIGRATION_65_66,
+                MIGRATION_66_67
             )
             // No fallbackToDestructiveMigration: a missing/failed migration now throws and is routed
             // through provideAppDatabase's recovery (backup + reset + user notice), not a silent
@@ -369,5 +372,11 @@ object DatabaseModule {
     @Singleton
     fun provideLauncherCellConfigDao(database: AppDatabase): LauncherCellConfigDao {
         return database.launcherCellConfigDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAutoSortRuleDao(database: AppDatabase): AutoSortRuleDao {
+        return database.autoSortRuleDao()
     }
 }

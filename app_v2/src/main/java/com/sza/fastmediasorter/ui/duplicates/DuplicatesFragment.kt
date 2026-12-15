@@ -1,10 +1,12 @@
 package com.sza.fastmediasorter.ui.duplicates
 
+import android.app.Activity
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -21,7 +23,10 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.FragmentDuplicatesBinding
+import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
+import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.compare.PhotoCompareActivity
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,6 +41,19 @@ class DuplicatesFragment : Fragment() {
 
     private val viewModel: DuplicatesViewModel by viewModels()
     private lateinit var adapter: DuplicateGroupAdapter
+
+    private val comparePhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val removed = result.data
+                ?.getStringArrayListExtra(PhotoCompareActivity.EXTRA_RESULT_REMOVED_PATHS)
+                .orEmpty()
+            if (removed.isNotEmpty()) {
+                viewModel.onFilesRemovedExternally(removed)
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -83,9 +101,26 @@ class DuplicatesFragment : Fragment() {
     private fun setupRecyclerView() {
         adapter = DuplicateGroupAdapter(
             onToggleSelection = { file -> viewModel.toggleFileSelection(file.path) },
-            onSelectRange = { paths -> viewModel.selectFileRange(paths) }
+            onSelectRange = { paths -> viewModel.selectFileRange(paths) },
+            onCompareGroup = { group -> launchCompareForGroup(group) },
         )
         binding.rvDuplicates.adapter = adapter
+    }
+
+    private fun launchCompareForGroup(group: DuplicateGroup) {
+        val state = viewModel.state.value
+        val pair = ComparePhotoPolicy.selectDuplicatePair(group.files, state.selectedFilePaths)
+        if (pair == null) {
+            Toast.makeText(requireContext(), R.string.compare_requires_two_images, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = PhotoCompareActivity.createIntent(
+            context = requireContext(),
+            first = pair.first,
+            second = pair.second,
+            fallbackResourceId = state.pinnedResourceId,
+        )
+        comparePhotoLauncher.launch(intent)
     }
 
     private fun setupListeners() {

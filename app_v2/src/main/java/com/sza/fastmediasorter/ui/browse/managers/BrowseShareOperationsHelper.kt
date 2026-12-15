@@ -104,11 +104,15 @@ internal class BrowseShareOperationsHelper(
                 } else {
                     "*/*"
                 }
+                val hasPhotos = selectedFiles.any {
+                    it.type == com.sza.fastmediasorter.domain.model.MediaType.IMAGE
+                }
                 val content = ShareableContent(
                     uris = uris,
                     mime = mime,
                     mediaType = representative.type,
                     displayName = representative.name,
+                    containsPhotos = hasPhotos,
                 )
 
                 withContext(Dispatchers.Main) {

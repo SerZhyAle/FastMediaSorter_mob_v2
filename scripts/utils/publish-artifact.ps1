@@ -90,6 +90,7 @@ param(
 )
 
 . "$PSScriptRoot\project-paths.ps1"
+. "$PSScriptRoot\filedo-cli.ps1"
 
 function Copy-VersionedArtifact([string]$Directory) {
     if (-not $version -or -not $Directory) { return }
@@ -99,7 +100,7 @@ function Copy-VersionedArtifact([string]$Directory) {
     $versionedName = "${stem}_$version$extension"
     $destination = Join-Path $Directory $versionedName
     try {
-        Copy-Item -LiteralPath $Path[0] -Destination $destination -Force -ErrorAction Stop
+        Copy-FileDoItem -Source $Path[0] -Destination $destination -Replace -Permanent
     }
     catch {
         Write-Error "publish-artifact: version-named copy failed: $_" -ErrorAction Continue
@@ -112,7 +113,7 @@ function Copy-VersionedArtifact([string]$Directory) {
     Get-ChildItem -LiteralPath $Directory -File |
         Where-Object { $_.Name -match $superseded -and $_.Name -ne $versionedName } |
         ForEach-Object {
-            try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop }
+            try { Remove-FileDoItem -Path $_.FullName -Permanent }
             catch { Write-Warning "publish-artifact: superseded copy left in place: $($_.Exception.Message)" }
         }
 }
@@ -177,7 +178,7 @@ $commanderName = if ($Path.Count -eq 1 -and -not [string]::IsNullOrWhiteSpace($N
 $destPath = Join-Path $CommanderDir $commanderName
 
 try {
-    Copy-Item -LiteralPath $source.FullName -Destination $destPath -Force -ErrorAction Stop
+    Copy-FileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
 }
 catch {
     Write-Error "publish-artifact: Commander copy failed: $_" -ErrorAction Continue

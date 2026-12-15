@@ -114,6 +114,37 @@ class ExchangeRemoteVerbsTest {
     }
 
     @Test
+    fun `exchange status brackets ipv6 host before port`() = runTest {
+        val entry = DeviceExchangeAccountEntry("2001:db8::1", 9443, "alice", "dev-1", null, outgoing = true)
+        val accounts = mockk<DeviceExchangeAccountRepository> {
+            every { entries } returns flowOf(listOf(entry))
+        }
+        val tunnel = mockk<SftpServerTunnelManager> {
+            every { liveEntry } returns entry
+            every { liveConnectedSinceMillis } returns 1_700_000_000_000L
+        }
+        val receivers = mockk<ExchangeReceiverControlStreams>()
+        val remoteControl = mockk<RemoteControlRepository> {
+            every { listening } returns flowOf(false)
+        }
+        val sftpServer = mockk<SftpServerRepository> {
+            every { state } returns MutableStateFlow(SftpServerState.Stopped)
+            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = false))
+        }
+        val broadcast = mockk<BroadcastSourceController> {
+            every { state } returns MutableStateFlow(BroadcastState.Idle)
+        }
+        val settings = mockk<SettingsRepository> {
+            every { getSettings() } returns flowOf(AppSettings(enableScheduledOperations = false))
+        }
+
+        val verb = ExchangeStatusRemoteVerb(accounts, tunnel, receivers, remoteControl, sftpServer, broadcast, settings)
+        val answer = verb.run(JsonObject())
+
+        assertEquals("[2001:db8::1]:9443", requireNotNull(answer.data).get("server").asString)
+    }
+
+    @Test
     fun `resource list omits hidden resources and never emits credentials or pins`() = runTest {
         val visible = MediaResource(
             id = 1L,

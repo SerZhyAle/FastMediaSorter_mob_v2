@@ -1,8 +1,8 @@
-<sub class="doc-stamp">26.10.15 19:28</sub>
+<sub class="doc-stamp">26.12.15 12:02</sub>
 
 # Document registry - how a page gets announced
 
-`docs/DOCUMENT_REGISTRY.jsonl` is the source of truth for maintained documents and site pages.
+`dev/DOCUMENT_REGISTRY.jsonl` is the source of truth for maintained documents and site pages.
 `generate.ps1` renders `docs/DOCS_MAP.md` and `sitemap.xml` from it; `validate.ps1` guards it; both are
 invoked by the closure facade whenever a registered document changes. Never hand-edit the two
 generated files.
@@ -89,7 +89,7 @@ stay untouched.
    `pwsh -NoProfile -File scripts/site/generate-landing-pages.ps1`, which writes `index-<slug>.html`
    as finished HTML, so the PAGE-STYLE / PAGE-CONTENT / SITE-FAMILY-MAP gates keep reading real pages.
 6. Add the tag to the `languages` field (and `localized_urls`) of the `site-landing` and `user-guides`
-   records in `docs/DOCUMENT_REGISTRY.jsonl`, add `index-<slug>.html` to `site-landing`'s paths, then
+   records in `dev/DOCUMENT_REGISTRY.jsonl`, add `index-<slug>.html` to `site-landing`'s paths, then
    run `pwsh -NoProfile -File scripts/document_registry/generate.ps1` so `docs/DOCS_MAP.md` and
    `sitemap.xml` list the new pages, and `validate.ps1` to confirm.
 

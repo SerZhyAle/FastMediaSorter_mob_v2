@@ -6,6 +6,7 @@ import android.content.Intent
 import com.sza.fastmediasorter.core.game.GameLaunchIntents
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.ui.applaunchpanel.AppLaunchPanelActivity
+import com.sza.fastmediasorter.ui.autosort.AutoSortRulesActivity
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.calculator.CalculatorActivity
 import com.sza.fastmediasorter.ui.cameraocr.CameraOcrTranslateActivity
@@ -278,6 +279,10 @@ object AppLaunchPanelRouteIntents {
     fun scheduledTasks(context: Context): Intent =
         Intent(context, ScheduledOperationsActivity::class.java)
             .withWidgetEntryFlags()
+
+    fun autoSortRules(context: Context): Intent =
+        AutoSortRulesActivity.createIntent(context)
+            .withPanelFlags()
 
     private fun Intent.withPanelFlags(): Intent = addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 

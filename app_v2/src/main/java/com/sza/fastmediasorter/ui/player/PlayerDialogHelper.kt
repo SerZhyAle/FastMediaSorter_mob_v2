@@ -375,8 +375,10 @@ class PlayerDialogHelper(
             resolvedUnifiedCache,
             downloadNetworkFileUseCase,
             audioMetadataLoader = null,
-            audioMetadataCacheRepository = null
-        )
+            audioMetadataCacheRepository = null,
+        ).apply {
+            onMetadataChanged = { dialogCallback.onImageEditComplete() }
+        }
         safeShow(dialog)
     }
 

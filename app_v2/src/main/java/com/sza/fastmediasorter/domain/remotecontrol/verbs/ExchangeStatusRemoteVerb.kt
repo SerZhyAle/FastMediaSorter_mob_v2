@@ -53,7 +53,7 @@ class ExchangeStatusRemoteVerb @Inject constructor(
         val liveSince = if (tunnelEntry != null) tunnelSince else receiverLive?.second
         val connected = liveEntry != null && liveSince != null
         val fallbackEntry = entries.firstOrNull { it.outgoing } ?: entries.firstOrNull()
-        val server = (liveEntry ?: fallbackEntry)?.let { "${it.host}:${it.port}" }.orEmpty()
+        val server = (liveEntry ?: fallbackEntry)?.let { formatHostPort(it.host, it.port) }.orEmpty()
         val since = liveSince?.takeIf { connected }?.let { Instant.ofEpochMilli(it).toString() }.orEmpty()
         val functions = activeFunctions(entries)
         return RemoteCommandAnswer.done(
@@ -81,6 +81,17 @@ class ExchangeStatusRemoteVerb @Inject constructor(
     }
 
     companion object {
+        internal fun formatHostPort(host: String, port: Int): String {
+            val trimmed = host.trim()
+            if (trimmed.isEmpty()) return ""
+            val formattedHost = if (trimmed.contains(':') && !trimmed.startsWith('[')) {
+                "[$trimmed]"
+            } else {
+                trimmed
+            }
+            return "$formattedHost:$port"
+        }
+
         val SPEC = RemoteVerbSpec(
             name = "exchange status",
             summary = "Tell whether this device is connected to an exchange server and which functions are active.",

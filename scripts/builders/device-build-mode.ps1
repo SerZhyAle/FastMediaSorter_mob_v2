@@ -28,6 +28,8 @@
     Dot-source this file; it defines functions and never exits.
 #>
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:DeviceBuildStateSchema = 1
 
 $script:DeviceBuildHiltMarkerPattern =
@@ -111,7 +113,7 @@ function Get-DeviceBuildSourceSnapshot {
     $build = [ordered]@{}
     foreach ($file in (Get-DeviceBuildBuildFiles -ProjectRoot $ProjectRoot)) {
         $rel = ConvertTo-DeviceBuildRelativePath -ProjectRoot $ProjectRoot -Path $file.FullName
-        $build[$rel] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        $build[$rel] = Get-FileDoSha256 -Path $file.FullName -Upper
     }
 
     $sources = [ordered]@{}

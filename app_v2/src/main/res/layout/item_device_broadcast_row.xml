@@ -1,31 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S4116: one live broadcast of another device in the streams list section; a tap imports it as a channel. -->
+<!-- S4116 / FMSAND-5635: one live broadcast of another device in the streams list section; a tap plays it
+     directly, and the trailing action saves it as a channel optionally. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.FastMediaSorter.Item.Row"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/touch_target_min_height"
-    android:background="@drawable/item_focus_selector"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:clickable="true"
-    android:focusable="true">
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
 
-    <TextView
-        android:id="@+id/tvBroadcastTitle"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:id="@+id/broadcastRowPlayArea"
+        style="@style/Widget.FastMediaSorter.Item.Row"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
-        android:textColor="?attr/colorOnSurface" />
+        android:layout_weight="1"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:background="@drawable/item_focus_selector"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusRight="@id/btnBroadcastKeep">
 
-    <TextView
-        android:id="@+id/tvBroadcastDetails"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        <TextView
+            android:id="@+id/tvBroadcastTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/tvBroadcastDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnBroadcastKeep"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:src="@drawable/ic_add"
+        app:tint="?attr/colorControlNormal"
+        android:background="@drawable/item_focus_selector"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusLeft="@id/broadcastRowPlayArea"
+        android:contentDescription="@string/streams_device_broadcast_keep" />
 </LinearLayout>

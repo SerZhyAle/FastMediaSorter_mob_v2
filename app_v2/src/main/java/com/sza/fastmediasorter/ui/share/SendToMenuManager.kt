@@ -18,6 +18,7 @@ import com.sza.fastmediasorter.core.share.ShareTargetOutcome
 import com.sza.fastmediasorter.core.share.ShareableContent
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.usecase.BuildSendToReceiverListUseCase
+import com.sza.fastmediasorter.domain.usecase.metadata.PrepareCleanShareCopyUseCase
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ class SendToMenuManager @Inject constructor(
     private val handlers: Map<String, @JvmSuppressWildcards ShareTargetHandler>,
     private val iconResolver: ShareTargetIconResolver,
     private val materializationManager: ShareMaterializationManager,
+    private val prepareCleanShareCopyUseCase: PrepareCleanShareCopyUseCase,
 ) {
 
     /**
@@ -76,23 +78,22 @@ class SendToMenuManager @Inject constructor(
         content: ShareableContent,
         settings: AppSettings,
         onPickResource: (() -> Unit)? = null,
+        initialCleanShare: Boolean = false,
     ) {
         val receivers = receiversFor(activity, content, settings)
         // S0681: with a pinned «Select resource..» action the sheet must always open so the row is
         // reachable - skip the empty-return and single-receiver direct-dispatch shortcuts.
-        if (onPickResource == null) {
-            if (receivers.isEmpty()) {
+        // Photo shares also open the sheet so the user can toggle "Share without private details".
+        val allowShortcuts = onPickResource == null && !content.hasPhotoContent()
+        when {
+            onPickResource == null && receivers.isEmpty() -> {
                 Timber.i("SendToMenuManager: no applicable receivers for %s", content.mediaType)
                 showNoReceiversHint(activity)
-                return
             }
-            if (receivers.size == 1) {
-                dispatch(activity, receivers[0], content)
-                return
-            }
+            allowShortcuts && receivers.size == 1 -> dispatch(activity, receivers[0], content)
+            else -> SendToBottomSheet.newInstance(content, settings, onPickResource, initialCleanShare)
+                .show(activity.supportFragmentManager, TAG)
         }
-        SendToBottomSheet.newInstance(content, settings, onPickResource)
-            .show(activity.supportFragmentManager, TAG)
     }
 
     /**
@@ -151,6 +152,22 @@ class SendToMenuManager @Inject constructor(
         // already tapped «Send to..» to open it, so the header is redundant - drop it.
         subMenu.clearHeader()
         subMenu.item.setIcon(R.drawable.ic_share)
+        val fragmentActivity = activity as? FragmentActivity
+        if (content.hasPhotoContent() && fragmentActivity != null && receivers.isNotEmpty()) {
+            val cleanItem = subMenu.add(
+                Menu.NONE,
+                Menu.NONE,
+                0,
+                activity.getString(R.string.share_without_private_details),
+            )
+            cleanItem.setIcon(R.drawable.ic_share)
+            cleanItem.setOnMenuItemClickListener {
+                SendToBottomSheet.newInstance(content, settings, onPickResource, initialCleanShare = true)
+                    .show(fragmentActivity.supportFragmentManager, TAG)
+                true
+            }
+        }
+        val offsetOrder = if (content.hasPhotoContent() && fragmentActivity != null) 1 else 0
         receivers.forEachIndexed { index, target ->
             val isSingleOnly = !target.batchCapable
             // ADR-5: package-backed receivers show the installed app's label, not a brand literal.
@@ -160,7 +177,7 @@ class SendToMenuManager @Inject constructor(
             } else {
                 baseLabel
             }
-            val item = subMenu.add(Menu.NONE, Menu.NONE, index, label)
+            val item = subMenu.add(Menu.NONE, Menu.NONE, index + offsetOrder, label)
             // S0478: prefer the installed app's launcher icon (most recognisable); fall back to the
             // receiver's own glyph so logical/uninstalled receivers stay distinguishable.
             item.setIcon(
@@ -193,18 +210,50 @@ class SendToMenuManager @Inject constructor(
      * receivers and surfacing a failure to the user (ADR: a tap must never silently no-op). Shared
      * by all three presentations (bar-direct, bottom sheet, overflow submenu).
      */
-    fun dispatch(activity: Activity, target: ShareTarget, content: ShareableContent) {
+    fun dispatch(
+        activity: Activity,
+        target: ShareTarget,
+        content: ShareableContent,
+        stripPrivateDetails: Boolean = false,
+    ) {
         val effectiveContent = if (!target.batchCapable) content.single() else content
         // S0493: a file-consuming receiver on a remote source needs a local copy first. Download it on
         // demand (progress + cancel), then run the receiver with the localized content. Receivers that
         // do not consume the file (e.g. Keep-text) run immediately on any source.
         if (target.requiresLocalFile && effectiveContent.requiresMaterialization) {
             materializationManager.materializeThenRun(activity, effectiveContent) { localized ->
-                runReceiver(activity, target, localized)
+                dispatchLocalized(activity, target, localized, stripPrivateDetails)
             }
             return
         }
-        runReceiver(activity, target, effectiveContent)
+        dispatchLocalized(activity, target, effectiveContent, stripPrivateDetails)
+    }
+
+    private fun dispatchLocalized(
+        activity: Activity,
+        target: ShareTarget,
+        content: ShareableContent,
+        stripPrivateDetails: Boolean,
+    ) {
+        val shouldStrip = stripPrivateDetails && target.requiresLocalFile && content.hasPhotoContent()
+        if (!shouldStrip) {
+            runReceiver(activity, target, content)
+            return
+        }
+        val lifecycleOwner = activity as? LifecycleOwner
+        if (lifecycleOwner == null) {
+            Toast.makeText(activity, R.string.share_clean_copy_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        lifecycleOwner.lifecycleScope.launch {
+            val cleaned = prepareCleanShareCopyUseCase(content)
+            cleaned
+                .onSuccess { runReceiver(activity, target, it) }
+                .onFailure {
+                    Timber.w(it, "SendToMenuManager: clean share copy failed")
+                    Toast.makeText(activity, R.string.share_clean_copy_failed, Toast.LENGTH_LONG).show()
+                }
+        }
     }
 
     /**

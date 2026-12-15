@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
+import android.net.Uri
 import com.sza.fastmediasorter.wear.domain.model.WearFilePlaybackTarget
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
 import com.sza.fastmediasorter.wear.domain.model.WearNetworkFileOpenRequest
@@ -51,4 +52,24 @@ class PrepareWearNetworkFilePlaybackUseCase @Inject constructor(
         )
         return WearFilePlaybackTarget(fileId = mediaFile.id, mimeType = request.mimeType.orEmpty())
     }
+
+    /**
+     * Convenience entry point for launch-target resolution where only the stored URI string and
+     * display metadata are retained on disk.
+     */
+    fun prepareByUri(
+        sourceId: String,
+        uri: String,
+        name: String,
+        mimeType: String?
+    ): WearFilePlaybackTarget = invoke(
+        WearNetworkFileOpenRequest(
+            sourceId = sourceId,
+            uri = Uri.parse(uri),
+            name = name,
+            mimeType = mimeType,
+            sizeBytes = 0L,
+            dateModifiedEpochSeconds = 0L
+        )
+    )
 }

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.remotecontrol
 
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -67,5 +68,24 @@ class ManageRemoteControlUseCaseTest {
         )
 
         assertEquals(listOf("Desktop", "Laptop", "tablet"), choices.map { it.deviceName })
+    }
+
+    @Test
+    fun `merge keeps same deviceId separated by transport`() {
+        val mixedCandidates = RemoteControllerCandidates(
+            devices = listOf(
+                RemoteControllerCandidate("d1", "Laptop", RemoteTransport.SERVER),
+                RemoteControllerCandidate("d1", "Laptop", RemoteTransport.VIA_GD),
+            ),
+            complete = true,
+            unreachable = false,
+        )
+        val serverOnlyGrant = RemoteControllerGrant("d1", "Laptop", transport = RemoteTransport.SERVER)
+
+        val choices = RemoteControllerChoice.merge(mixedCandidates, listOf(serverOnlyGrant))
+
+        assertEquals(2, choices.size)
+        assertEquals(serverOnlyGrant, choices.first { it.transport == RemoteTransport.SERVER }.grant)
+        assertNull(choices.first { it.transport == RemoteTransport.VIA_GD }.grant)
     }
 }

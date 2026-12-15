@@ -25,21 +25,21 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.externalControlLabel
-import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteBulkAction
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandTableGroup
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandTableRow
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerSummary
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerTargetRef
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
-import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlUndoState
 import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 
 internal interface ExternalControlAccessTableListener {
-    fun onSelectDevice(deviceId: String?)
+    fun onSelectController(key: RemoteControllerKey?)
     fun onSelectRow(row: RemoteCommandTableRow, level: RemoteAccessLevel)
     fun onSelectGroup(group: RemoteCommandTableGroup, level: RemoteAccessLevel)
     fun onBulkAction(action: RemoteBulkAction)
@@ -80,6 +80,7 @@ internal class ExternalControlAccessTableView(
     }
     private val undoSummary = TextView(context).apply {
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+        setContractElementId(ExternalControlElementIds.BULK_DONE)
     }
     private val undoButton = MaterialButton(
         context,
@@ -90,12 +91,14 @@ internal class ExternalControlAccessTableView(
         isAllCaps = false
         minimumHeight = touchMinPx
         setText(R.string.external_control_undo)
+        setContractElementId(ExternalControlElementIds.UNDO)
         setOnClickListener { listener.onUndo() }
     }
     private val saveErrorText = TextView(context).apply {
         setText(R.string.external_control_save_failed)
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
         setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
+        setContractElementId(ExternalControlElementIds.SAVE_FAILED)
         isVisible = false
     }
 
@@ -105,7 +108,7 @@ internal class ExternalControlAccessTableView(
     }
     private val headerRow = buildHeaderRow()
 
-    private var pickerDeviceIds: List<String?> = emptyList()
+    private var pickerKeys: List<RemoteControllerKey?> = emptyList()
     private var updatingPicker = false
     private var lastCommands: List<RemoteVerbSpec>? = null
     private var groups: List<RemoteCommandTableGroup> = emptyList()
@@ -151,12 +154,13 @@ internal class ExternalControlAccessTableView(
             text = context.getString(R.string.external_control_t3_for)
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
             labelFor = pickerSpinner.id
+            setContractElementId(ExternalControlElementIds.T3_FOR)
         }
         pickerSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (updatingPicker) return
-                val picked = pickerDeviceIds.getOrNull(position)
-                listener.onSelectDevice(picked)
+                val picked = pickerKeys.getOrNull(position)
+                listener.onSelectController(picked)
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
@@ -187,6 +191,7 @@ internal class ExternalControlAccessTableView(
                 isAllCaps = false
                 minimumHeight = touchMinPx
                 setText(labelRes)
+                setContractElementId(ExternalControlElementIds.bulk(action))
                 setOnClickListener { listener.onBulkAction(action) }
             }
             bulkButtons[action] = button
@@ -223,16 +228,20 @@ internal class ExternalControlAccessTableView(
             setPadding(marginSmallPx, marginSmallPx, 0, marginSmallPx)
         }
         row.addView(
-            headerLabel(R.string.external_control_col_command, Gravity.START or Gravity.CENTER_VERTICAL),
+            headerLabel(
+                R.string.external_control_col_command,
+                Gravity.START or Gravity.CENTER_VERTICAL,
+                ExternalControlElementIds.COL_COMMAND,
+            ),
             LinearLayout.LayoutParams(0, WRAP, 1f),
         )
         listOf(
-            R.string.external_control_col_none,
-            R.string.external_control_col_ask,
-            R.string.external_control_col_always,
-        ).forEach { titleRes ->
+            R.string.external_control_col_none to ExternalControlElementIds.COL_NONE,
+            R.string.external_control_col_ask to ExternalControlElementIds.COL_ASK,
+            R.string.external_control_col_always to ExternalControlElementIds.COL_ALWAYS,
+        ).forEach { (titleRes, elementId) ->
             row.addView(
-                headerLabel(titleRes, Gravity.CENTER),
+                headerLabel(titleRes, Gravity.CENTER, elementId),
                 LinearLayout.LayoutParams(levelColWidthPx, WRAP),
             )
         }
@@ -241,23 +250,24 @@ internal class ExternalControlAccessTableView(
         return container
     }
 
-    private fun headerLabel(titleRes: Int, gravityValue: Int) = TextView(context).apply {
+    private fun headerLabel(titleRes: Int, gravityValue: Int, elementId: String) = TextView(context).apply {
         setText(titleRes)
         gravity = gravityValue
         setTypeface(typeface, Typeface.BOLD)
         setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium)
+        setContractElementId(elementId)
     }
 
     fun bind(
         visible: Boolean,
-        devices: List<SftpRendezvousDevice>,
+        controllers: List<RemoteControlController>,
         grants: List<RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedDeviceId: String?,
+        selectedKey: RemoteControllerKey?,
         undoState: ExternalControlUndoState?,
         saveFailed: Boolean,
     ) {
-        root.isVisible = visible && devices.isNotEmpty() && commands.isNotEmpty()
+        root.isVisible = visible && controllers.isNotEmpty() && commands.isNotEmpty()
         if (!root.isVisible) return
 
         if (commands != lastCommands) {
@@ -266,12 +276,12 @@ internal class ExternalControlAccessTableView(
             rebuildTableRows()
         }
 
-        val grantsById = grants.associateBy(RemoteControllerGrant::deviceId)
-        bindPicker(devices, grantsById, commands, selectedDeviceId)
-        bindBulkButtons(devices, grantsById, commands, selectedDeviceId)
+        val grantsByKey = grants.associateBy(RemoteControllerGrant::key)
+        bindPicker(controllers, grantsByKey, commands, selectedKey)
+        bindBulkButtons(controllers, grantsByKey, commands, selectedKey)
         bindUndoBar(undoState)
         saveErrorText.isVisible = saveFailed
-        bindTableRows(devices, grantsById, commands, selectedDeviceId)
+        bindTableRows(controllers, grantsByKey, commands, selectedKey)
     }
 
     fun updateStickyHeader(scrollView: ViewGroup) {
@@ -288,21 +298,22 @@ internal class ExternalControlAccessTableView(
     }
 
     private fun bindPicker(
-        devices: List<SftpRendezvousDevice>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        controllers: List<RemoteControlController>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedDeviceId: String?,
+        selectedKey: RemoteControllerKey?,
     ) {
-        val ids = mutableListOf<String?>(null)
-        val labels = mutableListOf(context.getString(R.string.external_control_all_devices, devices.size))
-        val transportLabel = RemoteDeviceWords.transport(context, RemoteTransport.SERVER)
-        devices.forEach { device ->
-            ids += device.deviceId
+        val keys = mutableListOf<RemoteControllerKey?>(null)
+        val labels = mutableListOf(context.getString(R.string.external_control_all_devices, controllers.size))
+        controllers.forEach { controller ->
+            val device = controller.device
+            keys += controller.key
             val summaryWord = summaryWord(
-                RemoteCommandGrantTable.summarizeDevice(grantsById[device.deviceId], groups, commands),
+                RemoteCommandGrantTable.summarizeDevice(grantsByKey[controller.key], groups, commands),
             )
             val program = RemoteDeviceWords.program(context, device.product)
             val presence = RemoteDeviceWords.presence(context, device)
+            val transportLabel = RemoteDeviceWords.transport(context, controller.transport)
             labels += context.getString(
                 R.string.external_control_picker_device_item,
                 device.deviceName,
@@ -312,35 +323,32 @@ internal class ExternalControlAccessTableView(
                 transportLabel,
             )
         }
-        pickerDeviceIds = ids
+        pickerKeys = keys
         updatingPicker = true
-        val adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, labels).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        pickerSpinner.adapter = adapter
-        val selectedIndex = ids.indexOf(selectedDeviceId).takeIf { it >= 0 } ?: 0
+        pickerSpinner.adapter = DevicePickerAdapter(context, labels)
+        val selectedIndex = keys.indexOf(selectedKey).takeIf { it >= 0 } ?: 0
         pickerSpinner.setSelection(selectedIndex, false)
         updatingPicker = false
     }
 
     private fun bindBulkButtons(
-        devices: List<SftpRendezvousDevice>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        controllers: List<RemoteControlController>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedDeviceId: String?,
+        selectedKey: RemoteControllerKey?,
     ) {
-        val pairs = devices.map { it.deviceId to it.deviceName }
+        val refs = controllers.map { RemoteControllerTargetRef(it.key, it.device.deviceName) }
         bulkButtons.forEach { (action, button) ->
             if (action == RemoteBulkAction.COPY_TO_ALL) {
-                button.isVisible = selectedDeviceId != null && devices.size > 1
+                button.isVisible = selectedKey != null && controllers.size > 1
             }
             if (button.isVisible) {
                 val plan = RemoteCommandGrantTable.planBulkAction(
                     action = action,
                     groups = groups,
-                    selectedDeviceId = selectedDeviceId,
-                    allDevices = pairs,
-                    grantsById = grantsById,
+                    selectedKey = selectedKey,
+                    allControllers = refs,
+                    grantsByKey = grantsByKey,
                     allSpecs = commands,
                 )
                 button.isEnabled = plan.changedCellCount > 0
@@ -374,23 +382,23 @@ internal class ExternalControlAccessTableView(
     }
 
     private fun bindTableRows(
-        devices: List<SftpRendezvousDevice>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        controllers: List<RemoteControlController>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedDeviceId: String?,
+        selectedKey: RemoteControllerKey?,
     ) {
-        val targetIds = if (selectedDeviceId == null) {
-            devices.map(SftpRendezvousDevice::deviceId)
+        val targetKeys = if (selectedKey == null) {
+            controllers.map(RemoteControlController::key)
         } else {
-            listOf(selectedDeviceId)
+            listOf(selectedKey)
         }
         groups.forEach { group ->
             val groupHolder = groupHolders[group] ?: return@forEach
-            val groupLevel = RemoteCommandGrantTable.commonGroupLevel(group, targetIds, grantsById, commands)
+            val groupLevel = RemoteCommandGrantTable.commonGroupLevel(group, targetKeys, grantsByKey, commands)
             groupHolder.bindSelection(groupLevel, mixed = false)
             group.rows.forEach { row ->
                 val rowHolder = rowHolders[row.id] ?: return@forEach
-                val common = RemoteCommandGrantTable.commonRowLevel(row, targetIds, grantsById, commands)
+                val common = RemoteCommandGrantTable.commonRowLevel(row, targetKeys, grantsByKey, commands)
                 rowHolder.bindSelection(common, mixed = common == null)
             }
         }
@@ -410,11 +418,13 @@ internal class ExternalControlAccessTableView(
             text = caption
             setTypeface(typeface, Typeface.BOLD)
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            setContractElementId(ExternalControlElementIds.classHeading(group.riskClass))
         }
         rowView.addView(title, LinearLayout.LayoutParams(0, WRAP, 1f))
         val cells = createLevelCells(
             caption = caption,
             includeAlways = true,
+            elementId = { level -> ExternalControlElementIds.classCell(group.riskClass, level) },
             onPick = { level -> listener.onSelectGroup(group, level) },
         )
         cells.forEach { cell ->
@@ -438,10 +448,12 @@ internal class ExternalControlAccessTableView(
         val title = TextView(context).apply {
             text = caption
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            setContractElementId(ExternalControlElementIds.row(row))
         }
         textCol.addView(title)
         val mixedBadge = TextView(context).apply {
             setText(R.string.external_control_mixed)
+            setContractElementId(ExternalControlElementIds.MIXED)
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelSmall)
             setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
             isVisible = false
@@ -451,6 +463,7 @@ internal class ExternalControlAccessTableView(
             textCol.addView(
                 TextView(context).apply {
                     setText(R.string.external_control_asks_here)
+                    setContractElementId(ExternalControlElementIds.ASKS_HERE)
                     setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
                     setTextColor(
                         MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant),
@@ -462,6 +475,7 @@ internal class ExternalControlAccessTableView(
         val cells = createLevelCells(
             caption = caption,
             includeAlways = !row.confirmDevice,
+            elementId = { level -> ExternalControlElementIds.cell(row, level) },
             onPick = { level -> listener.onSelectRow(row, level) },
         )
         cells.forEach { cell ->
@@ -476,6 +490,7 @@ internal class ExternalControlAccessTableView(
     private fun createLevelCells(
         caption: String,
         includeAlways: Boolean,
+        elementId: (RemoteAccessLevel) -> String,
         onPick: (RemoteAccessLevel) -> Unit,
     ): List<LevelCell> {
         val levels = if (includeAlways) {
@@ -525,6 +540,7 @@ internal class ExternalControlAccessTableView(
                     }
                 },
             )
+            container.setContractElementId(elementId(level))
             container.setOnClickListener {
                 updateRowFocusStop(cells, index)
                 onPick(level)
@@ -580,6 +596,26 @@ internal class ExternalControlAccessTableView(
         setBackgroundColor(
             MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant),
         )
+    }
+
+    /** The first item stands for every device, the rest for one listed device each. */
+    private class DevicePickerAdapter(
+        context: Context,
+        labels: List<String>,
+    ) : ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, labels) {
+
+        init {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+            super.getView(position, convertView, parent).apply { setContractElementId(elementId(position)) }
+
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+            super.getDropDownView(position, convertView, parent).apply { setContractElementId(elementId(position)) }
+
+        private fun elementId(position: Int): String =
+            if (position == 0) ExternalControlElementIds.ALL_DEVICES else ExternalControlElementIds.device(position - 1)
     }
 
     private class LevelCell(

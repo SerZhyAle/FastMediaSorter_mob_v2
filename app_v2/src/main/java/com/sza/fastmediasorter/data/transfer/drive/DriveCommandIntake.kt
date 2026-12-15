@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
 import com.sza.fastmediasorter.domain.model.transfer.DriveCommandPackets
 import com.sza.fastmediasorter.domain.model.transfer.DriveCommandParty
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
 import com.sza.fastmediasorter.domain.usecase.transfer.ReceiveCrossDevicePacketUseCase
 import timber.log.Timber
@@ -61,7 +62,7 @@ class DriveCommandIntake @Inject constructor(
         manifest: CrossDevicePacketManifest,
         self: LocalDeviceIdentity
     ) {
-        val reply = answers.answer(requestEnvelope(manifest)) { driveSealing(self) }
+        val reply = answers.answer(requestEnvelope(manifest), RemoteTransport.VIA_GD) { driveSealing(self) }
             // sealed-failed is logged inside; the packet is never deleted by the target (item HH).
             ?: return
         val controller = reply.envelope.string(RemoteCommandAnswerManager.KEY_TO_DEVICE_ID)

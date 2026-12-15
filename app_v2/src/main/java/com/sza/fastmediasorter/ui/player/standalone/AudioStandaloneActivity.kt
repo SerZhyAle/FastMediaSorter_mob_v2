@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityStandaloneAudioBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
@@ -87,6 +88,8 @@ class AudioStandaloneActivity :
     @Inject lateinit var standaloneHostFactory: StandaloneHostFactory
 
     @Inject lateinit var keyBindingManager: com.sza.fastmediasorter.core.input.KeyBindingManager
+
+    @Inject lateinit var mediaCapabilities: MediaCapabilities
 
     // S0393 U4/U5: keyboard / D-pad layer (audio transport + paging), ported from legacy host.
     private lateinit var keyboardHandler: PlayerKeyboardHandler
@@ -458,6 +461,7 @@ class AudioStandaloneActivity :
                 R.id.menu_stream_about, R.id.menu_stream_share
             )
                 .forEach { popup.menu.findItem(it)?.isVisible = false }
+            popup.menu.findItem(R.id.menu_trim_clip)?.isVisible = mediaCapabilities.supportsAudio
             viewerCommands.populateMenu(popup.menu)
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
@@ -487,11 +491,33 @@ class AudioStandaloneActivity :
                         showPlaybackSpeedDialog()
                         true
                     }
+                    R.id.menu_trim_clip -> {
+                        openClipTrimmerForCurrentAudio()
+                        true
+                    }
                     else -> false
                 }
             }
             popup.show()
         }
+    }
+
+    private fun openClipTrimmerForCurrentAudio() {
+        val file = viewModel.state.value.mediaFile ?: return
+        startActivity(
+            com.sza.fastmediasorter.ui.trim.ClipTrimActivity.createIntent(
+                context = this,
+                source = com.sza.fastmediasorter.domain.model.ClipTrimSource(
+                    sourcePath = file.contentUri ?: file.path,
+                    displayName = file.name,
+                    mediaKind = com.sza.fastmediasorter.domain.model.ClipMediaKind.AUDIO,
+                    fileSize = file.size,
+                    isLiveStream = false,
+                    resourceId = null,
+                    canTrashOriginal = false,
+                ),
+            )
+        )
     }
 
     private fun showFileInfo() {

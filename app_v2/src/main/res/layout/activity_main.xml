@@ -91,7 +91,7 @@
                 android:focusable="true"
                 android:clickable="true"
                 android:nextFocusLeft="@id/btnAddResource"
-                android:nextFocusRight="@id/btnRefresh"
+                android:nextFocusRight="@id/btnUnifiedSearch"
                 android:contentDescription="@string/filter"
                 android:insetLeft="0dp"
                 android:insetTop="0dp"
@@ -107,6 +107,33 @@
                 app:iconSize="@dimen/icon_size_normal"
                 app:iconTint="?attr/colorControlNormal" />
 
+            <!-- Unified Search across all sources -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUnifiedSearch"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/control_button_size"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:foreground="@drawable/focus_button_background"
+                android:focusable="true"
+                android:clickable="true"
+                android:nextFocusLeft="@id/btnFilter"
+                android:nextFocusRight="@id/btnRefresh"
+                android:contentDescription="@string/unified_search_title"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="@dimen/main_panel_item_min_width"
+                android:minHeight="0dp"
+                android:paddingHorizontal="@dimen/main_panel_item_spacing"
+                android:text=""
+                app:icon="@drawable/ic_search"
+                app:iconGravity="textStart"
+                app:iconPadding="@dimen/activity_main_btnFilter_iconPadding"
+                app:iconSize="@dimen/icon_size_normal"
+                app:iconTint="?attr/colorControlNormal" />
+
             <!-- Refresh -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRefresh"
@@ -117,7 +144,7 @@
                 android:foreground="@drawable/focus_button_background"
                 android:focusable="true"
                 android:clickable="true"
-                android:nextFocusLeft="@id/btnFilter"
+                android:nextFocusLeft="@id/btnUnifiedSearch"
                 android:nextFocusRight="@id/btnMainDropdownMenu"
                 android:contentDescription="@string/refresh"
                 android:insetLeft="0dp"

@@ -88,14 +88,30 @@ class ExchangeLocalFailureClassifierTest {
 
     @Test
     fun `a pinned or untrusted certificate is a changed certificate`() {
-        assertEquals(
-            ExchangeMessage.CERTIFICATE_CHANGED,
-            ExchangeLocalFailureClassifier.of(ExchangeCertificateChangedException("a", "b")).message,
+        val direct = ExchangeLocalFailureClassifier.of(ExchangeCertificateChangedException("a", "b"))
+        assertEquals(ExchangeMessage.CERTIFICATE_CHANGED, direct.message)
+        assertEquals("a", direct.pinnedFingerprint)
+        assertEquals("b", direct.presentedFingerprint)
+
+        val wrapped = ExchangeLocalFailureClassifier.of(
+            IOException("wrap", ExchangeCertificateChangedException("p", "q")),
         )
-        assertEquals(
-            ExchangeMessage.CERTIFICATE_CHANGED,
-            ExchangeLocalFailureClassifier.of(ExchangeCertificateUntrustedException("a")).message,
-        )
+        assertEquals(ExchangeMessage.CERTIFICATE_CHANGED, wrapped.message)
+        assertEquals("p", wrapped.pinnedFingerprint)
+        assertEquals("q", wrapped.presentedFingerprint)
+
+        val untrusted = ExchangeLocalFailureClassifier.of(ExchangeCertificateUntrustedException("a"))
+        assertEquals(ExchangeMessage.CERTIFICATE_CHANGED, untrusted.message)
+        assertEquals(null, untrusted.pinnedFingerprint)
+        assertEquals("a", untrusted.presentedFingerprint)
+
+        val blankPinned = ExchangeLocalFailureClassifier.of(ExchangeCertificateChangedException(" ", "c"))
+        assertEquals(null, blankPinned.pinnedFingerprint)
+        assertEquals("c", blankPinned.presentedFingerprint)
+
+        val other = ExchangeLocalFailureClassifier.of(IOException("x"))
+        assertEquals(null, other.pinnedFingerprint)
+        assertEquals(null, other.presentedFingerprint)
     }
 
     @Test

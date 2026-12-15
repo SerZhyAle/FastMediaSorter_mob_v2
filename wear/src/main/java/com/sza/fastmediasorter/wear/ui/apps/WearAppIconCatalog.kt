@@ -45,5 +45,7 @@ object WearAppIconCatalog {
         WearAppId.CLIPBOARD -> R.drawable.ic_copy
         // S3216: the phone's own SOS glyph, copied name-for-name - one program on two devices.
         WearAppId.SOS -> R.drawable.ic_sos
+        // FMSAND-5642: the phone's send-plane glyph, copied name-for-name.
+        WearAppId.TICKET_COMPOSER -> R.drawable.ic_send_plane
     }
 }

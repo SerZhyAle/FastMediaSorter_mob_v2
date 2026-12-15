@@ -17,11 +17,13 @@ import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringRefusal
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringResult
 import com.sza.fastmediasorter.domain.model.ExchangeDiagnosis
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
+import com.sza.fastmediasorter.domain.model.ExchangeLocalFailure
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeSealState
 import com.sza.fastmediasorter.domain.model.ExchangeServerCall
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsGetResult
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsSaveResult
+import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
 import com.sza.fastmediasorter.domain.model.IntakeTextDispatch
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SftpTunnelState
@@ -29,7 +31,9 @@ import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ApplyStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.DiagnoseExchangeFailureUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ExchangeLiveStatusSnapshot
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ObserveExchangeServerStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ResolveStandardSettingsSealUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.SaveStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.intake.DispatchIntakeTextUseCase
@@ -40,12 +44,15 @@ import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeTimeFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -77,6 +84,10 @@ sealed interface ExchangeServerStatus {
         /** True when signing in again can recover from this server refusal. */
         fun requiresSignInAgain(message: ExchangeMessage): Boolean = message in SIGN_IN_AGAIN_MESSAGES
 
+        /** True when the failure can be recovered through the sign-in / certificate re-verification flow. */
+        fun canReverifyOrSignInAgain(message: ExchangeMessage): Boolean =
+            requiresSignInAgain(message) || message == ExchangeMessage.CERTIFICATE_CHANGED
+
         /** Card status derived from a failed server call, or null when the call succeeded. */
         fun fromFailure(call: ExchangeServerCall<*>): ExchangeServerStatus? = when (call) {
             is ExchangeServerCall.Refused -> Failed(ExchangeMessage.ofWire(call.reason))
@@ -93,6 +104,9 @@ sealed interface ExchangeServerStatus {
 data class ExchangeServerCard(val entry: DeviceExchangeAccountEntry, val status: ExchangeServerStatus) {
     val needsSignInAgain: Boolean
         get() = status is ExchangeServerStatus.Failed && ExchangeServerStatus.requiresSignInAgain(status.message)
+
+    val isOffline: Boolean
+        get() = status is ExchangeServerStatus.Offline
 }
 
 /** Optional action button shown inside a closable My devices message dialog. */
@@ -223,10 +237,13 @@ class MyDevicesViewModel @Inject constructor(
     private val applyStandardSettingsUseCase: ApplyStandardSettingsUseCase,
     private val resolveStandardSettingsSeal: ResolveStandardSettingsSealUseCase,
     private val remoteControl: ManageRemoteControlUseCase,
+    private val observeServerStatus: ObserveExchangeServerStatusUseCase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val statuses = MutableStateFlow<Map<String, ExchangeServerStatus>>(emptyMap())
+    private val offlineFailures = mutableMapOf<String, ExchangeLocalFailure>()
+    private val refreshJobs = mutableMapOf<String, Job>()
     private val messageChannel = Channel<MyDevicesMessage>(Channel.BUFFERED)
     private val failureChannel = Channel<ExchangeDiagnosis>(Channel.BUFFERED)
     private val signInState = MutableStateFlow<ExchangeSignInState>(ExchangeSignInState.Idle)
@@ -237,6 +254,10 @@ class MyDevicesViewModel @Inject constructor(
     private val pendingRemoteControlPromptState = MutableStateFlow(false)
     private var postSignInInitialized = false
     private var remoteControlPromptShown = false
+    private var lastFailureEntryValue: DeviceExchangeAccountEntry? = null
+
+    val lastFailureEntry: DeviceExchangeAccountEntry?
+        get() = lastFailureEntryValue
 
     val cards: StateFlow<List<ExchangeServerCard>> = combine(accounts.entries, statuses) { entries, known ->
         entries.map { entry -> ExchangeServerCard(entry, known[entry.identity] ?: ExchangeServerStatus.Checking) }
@@ -253,10 +274,67 @@ class MyDevicesViewModel @Inject constructor(
     val postSignInBanner: StateFlow<ExchangePostSignInBanner?> = postSignInBannerState.asStateFlow()
     val pendingRemoteControlPrompt: StateFlow<Boolean> = pendingRemoteControlPromptState.asStateFlow()
 
+    /**
+     * Collect while "My devices" is visible (`STARTED`) so open cards follow live stream drops, recoveries, and
+     * network changes without displacing active control streams or polling in the background.
+     */
+    val liveStatusSync: Flow<Unit> = channelFlow {
+        observeServerStatus.wakeReconnect()
+        var latestManaged: Map<String, ExchangeStreamHealth> = emptyMap()
+        var seenConnectivity = false
+        var lastOnline = true
+        var lastReconnect = 0L
+        launch {
+            observeServerStatus.observeLive().collect { snapshot ->
+                latestManaged = snapshot.streamHealth
+                applyLiveSnapshotToStatuses(
+                    snapshot = snapshot,
+                    statuses = statuses,
+                    offlineFailures = offlineFailures,
+                    refreshJobs = refreshJobs,
+                    entriesProvider = { accounts.entries.first() },
+                    refresh = { entry -> refreshStatus(entry, showChecking = false) },
+                )
+                val netChanged = seenConnectivity &&
+                    (snapshot.internetAvailable != lastOnline || snapshot.reconnectSignal != lastReconnect)
+                seenConnectivity = true
+                lastOnline = snapshot.internetAvailable
+                lastReconnect = snapshot.reconnectSignal
+                if (netChanged) {
+                    refreshUnmanagedEntries(
+                        managed = latestManaged,
+                        entries = accounts.entries.first(),
+                        refreshJobs = refreshJobs,
+                        refresh = { entry -> refreshStatus(entry, showChecking = false) },
+                    )
+                }
+            }
+        }
+        launch {
+            while (true) {
+                delay(UNMANAGED_POLL_INTERVAL_MS)
+                refreshUnmanagedEntries(
+                    managed = latestManaged,
+                    entries = accounts.entries.first(),
+                    refreshJobs = refreshJobs,
+                    refresh = { entry -> refreshStatus(entry, showChecking = false) },
+                )
+            }
+        }
+    }
+
     init {
         viewModelScope.launch {
             accounts.entries.collect { entries ->
-                entries.filter { it.identity !in statuses.value }.forEach(::refreshStatus)
+                entries.filter { it.identity !in statuses.value }.forEach { entry ->
+                    seedOrRefreshStatus(
+                        entry = entry,
+                        observeServerStatus = observeServerStatus,
+                        statuses = statuses,
+                        offlineFailures = offlineFailures,
+                        refresh = { refreshStatus(it) },
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -278,9 +356,30 @@ class MyDevicesViewModel @Inject constructor(
 
     /** Re-checks every known server card so certificate changes or refusals show without opening the card. */
     fun refreshStatuses() {
+        observeServerStatus.wakeReconnect()
         viewModelScope.launch {
-            accounts.entries.first().forEach(::refreshStatus)
+            accounts.entries.first().forEach { entry ->
+                val liveDir = observeServerStatus.currentLiveDirectory(entry.identity)
+                if (liveDir != null) {
+                    offlineFailures.remove(entry.identity)
+                    statuses.update { it + (entry.identity to ExchangeServerStatus.Online(liveDir.devices.size)) }
+                } else {
+                    refreshStatus(entry, showChecking = statuses.value[entry.identity] == null)
+                }
+            }
         }
+    }
+
+    /** Opens the shared connection check ladder for an unreachable server card (DEVICE-EXCHANGE 25 items CY-DA). */
+    fun showUnreachableChecks(entry: DeviceExchangeAccountEntry) {
+        val failure = offlineFailures[entry.identity]
+        val diagnosis = if (failure != null) {
+            diagnose.fromLocal(failure, entry.host)
+        } else {
+            diagnose(ExchangeMessage.UNREACHABLE_SERVER, entry.host)
+        }
+        lastFailureEntryValue = entry
+        failureChannel.trySend(diagnosis)
     }
 
     fun parseAddress(text: String): ExchangeEndpoint? = accounts.parseAddress(text)
@@ -363,9 +462,14 @@ class MyDevicesViewModel @Inject constructor(
                 )
             }
             Timber.d("My devices sign-in result: %s registers=%s", result.javaClass.simpleName, request.registers)
-            // A card refused as signed-out or revoked keeps its status until it is read again after a sign-in.
+            // A card refused as signed-out, revoked, or cert-changed keeps its status until re-read with fresh pin.
             if (result is DeviceExchangeEnrollResult.Enrolled) {
-                cards.value.filter { it.status is ExchangeServerStatus.Failed }.forEach { refreshStatus(it.entry) }
+                val failedIdentities = statuses.value.filterValues { it is ExchangeServerStatus.Failed }.keys
+                if (failedIdentities.isNotEmpty()) {
+                    accounts.entries.first()
+                        .filter { it.identity in failedIdentities }
+                        .forEach { refreshStatus(it) }
+                }
             }
             signInState.value = when (result) {
                 is DeviceExchangeEnrollResult.Enrolled -> {
@@ -454,6 +558,8 @@ class MyDevicesViewModel @Inject constructor(
         viewModelScope.launch {
             accountActionState.value = when (val call = accounts.deleteAccount(entry, password)) {
                 is ExchangeServerCall.Done -> {
+                    refreshJobs.remove(entry.identity)?.cancel()
+                    offlineFailures.remove(entry.identity)
                     statuses.update { it - entry.identity }
                     ExchangeAccountActionState.Done(MyDevicesMessage(R.string.exchange_delete_done))
                 }
@@ -496,7 +602,10 @@ class MyDevicesViewModel @Inject constructor(
                         statuses.update { it + (entry.identity to ExchangeServerStatus.Online(count)) }
                     } ?: refreshStatus(entry)
                 }
-                else -> failureChannel.trySend(callFailure(call, entry))
+                else -> {
+                    lastFailureEntryValue = entry
+                    failureChannel.trySend(callFailure(call, entry))
+                }
             }
         }
     }
@@ -510,6 +619,7 @@ class MyDevicesViewModel @Inject constructor(
                     rawExpiresAt = call.value.expiresAt,
                 )
                 else -> {
+                    lastFailureEntryValue = entry
                     failureChannel.trySend(callFailure(call, entry))
                     null
                 }
@@ -558,6 +668,8 @@ class MyDevicesViewModel @Inject constructor(
                 DeviceExchangeRemoval.FORGOTTEN_LOCALLY ->
                     MyDevicesMessage(R.string.exchange_devices_removed_locally, staysOnScreen = true)
             }
+            refreshJobs.remove(entry.identity)?.cancel()
+            offlineFailures.remove(entry.identity)
             statuses.update { it - entry.identity }
             post(message)
         }
@@ -574,12 +686,30 @@ class MyDevicesViewModel @Inject constructor(
         }
     }
 
-    private fun refreshStatus(entry: DeviceExchangeAccountEntry) {
-        statuses.update { it + (entry.identity to ExchangeServerStatus.Checking) }
-        viewModelScope.launch {
-            val status = when (val call = accounts.directory(entry)) {
-                is ExchangeServerCall.Done -> ExchangeServerStatus.Online(call.value.devices.size)
-                else -> ExchangeServerStatus.fromFailure(call) ?: ExchangeServerStatus.Offline
+    private fun refreshStatus(entry: DeviceExchangeAccountEntry, showChecking: Boolean = true) {
+        refreshJobs.remove(entry.identity)?.cancel()
+        if (showChecking) {
+            statuses.update { it + (entry.identity to ExchangeServerStatus.Checking) }
+        }
+        refreshJobs[entry.identity] = viewModelScope.launch {
+            val call = accounts.directory(entry)
+            val status = when (call) {
+                is ExchangeServerCall.Done -> {
+                    offlineFailures.remove(entry.identity)
+                    ExchangeServerStatus.Online(call.value.devices.size)
+                }
+                is ExchangeServerCall.Unreachable -> {
+                    if (call.failure.message == ExchangeMessage.CERTIFICATE_CHANGED) {
+                        offlineFailures.remove(entry.identity)
+                    } else {
+                        offlineFailures[entry.identity] = call.failure
+                    }
+                    ExchangeServerStatus.fromFailure(call) ?: ExchangeServerStatus.Offline
+                }
+                is ExchangeServerCall.Refused -> {
+                    offlineFailures.remove(entry.identity)
+                    ExchangeServerStatus.fromFailure(call) ?: ExchangeServerStatus.Offline
+                }
             }
             statuses.update { it + (entry.identity to status) }
         }
@@ -604,6 +734,11 @@ class MyDevicesViewModel @Inject constructor(
     }
 
     private fun callFailure(call: ExchangeServerCall<*>, entry: DeviceExchangeAccountEntry): ExchangeDiagnosis {
+        if (call is ExchangeServerCall.Unreachable && call.failure.message != ExchangeMessage.CERTIFICATE_CHANGED) {
+            offlineFailures[entry.identity] = call.failure
+        } else {
+            offlineFailures.remove(entry.identity)
+        }
         ExchangeServerStatus.fromFailure(call)?.let { failed ->
             statuses.update { it + (entry.identity to failed) }
         }
@@ -635,26 +770,117 @@ class MyDevicesViewModel @Inject constructor(
         )
     }
 
-    private fun watchDialogMessage(
-        @StringRes text: Int,
-        args: List<Any> = emptyList(),
-        action: MyDevicesMessageAction? = null,
-    ) = MyDevicesMessage(
-        text = text,
-        args = args,
-        staysOnScreen = true,
-        action = action,
-        title = R.string.exchange_devices_menu_connect_watch,
-    )
-
-    private fun reasonText(reason: String) =
-        MyDevicesMessage(ExchangeMessageText.what(ExchangeMessageText.ofHandoverReason(reason)))
-
     private fun post(message: MyDevicesMessage) {
         messageChannel.trySend(message)
     }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val UNMANAGED_POLL_INTERVAL_MS = 20_000L
+    }
+}
+
+private fun watchDialogMessage(
+    @StringRes text: Int,
+    args: List<Any> = emptyList(),
+    action: MyDevicesMessageAction? = null,
+) = MyDevicesMessage(
+    text = text,
+    args = args,
+    staysOnScreen = true,
+    action = action,
+    title = R.string.exchange_devices_menu_connect_watch,
+)
+
+private fun reasonText(reason: String) =
+    MyDevicesMessage(ExchangeMessageText.what(ExchangeMessageText.ofHandoverReason(reason)))
+
+private fun seedOrRefreshStatus(
+    entry: DeviceExchangeAccountEntry,
+    observeServerStatus: ObserveExchangeServerStatusUseCase,
+    statuses: MutableStateFlow<Map<String, ExchangeServerStatus>>,
+    offlineFailures: MutableMap<String, ExchangeLocalFailure>,
+    refresh: (DeviceExchangeAccountEntry) -> Unit,
+) {
+    val liveDir = observeServerStatus.currentLiveDirectory(entry.identity)
+    if (liveDir != null) {
+        offlineFailures.remove(entry.identity)
+        statuses.update { it + (entry.identity to ExchangeServerStatus.Online(liveDir.devices.size)) }
+        return
+    }
+    when (val health = observeServerStatus.currentStreamHealth(entry.identity)) {
+        is ExchangeStreamHealth.Unreachable -> {
+            health.failure?.let { offlineFailures[entry.identity] = it }
+            statuses.update { it + (entry.identity to ExchangeServerStatus.Offline) }
+        }
+        ExchangeStreamHealth.CertificateChanged -> {
+            val failed = ExchangeServerStatus.Failed(ExchangeMessage.CERTIFICATE_CHANGED)
+            statuses.update { it + (entry.identity to failed) }
+        }
+        is ExchangeStreamHealth.Refused -> {
+            val failed = ExchangeServerStatus.Failed(ExchangeMessage.ofWire(health.reason))
+            statuses.update { it + (entry.identity to failed) }
+        }
+        ExchangeStreamHealth.Connected, null -> refresh(entry)
+    }
+}
+
+private suspend fun applyLiveSnapshotToStatuses(
+    snapshot: ExchangeLiveStatusSnapshot,
+    statuses: MutableStateFlow<Map<String, ExchangeServerStatus>>,
+    offlineFailures: MutableMap<String, ExchangeLocalFailure>,
+    refreshJobs: MutableMap<String, Job>,
+    entriesProvider: suspend () -> List<DeviceExchangeAccountEntry>,
+    refresh: (DeviceExchangeAccountEntry) -> Unit,
+) {
+    val td = snapshot.tunnelDirectory
+    if (td?.directory != null) {
+        refreshJobs.remove(td.identity)?.cancel()
+        offlineFailures.remove(td.identity)
+        statuses.update { it + (td.identity to ExchangeServerStatus.Online(td.directory.devices.size)) }
+    }
+    snapshot.streamHealth.forEach { (identity, health) ->
+        when (health) {
+            is ExchangeStreamHealth.Unreachable -> {
+                refreshJobs.remove(identity)?.cancel()
+                health.failure?.let { offlineFailures[identity] = it }
+                statuses.update { it + (identity to ExchangeServerStatus.Offline) }
+            }
+            ExchangeStreamHealth.CertificateChanged -> {
+                refreshJobs.remove(identity)?.cancel()
+                offlineFailures.remove(identity)
+                val failed = ExchangeServerStatus.Failed(ExchangeMessage.CERTIFICATE_CHANGED)
+                statuses.update { it + (identity to failed) }
+            }
+            is ExchangeStreamHealth.Refused -> {
+                refreshJobs.remove(identity)?.cancel()
+                offlineFailures.remove(identity)
+                val failed = ExchangeServerStatus.Failed(ExchangeMessage.ofWire(health.reason))
+                statuses.update { it + (identity to failed) }
+            }
+            ExchangeStreamHealth.Connected -> {
+                offlineFailures.remove(identity)
+                val handledByTunnel = td?.identity == identity
+                if (!handledByTunnel &&
+                    statuses.value[identity] !is ExchangeServerStatus.Online &&
+                    refreshJobs[identity]?.isActive != true
+                ) {
+                    entriesProvider().firstOrNull { it.identity == identity }?.let(refresh)
+                }
+            }
+        }
+    }
+}
+
+private fun refreshUnmanagedEntries(
+    managed: Map<String, ExchangeStreamHealth>,
+    entries: List<DeviceExchangeAccountEntry>,
+    refreshJobs: MutableMap<String, Job>,
+    refresh: (DeviceExchangeAccountEntry) -> Unit,
+) {
+    entries.forEach { entry ->
+        if (entry.identity !in managed && refreshJobs[entry.identity]?.isActive != true) {
+            refresh(entry)
+        }
     }
 }

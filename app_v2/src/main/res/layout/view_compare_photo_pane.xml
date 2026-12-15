@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <com.github.chrisbanes.photoview.PhotoView
+        android:id="@+id/photoView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/compare_pane_first_cd" />
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progressLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/layoutError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/token_spacing_16"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvErrorMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/compare_load_failed"
+            android:textAppearance="?attr/textAppearanceBody2"
+            android:textColor="@android:color/white" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRetry"
+            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/token_spacing_8"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:text="@string/compare_retry"
+            app:icon="@drawable/ic_refresh" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layoutPaneFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/camera_ocr_scrim"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/token_spacing_8"
+        android:paddingVertical="@dimen/token_spacing_4">
+
+        <TextView
+            android:id="@+id/tvFileName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:textAppearance="?attr/textAppearanceBody2"
+            android:textColor="@android:color/white"
+            tools:text="IMG_20261214_051055.jpg" />
+
+        <TextView
+            android:id="@+id/tvFileMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textAppearance="?attr/textAppearanceCaption"
+            android:textColor="@android:color/white"
+            tools:text="4032x3024 - 3.4 MB - 2026-12-14" />
+
+        <LinearLayout
+            android:id="@+id/layoutPaneActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/token_spacing_4"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnKeep"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="@dimen/match_constraint"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="@string/compare_keep_this"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:maxLines="1"
+                android:nextFocusRight="@id/btnFavorite"
+                android:text="@string/compare_keep_this"
+                android:textColor="@android:color/white"
+                app:icon="@drawable/ic_check"
+                app:iconTint="@android:color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFavorite"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:contentDescription="@string/favorite"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusLeft="@id/btnKeep"
+                android:nextFocusRight="@id/btnMove"
+                app:icon="@drawable/ic_star_outline"
+                app:iconPadding="@dimen/match_constraint"
+                app:iconTint="@android:color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMove"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:contentDescription="@string/move"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusLeft="@id/btnFavorite"
+                android:nextFocusRight="@id/btnDelete"
+                app:icon="@drawable/ic_move"
+                app:iconPadding="@dimen/match_constraint"
+                app:iconTint="@android:color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDelete"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:contentDescription="@string/delete"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusLeft="@id/btnMove"
+                app:icon="@drawable/ic_delete"
+                app:iconPadding="@dimen/match_constraint"
+                app:iconTint="?attr/colorError" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

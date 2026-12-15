@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.settings.fragments
 
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -42,6 +43,7 @@ import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
 import com.sza.fastmediasorter.ui.settings.BackupRestoreViewModel
 import com.sza.fastmediasorter.ui.settings.DataTransferDialogFragment
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsProfileViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.auth.AuthSessionsActivity
@@ -383,6 +385,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         sftpServerPanel.bind()
         setupGeneralLayouts()
         setupCollapsibleSections()
+        expandExchangeSectionFromIntent()
         launcherHelper.setup()
         setupScreenshotTestButton()
         backupHelper.setupBackupButtons(googleDriveBackupAvailable = googleSignInAvailable)
@@ -575,6 +578,17 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
             register(binding.headerDebugSettings, binding.containerDebugSettings, "general__debug")
         }
         register(binding.headerAboutApp, binding.containerAboutApp, "general__about_app")
+    }
+
+    /** The deep link of the External control window. The extra is consumed so it does not fire again on rotation. */
+    private fun expandExchangeSectionFromIntent() {
+        val intent = requireActivity().intent
+        val section = intent.getStringExtra(SettingsActivity.EXTRA_EXPAND_SECTION)
+        val header = binding.headerSftpExchange
+        if (section != SettingsActivity.SECTION_EXCHANGE || !header.isVisible) return
+        intent.removeExtra(SettingsActivity.EXTRA_EXPAND_SECTION)
+        header.setExpanded(true)
+        header.post { header.requestRectangleOnScreen(Rect(0, 0, header.width, header.height), false) }
     }
 
     private fun setupGeneralLayouts() {

@@ -1,8 +1,10 @@
-<#
+﻿<#
 .SYNOPSIS
     Stream publisher module: shared URL, name, topic, language and country normalisers used by every other module.
 #>
 
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Get-Host2([string]$url) {
     try { return ([uri]$url).Host.ToLowerInvariant() } catch { return '' }
@@ -46,7 +48,7 @@ function Backup-IfExists([string]$Path) {
     if (-not (Test-Path 'temp')) { New-Item -ItemType Directory -Path 'temp' -Force | Out-Null }
     $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
     $backup = Join-Path 'temp' ("{0}.{1}.bak" -f (Split-Path -Leaf $Path), $ts)
-    Copy-Item -Path $Path -Destination $backup -Force
+    Copy-FileDoItem -Source $Path -Destination $backup -Replace -Permanent
     if (-not (Test-Path $backup)) { throw "Backup failed: $backup" }
     return $backup
 }
@@ -255,6 +257,32 @@ function Normalize-PruneStatuses([string[]]$Statuses) {
         ForEach-Object { $_ -split ',' } |
         ForEach-Object { $_.Trim() } |
         Where-Object { $_ })
+}
+
+$script:ValidStreamAxes = @(
+    'official', 'livetv', 'genres', 'geo', 'webcam',
+    'iptvindex', 'iptvcam', 'tfl', 'webradiodb', 'radioparadise', 'akc', 'lautfm', 'xiph', 'language'
+)
+
+function Normalize-StreamAxes([string[]]$Axes) {
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $result = [System.Collections.Generic.List[string]]::new()
+    foreach ($entry in @($Axes)) {
+        if ($null -eq $entry) { continue }
+        foreach ($token in ($entry -split ',')) {
+            $trimmed = $token.Trim().ToLowerInvariant()
+            if (-not $trimmed) { continue }
+            if ($seen.Add($trimmed)) { [void]$result.Add($trimmed) }
+        }
+    }
+    if ($result.Count -eq 0) {
+        throw ("No valid -Axis values provided. Allowed: {0}" -f ($script:ValidStreamAxes -join ', '))
+    }
+    $invalid = @($result | Where-Object { $script:ValidStreamAxes -notcontains $_ })
+    if ($invalid.Count -gt 0) {
+        throw ("Invalid -Axis value(s): {0}. Allowed: {1}" -f ($invalid -join ', '), ($script:ValidStreamAxes -join ', '))
+    }
+    return @($result)
 }
 
 # S2645: the name column is the only facet copied from the upstream directory untouched, and the four

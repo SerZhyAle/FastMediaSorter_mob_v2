@@ -56,12 +56,16 @@ if ([string]::IsNullOrWhiteSpace($VersionName) -xor ($VersionCode -le 0)) {
 
 # The gradle config signs only when this file exists, so a missing file would otherwise surface as
 # an unsigned bundle after a full build. Refuse before any gradle work.
-$keystoreProperties = @('.secrets\keystore.properties', 'keystore.properties') |
-    ForEach-Object { Join-Path $projectRoot $_ } |
+$secretsRoot = if ($env:SZA_SECRETS_ROOT) { $env:SZA_SECRETS_ROOT } else { Join-Path $HOME '.sza/secrets' }
+$keystoreProperties = @(
+    (Join-Path $secretsRoot 'FastMediaSorter_mob_v2\keystore.properties'),
+    (Join-Path $projectRoot '.secrets\keystore.properties'),
+    (Join-Path $projectRoot 'keystore.properties')
+) |
     Where-Object { Test-Path -LiteralPath $_ } |
     Select-Object -First 1
 if (-not $keystoreProperties) {
-    Write-Host "Error: release keystore properties not found (.secrets\keystore.properties or keystore.properties) - the face bundle would be unsigned and Play refuses it." -ForegroundColor Red
+    Write-Host "Error: release keystore properties not found (`$HOME/.sza/secrets/FastMediaSorter_mob_v2/keystore.properties or fallback) - the face bundle would be unsigned and Play refuses it." -ForegroundColor Red
     exit 1
 }
 
@@ -118,6 +122,7 @@ $versionArgs = @("-Pfms.versionName=$VersionName", "-Pfms.versionCode=$VersionCo
 $buildDomains = @(Get-GradleModuleBuildDomains -Name 'watchface')
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 Enter-BuildLockOrExit -Reason "build-watchface-release.ps1" -Domain $buildDomains
 try {
     Write-Host "Building watch face release bundle [:watchface:bundleRelease] - $VersionName ($VersionCode).." -ForegroundColor Cyan
@@ -179,7 +184,7 @@ try {
         New-Item -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $aabDest = Join-Path $downloadsDir 'FastMediaSorter_watchface_release.aab'
-    Copy-Item -LiteralPath $aab.FullName -Destination $aabDest -Force
+    Copy-FileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
     Write-Host "Signed watch face bundle copied to $aabDest ($([math]::Round($aab.Length / 1KB, 1)) KB)" -ForegroundColor Green
 
     # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

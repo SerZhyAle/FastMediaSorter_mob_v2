@@ -5,7 +5,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const registryFile = path.join(root, 'docs/DOCUMENT_REGISTRY.jsonl');
+const registryPath = fs.existsSync(path.join(root, 'dev/DOCUMENT_REGISTRY.jsonl'))
+    ? path.join(root, 'dev/DOCUMENT_REGISTRY.jsonl')
+    : path.join(root, 'docs/DOCUMENT_REGISTRY.jsonl');
 const defaultGroupPaths = [
     'docs/TECH_STACK.md',
     'docs/BUILD_AND_VERIFICATION.md',
@@ -16,8 +18,8 @@ const defaultGroupPaths = [
     ])
 ];
 let groupPaths = defaultGroupPaths;
-if (fs.existsSync(registryFile)) {
-    const registry = read('docs/DOCUMENT_REGISTRY.jsonl').split(/\r?\n/).filter(s => s.trim()).map(s => JSON.parse(s));
+if (fs.existsSync(registryPath)) {
+    const registry = fs.readFileSync(registryPath, 'utf8').split(/\r?\n/).filter(s => s.trim()).map(s => JSON.parse(s));
     const group = registry.find(r => r.id === 'public-technical-reference');
     assert.ok(group && group.published && group.indexable, 'Technical references must have public publication metadata');
     groupPaths = group.paths;

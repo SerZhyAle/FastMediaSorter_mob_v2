@@ -442,6 +442,16 @@ object SubProgramCatalog {
                 SubProgramSurface.OS_APP_SHORTCUT,
             ),
         ),
+        SubProgramEntry(
+            routeKey = InternalRouteCatalog.KEY_AUTO_SORT_RULES,
+            order = 175,
+            surfaces = setOf(
+                SubProgramSurface.PROGRAMS_MENU,
+                SubProgramSurface.QUICK_ACCESS_PANEL,
+                SubProgramSurface.LAUNCHER_SHORTCUT,
+                SubProgramSurface.OS_APP_SHORTCUT,
+            ),
+        ),
     )
 
     /** Every sub-program, in the one order shown on every surface (ADR-5). */

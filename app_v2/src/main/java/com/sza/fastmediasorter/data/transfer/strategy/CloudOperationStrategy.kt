@@ -183,7 +183,17 @@ class CloudOperationStrategy @Inject constructor(
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
             
             val client = getClientOrThrow(info.provider)
-            val (parentId, name) = splitParentAndName(info)
+            // Dropbox addresses are hierarchical from root "", so one segment names a folder in root.
+            val singleDropboxSegment = if (info.provider == CloudProvider.DROPBOX) {
+                info.segments.singleOrNull()
+            } else {
+                null
+            }
+            val (parentId, name) = if (singleDropboxSegment != null) {
+                "" to singleDropboxSegment
+            } else {
+                splitParentAndName(info)
+            }
             
             if (name == null) {
                 return@withContext Result.failure(Exception("Cannot create root directory"))
@@ -471,7 +481,7 @@ class CloudOperationStrategy @Inject constructor(
         val restored = when (provider) {
             CloudProvider.DROPBOX -> (client as? DropboxClient)?.tryRestoreFromStorage() == true
             CloudProvider.GOOGLE_DRIVE -> (client as? GoogleDriveRestClient)?.tryRestoreFromStorage() == true
-            CloudProvider.ONEDRIVE -> false
+            CloudProvider.ONEDRIVE -> (client as? OneDriveRestClient)?.tryRestoreFromStorage() == true
         }
 
         return if (restored) client else null

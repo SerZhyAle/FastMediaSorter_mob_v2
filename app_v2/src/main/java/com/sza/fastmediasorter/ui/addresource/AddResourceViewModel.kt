@@ -58,6 +58,13 @@ data class AddResourceState(
     val sftpPairingTunnel: HostPort? = null
 )
 
+/**
+ * A stored cloud account offered by the account picker. [key] is what a new resource is bound to -
+ * the account id where the provider has one (Dropbox, FMSAND-5673), else the e-mail; [label] is what
+ * the user reads.
+ */
+data class CloudAccountChoice(val key: String, val label: String)
+
 sealed class AddResourceEvent {
     data class ShowError(val message: String) : AddResourceEvent()
 
@@ -81,7 +88,7 @@ sealed class AddResourceEvent {
     ) : AddResourceEvent()
     data class ShowAccountPicker(
         val providerName: String,
-        val accounts: List<String>
+        val accounts: List<CloudAccountChoice>
     ) : AddResourceEvent()
 
     /** Missing ACCESS_LOCAL_NETWORK permission - UI must show rationale dialog before retrying. */
@@ -365,13 +372,13 @@ class AddResourceViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher + exceptionHandler) {
             try {
                 val allCreds = networkCredentialsRepository.getAllCredentials().first()
-                val emails = allCreds
-                    .filter { it.type == providerName }
-                    .mapNotNull { it.accountId }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
+                val accounts = allCreds
+                    .filter { it.type == providerName && it.accountId.isNotEmpty() }
+                    .distinctBy { it.accountId }
+                    .map { CloudAccountChoice(key = it.accountId, label = it.username.ifBlank { it.accountId }) }
 
-                sendEvent(AddResourceEvent.ShowAccountPicker(providerName, emails))
+                Timber.d("FMSAND-5673: account picker lists %d accounts", accounts.size)
+                sendEvent(AddResourceEvent.ShowAccountPicker(providerName, accounts))
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load cloud accounts for $providerName")
                 sendEvent(AddResourceEvent.ShowError(context.getString(R.string.addresource_accounts_load_failed)))

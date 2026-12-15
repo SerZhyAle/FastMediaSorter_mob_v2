@@ -171,16 +171,19 @@ function Test-Redirects {
         }
     }
 
-    $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+    $registryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
+    if (-not (Test-Path -LiteralPath $registryPath)) {
+        $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+    }
     if (Test-Path -LiteralPath $registryPath) {
         $registryText = [IO.File]::ReadAllText($registryPath)
         $derived = Get-RegistryWithDerivedExclusions -RegistryText $registryText -Records $records -HelpPagePaths (Get-HelpPagePaths -SiteRoot $RepoRoot)
         if ($derived -cne $registryText) {
-            $findings.Add('redirects: docs/DOCUMENT_REGISTRY.jsonl derived sitemap_exclude rows differ from the manifest or the help pages; run scripts/docs/generate-site-redirects.ps1.')
+            $findings.Add("redirects: $registryPath derived sitemap_exclude rows differ from the manifest or the help pages; run scripts/docs/generate-site-redirects.ps1.")
         }
     } else {
         # The registry is local and gitignored, so a fresh clone lacks it: neither a pass nor a finding.
-        $unverified.Add('redirects: docs/DOCUMENT_REGISTRY.jsonl is missing, so its derived sitemap_exclude rows were not compared.')
+        $unverified.Add('redirects: dev/DOCUMENT_REGISTRY.jsonl is missing, so its derived sitemap_exclude rows were not compared.')
     }
 }
 

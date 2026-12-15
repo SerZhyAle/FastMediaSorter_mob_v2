@@ -105,6 +105,10 @@ class ExchangeServerAdminViewModel @Inject constructor(
     val serverHost: String?
         get() = entry?.host
 
+    /** Formatted `host:port` of the entry on screen, so Lapsed keeps showing the server address. */
+    val serverAddress: String?
+        get() = entry?.let { "${it.host}:${it.port}" }
+
     fun signIn(password: CharArray) {
         val selected = entry
         if (selected == null || work?.isActive == true || session != null) {
@@ -121,8 +125,13 @@ class ExchangeServerAdminViewModel @Inject constructor(
                             return@launch
                         }
                         session = reply
+                        reply.session.setOnEnded {
+                            viewModelScope.launch {
+                                if (session === reply) lapse()
+                            }
+                        }
                         mutableState.value = ExchangeAdminScreenState.SignedIn(null)
-                        val statusReply = admin.status(reply.session, selected.host)
+                        val statusReply = admin.status(reply.session, selected.host, selected.serverVersion)
                         if (handleOutcome(statusReply) && statusReply is ExchangeAdminOutcome.Done) {
                             updateSignedIn { it.copy(status = statusReply.value) }
                             loadSections(reply, selected)
@@ -226,7 +235,10 @@ class ExchangeServerAdminViewModel @Inject constructor(
     fun endSession() {
         work?.cancel()
         work = null
-        session?.let(::closeSession)
+        session?.let { held ->
+            held.session.setOnEnded(null)
+            closeSession(held)
+        }
         session = null
         mutableState.value = signedOut()
     }

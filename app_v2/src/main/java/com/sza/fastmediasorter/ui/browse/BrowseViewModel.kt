@@ -338,7 +338,8 @@ class BrowseViewModel @Inject constructor(
         ioDispatcher = ioDispatcher,
         stateFlow = state,
         sendEvent = { event -> sendEvent(event) },
-        reloadResource = { loadResource() },
+        // Clear RAM/DB caches and stay in the active subfolder after creating or renaming a folder.
+        reloadResource = { reloadFiles() },
         clearUndoOperation = { clearUndoOperation() }
     )
 

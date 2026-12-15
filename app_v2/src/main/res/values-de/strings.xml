@@ -3887,7 +3887,6 @@
     <string name="sysinfo_action_collapse_all">Alle einklappen</string>
     <string name="sysinfo_action_copy_section">Abschnitt kopieren</string>
     <string name="sysinfo_toast_section_copied">Abschnitt kopiert: %s</string>
-    <string name="stream_broadcast_trust_refused">Die Sicherheitsprüfung für %1$s stimmte nicht mit der Übertragungseinladung überein, daher wurde die Wiedergabe gestoppt.</string>
     <string name="stream_broadcast_ended">Diese Übertragung ist beendet oder gerade nicht erreichbar.</string>
     <string name="stream_broadcast_through_server">Über Server: %1$s</string>
     <string name="settings_streams_cast_play_at_once">Übertragungen sofort abspielen</string>

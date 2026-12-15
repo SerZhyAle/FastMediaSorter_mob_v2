@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.wear.domain.tourist
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -56,5 +57,59 @@ class WearSolarCalculatorTest {
             assertTrue(city.zone, at(city, hour = 12).isDaylight)
             assertFalse(city.zone, at(city, hour = 23).isDaylight)
         }
+    }
+
+    @Test
+    fun `civil twilight and countdown across cities`() {
+        cities.forEach { city ->
+            val zoneId = ZoneId.of(city.zone)
+            val noon = LocalDateTime.of(date, LocalTime.of(12, 0)).atZone(zoneId).toInstant().toEpochMilli()
+            val status = WearSolarCalculator.calculateDaylight(city.latitude, city.longitude, noon, zoneId)
+            assertEquals(WearPolarSolarState.NORMAL, status.polarState)
+            assertNotNull(status.civilDawnMillis)
+            assertNotNull(status.civilDuskMillis)
+            assertTrue(status.civilDawnMillis!! < status.sunriseMillis!!)
+            assertTrue(status.sunsetMillis!! < status.civilDuskMillis!!)
+        }
+    }
+
+    @Test
+    fun `polar day night continuous twilight and turn back hint`() {
+        val svalbard = ZoneId.of("Arctic/Longyearbyen")
+        val summer = LocalDate.of(2026, 6, 21).atTime(12, 0).atZone(svalbard).toInstant().toEpochMilli()
+        val polarDay = WearSolarCalculator.calculateDaylight(78.22, 15.65, summer, svalbard)
+        assertEquals(WearPolarSolarState.POLAR_DAY, polarDay.polarState)
+        assertNull(polarDay.countdownMillis)
+
+        val winter = LocalDate.of(2026, 12, 21).atTime(12, 0).atZone(svalbard).toInstant().toEpochMilli()
+        val polarNight = WearSolarCalculator.calculateDaylight(78.22, 15.65, winter, svalbard)
+        assertEquals(WearPolarSolarState.POLAR_NIGHT, polarNight.polarState)
+        assertNull(polarNight.countdownMillis)
+
+        val kyivZone = ZoneId.of("Europe/Kyiv")
+        val springNoon = LocalDate.of(2026, 3, 20).atTime(12, 0).atZone(kyivZone).toInstant().toEpochMilli()
+        val base = WearSolarCalculator.calculateDaylight(50.45, 30.52, springNoon, kyivZone)
+        val sunset = base.sunsetMillis!!
+        val tripStart = sunset - 4 * 60 * 60_000L
+        val expectedTurnBack = tripStart + (sunset - tripStart) / 2L
+
+        val beforeMid = WearSolarCalculator.calculateDaylight(
+            50.45,
+            30.52,
+            expectedTurnBack - 15 * 60_000L,
+            kyivZone,
+            tripStartedAtMillis = tripStart,
+        )
+        assertEquals(WearTurnBackHint.TurnBackBy(expectedTurnBack), beforeMid.turnBackHint)
+
+        val lowLight = WearSolarCalculator.calculateDaylight(
+            50.45,
+            30.52,
+            sunset - 30 * 60_000L,
+            kyivZone,
+            tripStartedAtMillis = tripStart,
+        )
+        assertTrue(lowLight.isLowLight)
+        assertEquals(WearTurnBackHint.PastTurnBack(expectedTurnBack), lowLight.turnBackHint)
     }
 }

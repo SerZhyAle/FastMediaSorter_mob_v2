@@ -4,18 +4,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.domain.model.UnitSystem
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
+import com.sza.fastmediasorter.wear.domain.repository.WearTouristDashboardFeeds
 import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristHike
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTileConfig
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTileMapper
 import com.sza.fastmediasorter.wear.domain.tourist.WearWeatherPosition
-import com.sza.fastmediasorter.wear.domain.usecase.ObserveWearTouristCounterUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.ObserveWearTouristDashboardUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.ObserveWearTouristWeatherUseCase
+import com.sza.fastmediasorter.wear.domain.tourist.isOffered
 import com.sza.fastmediasorter.wear.domain.usecase.PublishTouristHealthUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ResetWearTouristStepsUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.ResetWearTouristTripUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.SaveWearTouristHikeUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.SaveWearTouristSpotUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.WearSaveSpotResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +31,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -46,19 +53,32 @@ private data class TouristLocalState(
     val isScreenLocked: Boolean = false,
 )
 
+private data class TouristCombinedExtras(
+    val counterValue: Long,
+    val hikes: List<WearTouristHike>,
+    val tileConfig: WearTouristTileConfig,
+)
+
+/** FMSAND-5666: one-shot outcomes of tapping Reset Trip on the watch. */
+sealed interface WearTripResetEvent {
+    data object Empty : WearTripResetEvent
+    data object ConfirmReset : WearTripResetEvent
+    data object Saved : WearTripResetEvent
+    data object SaveFailed : WearTripResetEvent
+}
+
 /**
  * S3007: ViewModel managing live telemetry, active focus selection and reset actions on Wear OS.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class TouristViewModel @Inject constructor(
-    observeTelemetryUseCase: ObserveWearTouristDashboardUseCase,
-    private val resetTripUseCase: ResetWearTouristTripUseCase,
+    private val feeds: WearTouristDashboardFeeds,
     private val resetStepsUseCase: ResetWearTouristStepsUseCase,
     preferencesRepository: WearPreferencesRepository,
     private val publishTouristHealthUseCase: PublishTouristHealthUseCase,
-    observeWeatherUseCase: ObserveWearTouristWeatherUseCase,
-    observeCounterUseCase: ObserveWearTouristCounterUseCase,
+    private val saveSpotUseCase: SaveWearTouristSpotUseCase,
+    private val saveHikeUseCase: SaveWearTouristHikeUseCase,
 ) : ViewModel() {
 
     private val selectedMetric = MutableStateFlow(TouristMetricType.SPEED)
@@ -76,9 +96,24 @@ class TouristViewModel @Inject constructor(
     private val weatherPosition = MutableStateFlow<WearWeatherPosition?>(null)
 
     // Starts with null so the first telemetry frame is not held back until the stored answer is read.
-    private val weather = observeWeatherUseCase(weatherPosition).onStart { emit(null) }
+    private val weather = feeds.observeWeather(weatherPosition).onStart { emit(null) }
+
+    // FMSAND-5665: one-shot save outcomes; buffered so a result produced while the screen recomposes is
+    // still shown once instead of being dropped.
+    private val spotResults = Channel<WearSaveSpotResult>(Channel.BUFFERED)
+    val spotEvents: Flow<WearSaveSpotResult> = spotResults.receiveAsFlow()
+
+    // FMSAND-5666: one-shot reset confirmation and save outcomes.
+    private val tripResetResults = Channel<WearTripResetEvent>(Channel.BUFFERED)
+    val tripResetEvents: Flow<WearTripResetEvent> = tripResetResults.receiveAsFlow()
 
     init {
+        viewModelScope.launch {
+            saveHikeUseCase.reconcile()
+        }
+        viewModelScope.launch {
+            feeds.tileConfigRepository.ensureLoaded()
+        }
         viewModelScope.launch {
             healthSample
                 .filterNotNull()
@@ -88,23 +123,34 @@ class TouristViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<TouristUiState> = combine(
-        combine(
-            telemetryRestartKey.flatMapLatest { observeTelemetryUseCase() }
-                .onEach(::recordHealthSample)
-                .onEach(::recordWeatherPosition),
-            weather,
-        ) { telemetry, answer -> telemetry.copy(weather = answer) },
+        feeds.observeWaypoint(
+            combine(
+                telemetryRestartKey.flatMapLatest { feeds.observeTelemetry() }
+                    .onEach(::recordHealthSample)
+                    .onEach(::recordWeatherPosition),
+                weather,
+            ) { telemetry, answer -> telemetry.copy(weather = answer) },
+        ),
         selectedMetric,
         preferencesRepository.unitSystem,
         localState,
-        observeCounterUseCase().map { it.value },
-    ) { telemetry, metric, unitSystem, local, counterValue ->
+        combine(
+            feeds.observeCounter().map { it.value },
+            saveHikeUseCase.hikes,
+            feeds.tileConfigRepository.config,
+        ) { counterValue, hikes, tileConfig -> TouristCombinedExtras(counterValue, hikes, tileConfig) },
+    ) { telemetry, metric, unitSystem, local, extras ->
+        val offered = TouristMetricType.entries.filter { it.isOffered(telemetry) }
+        val visibleMetrics = WearTouristTileMapper.visibleOffered(extras.tileConfig, offered)
+        val effectiveFocused = WearTouristTileMapper.effectiveFocus(metric, extras.tileConfig, offered)
         TouristUiState(
-            telemetry = telemetry.copy(focusedMetric = metric),
+            telemetry = telemetry.copy(focusedMetric = effectiveFocused),
             isMetricSystem = unitSystem == UnitSystem.METRIC,
             isAthleteMode = local.isAthleteMode,
             isScreenLocked = local.isScreenLocked,
-            counterValue = counterValue,
+            counterValue = extras.counterValue,
+            recentHikes = extras.hikes,
+            visibleMetrics = visibleMetrics,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -135,13 +181,44 @@ class TouristViewModel @Inject constructor(
         localState.value = localState.value.copy(isScreenLocked = locked)
     }
 
+    /** FMSAND-5665: saves the current fix as the arrow's target; the wet-touch lock blocks it. */
+    fun saveSpot(label: String) {
+        if (localState.value.isScreenLocked) return
+        viewModelScope.launch {
+            val result = saveSpotUseCase(uiState.value.telemetry, label, System.currentTimeMillis())
+            spotResults.send(result)
+        }
+    }
+
     fun refreshPermissionState() {
         telemetryRestartKey.value += 1
     }
 
+    /** FMSAND-5666: empty trips leave telemetry untouched with a notice; recorded trips ask first. */
+    fun requestResetTrip() {
+        if (localState.value.isScreenLocked) return
+        viewModelScope.launch {
+            val event = if (saveHikeUseCase.isTripEmpty()) {
+                WearTripResetEvent.Empty
+            } else {
+                WearTripResetEvent.ConfirmReset
+            }
+            tripResetResults.send(event)
+        }
+    }
+
+    /** FMSAND-5666: writes the walk before resetting; failure leaves the trip untouched. */
+    fun saveAndResetTrip(defaultTitle: String) {
+        if (localState.value.isScreenLocked) return
+        viewModelScope.launch {
+            val saved = saveHikeUseCase.saveAndReset(defaultTitle)
+            tripResetResults.send(if (saved.isSuccess) WearTripResetEvent.Saved else WearTripResetEvent.SaveFailed)
+        }
+    }
+
     fun resetTrip() {
         viewModelScope.launch {
-            resetTripUseCase()
+            saveHikeUseCase.resetWithoutSaving()
         }
     }
 

@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.wear.core.notification.WearNotificationIds
 import com.sza.fastmediasorter.wear.domain.model.WearBroadcastPlayback
 import com.sza.fastmediasorter.wear.domain.model.WearBroadcastRoute
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.playback.BackgroundPlaybackActivity
 import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopy
 import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopyManager
@@ -43,7 +44,9 @@ import com.sza.fastmediasorter.wear.domain.usecase.PublishPlaybackStateUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearBackgroundTrackManager
 import com.sza.fastmediasorter.wear.service.helpers.WearPlaybackSetPlayer
+import com.sza.fastmediasorter.wear.ui.player.common.NOW_PLAYING_AUDIO_MIME
 import com.sza.fastmediasorter.wear.ui.player.common.PlaybackProgressTicker
+import com.sza.fastmediasorter.wear.ui.player.common.resolveNowPlayingFileTarget
 import com.sza.fastmediasorter.wear.ui.player.common.streamFailure
 import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
 import com.sza.fastmediasorter.wear.ui.player.helpers.BroadcastEndpointWalkManager
@@ -115,6 +118,9 @@ class WearPlaybackService : MediaSessionService() {
 
     /** Preserved across NEXT/PREVIOUS on a direct stream set; null for local and copied network files. */
     private var currentStreamMediaKind: String? = null
+
+    /** Normalized catalog stream URL for the active stream session; null for files and ephemeral streams. */
+    private var currentStreamChannelUrl: String? = null
 
     /**
      * S4902: the broadcast endpoint playing now, null for anything else. With one held, a failure or an end walks
@@ -258,6 +264,9 @@ class WearPlaybackService : MediaSessionService() {
             val file = playbackSetManager.currentSet.value?.current
             // S4902: a broadcast is outside the set, and a walk's own item swap must not rename its session.
             if (file != null && mediaItem != null && broadcastRoute == null) {
+                if (currentStreamMediaKind != null && currentStreamChannelUrl != null) {
+                    currentStreamChannelUrl = normalizeWearStreamUrl(file.uri.toString())
+                }
                 backgroundSessionState.start(
                     WearBackgroundSession(
                         fileId = file.id,
@@ -267,7 +276,8 @@ class WearPlaybackService : MediaSessionService() {
                         streamMediaKind = currentStreamMediaKind,
                         positionMs = 0L,
                         isPlaying = player?.playWhenReady == true,
-                        networkSourceId = trackManager?.networkSourceId
+                        networkSourceId = trackManager?.networkSourceId,
+                        streamChannelUrl = currentStreamChannelUrl
                     )
                 )
             }
@@ -381,6 +391,8 @@ class WearPlaybackService : MediaSessionService() {
         if (handed != null && broadcastWalk == null) broadcastWalk = createBroadcastWalk()
         val streamMediaKind = intent.getStringExtra(EXTRA_STREAM_MEDIA_KIND)
         currentStreamMediaKind = streamMediaKind
+        val streamChannelUrl = intent.getStringExtra(EXTRA_STREAM_CHANNEL_URL)?.takeIf { it.isNotBlank() }
+        currentStreamChannelUrl = streamChannelUrl
         // Only a direct stream carries a kind; a local file and a downloaded copy need no channel at
         // all, and prepare() on a null kind would claim one for a file already on disk.
         streamMediaKind?.let(streamPlaybackSession::prepare)
@@ -393,7 +405,8 @@ class WearPlaybackService : MediaSessionService() {
                 positionMs = positionMs,
                 isPlaying = true,
                 broadcastRoute = broadcastRoute,
-                networkSourceId = networkSourceId
+                networkSourceId = networkSourceId,
+                streamChannelUrl = streamChannelUrl
             )
         )
         val title = handedTitle
@@ -503,9 +516,23 @@ class WearPlaybackService : MediaSessionService() {
             durationMs = player?.duration?.coerceAtLeast(0) ?: 0L,
             mediaType = "AUDIO"
         )
+        val streamUrl = currentStreamChannelUrl
+        val fileTarget = resolveNowPlayingFileTarget(
+            mediaFile = file,
+            selected = null,
+            defaultMimeType = NOW_PLAYING_AUDIO_MIME,
+            networkSourceIdOverride = trackManager?.networkSourceId,
+            isDirectStream = currentStreamMediaKind != null || currentStreamChannelUrl != null
+        )
+        Timber.d("FMSAND-5644: service publishPlaybackState hasStream=${streamUrl != null}")
         serviceScope.launch {
             publishPlaybackStateUseCase(payload)
-            nowPlayingRepository.setNowPlaying(file.title?.takeIf { it.isNotBlank() } ?: name, file.artist)
+            nowPlayingRepository.setNowPlaying(
+                file.title?.takeIf { it.isNotBlank() } ?: name,
+                file.artist,
+                streamUrl,
+                fileTarget
+            )
             nowPlayingRepository.setPlaying(isPlaying)
         }
     }
@@ -545,6 +572,7 @@ class WearPlaybackService : MediaSessionService() {
         trackManager?.release()
         trackManager = null
         currentStreamMediaKind = null
+        currentStreamChannelUrl = null
         super.onDestroy()
     }
 
@@ -635,6 +663,7 @@ class WearPlaybackService : MediaSessionService() {
         private const val EXTRA_FILE_ID = "com.sza.fastmediasorter.wear.extra.FILE_ID"
         private const val EXTRA_TITLE = "com.sza.fastmediasorter.wear.extra.TITLE"
         private const val EXTRA_NETWORK_SOURCE_ID = "com.sza.fastmediasorter.wear.extra.NETWORK_SOURCE_ID"
+        const val EXTRA_STREAM_CHANNEL_URL = "com.sza.fastmediasorter.wear.extra.STREAM_CHANNEL_URL"
 
         /** The id the audio screen uses for "no file", so a session with none matches no screen. */
         const val NO_FILE_ID = -1L

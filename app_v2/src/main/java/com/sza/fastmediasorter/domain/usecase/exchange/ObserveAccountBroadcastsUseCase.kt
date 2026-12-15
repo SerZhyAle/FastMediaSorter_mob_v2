@@ -24,6 +24,9 @@ class ObserveAccountBroadcastsUseCase @Inject constructor(
     operator fun invoke(): Flow<ExchangeDeviceBroadcasts> =
         directory.observeAllBroadcasts(PLAYABLE_MODES).map(ObserveDeviceBroadcastsUseCase::toBroadcasts)
 
+    /** Restarts the shared directory stream once for all active broadcast observers. */
+    fun refresh() = directory.refresh()
+
     companion object {
         private val PLAYABLE_MODES = BroadcastMode.entries.mapTo(HashSet()) { it.name }
     }

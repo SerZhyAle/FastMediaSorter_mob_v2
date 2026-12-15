@@ -56,7 +56,9 @@ class BrowseDirectoryOpsManager(
                 }.onFailure { error ->
                     Timber.e(error, "BrowseDirectoryOpsManager.createFolder: FAILED")
                     sendEvent(BrowseEvent.ShowError(
-                        message = context.getString(R.string.error_folder_create_failed)
+                        message = context.getString(R.string.error_folder_create_failed),
+                        details = error.message,
+                        exception = error
                     ))
                 }
             }
@@ -80,7 +82,9 @@ class BrowseDirectoryOpsManager(
                 }.onFailure { error ->
                     Timber.e(error, "BrowseDirectoryOpsManager.renameDirectory: FAILED")
                     sendEvent(BrowseEvent.ShowError(
-                        message = context.getString(R.string.error_folder_rename_failed)
+                        message = context.getString(R.string.error_folder_rename_failed),
+                        details = error.message,
+                        exception = error
                     ))
                 }
             }

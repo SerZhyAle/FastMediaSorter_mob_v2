@@ -181,6 +181,13 @@ class BrowseFileOverflowMenuManager @Inject constructor(
             }
             groupFor(entries, cmd) += MenuEntry(context.getString(cmd.titleResId), action)
         }
+        val canEditMetadata = (file.type == MediaType.IMAGE || file.type == MediaType.AUDIO) &&
+            actions.onEditMetadata != null
+        if (canEditMetadata) {
+            entries.share += MenuEntry(context.getString(R.string.metadata_edit_action)) {
+                actions.onEditMetadata?.invoke(file)
+            }
+        }
     }
 
     /** S1252 §7: which submenu a command belongs to; unknown commands stay on the top level. */

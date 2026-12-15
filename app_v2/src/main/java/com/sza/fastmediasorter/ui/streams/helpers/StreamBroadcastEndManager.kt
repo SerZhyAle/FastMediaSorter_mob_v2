@@ -2,10 +2,13 @@ package com.sza.fastmediasorter.ui.streams.helpers
 
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.player.BroadcastEndDecision
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSession
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.player.BroadcastReconnectBudget
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import com.sza.fastmediasorter.domain.player.BroadcastRemovalHold
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveBroadcastRemovalUseCase
@@ -125,15 +128,40 @@ class StreamBroadcastEndManager @Inject constructor(
     fun onFailureSurfaced(owner: AppCompatActivity, playedUrl: String, host: Host): Boolean {
         val session = BroadcastPlaybackSessions.forUrl(playedUrl) ?: return false
         pending?.cancel()
-        val removed = hold.atFailure()
-        if (removed) {
-            Timber.i("StreamBroadcastEndManager: broadcast failed after the directory removed it - ended")
-            pending = owner.lifecycleScope.launch { showEnded(owner, session, host) }
-        } else {
-            stopWatching()
-            host.showUnavailable(session)
+        val refusal = BroadcastLoopbackRefusals.forUrl(playedUrl)
+        when {
+            refusal == BroadcastRefusal.NO_PLACE_LEFT -> showRefusal(
+                owner = owner,
+                messageRes = R.string.stream_broadcast_no_place_left,
+                host = host,
+                onRetry = { host.replayFromTop(session) },
+            )
+            refusal == BroadcastRefusal.UNTRUSTED_CONNECTION -> showRefusal(
+                owner = owner,
+                messageRes = R.string.stream_broadcast_untrusted,
+                host = host,
+            )
+            refusal == BroadcastRefusal.ENDED || hold.atFailure() -> {
+                Timber.i("StreamBroadcastEndManager: broadcast failed as ended (refusal=%s)", refusal)
+                pending = owner.lifecycleScope.launch { showEnded(owner, session, host) }
+            }
+            else -> {
+                stopWatching()
+                host.showUnavailable(session)
+            }
         }
         return true
+    }
+
+    private fun showRefusal(
+        owner: AppCompatActivity,
+        messageRes: Int,
+        host: Host,
+        onRetry: (() -> Unit)? = null,
+    ) {
+        stopWatching()
+        host.stopAudio()
+        StreamUnavailableDialog.showBroadcastRefusal(owner, messageRes, onRetry = onRetry)
     }
 
     private suspend fun retryOrAsk(session: BroadcastPlaybackSession, host: Host) {

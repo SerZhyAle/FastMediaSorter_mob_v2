@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
+import android.content.Context
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +13,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewExchangeFailurePanelBinding
+import com.sza.fastmediasorter.domain.model.ExchangeCheckStep
 import com.sza.fastmediasorter.domain.model.ExchangeDiagnosis
 import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import timber.log.Timber
@@ -25,6 +27,7 @@ class ExchangeFailurePanel(
     private val binding: ViewExchangeFailurePanelBinding,
     private val activity: AppCompatActivity,
     private val showHeader: Boolean = true,
+    private val isOperatorSurface: Boolean = false,
 ) {
 
     private var diagnosis: ExchangeDiagnosis? = null
@@ -60,7 +63,7 @@ class ExchangeFailurePanel(
         binding.root.isVisible = true
         applyHeader(ExchangeMessageText.title(failure.message))
         setLiveText(binding.textExchangeFailureWhat, activity.getString(ExchangeMessageText.what(failure.message)))
-        binding.textExchangeFailureCode.text = activity.getString(R.string.exchange_failure_details_code, failure.code)
+        binding.textExchangeFailureCode.text = formatDetails(activity, failure)
         binding.textExchangeFailureCode.isVisible = false
         binding.layoutExchangeFailureActions.isVisible = true
         renderStep()
@@ -85,7 +88,12 @@ class ExchangeFailurePanel(
         val step = steps.getOrNull(stepIndex)
         binding.textExchangeFailureAdvice.isVisible = step != null
         if (step != null) {
-            setLiveText(binding.textExchangeFailureAdvice, activity.getString(ExchangeMessageText.advice(step)))
+            val adviceRes = if (isOperatorSurface && step == ExchangeCheckStep.OPERATOR) {
+                R.string.exchange_step_operator_self
+            } else {
+                ExchangeMessageText.advice(step)
+            }
+            setLiveText(binding.textExchangeFailureAdvice, activity.getString(adviceRes))
         } else {
             binding.textExchangeFailureAdvice.text = null
         }
@@ -125,8 +133,10 @@ class ExchangeFailurePanel(
             val scroller = findScrollParent(panel)
             val rect = Rect(0, 0, panel.width, panel.height)
             if (scroller != null) {
+                // Release focus from lower form inputs so ScrollView layout does not snap back down.
+                scroller.findFocus()?.clearFocus()
                 scroller.offsetDescendantRectToMyCoords(panel, rect)
-                val targetY = if (rect.top <= scroller.paddingTop) 0 else rect.top
+                val targetY = (rect.top + scroller.scrollY - scroller.paddingTop).coerceAtLeast(0)
                 scroller.scrollTo(0, targetY)
             } else {
                 panel.requestRectangleOnScreen(rect, true)
@@ -141,5 +151,29 @@ class ExchangeFailurePanel(
             current = current.parent
         }
         return null
+    }
+
+    companion object {
+        fun formatDetails(context: Context, failure: ExchangeDiagnosis): String {
+            val codeLine = context.getString(R.string.exchange_failure_details_code, failure.code)
+            val pinned = failure.pinnedFingerprint?.takeIf { it.isNotBlank() }
+            val presented = failure.presentedFingerprint?.takeIf { it.isNotBlank() }
+            val fingerprintsLine = if (pinned != null && presented != null) {
+                context.getString(R.string.exchange_failure_certificate_fingerprints, pinned, presented)
+            } else {
+                null
+            }
+            return formatDetails(codeLine, fingerprintsLine, presentedOnly = presented.takeIf { pinned == null })
+        }
+
+        internal fun formatDetails(
+            codeLine: String,
+            fingerprintsLine: String?,
+            presentedOnly: String?,
+        ): String = when {
+            !fingerprintsLine.isNullOrBlank() -> "$codeLine\n$fingerprintsLine"
+            !presentedOnly.isNullOrBlank() -> "$codeLine\n$presentedOnly"
+            else -> codeLine
+        }
     }
 }

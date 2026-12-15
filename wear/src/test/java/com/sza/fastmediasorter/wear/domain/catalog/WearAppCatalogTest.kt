@@ -65,7 +65,7 @@ class WearAppCatalogTest {
     fun `every route equals its program canonical key`() {
         // S2751: the record no longer carries the address, so the parity is read where the address now
         // lives - the invariant is unchanged, only the place that answers "what is this program's route".
-        WearAppCatalog.apps(FakeCapabilities()).forEach { app ->
+        WearAppCatalog.apps(FakeCapabilities(), offersDebugTools = true).forEach { app ->
             assertEquals(app.id.canonicalKey, WearLaunchRoutes.routeFor(destinationFor(app.id)))
         }
     }
@@ -135,6 +135,25 @@ class WearAppCatalogTest {
         val offered = WearAppCatalog.apps(FakeCapabilities()).map { it.id }
 
         assertEquals(offered - setOf(WearAppId.CLIPBOARD), withheld)
+    }
+
+    @Test
+    fun `the debug ticket composer is hidden when debug tools are off and offered when enabled`() {
+        val releaseIds = WearAppCatalog.apps(FakeCapabilities(), offersDebugTools = false).map { it.id }
+        val debugIds = WearAppCatalog.apps(FakeCapabilities(), offersDebugTools = true).map { it.id }
+
+        assertFalse(releaseIds.contains(WearAppId.TICKET_COMPOSER))
+        assertTrue(debugIds.contains(WearAppId.TICKET_COMPOSER))
+        assertFalse(
+            WearAppCatalog.apps(FakeCapabilities(offersVoiceRecording = false), offersDebugTools = true)
+                .map { it.id }
+                .contains(WearAppId.TICKET_COMPOSER)
+        )
+        assertFalse(
+            WearAppCatalog.apps(FakeCapabilities(offersContentTransfer = false), offersDebugTools = true)
+                .map { it.id }
+                .contains(WearAppId.TICKET_COMPOSER)
+        )
     }
 
     @Test

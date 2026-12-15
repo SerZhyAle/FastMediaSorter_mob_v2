@@ -14,6 +14,7 @@ import com.google.android.material.R.style.TextAppearance_Material3_BodyMedium
 import com.google.android.material.textview.MaterialTextView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
+import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.ActivityExchangeServerAdminBinding
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeAdminPolicy
@@ -31,7 +32,9 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class ExchangeServerAdminActivity : BaseActivity<ActivityExchangeServerAdminBinding>() {
     private val viewModel: ExchangeServerAdminViewModel by viewModels()
-    private val failures by lazy { ExchangeFailurePanel(binding.exchangeAdminFailure, this) }
+    private val failures by lazy {
+        ExchangeFailurePanel(binding.exchangeAdminFailure, this, isOperatorSurface = true)
+    }
     private val dialogs by lazy { ExchangeServerAdminDialogManager(this, viewModel) }
     private val invitations by lazy { ExchangeAdminInvitationManager(this, viewModel) }
     private val accountRows = ExchangeAdminRowAdapter(onRowOpen = ::openAccount, onRowOverflow = ::openOverflow)
@@ -117,8 +120,12 @@ class ExchangeServerAdminActivity : BaseActivity<ActivityExchangeServerAdminBind
                 renderShared(state.shared)
                 renderPolicy(state.policy)
             }
-            ExchangeAdminScreenState.Lapsed ->
+            ExchangeAdminScreenState.Lapsed -> {
+                viewModel.serverAddress?.let { address ->
+                    binding.textExchangeAdminAddress.text = getString(R.string.exchange_admin_address, address)
+                }
                 failures.showProgress(getString(R.string.exchange_failure_admin_session_ended))
+            }
             ExchangeAdminScreenState.MissingEntry -> finish()
             ExchangeAdminScreenState.Disabled -> Unit
         }
@@ -126,12 +133,14 @@ class ExchangeServerAdminActivity : BaseActivity<ActivityExchangeServerAdminBind
 
     private fun renderStatus(status: ExchangeAdminStatus?) {
         binding.textExchangeAdminStatus.text = status?.let {
-            listOf(
+            listOfNotNull(
                 getString(R.string.exchange_admin_status_accounts, it.accounts, it.maxAccounts),
                 getString(R.string.exchange_admin_status_devices, it.devices, it.online),
                 getString(R.string.exchange_admin_status_resources, it.resources, it.broadcasts),
                 getString(R.string.exchange_admin_status_clipboards, it.clipboards),
-                getString(R.string.exchange_admin_status_version, it.version.orEmpty()),
+                it.version?.trim()?.takeIf(String::isNotEmpty)?.let { version ->
+                    getString(R.string.exchange_admin_status_version, version)
+                },
                 getString(
                     if (it.sealed) {
                         R.string.exchange_admin_status_sealed_on
@@ -167,7 +176,10 @@ class ExchangeServerAdminActivity : BaseActivity<ActivityExchangeServerAdminBind
             limitLine(R.string.exchange_admin_limit_resources, policy.defaults.resources),
             limitLine(R.string.exchange_admin_limit_broadcasts, policy.defaults.broadcasts),
             limitLine(R.string.exchange_admin_limit_broadcasts_per_device, policy.defaults.broadcastsPerDevice),
-            limitLine(R.string.exchange_admin_limit_clipboard, policy.defaults.clipboardBytes),
+            limitTextLine(
+                R.string.exchange_admin_limit_clipboard_display,
+                formatFileSize(this, policy.defaults.clipboardBytes),
+            ),
         ).forEach { line -> binding.fieldsExchangeAdminLimits.addView(sectionLine(line)) }
         if (!policy.persisted) {
             binding.fieldsExchangeAdminLimits.addView(
@@ -177,6 +189,8 @@ class ExchangeServerAdminActivity : BaseActivity<ActivityExchangeServerAdminBind
     }
 
     private fun limitLine(label: Int, value: Number): String = "${getString(label)}: $value"
+
+    private fun limitTextLine(label: Int, value: String): String = "${getString(label)}: $value"
 
     private fun sectionLine(text: CharSequence): TextView {
         val pad = resources.getDimensionPixelSize(R.dimen.margin_small)

@@ -6,12 +6,17 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.repository.ExchangeE2eRepository
+import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
+import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +37,8 @@ class RemoteCommandCoordinator @Inject constructor(
     private val receivers: ExchangeReceiverControlStreams,
     private val e2e: ExchangeE2eRepository,
     private val answers: RemoteCommandAnswerManager,
+    private val googleIdentity: GoogleIdentityRepository,
+    private val remoteControl: RemoteControlRepository,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -49,7 +56,30 @@ class RemoteCommandCoordinator @Inject constructor(
             receivers.events.collect { event -> enqueue(event.entry, event.envelope) }
         }
         scope.launch(ioDispatcher) {
+            var wasSignedIn = false
+            googleIdentity.state.collect { identityState ->
+                when (identityState) {
+                    is PrimaryGoogleAccountState.Bound,
+                    is PrimaryGoogleAccountState.NeedsResignIn,
+                    -> wasSignedIn = true
+                    is PrimaryGoogleAccountState.Unbound -> if (wasSignedIn) {
+                        wasSignedIn = false
+                        revokeDriveGrantsSafely()
+                    }
+                    else -> Unit
+                }
+            }
+        }
+        scope.launch(ioDispatcher) {
             for (incoming in queue) serve(incoming)
+        }
+    }
+
+    private suspend fun revokeDriveGrantsSafely() {
+        try {
+            remoteControl.revokeCarrier(RemoteTransport.VIA_GD)
+        } catch (error: IOException) {
+            Timber.w(error, "Could not revoke Google Drive remote-control grants on sign-out")
         }
     }
 
@@ -67,7 +97,7 @@ class RemoteCommandCoordinator @Inject constructor(
             Timber.i("RemoteCommandCoordinator: command-request with no member entry to open it")
             return
         }
-        val reply = answers.answer(incoming.envelope) { e2e.trustedSealing(entry) } ?: return
+        val reply = answers.answer(incoming.envelope, RemoteTransport.SERVER) { e2e.trustedSealing(entry) } ?: return
         val carries = incoming.origin?.let { receivers.carriesCommands(it.identity) } ?: tunnel.liveCarriesCommands
         val sent = carries && if (incoming.origin != null) {
             receivers.send(incoming.origin.identity, reply.envelope)

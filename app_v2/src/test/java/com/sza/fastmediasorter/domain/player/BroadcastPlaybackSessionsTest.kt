@@ -6,7 +6,12 @@ import com.sza.fastmediasorter.data.broadcast.BroadcastSealDto
 import com.sza.fastmediasorter.data.broadcast.KeystoreBroadcastSecretBox
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.testing.fakes.FakeBroadcastSecretBox
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -83,6 +88,36 @@ class BroadcastPlaybackSessionsTest {
 
         assertNull(BroadcastPlaybackSessions.forUrl("$PLAYED/0"))
         assertNotNull(BroadcastPlaybackSessions.forUrl("$PLAYED/${EVICTION_PROBE - 1}"))
+    }
+
+    @Test
+    fun removeBySourceId_clearsMatchingSessionsAndNotifiesObservers() = runTest {
+        val removedRow = row("row-del", listOf(relay()))
+        val keptRow = row("row-keep", listOf(lan()))
+        val urlA = "$PLAYED/del-1"
+        val urlB = "$PLAYED/del-2"
+        val keptUrl = "$PLAYED/keep-1"
+        BroadcastPlaybackSessions.register(urlA, removedRow)
+        BroadcastPlaybackSessions.register(urlB, removedRow)
+        BroadcastPlaybackSessions.register(keptUrl, keptRow)
+        BroadcastPlaybackSessions.markLeftToService(urlA)
+        BroadcastPlaybackSessions.markEndedInService(removedRow)
+
+        val emitted = async(UnconfinedTestDispatcher(testScheduler)) {
+            BroadcastPlaybackSessions.removedSessions.first()
+        }
+        val removedUrls = BroadcastPlaybackSessions.removeBySourceId("row-del")
+        val event = emitted.await()
+
+        assertEquals(setOf(urlA, urlB), removedUrls)
+        assertEquals("row-del", event.sourceId)
+        assertEquals(setOf(urlA, urlB), event.playedUrls)
+        assertNull(BroadcastPlaybackSessions.forUrl(urlA))
+        assertNull(BroadcastPlaybackSessions.forUrl(urlB))
+        assertFalse(BroadcastPlaybackSessions.isLeftToService(urlA))
+        assertNull(BroadcastPlaybackSessions.consumeEndedInService())
+        assertEquals("row-keep", BroadcastPlaybackSessions.forUrl(keptUrl)?.source?.id)
+        BroadcastPlaybackSessions.clear(keptUrl)
     }
 
     private fun lan() = BroadcastEndpointDto(url = "rtsp://192.168.1.20:8554/", transport = "RTSP")

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.12 22:53</sub>
+<sub class="doc-stamp">26.12.14 23:45</sub>
 
 # Utility Scripts
 
@@ -68,6 +68,7 @@ Development utilities and tools for FastMediaSorter v2.
 
 ### Process Helpers
 
+- `filedo-cli.ps1` - dot-sourced FileDO CLI wrapper (`commands --json` probe, capability-gated `nohist`, native fallback); verified by `test-filedo-cli.ps1`.
 - `spawn-handle-isolation.ps1` - dot-sourced library that keeps a spawned Gradle client from inheriting any pipe of its callers.
 - `ticket-id-grammar.ps1` / `ticket_id_grammar.py` - shared readers for active and legacy ticket-id regexes declared in `.sza-profile.json`.
 

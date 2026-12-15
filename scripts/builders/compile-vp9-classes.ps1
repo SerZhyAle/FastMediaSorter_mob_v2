@@ -44,6 +44,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
     $Media3Dir = "`$HOME/media3-$Media3Version"
 }
@@ -78,7 +79,7 @@ if (-not (Test-Path $androidJar)) {
 # ---- gather the compile classpath --------------------------------------------
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
-Remove-Item -Recurse -Force $CpDir -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $CpDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
 
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
@@ -107,14 +108,14 @@ foreach ($name in $wanted) {
     }
     $extract = Join-Path $CpDir $name
     New-Item -ItemType Directory -Force -Path $extract | Out-Null
-    Expand-Archive -Path $aarPath -DestinationPath $extract -Force
+    Expand-FileDoZip -Archive $aarPath -Destination $extract -Force
     $inner = Join-Path $extract 'classes.jar'
     if (-not (Test-Path $inner)) {
         Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
         exit 1
     }
     $renamed = Join-Path $CpDir "$name.jar"
-    Move-Item -Force $inner $renamed
+    Move-FileDoItem -Source $inner -Destination $renamed -Replace -Permanent
     $cpEntries += $renamed
 }
 
@@ -182,7 +183,7 @@ if (-not $guavaJar) {
 }
 
 # ---- copy the sources out of WSL ---------------------------------------------
-Remove-Item -Recurse -Force $SrcDir -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $SrcDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
 wsl bash -c "[ -d $Media3Dir/.git ] || git clone -q --depth 1 --branch $Media3Version https://github.com/androidx/media.git $Media3Dir"
 $tag = (wsl bash -c "git -C $Media3Dir describe --tags --exact-match" 2>$null)
@@ -209,7 +210,7 @@ if ($sources.Count -eq 0) {
 Write-Host "[INFO] $($sources.Count) source file(s) staged"
 
 # ---- compile ------------------------------------------------------------------
-Remove-Item -Recurse -Force $ClassesDir -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $cp = ($cpEntries -join ';')
 $srcList = Join-Path $Scratch 'sources.txt'
@@ -222,7 +223,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 3
 }
 
-Remove-Item -Force $JarPath -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $JarPath -Permanent -IgnoreErrors
 & $jar --create --file $JarPath -C $ClassesDir .
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue

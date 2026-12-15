@@ -214,6 +214,33 @@ class ImportStreamPlaylistUseCaseTest {
             }
     }
 
+    /** USER-PLAYLIST 0.15 section 12 item 4: group-title maps to category and invalid headers are counted. */
+    @Test
+    fun `the 0_15 rich attributes vector maps group-title to category and counts ignored headers`() = runTest {
+        val written = slot<List<StreamSourceEntity>>()
+        coEvery { repository.addAllIgnoringDuplicates(capture(written)) } answers { firstArg<List<*>>().size }
+        val playlist = requireNotNull(javaClass.classLoader?.getResourceAsStream(RICH_ATTRIBUTES_VECTOR)) {
+            "$RICH_ATTRIBUTES_VECTOR is missing from the test resources"
+        }.use { it.readBytes() }
+
+        val result = useCaseServing(playlist)(PLAYLIST_URL)
+
+        assertEquals(
+            ImportStreamPlaylistUseCase.ImportResult.Success(
+                inserted = RICH_VECTOR_ENTRIES,
+                duplicate = 0,
+                skipped = 0,
+                ignoredHeaders = 1,
+            ),
+            result
+        )
+        assertEquals(listOf("News, Live", "Music", null), written.captured.map { it.category })
+        assertEquals(
+            listOf("World News HD", "Jazz Radio", "Plain Fallback Station"),
+            written.captured.map { it.title }
+        )
+    }
+
     private fun assertMediaRefusal(result: ImportStreamPlaylistUseCase.ImportResult, named: String) {
         assertTrue(result is ImportStreamPlaylistUseCase.ImportResult.Failure)
         val reason = (result as ImportStreamPlaylistUseCase.ImportResult.Failure).reason
@@ -229,5 +256,7 @@ class ImportStreamPlaylistUseCaseTest {
         const val PLAYLIST_URL = "http://lists.example/list.m3u"
         const val JSON_PLAYLIST_URL = "http://lists.example/list.sza-playlist.JSON?v=1"
         const val JSON_CARRIER_VECTOR = "user-playlist/valid-playlist.sza-playlist.json"
+        const val RICH_ATTRIBUTES_VECTOR = "user-playlist/valid-rich-attributes-headers.m3u8"
+        const val RICH_VECTOR_ENTRIES = 3
     }
 }

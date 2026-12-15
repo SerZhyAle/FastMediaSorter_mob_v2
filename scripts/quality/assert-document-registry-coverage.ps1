@@ -212,9 +212,18 @@ $errors = [System.Collections.Generic.List[string]]::new()
 # --- covered set: every directory a record glob actually reaches -------------------------------
 # Directory EQUALITY, never prefix: `.claude/` had covered siblings when `.claude/rules/` was
 # missed, so a parent counting for its children would have passed the very gap this gate exists for.
-$registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
-if (-not (Test-Path -LiteralPath $registryPath)) {
-    Write-Host "assert-document-registry-coverage: COULD NOT VERIFY - registry not found: docs/DOCUMENT_REGISTRY.jsonl" -ForegroundColor Yellow
+$devRegPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
+$devLocalRegPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.local.jsonl'
+$docsRegPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+if ((Test-Path -LiteralPath $docsRegPath) -and -not (Test-Path -LiteralPath $devLocalRegPath)) {
+    # Legacy/fixture layout: docs/DOCUMENT_REGISTRY.jsonl is main and dev/DOCUMENT_REGISTRY.jsonl is local.
+    $registryPath = $docsRegPath
+    $localRegistryPath = $devRegPath
+} elseif (Test-Path -LiteralPath $devRegPath) {
+    $registryPath = $devRegPath
+    $localRegistryPath = $devLocalRegPath
+} else {
+    Write-Host "assert-document-registry-coverage: COULD NOT VERIFY - registry not found: dev/DOCUMENT_REGISTRY.jsonl (or docs/DOCUMENT_REGISTRY.jsonl)" -ForegroundColor Yellow
     exit 2
 }
 
@@ -224,7 +233,6 @@ $recordCount = 0
 $localRecordCount = 0
 # The path .sza-profile.json declares as paths.localDocumentRegistry (HARNESS-PROFILE rule 18). Read here for
 # the covered set only: the record rules of both registries are the validator's (S4924).
-$localRegistryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
 $registrySources = @(@{ Path = $registryPath; Local = $false })
 if (Test-Path -LiteralPath $localRegistryPath) { $registrySources += @{ Path = $localRegistryPath; Local = $true } }
 try {

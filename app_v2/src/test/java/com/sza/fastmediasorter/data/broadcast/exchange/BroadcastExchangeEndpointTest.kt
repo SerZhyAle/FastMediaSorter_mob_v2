@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.broadcast.exchange
 
+import com.sza.fastmediasorter.data.broadcast.BroadcastDescriptorDto
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointDto
 import com.sza.fastmediasorter.data.broadcast.BroadcastSealDto
@@ -209,6 +210,48 @@ class BroadcastExchangeEndpointTest {
         assertFalse(relay.toString().contains(GROUP_KEY))
         assertFalse(tunnel.toString().contains(PIN))
         assertFalse(tunnelEndpoint().toString().contains(PIN))
+    }
+
+    @Test
+    fun targetLatencyMs_followsItemVDefaultsAndExplicitOverrides() {
+        val httpLan = BroadcastExchangeEndpoints.parse(lanEndpoint()) as BroadcastExchangeEndpoint.Lan
+        val rtspLan = BroadcastExchangeEndpoints.parse(
+            BroadcastEndpointDto(url = INNER_RTSP, transport = "RTSP")
+        ) as BroadcastExchangeEndpoint.Lan
+        val relayDefault = BroadcastExchangeEndpoints.parse(relayEndpoint()) as BroadcastExchangeEndpoint.Relay
+        val tunnelDefault = BroadcastExchangeEndpoints.parse(tunnelEndpoint()) as BroadcastExchangeEndpoint.Tunnel
+        val relayExplicit = BroadcastExchangeEndpoints.parse(
+            relayEndpoint().copy(targetLatencyMs = 1_500L)
+        ) as BroadcastExchangeEndpoint.Relay
+
+        assertEquals(BroadcastExchangeEndpoints.DEFAULT_HTTP_TARGET_LATENCY_MS, httpLan.targetLatencyMs)
+        assertEquals(BroadcastExchangeEndpoints.DEFAULT_RTSP_TARGET_LATENCY_MS, rtspLan.targetLatencyMs)
+        assertEquals(BroadcastExchangeEndpoints.DEFAULT_RELAY_TARGET_LATENCY_MS, relayDefault.targetLatencyMs)
+        assertEquals(BroadcastExchangeEndpoints.DEFAULT_TUNNEL_TARGET_LATENCY_MS, tunnelDefault.targetLatencyMs)
+        assertEquals(1_500L, relayExplicit.targetLatencyMs)
+    }
+
+    @Test
+    fun endpointsWithTargetLatency_inheritsTopLevelOnlyOnLanEndpoints() {
+        val descriptor = BroadcastDescriptorDto(
+            url = INNER_RTSP,
+            mode = "VIDEO_AUDIO",
+            targetLatencyMs = 200L,
+            endpoints = listOf(
+                BroadcastEndpointDto(url = INNER_RTSP, transport = "RTSP"),
+                lanEndpoint().copy(targetLatencyMs = 800L),
+                relayEndpoint(),
+                tunnelEndpoint(),
+            ),
+        )
+
+        val effective = requireNotNull(descriptor.endpointsWithTargetLatency())
+
+        assertEquals(200L, effective[0].targetLatencyMs)
+        assertEquals(800L, effective[1].targetLatencyMs)
+        assertNull(effective[2].targetLatencyMs)
+        assertNull(effective[3].targetLatencyMs)
+        assertNull(descriptor.copy(endpoints = null).endpointsWithTargetLatency())
     }
 
     private fun lanEndpoint() = BroadcastEndpointDto(url = LAN_URL, transport = "HTTP")

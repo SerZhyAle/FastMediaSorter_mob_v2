@@ -1,4 +1,4 @@
-# Master Build and Push Script
+﻿# Master Build and Push Script
 # Builds ALL flavors (Standard, Lite, Photos, Legacy, VR, noLegal) in both Debug and Release modes
 # Also builds Wear OS (Debug + Release)
 # Copies artifacts to DOWNLOADS folder
@@ -18,6 +18,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $scriptPath = $PSScriptRoot
 $projectRoot = Resolve-Path "$scriptPath\..\.."
@@ -33,7 +34,7 @@ Write-Host "This may take a while..." -ForegroundColor Yellow
 
 # Try to force-delete locked wear build directory (Windows file lock issue)
 Write-Host "Cleaning wear build directory manually..." -ForegroundColor Yellow
-Remove-Item -Path "$projectRoot\wear\build" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
 
 # Retry logic for locked files (Windows issue with lint cache)
 $maxRetries = 2
@@ -56,7 +57,7 @@ while (-not $buildSuccess -and $retryCount -lt $maxRetries) {
             Write-Host "`nRetry $retryCount of $maxRetries... Waiting 5 seconds for file locks to release" -ForegroundColor Yellow
             Start-Sleep -Seconds 5
             # Force delete again before retry
-            Remove-Item -Path "$projectRoot\wear\build" -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
         }
         
         Write-Host "Running Gradle build... Logs saved to $buildLog" -ForegroundColor Yellow
@@ -187,7 +188,7 @@ foreach ($variant in $builtVariants) {
 
     $newName = "FastMediaSorter_${flavor}_${buildType}.apk"
     $destPath = "$downloadsDir\$newName"
-    Copy-Item -Path $apk.FullName -Destination $destPath -Force
+    Copy-FileDoItem -Source $apk.FullName -Destination $destPath -Replace -Permanent
     Write-Host "Copied: $newName" -ForegroundColor Gray
 
     # Log to journal
@@ -228,7 +229,7 @@ if (Test-Path $wearApkRoot) {
         $wearSuffix = if ($wearFlavor -eq 'standard') { '' } else { "_$wearFlavor" }
         $wearBaseName = "FastMediaSorter_wear${wearSuffix}_$buildType"
         $wearDest = "$downloadsDir\$wearBaseName.apk"
-        Copy-Item -Path $apkPath -Destination $wearDest -Force
+        Copy-FileDoItem -Source $apkPath -Destination $wearDest -Replace -Permanent
         Write-Host "Copied: $wearBaseName.apk" -ForegroundColor Gray
 
         $logEntry = "$timestamp | wear-$wearFlavor-$buildType-batch | $wearBaseName.apk"

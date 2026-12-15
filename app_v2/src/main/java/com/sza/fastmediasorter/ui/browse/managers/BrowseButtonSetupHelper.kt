@@ -50,6 +50,7 @@ class BrowseButtonSetupHelper(
         fun onUndoClicked()
         fun onShareClicked()
         fun onArchiveClicked()
+        fun onCompareClicked()
         fun onPlayClicked()
         fun onPlayRandomClicked()
         fun onResourceOpsClicked(anchor: android.view.View)
@@ -252,6 +253,7 @@ class BrowseButtonSetupHelper(
                 R.id.actionBrowseUndo -> dispatchOperation("Undo", callbacks::onUndoClicked)
                 R.id.actionBrowseShare -> dispatchOperation("Share", callbacks::onShareClicked)
                 R.id.actionBrowseArchive -> dispatchOperation("Archive", callbacks::onArchiveClicked)
+                R.id.actionBrowseCompare -> dispatchOperation("Compare", callbacks::onCompareClicked)
                 else -> Timber.w("Unmapped operations-bar action id=$id")
             }
         }
@@ -421,6 +423,7 @@ class BrowseButtonSetupHelper(
             ActionBarView.Action(R.id.actionBrowseUndo, R.drawable.ic_undo, R.string.undo),
             ActionBarView.Action(R.id.actionBrowseShare, R.drawable.ic_share, R.string.share),
             ActionBarView.Action(R.id.actionBrowseArchive, R.drawable.ic_archive, R.string.archive_files),
+            ActionBarView.Action(R.id.actionBrowseCompare, R.drawable.ic_compare_photos, R.string.compare_photos),
         )
 
         val SCROLL_TOP_ACTIONS = listOf(

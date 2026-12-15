@@ -54,4 +54,39 @@ Describe 'StreamPublisher.Probes' {
         @(Get-ProviderLossOffenders -AllUrls $all -PrunedUrls $pruned -MinShare 0.5 -MinCount 2).Count | Should Be 1
         @(Get-ProviderLossOffenders -AllUrls $all -PrunedUrls $pruned -MinShare 0.9 -MinCount 2).Count | Should Be 0
     }
+
+    It 'computes slower retry settings for unknown probes' {
+        $cfg = Get-UnknownRetrySettings -BaseThrottle 48 -BaseTimeoutSec 8 -BaseCaptureTimeoutSec 20 -RetryThrottle 8 -RetryTimeoutSec 18
+        $cfg.Throttle | Should Be 8
+        $cfg.TimeoutSec | Should Be 18
+        $cfg.CaptureTimeoutSec | Should Be 26
+
+        $low = Get-UnknownRetrySettings -BaseThrottle 4 -BaseTimeoutSec 16 -BaseCaptureTimeoutSec 20 -RetryThrottle 8 -RetryTimeoutSec 18
+        $low.Throttle | Should Be 4
+        $low.TimeoutSec | Should Be 20
+        $low.CaptureTimeoutSec | Should Be 26
+    }
+
+    It 'merges unknown retry results selectively without changing row order or non-unknown verdicts' {
+        $initial = @(
+            [pscustomobject]@{ url = 'https://a.test/alive'; liveness_status = 'alive'; liveness_note = 'ok' },
+            [pscustomobject]@{ url = 'https://a.test/unk1'; liveness_status = 'unknown'; liveness_note = 'timeout' },
+            [pscustomobject]@{ url = 'https://a.test/dead'; liveness_status = 'dead'; liveness_note = 'http 404' },
+            [pscustomobject]@{ url = 'https://a.test/unk2'; liveness_status = 'unknown'; liveness_note = 'http 503' },
+            [pscustomobject]@{ url = 'https://a.test/geo'; liveness_status = 'geo'; liveness_note = 'http 403' }
+        )
+        $retried = @(
+            [pscustomobject]@{ url = 'https://a.test/unk1'; liveness_status = 'alive'; liveness_note = 'media video [h264]' },
+            [pscustomobject]@{ url = 'https://a.test/unk2'; liveness_status = 'unknown'; liveness_note = 'timeout' },
+            [pscustomobject]@{ url = 'https://a.test/dead'; liveness_status = 'alive'; liveness_note = 'should-not-override' }
+        )
+        $merged = @(Merge-SignalProbeRetryResults -InitialRows $initial -RetryRows $retried)
+        $merged.Count | Should Be 5
+        (@($merged | ForEach-Object { $_.url }) -join ',') | Should Be 'https://a.test/alive,https://a.test/unk1,https://a.test/dead,https://a.test/unk2,https://a.test/geo'
+        $merged[0].liveness_status | Should Be 'alive'
+        $merged[1].liveness_status | Should Be 'alive'
+        $merged[2].liveness_status | Should Be 'dead'
+        $merged[3].liveness_status | Should Be 'unknown'
+        $merged[4].liveness_status | Should Be 'geo'
+    }
 }

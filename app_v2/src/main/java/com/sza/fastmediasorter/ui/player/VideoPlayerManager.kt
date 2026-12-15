@@ -141,6 +141,9 @@ class VideoPlayerManager(
 
         /** S4444: a broadcast row's stream stopped with [signal]; the host decides between ended and reconnect. */
         fun onBroadcastStreamStopped(path: String, signal: BroadcastStopSignal) = Unit
+
+        /** A playing broadcast entered buffering; the host can act on a held directory removal at once. */
+        fun onBroadcastBuffering(path: String) = Unit
         fun onAudioFormatChanged(format: AudioFormat?)
         fun showError(message: String)
         fun showFileNotFound(fileName: String)
@@ -402,6 +405,11 @@ class VideoPlayerManager(
     // S1510: the periodic counterpart of the listener above. Held here for the same reason: it captures
     // the session's player and bandwidth meter, so teardown needs a reference to stop it on both paths.
     internal var activeStreamStatsSampler: com.sza.fastmediasorter.ui.player.helpers.StreamStatsSampler? = null
+
+    // Live-broadcast catch-up state and bounded polling job, torn down in releaseStreamDiagnostics.
+    internal var activeBroadcastCatchUpController:
+        com.sza.fastmediasorter.core.playback.BroadcastLiveEdgeCatchUpController? = null
+    internal var activeBroadcastCatchUpJob: Job? = null
 
     // S1128: the http(s) stream player's explicit track selector and the quality step-down policy, held so
     // the stream listener can cap the video ceiling on repeated stalls and teardown can null both. RTSP

@@ -14,10 +14,18 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="network_sources_encrypted.xml" />
         <exclude domain="sharedpref" path="wear_favorites_encrypted.xml" />
+        <!-- FMSAND-5665: saved spot coordinates stay on the watch -->
+        <exclude domain="sharedpref" path="wear_tourist_saved_spots.xml" />
+        <!-- FMSAND-5666: saved hikes stay on the watch -->
+        <exclude domain="sharedpref" path="wear_tourist_hikes.xml" />
     </cloud-backup>
 
     <device-transfer>
         <exclude domain="sharedpref" path="network_sources_encrypted.xml" />
         <exclude domain="sharedpref" path="wear_favorites_encrypted.xml" />
+        <!-- FMSAND-5665: saved spot coordinates stay on the watch -->
+        <exclude domain="sharedpref" path="wear_tourist_saved_spots.xml" />
+        <!-- FMSAND-5666: saved hikes stay on the watch -->
+        <exclude domain="sharedpref" path="wear_tourist_hikes.xml" />
     </device-transfer>
 </data-extraction-rules>

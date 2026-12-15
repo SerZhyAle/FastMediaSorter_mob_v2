@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
 import com.sza.fastmediasorter.wear.domain.model.WearPlaybackCommand
 import com.sza.fastmediasorter.wear.domain.model.WearPlaybackMode
 import com.sza.fastmediasorter.wear.domain.model.displayName
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.playback.HostStopAction
 import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopy
 import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopyManager
@@ -48,6 +49,7 @@ import com.sza.fastmediasorter.wear.domain.usecase.ResolveAlbumArtUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ToggleFavoriteUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
 import com.sza.fastmediasorter.wear.service.WearPlaybackService
+import com.sza.fastmediasorter.wear.ui.player.common.NOW_PLAYING_AUDIO_MIME
 import com.sza.fastmediasorter.wear.ui.player.common.PlaybackProgressTicker
 import com.sza.fastmediasorter.wear.ui.player.common.PlayerCastManager
 import com.sza.fastmediasorter.wear.ui.player.common.PlayerVolumeController
@@ -55,6 +57,7 @@ import com.sza.fastmediasorter.wear.ui.player.common.backwardSeekTarget
 import com.sza.fastmediasorter.wear.ui.player.common.forwardSeekTarget
 import com.sza.fastmediasorter.wear.ui.player.common.jumpToLive
 import com.sza.fastmediasorter.wear.ui.player.common.resolveFavoriteIdentity
+import com.sza.fastmediasorter.wear.ui.player.common.resolveNowPlayingFileTarget
 import com.sza.fastmediasorter.wear.ui.player.common.streamFailure
 import com.sza.fastmediasorter.wear.ui.player.common.togglePlayPause
 import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
@@ -541,6 +544,7 @@ class AudioPlayerViewModel @Inject constructor(
         if (file != null) {
             _uiState.update {
                 it.withMediaFile(file).copy(
+                    isStream = background.streamMediaKind != null || it.isStream,
                     currentPositionMs = background.positionMs,
                     isPlaying = background.isPlaying
                 )
@@ -549,17 +553,7 @@ class AudioPlayerViewModel @Inject constructor(
             // survived the hand-off still names the stream the screen opened on. Left alone it
             // sends the next page down the wrong uri, and the favourite mark onto the wrong
             // station - the set has already answered which stream this is, so follow it.
-            networkSelection = networkSelection?.copy(
-                file = file,
-                streamUri = file.uri.toString()
-            ) ?: background.networkSourceId?.let { sourceId ->
-                SelectedMedia(
-                    file = file,
-                    isNetworkSource = true,
-                    streamUri = file.uri.toString(),
-                    sourceId = sourceId
-                )
-            }
+            networkSelection = restoreHandedBackSelection(networkSelection, background, file)
             fetchRemoteAlbumArt(file)
         } else {
             _uiState.update {
@@ -604,7 +598,7 @@ class AudioPlayerViewModel @Inject constructor(
             // S2039: the paged-to file becomes the remembered selection, not just the argument of one
             // call. The mark is resolved from that selection, so leaving it on the previous file showed
             // the previous station's star over the current one.
-            val paged = selection.copy(file = file, streamUri = file.uri.toString())
+            val paged = pagedSelection(selection, file)
             networkSelection = paged
             checkFavoriteState()
             loadJob?.cancel()
@@ -888,6 +882,9 @@ class AudioPlayerViewModel @Inject constructor(
             streamMediaKind = streamMediaKind,
             networkSourceId = networkSourceId
         )
+        networkSelection?.streamChannelUrl?.let {
+            intent.putExtra(WearPlaybackService.EXTRA_STREAM_CHANNEL_URL, it)
+        }
         // S4902: the route cannot ride the intent, so it waits in the session state for the service to take it.
         backgroundSessionState.handOffBroadcast(uri, networkSelection?.broadcastRoute, playedBroadcastId)
         // From API 31 a foreground service started by an app that has already left the foreground is
@@ -941,10 +938,14 @@ class AudioPlayerViewModel @Inject constructor(
         )
         val title = state.trackTitle?.takeIf { it.isNotBlank() } ?: state.mediaFile?.name ?: ""
         val subtitle = state.artistName?.takeIf { it.isNotBlank() }
+        val streamUrl = networkSelection?.streamChannelUrl
+        val activeSelection = networkSelection ?: selectedMediaManager.getSelectedFileById(fileId)
+        val fileTarget = resolveNowPlayingFileTarget(state.mediaFile, activeSelection, NOW_PLAYING_AUDIO_MIME)
+        Timber.d("FMSAND-5644: audio publishPlaybackState hasStream=${streamUrl != null}")
         viewModelScope.launch {
             publishPlaybackStateUseCase(payload)
             if (title.isNotBlank()) {
-                nowPlayingRepository.setNowPlaying(title, subtitle)
+                nowPlayingRepository.setNowPlaying(title, subtitle, streamUrl, fileTarget)
                 nowPlayingRepository.setPlaying(state.isPlaying)
             }
         }
@@ -1101,3 +1102,39 @@ private fun AudioPlayerUiState.withMediaFile(file: WearMediaFile): AudioPlayerUi
         // to another one - a stale name is worse than an empty row.
         station = null
     )
+
+private fun pagedSelection(selection: SelectedMedia, file: WearMediaFile): SelectedMedia =
+    selection.copy(
+        file = file,
+        streamUri = file.uri.toString(),
+        streamChannelUrl = selection.streamChannelUrl?.let { normalizeWearStreamUrl(file.uri.toString()) }
+    )
+
+private fun restoreHandedBackSelection(
+    current: SelectedMedia?,
+    background: WearBackgroundSession,
+    file: WearMediaFile
+): SelectedMedia? =
+    current?.copy(
+        file = file,
+        streamUri = file.uri.toString(),
+        streamChannelUrl = background.streamChannelUrl
+            ?: current.streamChannelUrl?.let { normalizeWearStreamUrl(file.uri.toString()) }
+    ) ?: background.networkSourceId?.let { sourceId ->
+        SelectedMedia(
+            file = file,
+            isNetworkSource = true,
+            streamUri = file.uri.toString(),
+            sourceId = sourceId
+        )
+    } ?: background.streamChannelUrl?.let { channelUrl ->
+        SelectedMedia(
+            file = file,
+            isNetworkSource = true,
+            streamUri = background.mediaUri,
+            sourceId = SOURCE_ID_STREAM,
+            isDirectStream = true,
+            broadcastRoute = background.broadcastRoute,
+            streamChannelUrl = channelUrl
+        )
+    }

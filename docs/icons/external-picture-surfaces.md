@@ -1,10 +1,10 @@
-<sub class="doc-stamp">26.12.02 03:45</sub>
+<sub class="doc-stamp">26.12.15 10:52</sub>
 
 # Surfaces that show an external picture
 
 Every surface of this product that shows a picture loaded at run time - album art, a favicon, a
 thumbnail, a photo, another app's icon - and what it shows when that picture is missing, not yet
-loaded, refused or broken. Contract: `ICON-EXTERNAL` rule 4 (pointer: `docs/contracts/ICON-EXTERNAL.md`).
+loaded, refused or broken. Contract: `ICON-EXTERNAL` rule 4 (pointer: `dev/contracts/ICON-EXTERNAL.md`).
 
 A new surface that shows a loaded picture enters this list in the ticket that creates it.
 

@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 class ExchangeDeviceAdapter(
     private val context: Context,
     private val ownDeviceId: String,
+    private val onDeviceClick: (SftpRendezvousDevice) -> Unit = {},
     private val onRevoke: (SftpRendezvousDevice, String) -> Unit,
 ) : ListAdapter<ExchangeDeviceAdapter.Row, ExchangeDeviceAdapter.Holder>(Diff) {
 
@@ -100,6 +101,11 @@ class ExchangeDeviceAdapter(
             } else {
                 device.deviceName
             }
+            binding.layoutExchangeDeviceInfo.isClickable = !own
+            binding.layoutExchangeDeviceInfo.isFocusable = !own
+            binding.layoutExchangeDeviceInfo.setOnClickListener(
+                if (own) null else { _ -> onDeviceClick(device) }
+            )
             binding.btnExchangeDeviceRevoke.isVisible = !own
             binding.btnExchangeDeviceRevoke.contentDescription =
                 itemContext.getString(R.string.exchange_devices_revoke_confirm_title, revokeLabel)

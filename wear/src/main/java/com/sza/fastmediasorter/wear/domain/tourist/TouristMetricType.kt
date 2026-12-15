@@ -7,7 +7,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearTouristWeatherPayload
  *
  * S4146: declaration order is the tile order - the original ten, then the pressure-and-altitude, trip,
  * navigation and environment groups, with the same names as the phone's S4145 tiles. S4152 appends the
- * weather group, fed by the paired phone.
+ * weather group, fed by the paired phone. FMSAND-5665 adds WAYPOINT to the navigation group.
  */
 enum class TouristMetricType {
     SPEED,
@@ -31,6 +31,7 @@ enum class TouristMetricType {
     GPS_ACCURACY,
     COURSE,
     DECLINATION,
+    WAYPOINT,
     LEVEL,
     LIGHT,
     MAGNETIC_FIELD,
@@ -82,6 +83,7 @@ fun TouristMetricType.isOffered(state: WearTouristState): Boolean = when (this) 
     TouristMetricType.GPS_ACCURACY,
     TouristMetricType.COURSE,
     TouristMetricType.DECLINATION,
+    TouristMetricType.WAYPOINT,
     -> true
 }
 

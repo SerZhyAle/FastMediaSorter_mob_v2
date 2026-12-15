@@ -131,4 +131,54 @@ class ExchangeMessageTextTest {
         assertTrue(MyDevicesDialogManager.hasTypedText(listOf("", "secret", null)))
         assertTrue(MyDevicesDialogManager.hasTypedText(listOf(" ")))
     }
+
+    @Test
+    fun `failure panel formatDetails shows both fingerprints, presented only, or code only`() {
+        assertEquals(
+            "Code: certificate-changed\nAccepted: SHA256:old\nNow: SHA256:new",
+            ExchangeFailurePanel.formatDetails(
+                codeLine = "Code: certificate-changed",
+                fingerprintsLine = "Accepted: SHA256:old\nNow: SHA256:new",
+                presentedOnly = null,
+            ),
+        )
+        assertEquals(
+            "Code: certificate-changed\nSHA256:new",
+            ExchangeFailurePanel.formatDetails(
+                codeLine = "Code: certificate-changed",
+                fingerprintsLine = null,
+                presentedOnly = "SHA256:new",
+            ),
+        )
+        assertEquals(
+            "Code: unreachable-server",
+            ExchangeFailurePanel.formatDetails(
+                codeLine = "Code: unreachable-server",
+                fingerprintsLine = null,
+                presentedOnly = null,
+            ),
+        )
+    }
+
+    @Test
+    fun `devicesSignInActionLabel picks reverify for CERTIFICATE_CHANGED and sign-in-again for auth refusals`() {
+        assertEquals(
+            R.string.exchange_failure_reverify_sign_in,
+            MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.CERTIFICATE_CHANGED),
+        )
+        assertEquals(
+            R.string.exchange_devices_menu_sign_in_again,
+            MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.SIGNED_OUT),
+        )
+        assertEquals(
+            R.string.exchange_devices_menu_sign_in_again,
+            MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.DEVICE_REVOKED),
+        )
+        assertEquals(
+            R.string.exchange_devices_menu_sign_in_again,
+            MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.BAD_CREDENTIALS),
+        )
+        assertNull(MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.UNAVAILABLE))
+        assertNull(MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.UNREACHABLE_SERVER))
+    }
 }

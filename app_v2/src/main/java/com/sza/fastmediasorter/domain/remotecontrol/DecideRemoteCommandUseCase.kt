@@ -45,7 +45,7 @@ class DecideRemoteCommandUseCase internal constructor(
         turn.withLock { decide(request, directory) }
 
     private suspend fun decide(request: RemoteCommandRequest, directory: RemoteControllerDirectory): RemoteDecision {
-        val grant = currentGrant(request.fromDeviceId)
+        val grant = currentGrant(request.controllerKey)
         // Rule 20: a verb whose platform permission has not been given is as absent as one never hosted.
         val handler = handlers.firstOrNull { it.spec.name == request.verb && it.available() }
         val refusal = refusal(request, grant, handler, directory)
@@ -62,8 +62,8 @@ class DecideRemoteCommandUseCase internal constructor(
     }
 
     /** Null while the switch is off, so an off target refuses every controller alike (rule 8). */
-    private suspend fun currentGrant(deviceId: String): RemoteControllerGrant? =
-        if (repository.listening.first()) repository.grants.first().firstOrNull { it.deviceId == deviceId } else null
+    private suspend fun currentGrant(key: RemoteControllerKey): RemoteControllerGrant? =
+        if (repository.listening.first()) repository.grants.first().firstOrNull { it.key == key } else null
 
     private suspend fun refusal(
         request: RemoteCommandRequest,
@@ -82,7 +82,7 @@ class DecideRemoteCommandUseCase internal constructor(
     ): RemoteCommandAnswer? = when (directory.membership(grant.deviceId)) {
         RemoteControllerMembership.PRESENT -> null
         RemoteControllerMembership.ABSENT -> {
-            repository.revoke(grant.deviceId)
+            repository.revoke(grant.deviceId, grant.transport)
             RemoteCommandAnswer.notPermitted()
         }
         RemoteControllerMembership.UNKNOWN -> RemoteCommandAnswer.busy()

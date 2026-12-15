@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearStreamPlaybackTarget
 import com.sza.fastmediasorter.wear.domain.model.foldWearStreamIdentity
 import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.PlaybackSetManager
+import com.sza.fastmediasorter.wear.domain.repository.SelectedMedia
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamUsageRepository
@@ -71,7 +72,7 @@ class PrepareWearStreamPlaybackUseCase @Inject constructor(
         // one station to the owner. Writing the un-folded form here would key a web channel's count to
         // an address the reader never asks for, so every play of it would count into nothing.
         recordHistory(channel)
-        select(mediaFile, channel.url)
+        select(mediaFile, channel.url, streamChannelUrl = normalizeWearStreamUrl(channel.url))
 
         // Same kind only: paging from a radio station into a video feed would swap the player under
         // the user mid-gesture.
@@ -110,7 +111,12 @@ class PrepareWearStreamPlaybackUseCase @Inject constructor(
         }
         val mediaFile = channel.copy(url = playback.url).toWearMediaFile(playback.isVideo)
         recordHistory(channel)
-        select(mediaFile, playback.url, playback.route)
+        select(
+            mediaFile,
+            playback.url,
+            playback.route,
+            streamChannelUrl = normalizeWearStreamUrl(channel.url),
+        )
         playbackSetManager.publish(listOf(mediaFile), 0)
         return WearStreamPlaybackTarget(fileId = mediaFile.id, isVideo = playback.isVideo)
     }
@@ -134,16 +140,24 @@ class PrepareWearStreamPlaybackUseCase @Inject constructor(
         preferencesRepository.setLastUsedStream(normalizeWearStreamUrl(channel.url), channel.name)
     }
 
-    private fun select(mediaFile: WearMediaFile, streamUri: String, broadcastRoute: WearBroadcastRoute? = null) {
-        selectedMediaManager.selectFile(
-            file = mediaFile,
-            isNetworkSource = true,
-            streamUri = streamUri,
-            // S2039: the domain constant, not a private copy - the two agreed by value but not by
-            // definition, so a change to one would not have reached the other.
-            sourceId = SOURCE_ID_STREAM,
-            isDirectStream = true,
-            broadcastRoute = broadcastRoute,
+    private fun select(
+        mediaFile: WearMediaFile,
+        streamUri: String,
+        broadcastRoute: WearBroadcastRoute? = null,
+        streamChannelUrl: String,
+    ) {
+        selectedMediaManager.select(
+            SelectedMedia(
+                file = mediaFile,
+                isNetworkSource = true,
+                streamUri = streamUri,
+                // S2039: the domain constant, not a private copy - the two agreed by value but not by
+                // definition, so a change to one would not have reached the other.
+                sourceId = SOURCE_ID_STREAM,
+                isDirectStream = true,
+                broadcastRoute = broadcastRoute,
+                streamChannelUrl = streamChannelUrl,
+            )
         )
     }
 

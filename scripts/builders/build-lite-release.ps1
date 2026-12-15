@@ -8,6 +8,7 @@
 #   3 - no usable JDK, so gradle was never started
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason "build-lite-release.ps1" -Domain Build.Phone
 try {
@@ -63,7 +64,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_lite_release.apk"
-Copy-Item -Path $apkPath -Destination "$downloadsDir\$destName" -Force
+Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

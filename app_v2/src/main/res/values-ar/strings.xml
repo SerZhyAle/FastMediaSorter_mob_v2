@@ -3922,7 +3922,6 @@
     <string name="sysinfo_action_collapse_all">طيّ الكل</string>
     <string name="sysinfo_action_copy_section">نسخ القسم</string>
     <string name="sysinfo_toast_section_copied">تم نسخ القسم: %s</string>
-    <string name="stream_broadcast_trust_refused">لم يتطابق التحقق الأمني لـ %1$s مع دعوة البث، لذا تم إيقاف التشغيل.</string>
     <string name="stream_broadcast_ended">انتهت هذه الإذاعة أو يتعذّر الوصول إليها حاليًا.</string>
     <string name="stream_broadcast_through_server">عبر الخادم: %1$s</string>
     <string name="settings_streams_cast_play_at_once">تشغيل عمليات البث فورًا</string>

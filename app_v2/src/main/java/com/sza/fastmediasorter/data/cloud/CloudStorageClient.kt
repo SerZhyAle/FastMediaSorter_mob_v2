@@ -39,7 +39,12 @@ data class CloudFile(
  * Authentication result for cloud storage
  */
 sealed class AuthResult {
-    data class Success(val accountName: String, val credentialsJson: String) : AuthResult()
+    /** [accountId]: the provider's stable account id where it has one apart from the e-mail (Dropbox). */
+    data class Success(
+        val accountName: String,
+        val credentialsJson: String,
+        val accountId: String? = null
+    ) : AuthResult()
     data class Error(val message: String) : AuthResult()
     object Cancelled : AuthResult()
 }

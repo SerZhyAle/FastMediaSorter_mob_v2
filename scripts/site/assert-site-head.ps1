@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     Holds the page head of every published product page to DOCUMENTATION_CONCEPT section 3 (S1268 step B8,
@@ -283,8 +283,11 @@ function Test-DocsSet {
 
     # The registry decides which docs are product pages; developer documents Jekyll also serves are
     # finding F10's business (exclude them from the build), not this head's.
-    $registryPath = Join-Path $Root 'docs/DOCUMENT_REGISTRY.jsonl'
-    if (-not (Test-Path -LiteralPath $registryPath)) { Write-Output 'assert-site-head: COULD NOT VERIFY - docs/DOCUMENT_REGISTRY.jsonl not found'; exit 2 }
+    $registryPath = Join-Path $Root 'dev/DOCUMENT_REGISTRY.jsonl'
+    if (-not (Test-Path -LiteralPath $registryPath)) {
+        $registryPath = Join-Path $Root 'docs/DOCUMENT_REGISTRY.jsonl'
+    }
+    if (-not (Test-Path -LiteralPath $registryPath)) { Write-Output 'assert-site-head: COULD NOT VERIFY - dev/DOCUMENT_REGISTRY.jsonl not found'; exit 2 }
     $patterns = @(Get-Content -LiteralPath $registryPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } |
         Where-Object { $_.published -eq $true -and $_.indexable -eq $true } | ForEach-Object { @($_.paths) } |
         Where-Object { $_ -like 'docs/*.md' -and $_ -notlike 'docs/*/*' })

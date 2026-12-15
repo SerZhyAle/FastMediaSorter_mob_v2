@@ -39,6 +39,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $adb      = Join-Path $repoRoot 'scripts/devtest/adb.ps1'
@@ -85,6 +86,6 @@ if (-not $line) {
 }
 $src  = ($line -replace '^SHOT ', '').Trim()
 $dest = Join-Path $outDir "$Slot.png"
-Move-Item -Force -Path $src -Destination $dest
+Move-FileDoItem -Source $src -Destination $dest -Replace -Permanent
 
 Write-Host "CAPTURED $Slot -> $dest"

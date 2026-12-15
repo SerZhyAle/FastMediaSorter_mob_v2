@@ -113,7 +113,7 @@ class PlayerPlaybackCallbackImpl(
         val playingPath = activity._videoPlayerManager?.currentFilePath ?: currentPath
         when {
             // S4444: a broadcast row plays a resolved address no stored row matches; its retry resolves again.
-            playingPath != null && activity.broadcastEnd.onFailureSurfaced(playingPath) -> Unit
+            playingPath != null && activity.broadcastEnd.onFailureSurfaced(playingPath, error) -> Unit
             currentPath != null && isStreamUrl(currentPath) ->
                 viewModel.onStreamPlaybackFailed(currentPath, StreamPlaybackFailureReader.readDetail(error))
             userMessage != null -> {
@@ -258,6 +258,10 @@ class PlayerPlaybackCallbackImpl(
 
     override fun onBroadcastStreamStopped(path: String, signal: BroadcastStopSignal) {
         if (!activity.broadcastEnd.onStreamStopped(path, signal)) onPlaybackEnded()
+    }
+
+    override fun onBroadcastBuffering(path: String) {
+        activity.broadcastEnd.onBuffering(path)
     }
 
     override fun onAudioFormatChanged(format: VideoPlayerManager.AudioFormat?) {

@@ -18,6 +18,7 @@ param(
 )
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason "build-nolegal-device.ps1" -Domain Build.Phone
 try {
@@ -48,7 +49,7 @@ $cxxDebugDir = Join-Path $projectRoot "app_v2\build\intermediates\cxx\Debug"
 if (Test-Path $cxxDebugDir) {
     $tmpFiles = @(Get-ChildItem -Path $cxxDebugDir -Recurse -Filter "*.tmp" -ErrorAction SilentlyContinue)
     foreach ($f in $tmpFiles) {
-        Remove-Item $f.FullName -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $f.FullName -Permanent -IgnoreErrors
         if (-not (Test-Path $f.FullName)) {
             Write-Host "  Cleaned stale lock: $($f.Name)" -ForegroundColor DarkGray
         }
@@ -129,7 +130,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_nolegal_debug.apk"
-Copy-Item -Path $apkPath -Destination "$downloadsDir\$destName" -Force
+Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

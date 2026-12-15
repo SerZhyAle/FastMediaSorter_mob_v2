@@ -19,7 +19,7 @@ class NoOpDropboxClient @Inject constructor() : DropboxClient {
 
     override val provider = CloudProvider.DROPBOX
 
-    override suspend fun tryRestoreForAccount(email: String): Boolean = false
+    override suspend fun tryRestoreForAccount(accountKey: String): Boolean = false
 
     override suspend fun tryRestoreFromStorage(): Boolean = false
 
@@ -28,6 +28,8 @@ class NoOpDropboxClient @Inject constructor() : DropboxClient {
     override suspend fun finishAuthentication(): AuthResult = AuthResult.Error(UNAVAILABLE)
 
     override suspend fun getAccountEmail(): String? = null
+
+    override fun getAccountId(): String? = null
 
     override suspend fun authenticate(): AuthResult = AuthResult.Error(UNAVAILABLE)
 

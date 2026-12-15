@@ -78,6 +78,7 @@ class ExecuteScheduledOperationDriveLegTest {
             driveLeg,
             mockk(relaxed = true),
             mockk(relaxed = true),
+            mockk(relaxed = true),
         )
         resourceRepo.testConnectionResult = Result.failure(IOException("no route to host"))
         coEvery { driveLeg.producerFor(any()) } returns producer

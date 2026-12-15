@@ -31,9 +31,11 @@ class ImportStreamBroadcastUseCase @Inject constructor(
         rawPayload: String,
         password: String? = null,
         listing: ListingBinding? = null,
+        fallbackTitle: String? = null,
     ): ImportResult =
         when (val outcome = parser.parseDetailed(rawPayload)) {
-            is BroadcastDescriptorParser.ParseOutcome.Valid -> resolveImport(outcome.dto, password, listing)
+            is BroadcastDescriptorParser.ParseOutcome.Valid ->
+                resolveImport(outcome.dto, password, listing, fallbackTitle)
             BroadcastDescriptorParser.ParseOutcome.UnsupportedVersion ->
                 ImportResult.UnsupportedVersion
             BroadcastDescriptorParser.ParseOutcome.Malformed -> ImportResult.InvalidDescriptor
@@ -70,10 +72,11 @@ class ImportStreamBroadcastUseCase @Inject constructor(
         dto: BroadcastDescriptorDto,
         password: String?,
         listing: ListingBinding?,
+        fallbackTitle: String?,
     ): ImportResult {
         val untilMs = dto.pending?.let { it.untilMs() ?: EXPIRED }
         if (untilMs != null && untilMs <= System.currentTimeMillis()) return ImportResult.Expired
-        val kept = keepRow(dto, password)
+        val kept = keepRow(dto, password, fallbackTitle)
         val result = kept.result
         val streamId = kept.rowId.takeIf { result in KEPT_ROW }
         if (streamId != null && listing != null) {
@@ -89,15 +92,15 @@ class ImportStreamBroadcastUseCase @Inject constructor(
     /** The outcome of keeping a row, and the row it kept; [rowId] is null when no row of this source was kept. */
     private class Kept(val result: ImportResult, val rowId: String?)
 
-    private suspend fun keepRow(dto: BroadcastDescriptorDto, password: String?): Kept {
+    private suspend fun keepRow(dto: BroadcastDescriptorDto, password: String?, fallbackTitle: String?): Kept {
         // S4160: the whole list is kept, so a broadcast reachable through an exchange server plays outside the
         // broadcaster's LAN; a descriptor with no explicit list leaves the column null and plays its url.
-        val endpoints = BroadcastEndpointCodec.encode(dto.endpoints)
+        val endpoints = BroadcastEndpointCodec.encode(dto.endpointsWithTargetLatency())
         // S4675: the list is sealed before any write, so a refusal leaves the row and everything about it untouched.
         return when (val sealed = endpointSecrets.seal(endpoints)) {
             Protection.Failed -> Kept(ImportResult.SecretStorageUnavailable, null)
-            Protection.Unchanged -> keepSealed(dto, password, endpoints, endpoints)
-            is Protection.Protected -> keepSealed(dto, password, endpoints, sealed.value)
+            Protection.Unchanged -> keepSealed(dto, password, endpoints, endpoints, fallbackTitle)
+            is Protection.Protected -> keepSealed(dto, password, endpoints, sealed.value, fallbackTitle)
         }
     }
 
@@ -107,8 +110,10 @@ class ImportStreamBroadcastUseCase @Inject constructor(
         password: String?,
         endpoints: String?,
         stored: String?,
+        fallbackTitle: String?,
     ): Kept {
         val offered = dto.title?.trim()?.takeIf { it.isNotEmpty() }
+            ?: fallbackTitle?.trim()?.takeIf { it.isNotEmpty() }
         val deviceId = dto.sourceId?.trim()?.takeIf { it.isNotEmpty() }
         val bySource = deviceId?.let { repository.getBySourceDeviceId(it) }
         val byAddress = if (bySource == null) repository.getByUrl(dto.url.trim()) else null

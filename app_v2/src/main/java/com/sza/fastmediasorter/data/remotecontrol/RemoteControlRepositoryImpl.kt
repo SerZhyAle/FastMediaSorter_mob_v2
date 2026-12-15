@@ -5,7 +5,9 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerVerbUpdate
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
 import timber.log.Timber
@@ -41,52 +43,62 @@ class RemoteControlRepositoryImpl @Inject constructor(
 
     override suspend fun markDevicesOffered(deviceIds: Set<String>) = decisions.markDevicesOffered(deviceIds)
 
-    override suspend fun grant(deviceId: String, deviceName: String) = decisions.updateGrants { current, specs ->
-        if (current.any { it.deviceId == deviceId }) {
-            current
-        } else {
-            current + RemoteControllerGrant.defaultFor(deviceId, deviceName, specs)
+    override suspend fun grant(deviceId: String, deviceName: String, transport: RemoteTransport) =
+        decisions.updateGrants { current, specs ->
+            val key = RemoteControllerKey(deviceId, transport)
+            if (current.any { it.key == key }) {
+                current
+            } else {
+                current + RemoteControllerGrant.defaultFor(deviceId, deviceName, specs, transport)
+            }
         }
-    }
 
-    override suspend fun revoke(deviceId: String) = decisions.updateGrants { current, _ ->
-        current.filterNot { it.deviceId == deviceId }
-    }
+    override suspend fun revoke(deviceId: String, transport: RemoteTransport) =
+        decisions.updateGrants { current, _ ->
+            val key = RemoteControllerKey(deviceId, transport)
+            current.filterNot { it.key == key }
+        }
+
+    override suspend fun revokeCarrier(transport: RemoteTransport) =
+        decisions.updateGrants { current, _ ->
+            current.filterNot { it.transport == transport }
+        }
 
     override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) {
         if (updates.isEmpty()) return
         decisions.updateGrants { current, specs ->
-            val byId = current.associateBy(RemoteControllerGrant::deviceId).toMutableMap()
+            val byKey = current.associateBy(RemoteControllerGrant::key).toMutableMap()
             for (update in updates) {
                 val updated = RemoteCommandGrantTable.applyVerbUpdates(
-                    current = byId[update.deviceId],
+                    current = byKey[update.key],
                     deviceId = update.deviceId,
                     deviceName = update.deviceName,
                     changes = update.changes,
                     allSpecs = specs,
+                    transport = update.transport,
                 )
                 if (updated == null) {
-                    byId.remove(update.deviceId)
+                    byKey.remove(update.key)
                 } else {
-                    byId[update.deviceId] = updated
+                    byKey[update.key] = updated
                 }
             }
-            byId.values.toList()
+            byKey.values.toList()
         }
     }
 
-    override suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>) {
+    override suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) {
         if (snapshots.isEmpty()) return
         decisions.updateGrants { current, _ ->
-            val byId = current.associateBy(RemoteControllerGrant::deviceId).toMutableMap()
-            for ((deviceId, snapshot) in snapshots) {
+            val byKey = current.associateBy(RemoteControllerGrant::key).toMutableMap()
+            for ((key, snapshot) in snapshots) {
                 if (snapshot == null) {
-                    byId.remove(deviceId)
+                    byKey.remove(key)
                 } else {
-                    byId[deviceId] = snapshot
+                    byKey[key] = snapshot
                 }
             }
-            byId.values.toList()
+            byKey.values.toList()
         }
     }
 

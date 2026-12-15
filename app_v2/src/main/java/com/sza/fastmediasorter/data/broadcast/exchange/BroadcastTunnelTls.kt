@@ -12,9 +12,17 @@ import java.net.Socket
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
+
+/** Raised when the inner TLS handshake of a sealed broadcast tunnel rejects the producer's leaf (`sealed-failed`). */
+class BroadcastTunnelTrustException(cause: Throwable) : SSLHandshakeException("the tunnel leaf was refused") {
+    init {
+        initCause(cause)
+    }
+}
 
 /**
  * The inner TLS of a sealed broadcast tunnel (contract DEVICE-EXCHANGE 27 item DM): the producer answers every
@@ -57,7 +65,8 @@ object BroadcastTunnelTls {
      */
     @Throws(IOException::class)
     fun connect(pin: String, outerInput: InputStream, outerOutput: OutputStream, outer: Closeable): SSLSocket {
-        val context = SSLContext.getInstance(TLS).apply { init(null, arrayOf(PinnedLeafTrustManager(pin)), null) }
+        val trustManager = PinnedLeafTrustManager(pin)
+        val context = SSLContext.getInstance(TLS).apply { init(null, arrayOf(trustManager), null) }
         val hop = ServerSocket(0, 1, loopback())
         val tls = hop.use { server ->
             val client = context.socketFactory.createSocket(loopback(), server.localPort) as SSLSocket
@@ -72,6 +81,7 @@ object BroadcastTunnelTls {
         } catch (e: IOException) {
             Timber.w("BroadcastTunnelTls: the tunnel leaf was refused, code=sealed-failed (%s)", e.javaClass.simpleName)
             closeQuietly(tls)
+            if (trustManager.leafRefused) throw BroadcastTunnelTrustException(e)
             throw e
         }
         return tls
@@ -115,13 +125,23 @@ object BroadcastTunnelTls {
     /** Accepts exactly the leaf whose pin is [pin]; nothing about its name, issuer or validity is checked. */
     internal class PinnedLeafTrustManager(private val pin: String) : X509TrustManager {
 
+        @Volatile
+        var leafRefused: Boolean = false
+            private set
+
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
             throw CertificateException("a tunnel client never accepts client connections")
         }
 
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-            val leaf = chain?.firstOrNull() ?: throw CertificateException("the tunnel presented no certificate")
-            if (pinOf(leaf) != pin) throw CertificateException("the tunnel leaf is not the pinned one")
+            val leaf = chain?.firstOrNull() ?: run {
+                leafRefused = true
+                throw CertificateException("the tunnel presented no certificate")
+            }
+            if (pinOf(leaf) != pin) {
+                leafRefused = true
+                throw CertificateException("the tunnel leaf is not the pinned one")
+            }
         }
 
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()

@@ -87,6 +87,9 @@ class PrintDispatchActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) {
+            request?.adapterToken?.let { releasePendingAdapter(it) }
+        }
         textWebView?.destroy()
         textWebView = null
         super.onDestroy()
@@ -276,7 +279,7 @@ class PrintDispatchActivity : AppCompatActivity() {
 
     private fun dispatchAdapter() {
         val current = request
-        val adapter = current?.adapterToken?.let { pendingAdapters.remove(it)?.get() }
+        val adapter = current?.adapterToken?.let { takePendingAdapter(it) }
         val printManager = getSystemService(PrintManager::class.java)
         if (current == null || adapter == null || printManager == null) {
             Timber.w("PrintDispatchActivity: adapter or PrintManager unavailable")
@@ -384,8 +387,13 @@ class PrintDispatchActivity : AppCompatActivity() {
         private const val EXTRA_UNAVAILABLE_MESSAGE = "extra_unavailable_message"
         private const val EXTRA_ADAPTER_TOKEN = "extra_adapter_token"
 
+        private const val ADAPTER_HANDOFF_TTL_MS = 30_000L
+        private const val MAX_PENDING_ADAPTERS = 8
+
+        // Strong references prevent GC across the async startActivity -> onPostResume Binder hop;
+        // TTL and capacity bounds ensure abandoned launches cannot retain WebView adapters.
         private val pendingAdapters =
-            java.util.concurrent.ConcurrentHashMap<String, java.lang.ref.WeakReference<PrintDocumentAdapter>>()
+            java.util.concurrent.ConcurrentHashMap<String, Pair<PrintDocumentAdapter, Long>>()
 
         private const val STATE_DISPATCH_STARTED = "state_dispatch_started"
         private const val STATE_AWAITING_RETURN = "state_awaiting_return"
@@ -456,12 +464,7 @@ class PrintDispatchActivity : AppCompatActivity() {
             jobLabel: String,
             adapter: PrintDocumentAdapter,
         ): Boolean {
-            val staleKeys = pendingAdapters.entries.mapNotNull { entry ->
-                if (entry.value.get() == null) entry.key else null
-            }
-            staleKeys.forEach { pendingAdapters.remove(it) }
-            val token = java.util.UUID.randomUUID().toString()
-            pendingAdapters[token] = java.lang.ref.WeakReference(adapter)
+            val token = enqueuePendingAdapter(adapter)
             return runCatching {
                 context.startActivity(
                     android.content.Intent(context, PrintDispatchActivity::class.java).apply {
@@ -472,7 +475,7 @@ class PrintDispatchActivity : AppCompatActivity() {
                 )
                 true
             }.onFailure { error ->
-                pendingAdapters.remove(token)
+                releasePendingAdapter(token)
                 Timber.e(
                     error,
                     "PrintDispatchActivity: failed to launch adapter trampoline " +
@@ -480,6 +483,50 @@ class PrintDispatchActivity : AppCompatActivity() {
                 )
             }.getOrDefault(false)
         }
+
+        @androidx.annotation.VisibleForTesting
+        internal fun enqueuePendingAdapter(
+            adapter: PrintDocumentAdapter,
+            nowMs: Long = System.currentTimeMillis(),
+        ): String {
+            evictExpiredAdapters(nowMs)
+            while (pendingAdapters.size >= MAX_PENDING_ADAPTERS) {
+                val oldestKey = pendingAdapters.entries.minByOrNull { it.value.second }?.key ?: break
+                pendingAdapters.remove(oldestKey)
+            }
+            val token = java.util.UUID.randomUUID().toString()
+            pendingAdapters[token] = adapter to nowMs
+            return token
+        }
+
+        @androidx.annotation.VisibleForTesting
+        internal fun takePendingAdapter(
+            token: String,
+            nowMs: Long = System.currentTimeMillis(),
+        ): PrintDocumentAdapter? {
+            val entry = pendingAdapters.remove(token) ?: return null
+            return if (nowMs - entry.second >= ADAPTER_HANDOFF_TTL_MS) null else entry.first
+        }
+
+        private fun evictExpiredAdapters(nowMs: Long) {
+            val expiredKeys = pendingAdapters.entries.mapNotNull { entry ->
+                if (nowMs - entry.value.second >= ADAPTER_HANDOFF_TTL_MS) entry.key else null
+            }
+            expiredKeys.forEach { pendingAdapters.remove(it) }
+        }
+
+        @androidx.annotation.VisibleForTesting
+        internal fun releasePendingAdapter(token: String) {
+            pendingAdapters.remove(token)
+        }
+
+        @androidx.annotation.VisibleForTesting
+        internal fun clearPendingAdapters() {
+            pendingAdapters.clear()
+        }
+
+        @androidx.annotation.VisibleForTesting
+        internal fun pendingAdapterCount(): Int = pendingAdapters.size
 
         // Params mirror the intent extras 1:1; a param object would only shuffle the same fields.
         @Suppress("LongParameterList")

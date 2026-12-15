@@ -144,7 +144,7 @@ class DropboxCredentialsManagerTest {
 
         manager.saveCredentials(CREDENTIALS_A, ACCOUNT_A)
         assertEquals(CREDENTIALS_A, manager.loadStoredCredentials(ACCOUNT_A))
-        manager.clearStoredCredentials(ACCOUNT_A)
+        manager.clearStoredCredentials(listOf(ACCOUNT_A))
 
         assertEquals(EXPECTED_STORAGE_DISPATCHES, recording.dispatchCount)
     }
@@ -198,7 +198,7 @@ class DropboxCredentialsManagerTest {
             .commit()
 
         val manager = buildManager(this)
-        manager.clearStoredCredentials("user@example.com")
+        manager.clearStoredCredentials(listOf("user@example.com"))
 
         val keys = plainPrefs().all.keys
         assertFalse("legacy plaintext key must be erased", keys.contains(LEGACY_KEY))
@@ -232,6 +232,59 @@ class DropboxCredentialsManagerTest {
         // failure, which is the whole contract of the fire-and-forget mirror.
         assertNull(transferStore.record)
         assertTrue("the purge still ran, so the save path completed", plainPrefs().all.keys.isEmpty())
+    }
+
+    // endregion
+
+    // region - FMSAND-5673 account id as the identity
+
+    @Test
+    fun `an account id keys the entry and joins the payload`() = runTest(UnconfinedTestDispatcher()) {
+        val manager = buildManager(this)
+
+        manager.saveCredentials(CREDENTIALS_A, ACCOUNT_A, ACCOUNT_ID_A)
+
+        assertEquals(CREDENTIALS_A, manager.loadAccountCredentials(ACCOUNT_ID_A))
+        assertNull("the e-mail must not become a key again", manager.loadAccountCredentials(ACCOUNT_A))
+        val payload = dropboxEntries().single().payload
+        assertEquals(ACCOUNT_A, payload[TransferredCredentialPayload.EMAIL])
+        assertEquals(ACCOUNT_ID_A, payload[TransferredCredentialPayload.ACCOUNT_ID])
+    }
+
+    @Test
+    fun `an account entry is never answered by another account's token`() = runTest(UnconfinedTestDispatcher()) {
+        val manager = buildManager(this)
+        manager.saveCredentials(CREDENTIALS_A, ACCOUNT_A, ACCOUNT_ID_A)
+
+        assertNull(manager.loadAccountCredentials(ACCOUNT_ID_B))
+        assertEquals(
+            "the lenient read still falls back to the single-account entry",
+            CREDENTIALS_A,
+            manager.loadStoredCredentials(ACCOUNT_ID_B)
+        )
+    }
+
+    @Test
+    fun `linking a legacy key records the alias and drops its token`() = runTest(UnconfinedTestDispatcher()) {
+        val manager = buildManager(this)
+        manager.saveCredentials(CREDENTIALS_A, ACCOUNT_A)
+
+        manager.linkLegacyKey(ACCOUNT_A, ACCOUNT_ID_A)
+
+        assertEquals(ACCOUNT_ID_A, manager.resolveLegacyKey(ACCOUNT_A))
+        assertNull(manager.loadAccountCredentials(ACCOUNT_A))
+    }
+
+    @Test
+    fun `signing an account out keeps the alias of its legacy key`() = runTest(UnconfinedTestDispatcher()) {
+        val manager = buildManager(this)
+        manager.saveCredentials(CREDENTIALS_A, ACCOUNT_A, ACCOUNT_ID_A)
+        manager.linkLegacyKey(ACCOUNT_A, ACCOUNT_ID_A)
+
+        manager.clearStoredCredentials(listOf(ACCOUNT_ID_A, ACCOUNT_A))
+
+        assertNull(manager.loadAccountCredentials(ACCOUNT_ID_A))
+        assertEquals(ACCOUNT_ID_A, manager.resolveLegacyKey(ACCOUNT_A))
     }
 
     // endregion
@@ -292,6 +345,8 @@ class DropboxCredentialsManagerTest {
         const val LEAKED_JSON = """{"refresh_token":"leaked"}"""
         const val ACCOUNT_A = "first@example.com"
         const val ACCOUNT_B = "second@example.com"
+        const val ACCOUNT_ID_A = "dbid:AAH4f99T0taONIb-OurWxbNQ6ywGRopQngc"
+        const val ACCOUNT_ID_B = "dbid:AAB7c11T0taONIb-OurWxbNQ6ywGRopQnzz"
         const val CREDENTIALS_A = """{"refresh_token":"first"}"""
         const val CREDENTIALS_B = """{"refresh_token":"second"}"""
         const val SEED_WRITTEN_AT = 1_700_000_000_000L

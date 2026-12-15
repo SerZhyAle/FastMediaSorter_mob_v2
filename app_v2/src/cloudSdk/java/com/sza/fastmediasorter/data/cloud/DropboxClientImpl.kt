@@ -19,9 +19,11 @@ import com.dropbox.core.v2.files.ThumbnailSize
 import com.dropbox.core.v2.files.UploadErrorException
 import com.dropbox.core.v2.files.UploadSessionFinishErrorException
 import com.dropbox.core.v2.files.WriteMode
+import com.dropbox.core.v2.users.FullAccount
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.handingOffCloseable
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.cloud.helpers.DropboxAccountKeys
 import com.sza.fastmediasorter.domain.model.MediaExtensions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -67,9 +69,10 @@ class DropboxClientImpl @Inject constructor(
 
     override val provider = CloudProvider.DROPBOX
 
-    // S3814: client and email change as one value - two concurrent restores used to leave the
-    // client of one account paired with the email of another.
-    private data class Session(val client: DbxClientV2, val email: String?)
+    // S3814: client and account change as one value - two concurrent restores used to leave the
+    // client of one account paired with the email of another. FMSAND-5673: the account id is the
+    // identity; the email is a label only.
+    private data class Session(val client: DbxClientV2, val accountId: String?, val email: String?)
 
     // AtomicReference.updateAndGet is API 24; the legacy flavor (minSdk 23) mounts this file.
     @Volatile
@@ -152,32 +155,67 @@ class DropboxClientImpl @Inject constructor(
             if (ADDRESS_PREFIXES.any { fileId.startsWith(it) }) fileId else "/$fileId"
     }
 
-    // Save to both the legacy single-account key and the per-account key (keyed by accountEmail).
+    // Save to both the single-account key and the per-account key (keyed by the account id).
     private suspend fun saveCredentials(json: String) {
-        credentialsManager.saveCredentials(json, accountEmail)
+        credentialsManager.saveCredentials(json, accountEmail, getAccountId())
     }
 
-    // Tries per-account key first when [email] is given, falls back to legacy single-account key.
-    private suspend fun loadStoredCredentials(email: String? = null): String? {
-        return credentialsManager.loadStoredCredentials(email)
-    }
+    private suspend fun loadStoredCredentials(): String? = credentialsManager.loadStoredCredentials()
 
-    /** Restore client for [email] (multi-account scan); falls back to any stored credentials. Triggers network lifecycle bootstrap on first Dropbox use. */
-    override suspend fun tryRestoreForAccount(email: String): Boolean = restoreMutex.withLock {
-        val current = session
-        if (current != null && current.email == email) return@withLock true
+    override fun getAccountId(): String? = session?.accountId
+
+    /**
+     * Restore the session of the account [accountKey] names (multi-account scan). Triggers network
+     * lifecycle bootstrap on first Dropbox use. FMSAND-5673: a session matches by account id only,
+     * and a key whose account has nothing stored answers `false` instead of serving another account.
+     */
+    override suspend fun tryRestoreForAccount(accountKey: String): Boolean = restoreMutex.withLock {
+        Timber.d("FMSAND-5673: restore Dropbox account key %s", accountKey)
+        val knownId = if (DropboxAccountKeys.isAccountId(accountKey)) {
+            accountKey
+        } else {
+            credentialsManager.resolveLegacyKey(accountKey)
+        }
+        if (knownId != null && session?.accountId == knownId) return@withLock true
         lifecycleBootstrapper.get().ensureInitialized()
         reachabilityGate.requireAnyNetwork("Cloud-Dropbox")
-        val stored = loadStoredCredentials(email)
-        if (stored != null && initialize(stored)) {
-            Timber.d("Dropbox client restored for account: $email (current: $accountEmail)")
+        if (knownId != null && restoreAccountLocked(knownId)) {
+            Timber.d("Dropbox client restored for account: $knownId")
             return@withLock true
         }
-        restoreFromStorageLocked() // Fallback to any stored credentials
+        !DropboxAccountKeys.isAccountId(accountKey) && restoreLegacyKeyLocked(accountKey)
     }
 
-    private suspend fun clearStoredCredentials(email: String? = null) {
-        credentialsManager.clearStoredCredentials(email)
+    private suspend fun restoreAccountLocked(accountId: String): Boolean {
+        val stored = credentialsManager.loadAccountCredentials(accountId) ?: return false
+        return initialize(stored) && session?.accountId == accountId
+    }
+
+    /**
+     * Resolve an e-mail key an older build filed the account under: through the token stored under
+     * that key, which names its own account; failing that, once, by the e-mail of the live or
+     * last-saved session - the only clue left once that token is gone. Either way the key is linked
+     * to the account id, so an e-mail is compared at most once per key.
+     */
+    private suspend fun restoreLegacyKeyLocked(legacyKey: String): Boolean {
+        Timber.d("FMSAND-5673: resolve legacy Dropbox key %s", legacyKey)
+        val ownToken = credentialsManager.loadAccountCredentials(legacyKey)
+        val restored = if (ownToken != null && initialize(ownToken)) {
+            true
+        } else {
+            (session != null || restoreFromStorageLocked()) && session?.email.equals(legacyKey, ignoreCase = true)
+        }
+        val linkedId = session?.accountId
+        if (restored && linkedId != null) {
+            credentialsManager.linkLegacyKey(legacyKey, linkedId)
+            Timber.i("Dropbox legacy account key linked to $linkedId")
+        }
+        return restored
+    }
+
+    // The e-mail entry is the one an older build filed this account under (FMSAND-5673).
+    private suspend fun clearStoredCredentials(ended: Session?) {
+        credentialsManager.clearStoredCredentials(listOfNotNull(ended?.accountId, ended?.email))
     }
 
     override suspend fun tryRestoreFromStorage(): Boolean = restoreMutex.withLock { restoreFromStorageLocked() }
@@ -215,10 +253,7 @@ class DropboxClientImpl @Inject constructor(
                 // FIRST: Try to restore from stored credentials
                 if (dbxClient != null) {
                     // Already authenticated
-                    return@withContext AuthResult.Success(
-                        accountName = accountEmail ?: "Unknown",
-                        credentialsJson = loadStoredCredentials() ?: "{}"
-                    )
+                    return@withContext authSuccess(loadStoredCredentials() ?: "{}")
                 }
 
                 // Try to restore from encrypted storage
@@ -227,10 +262,7 @@ class DropboxClientImpl @Inject constructor(
                     val restored = initialize(storedJson)
                     if (restored) {
                         Timber.d("Restored Dropbox client from encrypted storage")
-                        return@withContext AuthResult.Success(
-                            accountName = accountEmail ?: "Unknown",
-                            credentialsJson = storedJson
-                        )
+                        return@withContext authSuccess(storedJson)
                     }
                 }
 
@@ -240,10 +272,7 @@ class DropboxClientImpl @Inject constructor(
                     // Already authenticated, initialize client
                     val result = initializeWithCredential(credential)
                     if (result) {
-                        return@withContext AuthResult.Success(
-                            accountName = accountEmail ?: "Unknown",
-                            credentialsJson = serializeCredential(credential)
-                        )
+                        return@withContext authSuccess(serializeCredential(credential))
                     }
                 }
 
@@ -252,10 +281,7 @@ class DropboxClientImpl @Inject constructor(
                 if (accessToken != null) {
                     val result = initializeWithAccessToken(accessToken)
                     if (result) {
-                        return@withContext AuthResult.Success(
-                            accountName = accountEmail ?: "Unknown",
-                            credentialsJson = serializeAccessToken(accessToken)
-                        )
+                        return@withContext authSuccess(serializeAccessToken(accessToken))
                     }
                 }
 
@@ -285,10 +311,7 @@ class DropboxClientImpl @Inject constructor(
                     }
                     val result = initializeWithCredential(credential)
                     if (result) {
-                        return@withContext AuthResult.Success(
-                            accountName = accountEmail ?: "Unknown",
-                            credentialsJson = serializeCredential(credential)
-                        )
+                        return@withContext authSuccess(serializeCredential(credential))
                     } else {
                         return@withContext AuthResult.Error(
                             lastInitializationError ?: "Failed to initialize Dropbox client"
@@ -301,10 +324,7 @@ class DropboxClientImpl @Inject constructor(
                 if (accessToken != null) {
                     val result = initializeWithAccessToken(accessToken)
                     if (result) {
-                        return@withContext AuthResult.Success(
-                            accountName = accountEmail ?: "Unknown",
-                            credentialsJson = serializeAccessToken(accessToken)
-                        )
+                        return@withContext authSuccess(serializeAccessToken(accessToken))
                     } else {
                         return@withContext AuthResult.Error(
                             lastInitializationError ?: "Failed to initialize Dropbox client"
@@ -340,23 +360,29 @@ class DropboxClientImpl @Inject constructor(
         }
     }
 
+    /** Make [client] the live session, file its account and persist [credentialsJson] under the account id. */
+    private suspend fun adoptSession(client: DbxClientV2, credentialsJson: String): FullAccount {
+        // Verifies the connection and names the account the token belongs to.
+        val account = client.users().currentAccount
+        session = Session(client, account.accountId, account.email)
+        registerAccountInDatabase(account)
+        saveCredentials(credentialsJson)
+        lastInitializationError = null
+        return account
+    }
+
+    private fun authSuccess(credentialsJson: String) = AuthResult.Success(
+        accountName = accountEmail ?: "Unknown",
+        credentialsJson = credentialsJson,
+        accountId = getAccountId()
+    )
+
     private suspend fun initializeWithCredential(credential: DbxCredential): Boolean {
         return withContext(Dispatchers.IO) {
             try {
                 val client = DbxClientV2(dbxRequestConfig, credential)
-
-                // Get account info to verify connection and get email
-                val account = client.users().currentAccount
-                session = Session(client, account.email)
-
-                account.email?.let { registerAccountInDatabase(it) }
-
-                // Save credentials to encrypted storage for later restoration
-                val credentialsJson = serializeCredential(credential)
-                saveCredentials(credentialsJson)
-                lastInitializationError = null
-
-                Timber.d("Dropbox client initialized for account: ${account.email}")
+                val account = adoptSession(client, serializeCredential(credential))
+                Timber.d("Dropbox client initialized for account: ${account.accountId}")
                 true
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -372,19 +398,8 @@ class DropboxClientImpl @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val client = DbxClientV2(dbxRequestConfig, accessToken)
-
-                // Get account info to verify connection and get email
-                val account = client.users().currentAccount
-                session = Session(client, account.email)
-
-                account.email?.let { registerAccountInDatabase(it) }
-
-                // Save credentials to encrypted storage for later restoration
-                val credentialsJson = serializeAccessToken(accessToken)
-                saveCredentials(credentialsJson)
-                lastInitializationError = null
-
-                Timber.d("Dropbox client initialized with access token for account: ${account.email}")
+                val account = adoptSession(client, serializeAccessToken(accessToken))
+                Timber.d("Dropbox client initialized with access token for account: ${account.accountId}")
                 true
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -405,20 +420,35 @@ class DropboxClientImpl @Inject constructor(
     private fun deserializeCredential(json: String): DbxCredential? =
         DropboxClientUtils.deserializeCredential(json, dropboxAppKey)
 
-    private suspend fun registerAccountInDatabase(email: String) {
-        val existing = networkCredentialsRepository.getByTypeAndAccountId(CloudProvider.DROPBOX.name, email)
-        if (existing == null) {
-            val entity = com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity.create(
-                credentialId = java.util.UUID.randomUUID().toString(),
-                type = CloudProvider.DROPBOX.name,
-                server = "",
-                port = 0,
-                username = email,
-                plaintextPassword = "", // Dropbox uses EncryptedSharedPreferences
-                accountId = email
-            )
-            networkCredentialsRepository.insert(entity)
-            Timber.d("Registered Dropbox account in database: $email")
+    /**
+     * File [account] under its account id, labelled for the account picker. FMSAND-5673: the row an
+     * older build filed under the e-mail is rewritten in place rather than joined by a second row.
+     */
+    private suspend fun registerAccountInDatabase(account: FullAccount) {
+        Timber.d("FMSAND-5673: file Dropbox account %s", account.accountId)
+        val type = CloudProvider.DROPBOX.name
+        val email: String? = account.email
+        val label = DropboxAccountKeys.label(email ?: account.accountId, account.team?.name)
+        val existing = networkCredentialsRepository.getByTypeAndAccountId(type, account.accountId)
+            ?: email?.let { networkCredentialsRepository.getByTypeAndAccountId(type, it) }
+        when {
+            existing == null -> {
+                val entity = com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity.create(
+                    credentialId = java.util.UUID.randomUUID().toString(),
+                    type = type,
+                    server = "",
+                    port = 0,
+                    username = label,
+                    plaintextPassword = "", // Dropbox uses EncryptedSharedPreferences
+                    accountId = account.accountId
+                )
+                networkCredentialsRepository.insert(entity)
+                Timber.d("Registered Dropbox account in database: ${account.accountId}")
+            }
+            existing.accountId != account.accountId || existing.username != label -> {
+                networkCredentialsRepository.update(existing.copy(accountId = account.accountId, username = label))
+                Timber.i("Dropbox account row re-filed under ${account.accountId}")
+            }
         }
     }
 
@@ -1031,7 +1061,7 @@ class DropboxClientImpl @Inject constructor(
                     Timber.w(e, "Dropbox token revoke failed; clearing local credentials anyway")
                 }
 
-                clearStoredCredentials(ended?.email)
+                clearStoredCredentials(ended)
 
                 synchronized(sessionLock) { if (session === ended) session = null }
 

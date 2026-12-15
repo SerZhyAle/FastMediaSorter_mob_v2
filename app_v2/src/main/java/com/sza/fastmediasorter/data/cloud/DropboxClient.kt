@@ -16,8 +16,12 @@ import android.app.Activity
  */
 interface DropboxClient : CloudStorageClient {
 
-    /** Restore a stored session for one specific account. `false` when nothing is stored for it. */
-    suspend fun tryRestoreForAccount(email: String): Boolean
+    /**
+     * Restore the stored session of one account. [accountKey] is a resource's `credentialsId`: an
+     * `account_id`, or the e-mail an older build filed the account under (FMSAND-5673). `false` when
+     * nothing stored belongs to that account - never another account's session.
+     */
+    suspend fun tryRestoreForAccount(accountKey: String): Boolean
 
     /** Restore whichever session is stored, if any. `false` when the client stays unauthenticated. */
     suspend fun tryRestoreFromStorage(): Boolean
@@ -30,4 +34,7 @@ interface DropboxClient : CloudStorageClient {
 
     /** Account label for the active session, or `null` when unauthenticated. */
     suspend fun getAccountEmail(): String?
+
+    /** Dropbox `account_id` of the active session - a resource is bound to it; `null` when unauthenticated. */
+    fun getAccountId(): String?
 }

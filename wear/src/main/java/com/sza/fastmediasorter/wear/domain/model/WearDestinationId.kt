@@ -47,6 +47,9 @@ enum class WearDestinationId {
     /** S3216: the distress signal, addressable as a shortcut - the fastest entrance an emergency has. */
     SOS,
 
+    /** FMSAND-5642: debug-only watch ticket composer sub-program. */
+    TICKET_COMPOSER,
+
     /** S2551: the paired phone's camera, watched here. Addressable as a shortcut like the rest. */
     PHONE_CAMERA,
 
@@ -86,6 +89,7 @@ fun destinationFor(id: WearAppId): WearDestinationId = when (id) {
     WearAppId.TOURIST -> WearDestinationId.TOURIST
     WearAppId.CLIPBOARD -> WearDestinationId.CLIPBOARD
     WearAppId.SOS -> WearDestinationId.SOS
+    WearAppId.TICKET_COMPOSER -> WearDestinationId.TICKET_COMPOSER
 }
 
 /**

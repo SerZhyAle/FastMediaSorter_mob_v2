@@ -237,8 +237,13 @@ class BrowseLoadingAuxManager(
      * find the PC's new address - the generic text alone once kept an owner waiting a month for a reconnect.
      */
     private fun companionGuidance(resource: MediaResource): String {
+        val headlineRes = if (resource.isPcCompanionOrigin) {
+            R.string.error_companion_unreachable
+        } else {
+            R.string.error_shared_device_unreachable
+        }
         val dead = getDeadCompanionRecoveryChannels(resource)
-        val lines = listOf(context.getString(R.string.error_companion_unreachable)) +
+        val lines = listOf(context.getString(headlineRes)) +
             dead.map { channel ->
                 when (channel) {
                     CompanionRecoveryChannel.LOCAL_NETWORK ->

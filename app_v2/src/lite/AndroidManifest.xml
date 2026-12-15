@@ -116,6 +116,13 @@
             android:name=".ui.exchange.ExchangeSignInActivity"
             tools:node="remove" />
 
+        <!-- FMSAND-5578: lite has no exchange, so the External control window must not be opened from outside by
+             its action. Closed, not removed: shared code in src/main still names the class. -->
+        <activity
+            android:name=".ui.remotecontrol.ExternalControlActivity"
+            android:exported="false"
+            tools:replace="android:exported" />
+
     </application>
 
 </manifest>

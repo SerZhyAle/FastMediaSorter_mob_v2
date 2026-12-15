@@ -192,6 +192,40 @@ class StreamUnavailableDialogContractTest {
         assertEquals(0, kept)
     }
 
+    @Test
+    fun `broadcast refusal dialog shows full plain message with retry for viewer cap and close-only for untrusted`() {
+        var retried = 0
+        var dismissed = 0
+        val capDialog = StreamUnavailableDialog.showBroadcastRefusal(
+            activity = activity,
+            messageRes = R.string.stream_broadcast_no_place_left,
+            onRetry = { retried++ },
+            onDismiss = { dismissed++ },
+        )!!
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val capMessage = capDialog.findViewById<android.widget.TextView>(android.R.id.message)?.text?.toString()
+        assertEquals(activity.getString(R.string.stream_broadcast_no_place_left), capMessage)
+        capDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, retried)
+        assertEquals(0, dismissed)
+
+        var trustDismissed = 0
+        val trustDialog = StreamUnavailableDialog.showBroadcastRefusal(
+            activity = activity,
+            messageRes = R.string.stream_broadcast_untrusted,
+            onDismiss = { trustDismissed++ },
+        )!!
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val trustMessage = trustDialog.findViewById<android.widget.TextView>(android.R.id.message)?.text?.toString()
+        assertEquals(activity.getString(R.string.stream_broadcast_untrusted), trustMessage)
+        trustDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, trustDismissed)
+    }
+
     private fun showDialog(
         channelTitle: String = "Test Channel",
         url: String = "https://stream.example/0.m3u8",

@@ -72,6 +72,30 @@ class NetworkErrorMessageMapperTest {
     }
 
     @Test
+    fun `non-PC shared device SFTP connection loss uses device-neutral copy`() {
+        val exception = NetworkConnectionLostException("gone")
+        val message = contextAware(
+            exception = exception,
+            type = ResourceType.SFTP,
+            sharedOrigin = NetworkErrorMessageMapper.SharedOrigin.SHARED_DEVICE,
+            networkUp = true,
+        )
+        assertEquals(SHARED_DEVICE_UNREACHABLE, message)
+    }
+
+    @Test
+    fun `invalid resource record maps to invalid-record message rather than companion unreachable`() {
+        val exception = NetworkInvalidResourceException("Invalid SFTP path format")
+        val message = contextAware(
+            exception = exception,
+            type = ResourceType.SFTP,
+            sharedOrigin = NetworkErrorMessageMapper.SharedOrigin.SHARED_DEVICE,
+            networkUp = true,
+        )
+        assertEquals(INVALID_RECORD, message)
+    }
+
+    @Test
     fun `offline phone reports device offline instead of bare connection lost`() {
         val exception = NetworkConnectionLostException("gone")
         val offline = contextAware(exception, ResourceType.SFTP, companionOrigin = true, networkUp = false)
@@ -83,11 +107,29 @@ class NetworkErrorMessageMapperTest {
         type: ResourceType,
         companionOrigin: Boolean = false,
         networkUp: Boolean = false,
+    ): String = contextAware(
+        exception = exception,
+        type = type,
+        sharedOrigin = if (companionOrigin) {
+            NetworkErrorMessageMapper.SharedOrigin.PC_COMPANION
+        } else {
+            NetworkErrorMessageMapper.SharedOrigin.NONE
+        },
+        networkUp = networkUp,
+    )
+
+    private fun contextAware(
+        exception: NetworkException,
+        type: ResourceType,
+        sharedOrigin: NetworkErrorMessageMapper.SharedOrigin,
+        networkUp: Boolean = false,
     ): String {
         val context = mockk<Context> {
             every { getString(R.string.error_companion_repair_needed) } returns REPAIR
             every { getString(R.string.error_network_access_denied) } returns ACCESS_DENIED
             every { getString(R.string.error_companion_unreachable) } returns COMPANION_UNREACHABLE
+            every { getString(R.string.error_shared_device_unreachable) } returns SHARED_DEVICE_UNREACHABLE
+            every { getString(R.string.error_resource_invalid_record) } returns INVALID_RECORD
             every { getString(R.string.error_network_connection_lost) } returns CONNECTION_LOST
             every { getString(R.string.error_network_phone_offline) } returns PHONE_OFFLINE
         }
@@ -100,7 +142,7 @@ class NetworkErrorMessageMapperTest {
             resourceType = type,
             resourcePath = "sftp://h:22/",
             contextAnalyzer = analyzer,
-            companionOrigin = companionOrigin,
+            sharedOrigin = sharedOrigin,
         )
     }
 
@@ -116,6 +158,8 @@ class NetworkErrorMessageMapperTest {
         const val REPAIR = "repair"
         const val ACCESS_DENIED = "access-denied"
         const val COMPANION_UNREACHABLE = "companion-unreachable"
+        const val SHARED_DEVICE_UNREACHABLE = "shared-device-unreachable"
+        const val INVALID_RECORD = "invalid-record"
         const val CONNECTION_LOST = "connection-lost"
         const val PHONE_OFFLINE = "phone-offline"
     }

@@ -38,6 +38,7 @@ class TouristTripRepositoryImpl @Inject constructor(
                 ?.let { name -> ElevationSource.entries.firstOrNull { it.name == name } },
             lastElevationMeters = prefs.getFloat(KEY_LAST_ELEVATION, Float.NaN).takeIf { !it.isNaN() }?.toDouble(),
             pressureSamples = decodeSamples(prefs.getString(KEY_PRESSURE_SAMPLES, null)),
+            steps = optionalLong(KEY_STEPS),
         )
     }
 
@@ -53,6 +54,7 @@ class TouristTripRepositoryImpl @Inject constructor(
             .putString(KEY_ELEVATION_SOURCE, snapshot.elevationSource?.name)
             .putFloat(KEY_LAST_ELEVATION, snapshot.lastElevationMeters?.toFloat() ?: Float.NaN)
             .putString(KEY_PRESSURE_SAMPLES, encodeSamples(snapshot.pressureSamples))
+            .putLong(KEY_STEPS, snapshot.steps ?: NO_LONG)
             .apply()
     }
 
@@ -85,5 +87,6 @@ class TouristTripRepositoryImpl @Inject constructor(
         const val KEY_ELEVATION_SOURCE = "elevation_source"
         const val KEY_LAST_ELEVATION = "last_elevation_m"
         const val KEY_PRESSURE_SAMPLES = "pressure_samples"
+        const val KEY_STEPS = "steps"
     }
 }

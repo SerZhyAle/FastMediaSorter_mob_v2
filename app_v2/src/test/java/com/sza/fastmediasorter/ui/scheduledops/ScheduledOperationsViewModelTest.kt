@@ -105,6 +105,7 @@ class ScheduledOperationsViewModelTest {
                 every { it.allIncludingHidden() } returns flowOf(resourcesList)
             },
             cleanupHiddenResourceUseCase = cleanupHiddenResource,
+            getAutoSortRulesUseCase = mockk(relaxed = true),
         )
 
     @Test

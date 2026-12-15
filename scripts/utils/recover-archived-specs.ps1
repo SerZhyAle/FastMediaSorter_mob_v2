@@ -51,6 +51,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $journal = Join-Path $repoRoot 'PLAN\spec-catalog-archive.jsonl'
@@ -123,7 +124,7 @@ try {
     }
 
     # ---- extract, then copy only what is absent -------------------------------------------
-    if (Test-Path -LiteralPath $StagingDir) { Remove-Item -LiteralPath $StagingDir -Recurse -Force }
+    if (Test-Path -LiteralPath $StagingDir) { Remove-FileDoItem -Path $StagingDir -Permanent }
     New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
     $byCommit = $needed | Group-Object { $sourceOf[$_] }
@@ -141,8 +142,7 @@ try {
             continue
         }
         $extractDir = Join-Path $StagingDir $sha
-        New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
-        try { [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $extractDir) }
+        try { Expand-FileDoZip -Archive $zipPath -Destination $extractDir -Force }
         catch { $failures.Add("zip extraction failed for ${sha}: $($_.Exception.Message)"); continue }
 
         foreach ($path in $group.Group) {
@@ -153,12 +153,12 @@ try {
             try {
                 $parent = Split-Path -Parent $dst
                 if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-                Copy-Item -LiteralPath $src -Destination $dst
+                Copy-FileDoItem -Source $src -Destination $dst -Permanent
                 $written++
             }
             catch { $failures.Add("write failed: $path - $($_.Exception.Message)") }
         }
-        Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $zipPath -Permanent -IgnoreErrors
     }
 
     Write-Host ''
@@ -175,7 +175,7 @@ try {
         exit 1
     }
 
-    Remove-Item -LiteralPath $StagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $StagingDir -Permanent -IgnoreErrors
     Write-Host "recover-archived-specs: PASS - $written file(s) restored." -ForegroundColor Green
     exit 0
 }

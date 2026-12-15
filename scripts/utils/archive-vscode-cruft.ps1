@@ -79,6 +79,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 # ---------------------------------------------------------------- discovery
 
@@ -97,7 +98,7 @@ if ($editors.Count -eq 0) {
 # while needlessly sparing the one that is closed.
 $skipped = @()
 foreach ($editor in $editors) {
-    $editor | Add-Member -NotePropertyName Running -NotePropertyValue ([bool](Get-Process -Name $editor.Process -ErrorAction SilentlyContinue)) -Force
+    $editor | Add-Member -NotePropertyName Running -NotePropertyValue (Test-FileDoProcessRunning -Name $editor.Process) -Force
 }
 foreach ($editor in $editors | Where-Object Running) {
     if ($Force) {
@@ -346,14 +347,14 @@ $failed = 0
 foreach ($entry in $plan) {
     try {
         if ($entry.Action -eq 'delete') {
-            Remove-Item -LiteralPath $entry.Path -Recurse -Force -ErrorAction Stop
+            Remove-FileDoItem -Path $entry.Path -Permanent
             $deleted++
         } else {
             $destDir = if ($entry.Bucket) { Join-Path $ArchiveRoot $entry.Bucket } else { $ArchiveRoot }
             if (-not (Test-Path -LiteralPath $destDir)) {
                 New-Item -ItemType Directory -Path $destDir -Force | Out-Null
             }
-            Move-Item -LiteralPath $entry.Path -Destination $destDir -Force -ErrorAction Stop
+            Move-FileDoItem -Source $entry.Path -Destination $destDir -Replace -Permanent
             $moved++
         }
     } catch {

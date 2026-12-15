@@ -84,6 +84,7 @@ object BrowseFriendlyErrorResolver {
         // status is locale-independent unlike the server's text (Windows OpenSSH sends "cannot
         // find the file specified", which no message rule below matches).
         throwable is WifiRequiredException -> R.string.error_wifi_required_smb
+        throwable is NetworkInvalidResourceException -> R.string.error_resource_invalid_record
         throwable is FolderUnavailableException -> R.string.error_folder_unavailable
         throwable is ScanTimeoutException -> R.string.error_scan_timeout
         else -> when (SftpOperationFailure.fromThrowable(throwable).category) {

@@ -45,6 +45,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
 # S0889: the VectorDrawable -> SVG conversion moved to a shared lib so the doc-icon PNG
@@ -109,7 +110,7 @@ try {
             $missing.Add($name + ' (raster source: ' + $src + ')')
             continue
         }
-        Copy-Item -LiteralPath $src -Destination (Join-Path $svgDir ($name + '.png')) -Force
+        Copy-FileDoItem -Source $src -Destination (Join-Path $svgDir ($name + '.png')) -Replace -Permanent
         [void]$expected.Add($name + '.png')
         $copied++
     }
@@ -118,7 +119,7 @@ try {
     # non-public) so the generated tree is exactly the expected set and a re-run is
     # byte-identical.
     Get-ChildItem -LiteralPath $svgDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
-        Remove-Item -LiteralPath $_.FullName -Force
+        Remove-FileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
 }

@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import timber.log.Timber
+import java.io.IOException
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
@@ -180,11 +181,93 @@ class DeviceExchangeAdminClientTest {
         assertTrue(done.await(SILENCE_MS * 2, TimeUnit.MILLISECONDS))
     }
 
+    @Test
+    fun `server closing stream while idle notifies callback and lapses subsequent call`() = runBlocking {
+        val closePeer = CountDownLatch(1)
+        val serverDone = CountDownLatch(1)
+        thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val auth = DeviceExchangeFrameCodec.read(socket.getInputStream(), MAX)
+                if (auth?.type == DeviceExchangeEnvelope.TYPE_ADMIN_AUTH) {
+                    DeviceExchangeFrameCodec.write(socket.getOutputStream(), authOk(), MAX)
+                }
+                closePeer.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            serverDone.countDown()
+        }
+        val session = client.signIn(entry, PASSWORD.toCharArray())
+        val ended = CountDownLatch(1)
+        session.setOnEnded { ended.countDown() }
+        closePeer.countDown()
+        assertTrue(ended.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertTrue(serverDone.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        try {
+            session.call(DeviceExchangeAdminCodec.OP_STATUS)
+            fail("expected lapsed exception after server closed stream")
+        } catch (_: DeviceExchangeAdminSessionLapsedException) {
+            // Expected: server ended the stream.
+        } finally {
+            session.close()
+        }
+    }
+
+    @Test
+    fun `stream drop classifies as lapsed when server is reachable and io failure when down`() = runBlocking {
+        val peerSocket = CountDownLatch(1)
+        val accepted = mutableListOf<Socket>()
+        thread(isDaemon = true) {
+            accepted += server.accept()
+            peerSocket.countDown()
+        }
+        val clientSocket = Socket("127.0.0.1", server.localPort)
+        assertTrue(peerSocket.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        val restarted = DeviceExchangeAdminSession(
+            ExchangeConnection(clientSocket, "SHA256:fake"),
+            TOKEN,
+            reachabilityProbe = { true },
+        )
+        accepted.single().setSoLinger(true, 0)
+        accepted.single().close()
+        try {
+            restarted.call(DeviceExchangeAdminCodec.OP_STATUS)
+            fail("expected lapsed exception when server is reachable after stream drop")
+        } catch (_: DeviceExchangeAdminSessionLapsedException) {
+            // Expected: server restarted and only the session was lost.
+        } finally {
+            restarted.close()
+        }
+
+        val peerDown = CountDownLatch(1)
+        val acceptedDown = mutableListOf<Socket>()
+        thread(isDaemon = true) {
+            acceptedDown += server.accept()
+            peerDown.countDown()
+        }
+        val downClient = Socket("127.0.0.1", server.localPort)
+        assertTrue(peerDown.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        val downSession = DeviceExchangeAdminSession(
+            ExchangeConnection(downClient, "SHA256:fake"),
+            TOKEN,
+            reachabilityProbe = { false },
+        )
+        acceptedDown.single().setSoLinger(true, 0)
+        acceptedDown.single().close()
+        try {
+            downSession.call(DeviceExchangeAdminCodec.OP_STATUS)
+            fail("expected io failure when server is unreachable after stream drop")
+        } catch (e: IOException) {
+            assertFalse(e is DeviceExchangeAdminSessionLapsedException)
+        } finally {
+            downSession.close()
+        }
+    }
+
     private companion object {
         const val PASSWORD = "operator-secret"
         const val TOKEN = "session-token-value"
         const val SILENCE_MS = 1_000L
         const val CANCEL_AFTER_MS = 200L
+        const val WAIT_SECONDS = 5L
         const val MAX = DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED
     }
 }

@@ -98,6 +98,9 @@ class LinkDownloadWorker @AssistedInject constructor(
         private const val RESULT_NOTIFICATION_TIMEOUT_MS = 20 * 60 * 1000L
 
         private const val PROGRESS_MIN_INTERVAL_MS = 1_000L
+        private const val MIN_MULTI_ACCOUNT_COUNT = 2
+        private const val REQUEST_CODE_BUCKET_SIZE = 10_000
+        private const val REQUEST_CODE_CHOOSE_ACCOUNT_BASE = 30_000
     }
 
     private var lastProgressKind: KClass<*>? = null
@@ -155,19 +158,9 @@ class LinkDownloadWorker @AssistedInject constructor(
         }
 
         Timber.i("LinkDownloadWorker: done result=%s", result::class.java.simpleName)
-        // Resolve dismiss status here (suspend context) so postResultNotification stays non-suspend.
-        val authGatedHost = when (result) {
-            is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly -> result.host
-            is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired -> result.host
-            else -> null
-        }
-        val isDismissedHost = authGatedHost
-            ?.let {
-                runCatching { authSessionRepository.isDismissedForHost(it) }
-                    .onFailure { t -> t.rethrowIfCancellation() }
-                    .getOrDefault(false)
-            }
-            ?: false
+        // Resolve dismiss status and multi-account availability here (suspend context)
+        // so postResultNotification stays non-suspend.
+        val (isDismissedHost, hasMultipleAccounts) = resolveAccountNotificationState(result, url)
         // S1785: the notification tap is the second "open in player" entry point and must obey the
         // same setting as the foreground auto-open path. Read here (suspend context) so
         // postResultNotification stays non-suspend, and default to false if the read fails - a
@@ -178,6 +171,7 @@ class LinkDownloadWorker @AssistedInject constructor(
             result = result,
             originalUrl = originalUrl,
             isDismissedHost = isDismissedHost,
+            hasMultipleAccounts = hasMultipleAccounts,
             openInPlayer = openInPlayer,
             suppressSuccessNotification = suppressSuccessNotification,
         )
@@ -303,6 +297,33 @@ class LinkDownloadWorker @AssistedInject constructor(
 
     // ── Result notification ───────────────────────────────────────────────────
 
+    private suspend fun resolveAccountNotificationState(
+        result: LinkAutoDownloadCoordinator.Result,
+        singleUrl: String?,
+    ): Pair<Boolean, Boolean> {
+        val host = when (result) {
+            is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly -> result.host
+            is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired -> result.host
+            LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound ->
+                singleUrl?.let { Uri.parse(it).host.orEmpty() }?.takeIf { it.isNotBlank() }
+            else -> null
+        }
+        return if (host == null) {
+            false to false
+        } else {
+            val isDismissed = runCatching { authSessionRepository.isDismissedForHost(host) }
+                .onFailure { it.rethrowIfCancellation() }
+                .getOrDefault(false)
+            val hasMultiple = !isDismissed && runCatching {
+                authSessionRepository.listAccountsForHost(host)
+                    .count { !it.isDismissed && it.hasSessionCookie } >= MIN_MULTI_ACCOUNT_COUNT
+            }
+                .onFailure { it.rethrowIfCancellation() }
+                .getOrDefault(false)
+            isDismissed to hasMultiple
+        }
+    }
+
     private suspend fun readNotificationSettings(): Pair<Boolean, Boolean> {
         val currentSettings = runCatching { settingsRepository.getSettings().first() }
             .onFailure {
@@ -317,6 +338,7 @@ class LinkDownloadWorker @AssistedInject constructor(
         result: LinkAutoDownloadCoordinator.Result,
         originalUrl: String,
         isDismissedHost: Boolean,
+        hasMultipleAccounts: Boolean,
         openInPlayer: Boolean,
         suppressSuccessNotification: Boolean,
     ) {
@@ -328,6 +350,7 @@ class LinkDownloadWorker @AssistedInject constructor(
             result,
             originalUrl = originalUrl,
             isDismissedHost = isDismissedHost,
+            hasMultipleAccounts = hasMultipleAccounts,
             openInPlayer = openInPlayer,
         )
     }
@@ -344,6 +367,7 @@ class LinkDownloadWorker @AssistedInject constructor(
         result: LinkAutoDownloadCoordinator.Result,
         originalUrl: String,
         isDismissedHost: Boolean = false,
+        hasMultipleAccounts: Boolean = false,
         openInPlayer: Boolean = false,
     ) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -416,9 +440,11 @@ class LinkDownloadWorker @AssistedInject constructor(
                     .addAction(buildOpenUrlAction(originalUrl))
             }
             is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly ->
-                applySocialPreviewOnly(builder, result, isDismissedHost)
+                applySocialPreviewOnly(builder, result, isDismissedHost, hasMultipleAccounts)
             is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired ->
-                applyAuthRequired(builder, result, isDismissedHost)
+                applyAuthRequired(builder, result, isDismissedHost, hasMultipleAccounts)
+            LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound ->
+                applyNoMediaFound(builder, originalUrl, isDismissedHost, hasMultipleAccounts)
             is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused -> {
                 builder
                     .setContentTitle(context.getString(R.string.link_download_notif_title_done))
@@ -477,8 +503,15 @@ class LinkDownloadWorker @AssistedInject constructor(
         builder: NotificationCompat.Builder,
         result: LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly,
         isDismissedHost: Boolean,
+        hasMultipleAccounts: Boolean,
     ) {
         when {
+            result.hadExistingSession && hasMultipleAccounts && !isDismissedHost -> {
+                builder
+                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
+                    .setContentText(context.getString(R.string.link_download_notif_text_try_another_account))
+                    .addAction(buildChooseAccountAction(result.originalUrl))
+            }
             result.hadExistingSession -> {
                 builder
                     .setContentTitle(context.getString(R.string.link_download_notif_title_done))
@@ -507,6 +540,7 @@ class LinkDownloadWorker @AssistedInject constructor(
         builder: NotificationCompat.Builder,
         result: LinkAutoDownloadCoordinator.Result.Failed.AuthRequired,
         isDismissedHost: Boolean,
+        hasMultipleAccounts: Boolean,
     ) {
         if (isDismissedHost) {
             builder
@@ -517,7 +551,46 @@ class LinkDownloadWorker @AssistedInject constructor(
         builder
             .setContentTitle(context.getString(R.string.link_download_notif_title_sign_in_needed))
             .setContentText(context.getString(R.string.link_download_notif_text_sign_in_needed, result.host))
-            .addAction(buildSignInAction(result.originalUrl))
+        if (hasMultipleAccounts) {
+            builder.addAction(buildChooseAccountAction(result.originalUrl))
+        }
+        builder.addAction(buildSignInAction(result.originalUrl))
+    }
+
+    private fun applyNoMediaFound(
+        builder: NotificationCompat.Builder,
+        originalUrl: String,
+        isDismissedHost: Boolean,
+        hasMultipleAccounts: Boolean,
+    ) {
+        builder.setContentTitle(context.getString(R.string.link_download_notif_title_done))
+        if (hasMultipleAccounts && !isDismissedHost && originalUrl.isNotBlank()) {
+            builder
+                .setContentText(context.getString(R.string.link_download_notif_text_try_another_account))
+                .addAction(buildChooseAccountAction(originalUrl))
+        } else {
+            builder.setContentText(context.getString(R.string.link_download_notif_text_failed))
+        }
+    }
+
+    private fun buildChooseAccountAction(url: String): NotificationCompat.Action {
+        Timber.d("FMSAND-5646: buildChooseAccountAction host=%s", Uri.parse(url).host.orEmpty())
+        val intent = Intent(context, ReceiveShareActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(ReceiveShareActivity.EXTRA_PICK_ACCOUNT_URL, url)
+            confirmedDestination()?.let { putExtra(ReceiveShareActivity.EXTRA_REAUTH_DESTINATION, it) }
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_CHOOSE_ACCOUNT_BASE + Math.floorMod(url.hashCode(), REQUEST_CODE_BUCKET_SIZE),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Action(
+            R.drawable.ic_lock,
+            context.getString(R.string.link_download_notif_action_choose_account),
+            pi,
+        )
     }
 
     /**

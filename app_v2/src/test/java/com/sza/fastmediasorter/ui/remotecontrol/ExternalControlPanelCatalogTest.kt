@@ -10,7 +10,6 @@ import com.sza.fastmediasorter.ui.remotecontrol.helpers.ControlPanelGroupId
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlPanelCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,7 +94,7 @@ class ExternalControlPanelCatalogTest {
     }
 
     @Test
-    fun `confirmMessage includes target folder before risk class for share add`() {
+    fun `confirmLines names the target folder before the risk class for share add`() {
         val shareAdd = verb(
             name = "share add",
             risk = "leaves-machine",
@@ -103,10 +102,10 @@ class ExternalControlPanelCatalogTest {
         val folder = """D:\ExchangeLab\share"""
         val args = JsonObject().apply { addProperty("folder", folder) }
 
-        val message = ExternalControlPanelCatalog.confirmMessage(context, shareAdd, args)
+        val lines = ExternalControlPanelCatalog.confirmLines(context, shareAdd, args)
 
-        assertNotNull("expected confirmation message", message)
-        val text = message.orEmpty()
+        assertEquals(listOf(null, "send-class-leaves-machine"), lines.map { it.elementId })
+        val text = lines.joinToString("\n") { it.text }
         val classLabel = context.getString(R.string.external_control_controller_class_leaves_machine)
         assertTrue("expected folder path in '$text'", text.contains(folder))
         assertTrue("expected class label in '$text'", text.contains(classLabel))
@@ -117,18 +116,23 @@ class ExternalControlPanelCatalogTest {
     }
 
     @Test
-    fun `confirmMessage omits folder line when command has no folder argument`() {
+    fun `confirmLines omits the folder line when the command has no folder argument`() {
         val restart = verb(
             name = "device restart",
             risk = "device-power",
             returns = RemoteTargetVerb.RETURNS_AFTER_SIGN_IN,
         )
 
-        val message = ExternalControlPanelCatalog.confirmMessage(context, restart, JsonObject()).orEmpty()
+        val lines = ExternalControlPanelCatalog.confirmLines(context, restart, JsonObject())
+        val message = lines.joinToString("\n") { it.text }
 
         assertTrue(message.contains(context.getString(R.string.external_control_controller_class_device_power)))
         assertTrue(message.contains(context.getString(R.string.external_control_restart_returns_after_sign_in)))
         assertFalse(message.contains("Folder:"))
+        assertEquals(
+            listOf("send-class-device-power", "send-restart-after-sign-in"),
+            lines.map { it.elementId },
+        )
     }
 
     private fun verb(

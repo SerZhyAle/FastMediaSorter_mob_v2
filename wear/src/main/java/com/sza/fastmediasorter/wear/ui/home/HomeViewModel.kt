@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.data.repository.WearFaviconAtlasStore
+import com.sza.fastmediasorter.wear.domain.capability.WearDebugToolsGate
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.catalog.HomeSectionCatalog
 import com.sza.fastmediasorter.wear.domain.catalog.WearAppCatalog
@@ -53,6 +54,7 @@ private const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
  * The screen used to filter its own hardcoded chips; moving that here is what lets a new section be
  * added to the catalog without touching the screen at all.
  */
+@Suppress("LongParameterList")
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val preferencesRepository: WearPreferencesRepository,
@@ -62,6 +64,7 @@ class HomeViewModel @Inject constructor(
     private val faviconAtlasStore: WearFaviconAtlasStore,
     // S3116: decides whether the program stored as "opened last" exists in this build at all.
     private val capabilities: WearRestrictedCapabilities,
+    private val debugToolsGate: WearDebugToolsGate,
     @ApplicationContext private val context: Context,
     nowPlayingRepository: WearNowPlayingRepository,
     // S4011: the paired phone's answer, which the phone-bound rows and the install offer follow.
@@ -219,7 +222,9 @@ class HomeViewModel @Inject constructor(
      * and the row falls back to the broadcast entrance rather than opening a screen the build hides.
      */
     private fun availableApp(id: WearAppId?): WearApp? {
-        val app = id?.let { stored -> WearAppCatalog.apps(capabilities).firstOrNull { it.id == stored } }
+        val app = id?.let { stored ->
+            WearAppCatalog.apps(capabilities, debugToolsGate.offersTicketComposer).firstOrNull { it.id == stored }
+        }
         return app
     }
 

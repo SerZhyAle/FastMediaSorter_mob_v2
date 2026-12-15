@@ -232,6 +232,28 @@ class ExchangeServerAdminViewModelTest {
         assertEquals(emptyList<ExchangeAdminInvitation>(), state.invitations)
     }
 
+    @Test
+    fun `server closing stream while idle transitions signed-in state to lapsed`() = runTest {
+        var onEnded: (() -> Unit)? = null
+        every { session.setOnEnded(any()) } answers {
+            firstArg<(() -> Unit)?>()?.let { onEnded = it }
+        }
+        coEvery { admin.signIn(entry, any()) } returns ExchangeAdminSignIn.SignedIn(session)
+        coEvery { admin.status(session, entry.host) } returns ExchangeAdminOutcome.Done(status)
+        stubSections()
+        val model = createModel(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        model.signIn(charArrayOf('p'))
+        advanceUntilIdle()
+        assertTrue(model.state.value is ExchangeAdminScreenState.SignedIn)
+        assertEquals("server.example:$PORT", model.serverAddress)
+
+        requireNotNull(onEnded).invoke()
+        advanceUntilIdle()
+        assertEquals(ExchangeAdminScreenState.Lapsed, model.state.value)
+        verify(exactly = 1) { session.close() }
+    }
+
     private fun createModel(dispatcher: kotlinx.coroutines.CoroutineDispatcher) = ExchangeServerAdminViewModel(
         SavedStateHandle(mapOf(ExchangeServerAdminViewModel.IDENTITY to entry.identity)),
         accounts,

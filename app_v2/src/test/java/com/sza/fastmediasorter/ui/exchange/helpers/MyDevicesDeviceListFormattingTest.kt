@@ -1,8 +1,12 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.data.remote.sftp.server.SftpServedRoots
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.ExchangeListedResource
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
+import com.sza.fastmediasorter.ui.exchange.ExchangeDirectoryRow
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +64,54 @@ class MyDevicesDeviceListFormattingTest {
 
         assertNull(RemoteDeviceWords.offlineSeenMs(updatedOnly))
         assertEquals(seenAt, RemoteDeviceWords.offlineSeenMs(withLastSeen))
+    }
+
+    @Test
+    fun `entryLabel joins login and server address and falls back when login is blank`() {
+        val withLogin = sampleEntry(host = "192.168.1.10", port = 8443, login = "lab-main")
+        val blankLogin = sampleEntry(host = "192.168.1.10", port = 8443, login = "   ")
+
+        assertEquals("lab-main - 192.168.1.10:8443", ExchangeServerCardAdapter.entryLabel(withLogin))
+        assertEquals("192.168.1.10:8443", ExchangeServerCardAdapter.entryLabel(blankLogin))
+    }
+
+    @Test
+    fun `fallbackFolderName extracts shared folder name from SAF tree URI`() {
+        val nested = "content://com.android.externalstorage.documents/tree/primary%3ADocuments%2Flab-family"
+        val topLevel = "content://com.android.externalstorage.documents/tree/primary%3Alab-family"
+
+        assertEquals("lab-family", SftpServedRoots.fallbackFolderName(nested))
+        assertEquals("lab-family", SftpServedRoots.fallbackFolderName(topLevel))
+    }
+
+    @Test
+    fun `resourceText reports offline before no access for offline server records`() {
+        val record = SftpRendezvousResource(
+            resourceId = "r1",
+            deviceId = "dev-1",
+            kind = SftpRendezvousResource.KIND_SFTP_SHARE,
+            name = "lab-family",
+            descriptor = null,
+            updatedAtMs = 0L,
+            writtenAtMs = 0L,
+            ttlSeconds = 0L,
+        )
+        val offlineRow = ExchangeDirectoryRow.Resource(
+            item = ExchangeListedResource("srv", record, online = false),
+            attached = false,
+            checked = false,
+        )
+        val onlineNoAccessRow = ExchangeDirectoryRow.Resource(
+            item = ExchangeListedResource("srv", record, online = true),
+            attached = false,
+            checked = false,
+        )
+
+        assertEquals(R.string.exchange_directory_resource_offline, ExchangeDirectoryAdapter.resourceText(offlineRow))
+        assertEquals(
+            R.string.exchange_directory_resource_no_access,
+            ExchangeDirectoryAdapter.resourceText(onlineNoAccessRow),
+        )
     }
 
     @Test

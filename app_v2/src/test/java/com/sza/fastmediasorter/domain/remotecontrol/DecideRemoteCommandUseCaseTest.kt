@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.remotecontrol
 
 import android.content.Context
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.CommandsRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.StatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.VersionRemoteVerb
@@ -55,7 +56,8 @@ class DecideRemoteCommandUseCaseTest {
         issuedAt: Long = clock,
         args: JsonObject = JsonObject(),
         from: String = CONTROLLER,
-    ) = RemoteCommandRequest(id, from, verb, args, issuedAt, TTL_SECONDS)
+        transport: RemoteTransport = RemoteTransport.SERVER,
+    ) = RemoteCommandRequest(id, from, verb, args, issuedAt, TTL_SECONDS, transport)
 
     private fun decide(request: RemoteCommandRequest) = runBlocking { decider(request, directory) }
 
@@ -247,6 +249,34 @@ class DecideRemoteCommandUseCaseTest {
     }
 
     @Test
+    fun `grants are isolated per carrier even when deviceId matches`() {
+        repository.listening.value = true
+        repository.grants.value = listOf(
+            RemoteControllerGrant(CONTROLLER, "Laptop", transport = RemoteTransport.SERVER),
+        )
+        assertEquals(
+            RemoteCommandAnswer.REASON_NOT_PERMITTED,
+            decide(request("status", id = "req-gd-denied", transport = RemoteTransport.VIA_GD)).answer.reason,
+        )
+
+        repository.grants.value = listOf(
+            RemoteControllerGrant(CONTROLLER, "Laptop", transport = RemoteTransport.SERVER),
+            RemoteControllerGrant(CONTROLLER, "Laptop", transport = RemoteTransport.VIA_GD),
+        )
+        assertEquals(
+            RemoteCommandAnswer.STATUS_DONE,
+            decide(request("status", id = "req-gd-ok", transport = RemoteTransport.VIA_GD)).answer.status,
+        )
+
+        membership[CONTROLLER] = RemoteControllerMembership.ABSENT
+        assertEquals(
+            RemoteCommandAnswer.REASON_NOT_PERMITTED,
+            decide(request("status", id = "req-gd-revoked", transport = RemoteTransport.VIA_GD)).answer.reason,
+        )
+        assertEquals(listOf(RemoteTransport.SERVER), repository.grants.value.map { it.transport })
+    }
+
+    @Test
     fun `an unreadable directory refuses for now and keeps the grants`() {
         listenWithController()
         membership[CONTROLLER] = RemoteControllerMembership.UNKNOWN
@@ -313,34 +343,40 @@ class DecideRemoteCommandUseCaseTest {
             listening.value = on
         }
 
-        override suspend fun grant(deviceId: String, deviceName: String) {
-            grants.value = grants.value + RemoteControllerGrant(deviceId, deviceName)
+        override suspend fun grant(deviceId: String, deviceName: String, transport: RemoteTransport) {
+            grants.value = grants.value + RemoteControllerGrant(deviceId, deviceName, transport = transport)
         }
 
-        override suspend fun revoke(deviceId: String) {
-            grants.value = grants.value.filterNot { it.deviceId == deviceId }
+        override suspend fun revoke(deviceId: String, transport: RemoteTransport) {
+            val key = RemoteControllerKey(deviceId, transport)
+            grants.value = grants.value.filterNot { it.key == key }
+        }
+
+        override suspend fun revokeCarrier(transport: RemoteTransport) {
+            grants.value = grants.value.filterNot { it.transport == transport }
         }
 
         override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) {
             val specs = handlers.map(RemoteVerbHandler::spec)
-            val byId = grants.value.associateBy(RemoteControllerGrant::deviceId).toMutableMap()
+            val byKey = grants.value.associateBy(RemoteControllerGrant::key).toMutableMap()
             updates.forEach { update ->
                 val updated = RemoteCommandGrantTable.applyVerbUpdates(
-                    byId[update.deviceId],
+                    byKey[update.key],
                     update.deviceId,
                     update.deviceName,
                     update.changes,
                     specs,
+                    update.transport,
                 )
-                if (updated == null) byId.remove(update.deviceId) else byId[update.deviceId] = updated
+                if (updated == null) byKey.remove(update.key) else byKey[update.key] = updated
             }
-            grants.value = byId.values.toList()
+            grants.value = byKey.values.toList()
         }
 
-        override suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>) {
-            val byId = grants.value.associateBy(RemoteControllerGrant::deviceId).toMutableMap()
-            snapshots.forEach { (id, snap) -> if (snap == null) byId.remove(id) else byId[id] = snap }
-            grants.value = byId.values.toList()
+        override suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) {
+            val byKey = grants.value.associateBy(RemoteControllerGrant::key).toMutableMap()
+            snapshots.forEach { (key, snap) -> if (snap == null) byKey.remove(key) else byKey[key] = snap }
+            grants.value = byKey.values.toList()
         }
 
         override suspend fun findAnswered(controllerId: String, requestId: String) = ring["$controllerId/$requestId"]

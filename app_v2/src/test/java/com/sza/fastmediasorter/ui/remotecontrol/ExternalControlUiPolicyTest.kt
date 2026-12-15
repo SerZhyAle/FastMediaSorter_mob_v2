@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlUiPolicy
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlController
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,6 +76,21 @@ class ExternalControlUiPolicyTest {
         val onlineA = device("c3", "a-phone", online = true)
         val sorted = ExternalControlUiPolicy.sortDevices(listOf(offline, onlineB, onlineA))
         assertEquals(listOf("c3", "c2", "c1"), sorted.map { it.deviceId })
+    }
+
+    @Test
+    fun `sortControllers keeps both carriers of the same device and orders server before Drive`() {
+        val driveEntry = RemoteControlController(device("c1", "Laptop", online = true), RemoteTransport.VIA_GD)
+        val serverEntry = RemoteControlController(device("c1", "Laptop", online = true), RemoteTransport.SERVER)
+        val offlineEntry = RemoteControlController(device("c2", "Alpha", online = false), RemoteTransport.VIA_GD)
+
+        val sorted = ExternalControlUiPolicy.sortControllers(listOf(offlineEntry, driveEntry, serverEntry))
+
+        assertEquals(
+            listOf(RemoteTransport.SERVER, RemoteTransport.VIA_GD, RemoteTransport.VIA_GD),
+            sorted.map { it.transport },
+        )
+        assertEquals(listOf("c1", "c1", "c2"), sorted.map { it.device.deviceId })
     }
 
     private fun device(

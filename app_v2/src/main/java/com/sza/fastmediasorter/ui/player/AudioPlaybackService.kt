@@ -425,6 +425,7 @@ class AudioPlaybackService : MediaSessionService() {
                 .distinctUntilChanged()
                 .collect { suppressWearMediaTakeover = it }
         }
+        broadcastEnd.watchSourceRemoval(serviceScope, ::currentStreamUrl) { endFailedPlayback() }
 
         // S0172: call startForeground immediately so the OS 5-second deadline never fires on
         // cold start (e.g. car media-button restart with no track loaded yet).
@@ -831,55 +832,65 @@ class AudioPlaybackService : MediaSessionService() {
     private fun PlaybackException.isSkippable(): Boolean = errorCode in 3000..4999
 
     private fun handlePlaybackError(error: PlaybackException, failedUrl: String?) {
-        val p = player
-        // STREAM-BANK 2.10 section 2.5: this process owns the player, so the status and the certificate
-        // verdict are read here; the controller's copy of the error has lost both.
-        val failure = StreamPlaybackFailureReader.read(error)
-        // Asked only when a player is alive: the policy spends an attempt when it answers
-        // with a retry, and there would be nothing left to reconnect.
-        val retryDecision = if (p == null) {
-            StreamServiceRetryDecision.Ignore
-        } else {
-            streamRetryPolicy.onFailure(failure, SystemClock.elapsedRealtime())
+        val left = broadcastFailover.isLeftToService(failedUrl)
+        val handled = broadcastEnd.handleFinalRefusal(
+            failedUrl,
+            error,
+            left,
+            { r, c -> forwardStreamFailure(r, failedUrl, c) },
+            ::endFailedPlayback,
+        )
+        if (!handled) {
+            val p = player
+            // STREAM-BANK 2.10 section 2.5: this process owns the player, so the status and the certificate
+            // verdict are read here; the controller's copy of the error has lost both.
+            val failure = StreamPlaybackFailureReader.read(error)
+            // Asked only when a player is alive: the policy spends an attempt when it answers
+            // with a retry, and there would be nothing left to reconnect.
+            val retryDecision = if (p == null) {
+                StreamServiceRetryDecision.Ignore
+            } else {
+                streamRetryPolicy.onFailure(failure, SystemClock.elapsedRealtime())
+            }
+            if (retryDecision is StreamServiceRetryDecision.RetryAfter) {
+                scheduleStreamRetry(retryDecision.delayMs)
+                return
+            }
+            val skippableInQueue = p != null && error.isSkippable()
+            val canAdvance = p?.let { it.hasNextMediaItem() && consecutiveSkipCount < it.mediaItemCount } == true
+            if (p != null && skippableInQueue && canAdvance) {
+                // Per-file parsing/decoding error in a playlist: skip the bad track and continue.
+                consecutiveSkipCount++
+                Timber.w(error, "AudioPlaybackService: skippable source error - advancing to next track")
+                showSkipMessage(currentItemDisplayName(p))
+                p.seekToNextMediaItem()
+                p.prepare()
+                return
+            }
+            // Fatal error, single file, or the whole queue failed in a row. A cache eviction
+            // (FILE_NOT_FOUND, 2xxx) lands here on purpose so a genuine session failure is not masked.
+            val wholeQueueFailed = p != null && p.mediaItemCount > 1 && consecutiveSkipCount >= p.mediaItemCount
+            if (skippableInQueue && wholeQueueFailed) {
+                Toast.makeText(
+                    this@AudioPlaybackService,
+                    getString(R.string.s0413_audio_queue_unplayable),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            val reason = failure.toReason()
+            val code = StreamFailureCode.fromFailure(failure)
+            if (reason == StreamFailureReason.UNTRUSTED_CERTIFICATE) {
+                // Classified and shown to the user as its own dialog: an expected outcome, not a defect, so no stack.
+                Timber.w(
+                    "AudioPlaybackService: stream certificate not trusted - stopping service (%s)",
+                    error.errorCodeName,
+                )
+            } else {
+                Timber.e(error, "AudioPlaybackService: fatal playback error - stopping service")
+            }
+            forwardStreamFailure(reason, failedUrl, code)
+            endFailedPlayback(notify = broadcastFailover.isLeftToService(failedUrl))
         }
-        if (retryDecision is StreamServiceRetryDecision.RetryAfter) {
-            scheduleStreamRetry(retryDecision.delayMs)
-            return
-        }
-        val skippableInQueue = p != null && error.isSkippable()
-        val canAdvance = p?.let { it.hasNextMediaItem() && consecutiveSkipCount < it.mediaItemCount } == true
-        if (p != null && skippableInQueue && canAdvance) {
-            // Per-file parsing/decoding error in a playlist: skip the bad track and continue.
-            consecutiveSkipCount++
-            Timber.w(error, "AudioPlaybackService: skippable source error - advancing to next track")
-            showSkipMessage(currentItemDisplayName(p))
-            p.seekToNextMediaItem()
-            p.prepare()
-            return
-        }
-        // Fatal error, single file, or the whole queue failed in a row. A cache eviction
-        // (FILE_NOT_FOUND, 2xxx) lands here on purpose so a genuine session failure is not masked.
-        val wholeQueueFailed = p != null && p.mediaItemCount > 1 && consecutiveSkipCount >= p.mediaItemCount
-        if (skippableInQueue && wholeQueueFailed) {
-            Toast.makeText(
-                this@AudioPlaybackService,
-                getString(R.string.s0413_audio_queue_unplayable),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-        val reason = failure.toReason()
-        val code = StreamFailureCode.fromFailure(failure)
-        if (reason == StreamFailureReason.UNTRUSTED_CERTIFICATE) {
-            // Classified and shown to the user as its own dialog: an expected outcome, not a defect, so no stack.
-            Timber.w(
-                "AudioPlaybackService: stream certificate not trusted - stopping service (%s)",
-                error.errorCodeName,
-            )
-        } else {
-            Timber.e(error, "AudioPlaybackService: fatal playback error - stopping service")
-        }
-        forwardStreamFailure(reason, failedUrl, code)
-        endFailedPlayback(notify = broadcastFailover.isLeftToService(failedUrl))
     }
 
     private fun currentStreamUrl(): String? = player?.currentMediaItem?.localConfiguration?.uri?.toString()
@@ -939,7 +950,10 @@ class AudioPlaybackService : MediaSessionService() {
      */
     private fun judgeBroadcastStop(signal: BroadcastStopSignal): Boolean {
         val playedUrl = currentStreamUrl()
-            ?.takeIf { it == streamPlayCountedUrl && broadcastFailover.isLeftToService(it) }
+            ?.takeIf {
+                (it == streamPlayCountedUrl || broadcastEnd.isFinalStop(signal)) &&
+                    broadcastFailover.isLeftToService(it)
+            }
             ?: return false
         cancelPendingStreamRetry()
         return broadcastEnd.judge(serviceScope, playedUrl, signal) { applyBroadcastEnd(playedUrl, it) }

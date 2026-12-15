@@ -101,7 +101,8 @@ class SftpExchangeSettingsPanelManager(
         }
         fragment.collectOnLifecycle(producer.outgoing) { outgoing ->
             outgoingAddress = outgoing?.let(ExchangeServerCardAdapter::address)
-            binding.textSftpExchangeOutgoing.text = outgoingAddress?.let {
+            val outgoingLabel = outgoing?.let(ExchangeServerCardAdapter::entryLabel)
+            binding.textSftpExchangeOutgoing.text = outgoingLabel?.let {
                 context.getString(R.string.settings_sftp_exchange_outgoing, it)
             } ?: context.getString(R.string.settings_sftp_exchange_outgoing_none)
             renderStatus(manageSftpServer.tunnelState.value, manageSftpServer.state.value)
@@ -129,7 +130,7 @@ class SftpExchangeSettingsPanelManager(
             MyDevicesActivity.start(context)
             return
         }
-        val labels = entries.map(ExchangeServerCardAdapter::address).toTypedArray()
+        val labels = entries.map(ExchangeServerCardAdapter::entryLabel).toTypedArray()
         val checked = entries.indexOfFirst(DeviceExchangeAccountEntry::outgoing)
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.exchange_devices_pick_outgoing_title)

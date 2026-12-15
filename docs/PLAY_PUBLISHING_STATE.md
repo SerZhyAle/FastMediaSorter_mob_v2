@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.13 22:51</sub>
+<sub class="doc-stamp">26.12.15 10:54</sub>
 
 # Play publishing state
 
@@ -772,7 +772,7 @@ app signing key is the one Play re-signs the served APKs with, shown on the Cons
 
 | Console app | Upload key SHA-256 | Source of the upload key | App signing key SHA-256 | Source class |
 |-------------|--------------------|--------------------------|-------------------------|--------------|
-| `com.sza.fastmediasorter` (phone and watch app) | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `keytool -list -v` of `.secrets/fastmediasorter.keystore`, alias `fastmediasorter`, exit 0 on 2026-11-15; equal to the pin in `scripts/release/expected-signing-fingerprint.txt` (`apksigner` of the release APKs, 2026-05-15) and to the Console's `Upload key` row, 2026-11-26 | `C3:56:11:48:FE:BA:01:8B:8D:8F:78:95:22:3A:A1:3F:8B:E8:88:E5:10:98:05:EF:07:01:1D:1D:62:B1:8E:7E` | `measured` 2026-11-26 - Console `App signing`, and `generatedapks.list` for 261112175, 261125022, 261125027 |
+| `com.sza.fastmediasorter` (phone and watch app) | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `keytool -list -v` of `$HOME/.sza/secrets/FastMediaSorter_mob_v2/fastmediasorter.keystore`, alias `fastmediasorter`, exit 0 on 2026-11-15; equal to the pin in `scripts/release/expected-signing-fingerprint.txt` (`apksigner` of the release APKs, 2026-05-15) and to the Console's `Upload key` row, 2026-11-26 | `C3:56:11:48:FE:BA:01:8B:8D:8F:78:95:22:3A:A1:3F:8B:E8:88:E5:10:98:05:EF:07:01:1D:1D:62:B1:8E:7E` | `measured` 2026-11-26 - Console `App signing`, and `generatedapks.list` for 261112175, 261125022, 261125027 |
 | `com.sza.fastmediasorter.watchface` | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `scripts/builders/build-watchface-release.ps1` refuses a bundle whose fingerprint differs from the same pin; equal to the Console's `Upload key` row, 2026-11-26 | `96:D4:B5:DF:22:DD:25:53:3D:28:D1:8D:2D:98:DD:B2:A6:26:3C:D5:21:DA:76:4F:73:42:C9:C7:EA:2E:5A:68` signs the served APKs of 261125027; the page's current pair is listed below | `measured` 2026-11-26 - `generatedapks.list` for 261125027 and Console `App signing` |
 
 - **Who holds the key.** Google manages the app signing key of both apps (Play App Signing; the page reads
@@ -798,16 +798,23 @@ compares a release against this table. Rung 1 of `GOOGLE-PLAY` asks for more tha
 
 ### Android developer verification
 
-Read in Play Console > Manage account > Android developer verification on 2026-12-13, after the last
+Read in Play Console > Manage account > Android developer verification on 2026-12-14, after the last
 registration (FMSAND-1079). A package name counts for a key only while the pair is registered here.
+Each `Verified` row records one application-id and certificate pair as shown by that page.
 
 | Application id | State | Registered keys | Covers |
 |----------------|-------|-----------------|--------|
-| `com.sza.fastmediasorter` | Registered | Play app signing key `C3:56:..:8E:7E` and release key `6A:A6:..:35:A6`, both Verified | Play installs, GitHub APKs of standard, noLegal and VR, the watch app |
-| `com.sza.fastmediasorter.watchface` | Registered | three keys registered earlier, and release key `6A:A6:..:35:A6` added 2026-12-14; all four Verified | watch face from Play, and an APK of it signed with the release key |
+| `com.sza.fastmediasorter` | Registered | release key and Play app signing key Verified; see per-pair records below | Play installs, GitHub APKs of standard, noLegal and VR, the watch app |
+| `com.sza.fastmediasorter.watchface` | Registered | release key and three other registered keys Verified; see per-pair record below | watch face from Play, and an APK of it signed with the release key |
 | `com.sza.fastmediasorter.photos` | Registered 2026-12-13 | release key | GitHub APK |
 | `com.sza.fastmediasorter.legacy` | Registered 2026-12-13 | release key | GitHub APK |
 | `com.sza.fastmediasorter.lite` | Registered 2026-12-13 | release key | GitHub APK |
+
+**Verified pairs for external APKs** (Play Console page read 2026-12-14; one
+application-id and signer-certificate pair per line):
+
+- `com.sza.fastmediasorter` | SHA-256 `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | Verified | Console read 2026-12-14
+- `com.sza.fastmediasorter.watchface` | SHA-256 `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | Verified | Console read 2026-12-14
 
 - Not registered, because nothing is distributed under them: `.fdroid`, `.debug`, `.staging`.
 - **A new application id.** Add the package name and the release key SHA-256 on the same console page. When

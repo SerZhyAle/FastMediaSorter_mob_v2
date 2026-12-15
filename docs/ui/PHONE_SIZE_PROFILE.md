@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 10:58</sub>
+<sub class="doc-stamp">26.12.15 11:24</sub>
 
 # Phone size-profile record
 
@@ -61,7 +61,8 @@ controls take their size at that redraw.
 
 ## Open deviations
 
-Carried by S4619 (migration of the shared UI contracts, deadline 2026-12-31).
+Recorded in the catalog registry as a permanent supported variant (exception row "FMSAND-5655" for `UI-SIZING`, the
+owner's decision of 2026-12-15); S4619, which carried it before, is Archived.
 
 1. The declared compact floor and the ordinary floor are measured on a real build only at the release: the
    `UI-SIZING` section 4 evidence for this record is pending (S4625).

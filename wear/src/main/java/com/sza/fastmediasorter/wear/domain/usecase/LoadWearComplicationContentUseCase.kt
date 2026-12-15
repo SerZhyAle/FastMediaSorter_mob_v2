@@ -2,10 +2,15 @@ package com.sza.fastmediasorter.wear.domain.usecase
 
 import com.sza.fastmediasorter.wear.domain.model.LastUsedKind
 import com.sza.fastmediasorter.wear.domain.model.LastUsedResource
+import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_LOCAL
+import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_STREAM
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationContent
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
+import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
+import com.sza.fastmediasorter.wear.domain.model.WearNowPlaying
 import com.sza.fastmediasorter.wear.domain.model.WearTileTargetRef
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearFavoritesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
@@ -99,7 +104,29 @@ class LoadWearComplicationContentUseCase @Inject constructor(
         return WearComplicationContent.NowPlaying(
             title = nowPlaying.title,
             subtitle = nowPlaying.subtitle,
-            isPlaying = nowPlaying.isPlaying
+            isPlaying = nowPlaying.isPlaying,
+            launchTarget = nowPlayingLaunchTarget(nowPlaying)
         )
+    }
+
+    private fun nowPlayingLaunchTarget(nowPlaying: WearNowPlaying): WearLaunchTarget {
+        val streamUrl = nowPlaying.streamUrl?.takeIf { it.isNotBlank() }
+        val file = nowPlaying.fileTarget?.takeIf {
+            it.uri.isNotBlank() && it.name.isNotBlank() && it.mimeType.isNotBlank()
+        }
+        return when {
+            streamUrl != null -> WearLaunchTarget.Open(WearTileTargetRef.Stream(normalizeWearStreamUrl(streamUrl)))
+            file == null -> WearLaunchTarget.Destination(WearDestinationId.HOME)
+            else -> {
+                val sourceId = file.sourceId?.takeIf {
+                    it.isNotBlank() && it != SOURCE_ID_LOCAL && it != SOURCE_ID_STREAM
+                }
+                if (sourceId != null) {
+                    WearLaunchTarget.NetworkFile(sourceId, file.uri, file.name, file.mimeType)
+                } else {
+                    WearLaunchTarget.LocalFile(file.uri, file.name, file.mimeType)
+                }
+            }
+        }
     }
 }

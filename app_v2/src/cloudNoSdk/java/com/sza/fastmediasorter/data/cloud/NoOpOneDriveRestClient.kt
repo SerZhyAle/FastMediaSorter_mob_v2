@@ -17,6 +17,10 @@ class NoOpOneDriveRestClient @Inject constructor() : OneDriveRestClient {
 
     override val provider = CloudProvider.ONEDRIVE
 
+    override suspend fun tryRestoreForAccount(email: String): Boolean = false
+
+    override suspend fun tryRestoreFromStorage(): Boolean = false
+
     override fun signIn(activity: Activity, callback: (AuthResult) -> Unit) {
         callback(AuthResult.Error(UNAVAILABLE))
     }

@@ -3901,7 +3901,6 @@
     <string name="sysinfo_action_collapse_all">सभी संक्षिप्त करें</string>
     <string name="sysinfo_action_copy_section">अनुभाग कॉपी करें</string>
     <string name="sysinfo_toast_section_copied">अनुभाग कॉपी किया गया: %s</string>
-    <string name="stream_broadcast_trust_refused">%1$s की सुरक्षा जांच प्रसारण निमंत्रण से मेल नहीं खाई, इसलिए प्लेबैक रोक दिया गया।</string>
     <string name="stream_broadcast_ended">यह ब्रॉडकास्ट समाप्त हो चुका है या अभी उस तक पहुँचा नहीं जा सकता।</string>
     <string name="stream_broadcast_through_server">सर्वर के ज़रिए: %1$s</string>
     <string name="settings_streams_cast_play_at_once">कास्ट तुरंत चलाएं</string>

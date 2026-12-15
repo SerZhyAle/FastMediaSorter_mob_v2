@@ -54,4 +54,68 @@ class ExternalControlStateLineFormatterTest {
         assertEquals(40, ExternalControlStateLineFormatter.extractVolumePercent(device.data))
         assertNull(ExternalControlStateLineFormatter.format(context, null, null, null))
     }
+
+    @Test
+    fun `formats connected-to with hostname, ipv4, or ipv6 without port or brackets`() {
+        val running = answered("""{"ready":true}""")
+
+        val withHostname = ExternalControlStateLineFormatter.format(
+            context,
+            running,
+            answered("""{"connected":true,"server":"exchange.example.net:9443"}"""),
+            null,
+        )
+        assertEquals("Running, connected to exchange.example.net", withHostname)
+
+        val withIpv4 = ExternalControlStateLineFormatter.format(
+            context,
+            running,
+            answered("""{"connected":true,"server":"192.168.1.50:9443"}"""),
+            null,
+        )
+        assertEquals("Running, connected to 192.168.1.50", withIpv4)
+
+        val withIpv6Alone = ExternalControlStateLineFormatter.format(
+            context,
+            null,
+            answered("""{"connected":true,"server":"[2001:db8::1]:9443"}"""),
+            null,
+        )
+        assertEquals("Connected to 2001:db8::1", withIpv6Alone)
+    }
+
+    @Test
+    fun `omits exchange server when connected is false, absent, or non-boolean`() {
+        val falseConnected = ExternalControlStateLineFormatter.format(
+            context,
+            null,
+            answered("""{"connected":false,"server":"exchange.example.net:9443"}"""),
+            null,
+        )
+        assertNull(falseConnected)
+
+        val absentConnected = ExternalControlStateLineFormatter.format(
+            context,
+            null,
+            answered("""{"server":"exchange.example.net:9443"}"""),
+            null,
+        )
+        assertNull(absentConnected)
+
+        val nonBooleanConnected = ExternalControlStateLineFormatter.format(
+            context,
+            null,
+            answered("""{"connected":"true","server":"exchange.example.net:9443"}"""),
+            null,
+        )
+        assertNull(nonBooleanConnected)
+    }
+
+    private fun answered(json: String): RemoteSendOutcome.Answered = RemoteSendOutcome.Answered(
+        status = "done",
+        exit = 0,
+        reason = null,
+        data = JsonParser.parseString(json).asJsonObject,
+        truncated = false,
+    )
 }

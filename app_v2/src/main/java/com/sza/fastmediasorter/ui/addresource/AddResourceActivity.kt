@@ -334,6 +334,10 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         formManager.applyFlavorRestrictions(isTvExperience())
         forms.setInflationHooks(formInflationHooks)
         formRestoreManager.restore()
+        if (intent.getBooleanExtra(EXTRA_OPEN_MY_DEVICES_DIRECTORY, false)) {
+            intent.removeExtra(EXTRA_OPEN_MY_DEVICES_DIRECTORY)
+            directoryDialog.show()
+        }
     }
 
     /**
@@ -670,6 +674,9 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
 
     override fun onResumeWithViews() {
         connectionManager.handleResume()
+        if (forms.cloudOrNull?.root?.isVisible == true) {
+            connectionManager.updateCloudStorageStatus()
+        }
         // S1992: the all-files-access screen returns no activity result, so a grant made there is
         // read here instead. lateinit, so guard - an early finish() can resume before setupViews().
         if (::scanManager.isInitialized) scanManager.onHostResumed()
@@ -756,6 +763,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         private const val EXTRA_COPY_RESOURCE_ID = "extra_copy_resource_id"
         private const val EXTRA_PRESELECTED_TAB = "extra_preselected_tab"
         private const val EXTRA_PIN_SHORTCUT_ON_CREATE = "extra_pin_shortcut_on_create"
+        private const val EXTRA_OPEN_MY_DEVICES_DIRECTORY = "extra_open_my_devices_directory"
         internal const val DEFAULT_SMB_PORT = 445
 
         /**
@@ -766,13 +774,17 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
             context: Context,
             copyResourceId: Long? = null,
             preselectedTab: com.sza.fastmediasorter.ui.main.ResourceTab? = null,
-            pinShortcutOnCreate: Boolean = false
+            pinShortcutOnCreate: Boolean = false,
+            openMyDevicesDirectory: Boolean = false,
         ): Intent {
             return Intent(context, AddResourceActivity::class.java).apply {
                 copyResourceId?.let { putExtra(EXTRA_COPY_RESOURCE_ID, it) }
                 preselectedTab?.let { putExtra(EXTRA_PRESELECTED_TAB, it.name) }
                 if (pinShortcutOnCreate) {
                     putExtra(EXTRA_PIN_SHORTCUT_ON_CREATE, true)
+                }
+                if (openMyDevicesDirectory) {
+                    putExtra(EXTRA_OPEN_MY_DEVICES_DIRECTORY, true)
                 }
             }
         }

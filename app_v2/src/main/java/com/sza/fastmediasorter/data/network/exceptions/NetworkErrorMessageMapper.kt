@@ -41,11 +41,19 @@ object NetworkErrorMessageMapper {
         }
         is NetworkConnectionLostException -> R.string.error_network_connection_lost
         is NetworkUnsupportedOperationException -> R.string.error_network_unsupported
+        is NetworkInvalidResourceException -> R.string.error_resource_invalid_record
     }
 
     @StringRes
     fun toMessageRes(throwable: Throwable): Int =
         toMessageRes(NetworkErrorClassifier.classify(throwable))
+
+    /** How a shared folder was added, so unreachable guidance matches what actually shares it. */
+    enum class SharedOrigin {
+        NONE,
+        PC_COMPANION,
+        SHARED_DEVICE,
+    }
 
     /**
      * Returns a context-aware formatted error message string for connectivity errors.
@@ -71,6 +79,22 @@ object NetworkErrorMessageMapper {
         resourcePath: String,
         contextAnalyzer: NetworkContextAnalyzer,
         companionOrigin: Boolean,
+    ): String = toContextAwareMessage(
+        context = context,
+        exception = exception,
+        resourceType = resourceType,
+        resourcePath = resourcePath,
+        contextAnalyzer = contextAnalyzer,
+        sharedOrigin = if (companionOrigin) SharedOrigin.PC_COMPANION else SharedOrigin.NONE,
+    )
+
+    fun toContextAwareMessage(
+        context: Context,
+        exception: NetworkException,
+        resourceType: ResourceType,
+        resourcePath: String,
+        contextAnalyzer: NetworkContextAnalyzer,
+        sharedOrigin: SharedOrigin,
     ): String {
         // S1055: on the resource-open/navigation surface a credential failure on a companion resource
         // (share deleted+recreated) guides the user to re-pair rather than showing "access denied".
@@ -93,8 +117,7 @@ object NetworkErrorMessageMapper {
             exception is NetworkPeerUnreachableException -> context.getString(toMessageRes(exception))
             !isConnectivityError -> context.getString(toMessageRes(exception))
             else -> {
-                val companionResource = companionOrigin &&
-                    (resourceType == ResourceType.SFTP || resourceType == ResourceType.FTP)
+                val isSharedSftpOrFtp = resourceType == ResourceType.SFTP || resourceType == ResourceType.FTP
                 val contextual: String? = when {
                     !contextAnalyzer.hasAnyNetwork() -> {
                         context.getString(R.string.error_network_phone_offline)
@@ -103,7 +126,12 @@ object NetworkErrorMessageMapper {
                         smbConnectivityMessage(context, resourcePath, contextAnalyzer)
                     }
                     // Companion notes are export-time snapshots, so use current failure diagnostics instead.
-                    companionResource -> context.getString(R.string.error_companion_unreachable)
+                    isSharedSftpOrFtp && sharedOrigin == SharedOrigin.PC_COMPANION -> {
+                        context.getString(R.string.error_companion_unreachable)
+                    }
+                    isSharedSftpOrFtp && sharedOrigin == SharedOrigin.SHARED_DEVICE -> {
+                        context.getString(R.string.error_shared_device_unreachable)
+                    }
                     else -> null
                 }
                 contextual ?: context.getString(toMessageRes(exception))

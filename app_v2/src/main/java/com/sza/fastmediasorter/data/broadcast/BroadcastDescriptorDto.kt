@@ -56,4 +56,29 @@ data class BroadcastDescriptorDto(
             )
         )
     }
+
+    /**
+     * Returns [endpoints] with top-level [targetLatencyMs] inherited onto LAN (`HTTP`/`RTSP`) entries
+     * that omit their own, per `LIVE-BROADCAST` 1.7 item V; `RELAY` and `TUNNEL` never inherit the LAN value.
+     * Returns null when [endpoints] is null so legacy single-URL descriptors keep their null column.
+     */
+    fun endpointsWithTargetLatency(): List<BroadcastEndpointDto>? = endpoints?.let { list ->
+        val inherited = targetLatencyMs?.takeIf { it > 0L }
+        if (inherited == null) {
+            list
+        } else {
+            list.map { endpoint ->
+                val isLan = endpoint.seal == null && endpoint.transport.trim().uppercase() in LAN_TRANSPORTS
+                if (isLan && (endpoint.targetLatencyMs == null || endpoint.targetLatencyMs <= 0L)) {
+                    endpoint.copy(targetLatencyMs = inherited)
+                } else {
+                    endpoint
+                }
+            }
+        }
+    }
+
+    private companion object {
+        val LAN_TRANSPORTS = setOf("HTTP", "RTSP")
+    }
 }

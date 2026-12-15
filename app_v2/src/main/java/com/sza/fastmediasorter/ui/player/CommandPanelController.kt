@@ -131,6 +131,7 @@ class CommandPanelController(
         fun onEpubSearchAllClicked()
         fun onPrintClicked()
         fun onSaveFrameClicked()
+        fun onTrimClipClicked() {}
         fun onBlackScreenClicked()
         fun onOpenInVrClicked()
         fun onOpenInSeparateWindowClicked()
@@ -145,6 +146,7 @@ class CommandPanelController(
 
         // S1364: the counter-clockwise twin of onRotateContent90Clicked.
         fun onRotateContentCounter90Clicked()
+        fun onCompareWithNextClicked() {}
     }
 
     private val originalCommandButtonHeights = mutableMapOf<Int, Int>()
@@ -847,6 +849,7 @@ class CommandPanelController(
             R.id.menu_print -> callback.onPrintClicked()
             R.id.menu_open_in_vr -> callback.onOpenInVrClicked()
             R.id.menu_save_frame -> callback.onSaveFrameClicked()
+            R.id.menu_trim_clip -> callback.onTrimClipClicked()
             R.id.menu_black_screen -> callback.onBlackScreenClicked()
             R.id.menu_open_in_separate_window -> callback.onOpenInSeparateWindowClicked()
             R.id.menu_crop -> callback.onCropClicked()
@@ -856,6 +859,7 @@ class CommandPanelController(
             R.id.menu_rotation_toggle -> callback.onRotationToggleClicked()
             R.id.menu_rotate_content -> callback.onRotateContent90Clicked()
             R.id.menu_rotate_content_ccw -> callback.onRotateContentCounter90Clicked()
+            R.id.menu_compare_with_next -> callback.onCompareWithNextClicked()
             R.id.menu_help -> {
                 (binding.root.context as? androidx.fragment.app.FragmentActivity)?.let(PlayerHelpEntryManager::open)
             }

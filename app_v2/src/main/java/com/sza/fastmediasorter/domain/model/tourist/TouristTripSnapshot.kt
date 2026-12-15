@@ -18,6 +18,11 @@ data class TouristTripSnapshot(
     val elevationSource: ElevationSource? = null,
     val lastElevationMeters: Double? = null,
     val pressureSamples: List<PressureSample> = emptyList(),
+    /**
+     * FMSAND-5666: steps counted by this trip itself; null when the trip never counted them (no step
+     * sensor, a declined grant, or a trip started before the field existed), so a hike omits the row.
+     */
+    val steps: Long? = null,
 ) {
     companion object {
         val EMPTY = TouristTripSnapshot()

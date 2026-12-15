@@ -76,7 +76,13 @@ class AttachExchangeResourcesUseCase @Inject constructor(
         if (unbound.isNotEmpty()) attach(unbound, entries)
         val refused = verifyPin.refusals.value
         val signIn = entries.filterNot(DeviceExchangeAccountEntry::pinCapable).mapTo(HashSet()) { it.identity }
-        return ExchangeDirectoryView(listing, attached().map { it.toAttachment(listing, refused) }, signIn)
+        val sourceEntries = entries.associateBy(DeviceExchangeAccountEntry::identity)
+        return ExchangeDirectoryView(
+            listing,
+            attached().map { it.toAttachment(listing, refused) },
+            signIn,
+            sourceEntries
+        )
     }
 
     /**

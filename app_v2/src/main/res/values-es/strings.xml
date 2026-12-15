@@ -3903,7 +3903,6 @@
     <string name="sysinfo_action_collapse_all">Contraer todo</string>
     <string name="sysinfo_action_copy_section">Copiar sección</string>
     <string name="sysinfo_toast_section_copied">Sección copiada: %s</string>
-    <string name="stream_broadcast_trust_refused">La comprobación de seguridad de %1$s no coincidió con la invitación de la transmisión, por lo que se detuvo la reproducción.</string>
     <string name="stream_broadcast_ended">Esta difusión ha terminado o no está accesible ahora mismo.</string>
     <string name="stream_broadcast_through_server">A través del servidor: %1$s</string>
     <string name="settings_streams_cast_play_at_once">Reproducir emisiones de inmediato</string>

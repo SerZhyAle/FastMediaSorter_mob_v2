@@ -28,6 +28,7 @@ param(
 )
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 # S2127: Test-KotlinStaleIncrementalState + Get-KotlinStaleIncrementalRepairArgs.
 . "$PSScriptRoot\gradle-run-verdict.ps1"
@@ -98,7 +99,7 @@ function Remove-BuildPathIfExists {
     $targetPath = Join-Path $projectRoot $RelativePath
     if (Test-Path -Path $targetPath) {
         Write-Host "Removing locked build path: $targetPath" -ForegroundColor DarkGray
-        Remove-Item -Path $targetPath -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $targetPath -Permanent -IgnoreErrors
     }
 }
 
@@ -360,7 +361,7 @@ if ($script:AutoVersion) {
     }
 }
 
-Copy-Item -Path $apkPath -Destination "$downloadsDir\$destName" -Force
+Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

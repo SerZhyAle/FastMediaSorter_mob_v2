@@ -1,6 +1,7 @@
 # Gradle caches clean script (project-level)
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 Enter-BuildLockOrExit -Reason "clean-gradle-caches.ps1"
@@ -24,7 +25,7 @@ $pathsToRemove = @(
 foreach ($path in $pathsToRemove) {
     if (Test-Path -Path $path) {
         Write-Host "Removing: $path" -ForegroundColor Gray
-        Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $path -Permanent -IgnoreErrors
     }
 }
 

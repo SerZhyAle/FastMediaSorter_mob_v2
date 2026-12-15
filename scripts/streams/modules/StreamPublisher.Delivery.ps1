@@ -5,6 +5,7 @@
 
 
 function Invoke-CatalogMaintenance {
+    param([string[]]$SkipUrls = @())
     if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $allRows = @(Import-Csv -Path $ExistingCsv)
     if (-not $allRows -or $allRows.Count -eq 0) { throw "No rows in $ExistingCsv" }
@@ -40,9 +41,18 @@ function Invoke-CatalogMaintenance {
     }
 
     $rows = $allRows
-    if ($Limit -gt 0 -and $allRows.Count -gt $Limit) {
-        Write-Host ("Probing only first {0} of {1} rows (-Limit)" -f $Limit, $allRows.Count) -ForegroundColor DarkYellow
-        $rows = @($allRows[0..($Limit - 1)])
+    if ($SkipUrls -and $SkipUrls.Count -gt 0) {
+        $skipSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($su in $SkipUrls) {
+            if (-not [string]::IsNullOrWhiteSpace($su)) { [void]$skipSet.Add($su) }
+        }
+        if ($skipSet.Count -gt 0) {
+            $rows = @($rows | Where-Object { -not $skipSet.Contains([string]$_.url) })
+        }
+    }
+    if ($Limit -gt 0 -and $rows.Count -gt $Limit) {
+        Write-Host ("Probing only first {0} of {1} rows (-Limit)" -f $Limit, $rows.Count) -ForegroundColor DarkYellow
+        $rows = @($rows[0..($Limit - 1)])
     }
 
     if ($isReplayedReport) {
@@ -574,6 +584,350 @@ function Split-CatalogUnrepairableNames {
     [pscustomobject]@{ Rows = @($kept); Dropped = @($dropped) }
 }
 
+function Invoke-CandidateDiscoveryRun {
+    param(
+        [Parameter(Mandatory = $true)][string[]]$TargetAxes,
+        [switch]$DryRunMode,
+        [switch]$SkipFavicons,
+        [switch]$SkipPublish,
+        [switch]$RepairAppendedNames
+    )
+
+    $all = [System.Collections.Generic.List[object]]::new()
+
+    if ($TargetAxes -contains 'official') {
+        Write-Host '* direct official broadcaster feeds ..' -ForegroundColor Yellow
+        $r = Get-OfficialTvSeeds -axis 'official'
+        Write-Host ("    official seeds: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'genres') {
+        Write-Host '* radio-browser by genre tag ..' -ForegroundColor Yellow
+        foreach ($t in $GenreTags) {
+            $r = Get-RadioBrowserStations -axis 'genres' -kind 'tag' -key $t -topicHint $t
+            Write-Host ("    {0,-12} {1,3} stations" -f $t, $r.Count)
+            $r | ForEach-Object { $all.Add($_) }
+        }
+    }
+
+    if ($TargetAxes -contains 'geo') {
+        Write-Host '* radio-browser by country ..' -ForegroundColor Yellow
+        foreach ($cc in $GeoCountries) {
+            $r = Get-RadioBrowserStations -axis 'geo' -kind 'country' -key $cc -topicHint 'General'
+            Write-Host ("    {0,-6} {1,3} stations" -f $cc, $r.Count)
+            $r | ForEach-Object { $all.Add($_) }
+        }
+        Write-Host '* iptv-org by country ..' -ForegroundColor Yellow
+        $r = Get-IptvCandidates -axis 'geo' -categories @() -countries $GeoCountries
+        Write-Host ("    iptv-org geo: {0} channels" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'language') {
+        Write-Host '* radio-browser by language ..' -ForegroundColor Yellow
+        foreach ($lang in $GeoLanguages) {
+            $r = Get-RadioBrowserStations -axis 'language' -kind 'language' -key $lang -topicHint 'General'
+            Write-Host ("    {0,-12} {1,3} stations" -f $lang, $r.Count)
+            $r | ForEach-Object { $all.Add($_) }
+        }
+    }
+
+    if ($TargetAxes -contains 'livetv') {
+        Write-Host '* iptv-org by category (Live TV) ..' -ForegroundColor Yellow
+        $r = Get-IptvCandidates -axis 'livetv' -categories $LiveTvCategories -countries @()
+        Write-Host ("    iptv-org livetv: {0} channels" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'webcam') {
+        Write-Host '* webcam / 24-7 seeds ..' -ForegroundColor Yellow
+        $r = Get-WebcamSeeds -axis 'webcam'
+        Write-Host ("    webcam seeds: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'iptvindex') {
+        Write-Host '* iptv-org whole index ..' -ForegroundColor Yellow
+        $r = @(Get-IptvIndexCandidates -axis 'iptvindex' -idPattern $IptvIdPattern)
+        $channelCount = @($r | Select-Object -ExpandProperty channel_key -Unique).Count
+        Write-Host ("    iptv-org index: {0} address(es) of {1} channel(s)" -f $r.Count, $channelCount)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'iptvcam') {
+        Write-Host '* iptv-org weather / outdoor / travel / relax cams ..' -ForegroundColor Yellow
+        $r = Get-IptvWebcamCandidates -axis 'iptvcam'
+        Write-Host ("    iptv-org cams: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'tfl') {
+        Write-Host '* Transport for London traffic cameras ..' -ForegroundColor Yellow
+        $r = Get-TflJamCams -axis 'tfl'
+        Write-Host ("    TfL JamCams: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'webradiodb') {
+        Write-Host '* WebRadioDB curated station index ..' -ForegroundColor Yellow
+        $r = Get-WebRadioDbStations -axis 'webradiodb'
+        Write-Host ("    webradiodb: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'radioparadise') {
+        Write-Host '* Radio Paradise channels ..' -ForegroundColor Yellow
+        $r = Get-RadioParadiseStations -axis 'radioparadise'
+        Write-Host ("    radioparadise: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'akc') {
+        Write-Host '* AKC broadcast enumeration ..' -ForegroundColor Yellow
+        $r = Get-AkcBroadcasts -axis 'akc'
+        Write-Host ("    akc candidates: {0} (liveness decides)" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'lautfm') {
+        Write-Host '* laut.fm community stations ..' -ForegroundColor Yellow
+        $r = Get-LautFmStations -axis 'lautfm' -imageBudget $LautFmImageBudget
+        Write-Host ("    laut.fm: {0} active station(s)" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    if ($TargetAxes -contains 'xiph') {
+        Write-Host '* Xiph public Icecast YP directory ..' -ForegroundColor Yellow
+        $r = Get-XiphYpStations -axis 'xiph'
+        Write-Host ("    xiph yp: {0}" -f $r.Count)
+        $r | ForEach-Object { $all.Add($_) }
+    }
+
+    Write-Host ("Raw candidates: {0}" -f $all.Count) -ForegroundColor Cyan
+
+    $existing = @()
+    $existingKeys = [System.Collections.Generic.HashSet[string]]::new()
+    $existingUrls = [System.Collections.Generic.HashSet[string]]::new()
+    if (Test-Path $ExistingCsv) {
+        $existing = @(Import-Csv -Path $ExistingCsv)
+        foreach ($e in $existing) {
+            [void]$existingUrls.Add($e.url.Trim().ToLowerInvariant())
+            $h = Get-Host2 $e.url
+            [void]$existingKeys.Add("$h|$($e.name.Trim().ToLowerInvariant())")
+        }
+        Write-Host ("Existing catalog rows: {0}" -f $existing.Count)
+    }
+    else {
+        Write-Warning "Existing CSV not found: $ExistingCsv (catalog will be created on apply)"
+    }
+
+    $coveredChannels = Get-CoveredIndexChannels -Candidates $all -KnownUrls $existingUrls -KnownRows $existing
+    $batchUrls = [System.Collections.Generic.HashSet[string]]::new()
+    $deduped = [System.Collections.Generic.List[object]]::new()
+    foreach ($c in $all) {
+        $u = $c.url.ToLowerInvariant()
+        $h = Get-Host2 $c.url
+        $nameKey = "$h|$($c.name.ToLowerInvariant())"
+        if ($existingUrls.Contains($u) -or $existingKeys.Contains($nameKey)) { $c.dup = 'in-catalog'; continue }
+        if ($c.channel_key -and $coveredChannels.Contains($c.channel_key)) { $c.dup = 'channel-in-catalog'; continue }
+        if (-not $batchUrls.Add($u)) { $c.dup = 'in-batch'; continue }
+        $deduped.Add($c)
+    }
+    Write-Host ("After dedup: {0} new candidates" -f $deduped.Count) -ForegroundColor Cyan
+
+    if (-not $SkipLiveness -and $deduped.Count -gt 0) {
+        $probed = Invoke-LivenessProbe -Rows @($deduped) -Activity 'Candidate liveness'
+        $deduped = [System.Collections.Generic.List[object]]::new()
+        $probed | ForEach-Object { $deduped.Add($_) }
+        $aliveCount = ($deduped | Where-Object { $_.liveness_status -eq 'alive' }).Count
+        Write-Host ("Liveness: {0}/{1} alive" -f $aliveCount, $deduped.Count) -ForegroundColor Cyan
+
+        if (-not $SkipDeepSignal -and $aliveCount -gt 0) {
+            $headerAlive = @($deduped | Where-Object { $_.liveness_status -eq 'alive' })
+            $verified = Invoke-SignalProbe -Rows $headerAlive -Activity 'Candidate signal'
+            $verifiedByUrl = @{}
+            foreach ($v in $verified) { $verifiedByUrl[[string]$v.url] = $v }
+            $merged = [System.Collections.Generic.List[object]]::new()
+            foreach ($row in $deduped) {
+                $u = [string]$row.url
+                if ($verifiedByUrl.ContainsKey($u)) { $merged.Add($verifiedByUrl[$u]) } else { $merged.Add($row) }
+            }
+            $deduped = $merged
+            $signalAlive = @($deduped | Where-Object { $_.liveness_status -eq 'alive' }).Count
+            $dropped = $headerAlive.Count - $signalAlive
+            Write-Host ("Deep signal: {0}/{1} header-alive carry real signal ({2} pseudo-alive dropped)" -f `
+                    $signalAlive, $headerAlive.Count, $dropped) -ForegroundColor Cyan
+        }
+    }
+
+    Select-BestIndexFeeds -Rows $deduped
+
+    if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+    $candPath = Join-Path $OutDir 'stream-candidates.csv'
+    $reportPath = Join-Path $OutDir 'stream-candidates-report.csv'
+
+    $sorted = $deduped | Sort-Object `
+        @{ Expression = { if ($_.liveness_status -eq 'alive') { 0 } else { 1 } } }, `
+        axis, @{ Expression = 'score'; Descending = $true }, category, topic, name
+    $reportColumns = $Schema + @('axis', 'score', 'liveness_status', 'http_code', 'liveness_note', 'signal_bytes', 'dup')
+    Write-CsvUtf8 -Rows $sorted -Path $reportPath -Columns $reportColumns
+
+    $keep = @($sorted | Where-Object { $_.dup -ne 'channel-alternate' -and ($SkipLiveness -or $_.liveness_status -eq 'alive') })
+    Write-CsvUtf8 -Rows $keep -Path $candPath -Columns $Schema
+
+    Show-LivenessSummary -Rows $sorted -Title '=== Candidate liveness summary ==='
+    Write-Host ''
+    Write-Host ("Wrote {0} clean candidates -> {1}" -f $keep.Count, $candPath) -ForegroundColor Green
+    Write-Host ("Wrote {0} report rows    -> {1}" -f @($sorted).Count, $reportPath) -ForegroundColor Green
+
+    if ($DryRunMode) {
+        Write-Host ''
+        Write-Host 'Preview / dry-run mode: streams.csv was not changed.' -ForegroundColor Yellow
+        return [pscustomobject]@{ AppendedUrls = @(); AppendedCount = 0; TotalRows = $existing.Count }
+    }
+
+    $rowsToAppend = @($keep | Select-Object $Schema)
+    if ($RepairAppendedNames -and $rowsToAppend.Count -gt 0) {
+        $cleanAppend = [System.Collections.Generic.List[object]]::new()
+        foreach ($r in $rowsToAppend) {
+            $res = Resolve-CatalogName -Name ([string]$r.name) -Url ([string]$r.url)
+            $r.name = [string]$res.Name
+            if (([string]$r.name).IndexOf([char]0xFFFD) -ge 0) {
+                Write-Warning ("Skipping new candidate with unrepairable name: {0}" -f $r.url)
+                continue
+            }
+            $cleanAppend.Add($r)
+        }
+        $rowsToAppend = @($cleanAppend)
+    }
+
+    if ($rowsToAppend.Count -eq 0) {
+        Write-Host ''
+        Write-Host 'No alive new rows to append to streams.csv.' -ForegroundColor Yellow
+        return [pscustomobject]@{ AppendedUrls = @(); AppendedCount = 0; TotalRows = $existing.Count }
+    }
+
+    $backup = Backup-IfExists -Path $ExistingCsv
+    $mergedRows = @($existing) + $rowsToAppend
+    if (-not $SkipFavicons) { Set-FaviconIndices -Rows $mergedRows -AtlasFile $AtlasPath | Out-Null }
+    Write-CsvUtf8 -Rows $mergedRows -Path $ExistingCsv -Columns $Schema
+
+    Write-Host ''
+    if ($backup) {
+        Write-Host ("Updated catalog: +{0} row(s), now {1}; backup -> {2}" -f $rowsToAppend.Count, $mergedRows.Count, $backup) -ForegroundColor Green
+    }
+    else {
+        Write-Host ("Created catalog: {0} row(s) -> {1}" -f $mergedRows.Count, $ExistingCsv) -ForegroundColor Green
+    }
+
+    if (-not $SkipPublish) { Invoke-PublishCatalog }
+    return [pscustomobject]@{
+        AppendedUrls  = @($rowsToAppend | ForEach-Object { [string]$_.url })
+        AppendedCount = $rowsToAppend.Count
+        TotalRows     = $mergedRows.Count
+    }
+}
+
+function Resolve-RefreshCatalogPlan {
+    $axisExplicit = (Get-Variable -Name AxisExplicit -ErrorAction SilentlyContinue)?.Value -eq $true
+    $rawAxes = if ($axisExplicit) { @($Axis) } else { @('official', 'livetv', 'genres', 'geo', 'webcam', 'iptvindex') }
+    if ($SkipIptvIndex) {
+        $rawAxes = @($rawAxes | Where-Object { $_ -ne 'iptvindex' })
+    }
+    if ($rawAxes.Count -eq 0) {
+        throw 'RefreshCatalog has no axes left to run (check -Axis and -SkipIptvIndex).'
+    }
+
+    $isDryRun = [bool]($DryRun -or $PreviewOnly)
+    $shouldPrune = (-not $isDryRun) -and (-not $NoPrune)
+    $pruneExplicit = (Get-Variable -Name PruneStatusesExplicit -ErrorAction SilentlyContinue)?.Value -eq $true
+    $targetPruneStatuses = if ($pruneExplicit) { @($PruneStatuses) } else { @('dead', 'geo') }
+    Assert-PrunableStatuses -Statuses $targetPruneStatuses
+
+    if ($Limit -gt 0 -and $shouldPrune) {
+        throw '-Limit cannot be combined with automatic pruning in -RefreshCatalog (pass -NoPrune or -DryRun).'
+    }
+
+    $throttleExplicit = (Get-Variable -Name ThrottleExplicit -ErrorAction SilentlyContinue)?.Value -eq $true
+    $targetThrottle = if ($throttleExplicit) { $Throttle } else { 48 }
+
+    [pscustomobject]@{
+        Axes          = @($rawAxes)
+        IsDryRun      = $isDryRun
+        ShouldAppend  = (-not $isDryRun)
+        ShouldPrune   = $shouldPrune
+        ShouldArtwork = (-not $isDryRun) -and (-not $SkipArtwork)
+        ShouldPublish = (-not $isDryRun) -and (-not $NoPublish)
+        PruneStatuses = @($targetPruneStatuses)
+        Throttle      = $targetThrottle
+    }
+}
+
+function Invoke-RefreshCatalog {
+    $plan = Resolve-RefreshCatalogPlan
+    Write-Host ("RefreshCatalog: axes=[{0}] dryRun={1} prune={2} ({3}) artwork={4} publish={5} throttle={6}" -f `
+            ($plan.Axes -join ','), $plan.IsDryRun, $plan.ShouldPrune, ($plan.PruneStatuses -join ','), `
+            $plan.ShouldArtwork, $plan.ShouldPublish, $plan.Throttle) -ForegroundColor Cyan
+
+    $discovery = Invoke-CandidateDiscoveryRun -TargetAxes $plan.Axes -DryRunMode:$plan.IsDryRun `
+        -SkipFavicons -SkipPublish -RepairAppendedNames
+
+    $savedDeepSignal = $DeepSignal
+    $savedPruneDead = $PruneDead
+    $savedThrottle = $Throttle
+    $savedWithFavicons = $WithFavicons
+    $savedPublish = $Publish
+    $savedPruneStatuses = $PruneStatuses
+    $savedPruneExplicit = $script:PruneStatusesExplicit
+    try {
+        $DeepSignal = $true
+        $PruneDead = $plan.ShouldPrune
+        $Throttle = $plan.Throttle
+        $WithFavicons = $false
+        $Publish = $false
+        $PruneStatuses = $plan.PruneStatuses
+        $script:PruneStatusesExplicit = $true
+        Invoke-CatalogMaintenance -SkipUrls $discovery.AppendedUrls
+    }
+    finally {
+        $DeepSignal = $savedDeepSignal
+        $PruneDead = $savedPruneDead
+        $Throttle = $savedThrottle
+        $WithFavicons = $savedWithFavicons
+        $Publish = $savedPublish
+        $PruneStatuses = $savedPruneStatuses
+        $script:PruneStatusesExplicit = $savedPruneExplicit
+    }
+
+    if ($plan.ShouldArtwork) {
+        $allRows = @(Import-Csv -Path $ExistingCsv)
+        Set-FaviconIndices -Rows $allRows -AtlasFile $AtlasPath | Out-Null
+        $backup = Backup-IfExists -Path $ExistingCsv
+        Write-CsvUtf8 -Rows $allRows -Path $ExistingCsv -Columns $Schema
+        Write-Host ("RefreshCatalog favicons: updated {0} ({1} rows); backup -> {2}" -f $ExistingCsv, $allRows.Count, $backup) -ForegroundColor Green
+
+        Invoke-BuildStreamLogoAtlasRun
+        Build-TilePackFromSheet -SheetPath $LogoAtlasPath -CoordsFile $LogoCoordsPath `
+            -TileW $script:LogoTileW -TileH $script:LogoTileH -Cols $script:LogoCols `
+            -OutZip $LogoTilePackPath -PixelFormat 'rgba' | Out-Null
+        Invoke-BuildPreviewTilePackRun
+    }
+    elseif (-not $plan.IsDryRun -and -not $plan.ShouldPublish) {
+        if (Test-Path (Join-Path (Get-StreamCollectionsSourceDir) 'rules.json')) {
+            Build-StreamCollections -CsvPath $ExistingCsv -OutPath $CollectionsPath | Out-Null
+            Assert-StreamCollections -CollectionsPath $CollectionsPath -CsvPath $ExistingCsv | Out-Null
+        }
+    }
+
+    if ($plan.ShouldPublish) {
+        Invoke-PublishCatalog
+        if ($plan.ShouldArtwork) {
+            Invoke-PublishTilePacks
+        }
+    }
+}
+
 function Invoke-PublisherModeDispatch {
 if ($NormalizeNames) {
     if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
@@ -750,6 +1104,11 @@ if ($PublishStreamLogoAtlas) {
 # A bare `return` here hands the caller $null, which it reads as "no mode ran" and falls through to
 # discovery: on 2026-12-11 `-CatalogOnly -SkipLiveness -Publish` published, then appended 30 unprobed
 # candidates and published them too.
+if ($RefreshCatalog) {
+    Invoke-RefreshCatalog
+    return $true
+}
+
 if ($CatalogOnly) {
     Invoke-CatalogMaintenance
     if ($Publish) { Invoke-PublishCatalog }

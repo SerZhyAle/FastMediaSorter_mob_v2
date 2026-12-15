@@ -20,6 +20,9 @@
       - Stages each in a temp dir as FastMediaSorter-<flavor>-<version>.apk
         (versioned names - IzzyOnDroid globs the pattern)
       - Verifies signing fingerprint matches the single pinned value (shared key)
+      - Verifies every staged APK against Google Play developer registration
+        via the canon tools/check-android-registration.ps1 checker (GOOGLE-PLAY
+        rule 33, section 4 rung 2) and retains evidence in the staging directory
       - Extracts release notes for the version from docs/WHATS_NEW.md
       - Creates a GitHub Release tag v{version} from main with the notes
       - Uploads every staged APK as a release asset and verifies all are present
@@ -67,6 +70,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+. (Join-Path $PSScriptRoot '..\utils\project-paths.ps1')
 
 # Ensure the GitHub CLI is resolvable even when PATH (e.g. under -NoProfile)
 # omits the standard install directory. Without this, gh detection below
@@ -182,7 +187,7 @@ Write-Host "Version: $version (from $($reference.MetadataPath))" -ForegroundColo
 # ----------------------------------------------------------------------
 $stagingDir = Join-Path $repoRoot "temp/release/$version"
 if (Test-Path -LiteralPath $stagingDir) {
-    Remove-Item -LiteralPath $stagingDir -Recurse -Force
+    Remove-FileDoItem -Path $stagingDir -Permanent
 }
 $null = New-Item -ItemType Directory -Path $stagingDir -Force
 
@@ -216,7 +221,7 @@ foreach ($flavor in $spectrum.Keys) {
     }
 
     $staged = Join-Path $stagingDir ("FastMediaSorter-$flavor-$version.apk")
-    Copy-Item -LiteralPath $apk.FullName -Destination $staged
+    Copy-FileDoItem -Source $apk.FullName -Destination $staged -Replace -Permanent
     $stagedAssets += $staged
     Write-Host ("  {0,-9} {1} -> {2}" -f $flavor, $apk.Name, [System.IO.Path]::GetFileName($staged)) -ForegroundColor DarkGray
 }
@@ -300,6 +305,45 @@ $pinFile = Join-Path $PSScriptRoot "expected-signing-fingerprint.txt"
 # All spectrum flavors + wear share the one release key (S0394 Phase 01), so a single
 # pinned fingerprint covers every staged asset.
 Assert-ExpectedFingerprint -ApkPaths $stagedAssets -PinFile $pinFile
+
+# ----------------------------------------------------------------------
+# Verify external APK developer registration (GOOGLE-PLAY 0.11 rule 33,
+# section 4 rung 2). Runs after staging and before release-create,
+# dry-run or not, and retains command, exit code, and output beside the
+# staged APKs.
+# ----------------------------------------------------------------------
+function Assert-AndroidRegistration {
+    param(
+        [Parameter(Mandatory)] [string] $StagingDir,
+        [Parameter(Mandatory)] [string] $RecordPath
+    )
+    $checker = Join-Path (Get-CanonRoot) 'tools/check-android-registration.ps1'
+    if (-not (Test-Path -LiteralPath $checker -PathType Leaf)) {
+        throw "Android registration checker missing: $checker (set SZA_CANON_ROOT)"
+    }
+    if (-not (Test-Path -LiteralPath $RecordPath -PathType Leaf)) {
+        throw "Play publishing record missing: $RecordPath"
+    }
+
+    $evidenceFile = Join-Path $StagingDir 'android-registration-check.txt'
+    $cmdLine = "pwsh -NoProfile -File `"$checker`" -Apk `"$StagingDir`" -Record `"$RecordPath`""
+    $output = & pwsh -NoProfile -File $checker -Apk $StagingDir -Record $RecordPath 2>&1
+    $exitCode = $LASTEXITCODE
+    $evidenceLines = @(
+        "command: $cmdLine"
+        "exit_code: $exitCode"
+        ""
+    ) + @($output | ForEach-Object { "$_" })
+    Set-Content -LiteralPath $evidenceFile -Value $evidenceLines -Encoding UTF8
+
+    if ($exitCode -ne 0) {
+        throw "Android registration check failed (exit $exitCode; evidence: $evidenceFile): $($output -join ' | ')"
+    }
+    Write-Host "Android registration OK (evidence: $evidenceFile)" -ForegroundColor Green
+}
+
+$playRecordPath = Join-Path $repoRoot 'docs/PLAY_PUBLISHING_STATE.md'
+Assert-AndroidRegistration -StagingDir $stagingDir -RecordPath $playRecordPath
 
 # ----------------------------------------------------------------------
 # Extract release notes for $version via the Phase 03 helper.

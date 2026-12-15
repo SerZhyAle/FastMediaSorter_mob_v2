@@ -158,6 +158,17 @@ class ExchangeTimeFormatterTest {
         assertNull(result.getValue(duplicate.deviceId).lastSeenLabel)
     }
 
+    @Test
+    fun `shortHashMark formats eight-character prefix with leading hash and skips blank values`() {
+        assertEquals(
+            "#a95241fb",
+            ExchangeTimeFormatter.shortHashMark("a95241fb1e098c0de4d0fb7979efeff43c355fe67e329d574333bd6b96182588"),
+        )
+        assertEquals("#ab12", ExchangeTimeFormatter.shortHashMark("  ab12  "))
+        assertNull(ExchangeTimeFormatter.shortHashMark(null))
+        assertNull(ExchangeTimeFormatter.shortHashMark("   "))
+    }
+
     private fun device(
         id: String,
         name: String,

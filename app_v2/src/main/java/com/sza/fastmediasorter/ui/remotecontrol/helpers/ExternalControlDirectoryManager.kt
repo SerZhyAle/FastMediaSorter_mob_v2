@@ -1,18 +1,29 @@
 package com.sza.fastmediasorter.ui.remotecontrol.helpers
 
+import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.domain.exchange.AccountDirectoryShareManager
 import com.sza.fastmediasorter.domain.exchange.SharedAccountDirectory
+import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
+import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeSealState
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.controller.DriveCommandSendManager
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
+import com.sza.fastmediasorter.domain.transfer.DriveChannelSettings
+import com.sza.fastmediasorter.domain.transfer.DrivePollState
+import com.sza.fastmediasorter.domain.transfer.DriveQueueSnapshots
 import com.sza.fastmediasorter.domain.transfer.OwnDriveDevices
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
@@ -28,8 +39,21 @@ internal data class RemoteControlTarget(
     val transport: RemoteTransport = RemoteTransport.SERVER,
 )
 
+/**
+ * An eligible controller in T3, scoped by [transport] (REMOTE-CONTROL 0.18 rule 9).
+ */
+internal data class RemoteControlController(
+    val device: SftpRendezvousDevice,
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(device.deviceId, transport)
+}
+
 internal data class ExternalControlDirectory(
     val devices: List<SftpRendezvousDevice> = emptyList(),
+    val controllers: List<RemoteControlController> = devices.map {
+        RemoteControlController(it, RemoteTransport.SERVER)
+    },
     val checked: Boolean = false,
     val reachable: Boolean = false,
     val supported: Boolean = false,
@@ -37,6 +61,10 @@ internal data class ExternalControlDirectory(
     val changedKeys: Set<String> = emptySet(),
     val signInAgain: String? = null,
     val targets: List<RemoteControlTarget> = emptyList(),
+    val drive: DriveCarrierState = DriveCarrierState.ABSENT,
+    val driveChecked: Boolean = true,
+    val driveComplete: Boolean = false,
+    val driveChangedKeys: Set<String> = emptySet(),
 )
 
 internal class ExternalControlDirectoryManager @Inject constructor(
@@ -44,13 +72,111 @@ internal class ExternalControlDirectoryManager @Inject constructor(
     private val shared: AccountDirectoryShareManager,
     private val driveDevices: OwnDriveDevices,
     private val driveSender: DriveCommandSendManager,
+    private val driveSettings: DriveChannelSettings,
+    private val driveQueue: DriveQueueSnapshots,
+    private val capabilities: CapabilityAvailability,
+    private val googleIdentity: GoogleIdentityRepository,
 ) {
-    fun observe(): Flow<ExternalControlDirectory> = combine(accounts.entries, shared.directories) { held, parts ->
-        if (parts.isEmpty()) {
-            ExternalControlDirectory(checked = true)
-        } else {
-            merge(parts.map { read(it) }, held.mapTo(HashSet(), DeviceExchangeAccountEntry::deviceId))
+    /**
+     * The target's view: server controllers, trusted Google Drive controllers (e2e-v1 + e2eKey),
+     * and whether Google Drive carries commands to this device.
+     */
+    fun observe(): Flow<ExternalControlDirectory> =
+        combine(serverDirectory(), driveCarrier(), driveControllers()) { server, drive, drivePart ->
+            val mergedControllers = ExternalControlUiPolicy.sortControllers(
+                server.controllers + drivePart.controllers,
+            )
+            server.copy(
+                controllers = mergedControllers,
+                drive = drive,
+                driveChecked = drivePart.checked,
+                driveComplete = drivePart.complete,
+                driveChangedKeys = drivePart.changedKeys,
+            )
         }
+
+    private fun serverDirectory(): Flow<ExternalControlDirectory> =
+        combine(accounts.entries, shared.directories) { held, parts ->
+            if (parts.isEmpty()) {
+                ExternalControlDirectory(
+                    checked = true,
+                    complete = held.none(DeviceExchangeAccountEntry::acceptsCommands),
+                )
+            } else {
+                merge(parts.map { read(it) }, held.mapTo(HashSet(), DeviceExchangeAccountEntry::deviceId))
+            }
+        }
+
+    // The poll ticks with every listing; only a change of the carrier itself may redraw the window.
+    private fun driveCarrier(): Flow<DriveCarrierState> =
+        combine(driveSettings.enabled, driveQueue.pollState) { enabled, poll ->
+            ExternalControlConnectionPolicy.driveState(capabilities.isCloudAvailable(), enabled, poll)
+        }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun driveControllers(): Flow<DriveControllersSnapshot> =
+        combine(driveSettings.enabled, driveQueue.pollState, googleIdentity.state) { enabled, poll, identity ->
+            when {
+                !capabilities.isCloudAvailable() -> DriveControllerTrigger.OFF
+                identity is PrimaryGoogleAccountState.Unbound ||
+                    poll is DrivePollState.SignInRequired ||
+                    poll is DrivePollState.ConsentRequired -> DriveControllerTrigger.SIGNED_OUT
+                !enabled -> DriveControllerTrigger.OFF
+                poll is DrivePollState.BackingOff -> DriveControllerTrigger.UNREACHABLE
+                else -> DriveControllerTrigger.ACTIVE
+            }
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { trigger ->
+                when (trigger) {
+                    DriveControllerTrigger.OFF ->
+                        flowOf(DriveControllersSnapshot(checked = true, complete = false))
+                    DriveControllerTrigger.SIGNED_OUT ->
+                        flowOf(DriveControllersSnapshot(checked = true, complete = true))
+                    DriveControllerTrigger.UNREACHABLE ->
+                        flowOf(DriveControllersSnapshot(checked = true, complete = false))
+                    DriveControllerTrigger.ACTIVE -> flow {
+                        emit(DriveControllersSnapshot(checked = false, complete = false))
+                        emit(readDriveControllers())
+                    }
+                }
+            }
+
+    private suspend fun readDriveControllers(): DriveControllersSnapshot {
+        val records = driveDevices.records()
+            .onFailure { Timber.d(it, "Drive device records not read; no Drive controller listed") }
+            .getOrNull()
+        return if (records == null) {
+            DriveControllersSnapshot(checked = true, complete = false)
+        } else {
+            collectTrustedDriveControllers(records)
+        }
+    }
+
+    private suspend fun collectTrustedDriveControllers(records: List<SftpRendezvousDevice>): DriveControllersSnapshot {
+        val trusted = LinkedHashMap<String, RemoteControlController>()
+        val changed = LinkedHashSet<String>()
+        for (device in records) {
+            if (!device.canReceiveSealed) continue
+            val state = try {
+                driveSender.sealState(device.deviceId, device.e2eKem)
+            } catch (error: IOException) {
+                Timber.w(error, "Drive controller keys unreadable; keeping Drive grants unchanged")
+                return DriveControllersSnapshot(checked = true, complete = false)
+            }
+            when (state) {
+                ExchangeSealState.TRUSTED ->
+                    trusted.putIfAbsent(device.deviceId, RemoteControlController(device, RemoteTransport.VIA_GD))
+                ExchangeSealState.KEY_CHANGED -> changed += device.deviceId
+                ExchangeSealState.E2E_MISSING -> Unit
+            }
+        }
+        return DriveControllersSnapshot(
+            controllers = trusted.values.toList(),
+            checked = true,
+            complete = true,
+            changedKeys = changed,
+        )
     }
 
     /** The controller's view (C1): the server directory plus the devices only a Drive device record reaches. */
@@ -127,12 +253,14 @@ internal class ExternalControlDirectoryManager @Inject constructor(
     private fun merge(parts: List<AccountDirectory?>, ownIds: Set<String>): ExternalControlDirectory {
         val reachable = parts.filterNotNull().filter { it !== AccountDirectory.UNREACHABLE }
         val changed = reachable.flatMap(AccountDirectory::changedKeys).toSet()
+        val serverDevices = ExternalControlUiPolicy.sortDevices(
+            reachable.flatMap(AccountDirectory::devices)
+                .filterNot { it.deviceId in ownIds || it.deviceId in changed }
+                .distinctBy(SftpRendezvousDevice::deviceId),
+        )
         return ExternalControlDirectory(
-            devices = ExternalControlUiPolicy.sortDevices(
-                reachable.flatMap(AccountDirectory::devices)
-                    .filterNot { it.deviceId in ownIds || it.deviceId in changed }
-                    .distinctBy(SftpRendezvousDevice::deviceId)
-            ),
+            devices = serverDevices,
+            controllers = serverDevices.map { RemoteControlController(it, RemoteTransport.SERVER) },
             checked = parts.none { it == null },
             reachable = reachable.isNotEmpty(),
             supported = true,
@@ -146,6 +274,20 @@ internal class ExternalControlDirectoryManager @Inject constructor(
                     .distinctBy { it.device.deviceId }
             ),
         )
+    }
+
+    private data class DriveControllersSnapshot(
+        val controllers: List<RemoteControlController> = emptyList(),
+        val checked: Boolean = false,
+        val complete: Boolean = false,
+        val changedKeys: Set<String> = emptySet(),
+    )
+
+    private enum class DriveControllerTrigger {
+        OFF,
+        SIGNED_OUT,
+        UNREACHABLE,
+        ACTIVE,
     }
 
     private data class AccountDirectory(

@@ -50,6 +50,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $name = 'assert-fdsec-vectors-provenance'
 $vendoredDir = Join-Path $RepoRoot 'app_v2/src/test/resources/fdsec'
@@ -74,7 +75,7 @@ function Stop-NoCatalog([string] $message) {
 }
 
 function Get-Sha256([string] $path) {
-    return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+    return Get-FileDoSha256 -Path $path
 }
 
 if (-not (Test-Path -LiteralPath $recordPath)) { Deny "cannot run - $recordPath missing." }
@@ -100,19 +101,23 @@ if (-not (Test-Path -LiteralPath $catalogDir)) {
     Stop-NoCatalog "the FDSEC-FORMAT vectors are not readable at '$catalogDir'"
 }
 
+$vendoredMap = Get-FileDoDirSha256Map -Path $vendoredDir
+$catalogMap = Get-FileDoDirSha256Map -Path $catalogDir
 $findings = @()
 foreach ($file in $rows.Keys) {
     $expected = $rows[$file]
     $vendored = Join-Path $vendoredDir $file
-    if (-not (Test-Path -LiteralPath $vendored)) {
+    $vHash = if ($vendoredMap.ContainsKey($file)) { $vendoredMap[$file] } elseif (Test-Path -LiteralPath $vendored) { Get-Sha256 $vendored } else { $null }
+    if ($null -eq $vHash) {
         $findings += "$file is recorded but not vendored"
-    } elseif ((Get-Sha256 $vendored) -ne $expected) {
+    } elseif ($vHash -ne $expected) {
         $findings += "the vendored $file differs from its PROVENANCE.txt row"
     }
     $published = Join-Path $catalogDir $file
-    if (-not (Test-Path -LiteralPath $published)) {
+    $pHash = if ($catalogMap.ContainsKey($file)) { $catalogMap[$file] } elseif (Test-Path -LiteralPath $published) { Get-Sha256 $published } else { $null }
+    if ($null -eq $pHash) {
         $findings += "$file is recorded but the catalog no longer publishes it"
-    } elseif ((Get-Sha256 $published) -ne $expected) {
+    } elseif ($pHash -ne $expected) {
         $findings += "the catalog's $file differs from its PROVENANCE.txt row - the catalog regenerated it"
     }
 }

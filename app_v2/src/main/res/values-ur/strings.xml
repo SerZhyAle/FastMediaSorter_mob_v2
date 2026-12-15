@@ -3902,7 +3902,6 @@
     <string name="sysinfo_action_collapse_all">سب سمیٹیں</string>
     <string name="sysinfo_action_copy_section">سیکشن کاپی کریں</string>
     <string name="sysinfo_toast_section_copied">سیکشن کاپی ہو گیا: %s</string>
-    <string name="stream_broadcast_trust_refused">%1$s کی سیکیورٹی جانچ نشریات کی دعوت سے مطابقت نہیں رکھتی، اس لیے پلے بیک روک دیا گیا۔</string>
     <string name="stream_broadcast_ended">یہ نشریہ ختم ہو چکا ہے یا اس وقت اس تک رسائی ممکن نہیں۔</string>
     <string name="stream_broadcast_through_server">سرور کے ذریعے: %1$s</string>
     <string name="settings_streams_cast_play_at_once">کاسٹ فوراً چلائیں</string>

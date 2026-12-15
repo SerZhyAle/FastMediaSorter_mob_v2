@@ -51,6 +51,7 @@ class ExecuteScheduledFillDispatchTest {
             mockk(),
             mockk(relaxed = true),
             runFill,
+            mockk(relaxed = true),
         )
         scheduledRepo.setOperations(
             listOf(

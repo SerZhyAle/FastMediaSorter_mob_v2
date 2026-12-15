@@ -544,4 +544,5 @@ private fun scheduledOpLabelRes(type: ScheduledOpType): Int = when (type) {
     ScheduledOpType.ARCHIVE -> R.string.scheduled_ops_op_archive
     ScheduledOpType.WATCH_MESSAGE -> R.string.scheduled_ops_op_watch_message
     ScheduledOpType.FILL_FREE_SPACE -> R.string.scheduled_ops_op_fill
+    ScheduledOpType.AUTO_SORT_RULES -> R.string.scheduled_ops_op_auto_sort_rules
 }

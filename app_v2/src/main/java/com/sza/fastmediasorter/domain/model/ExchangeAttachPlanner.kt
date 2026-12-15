@@ -36,6 +36,7 @@ data class ExchangeDirectoryView(
     val listing: ExchangeDirectoryListing,
     val attachments: List<ExchangeAttachment>,
     val signInSources: Set<String> = emptySet(),
+    val sourceEntries: Map<String, DeviceExchangeAccountEntry> = emptyMap(),
 ) {
 
     fun isAttached(item: ExchangeListedResource): Boolean =
@@ -125,7 +126,15 @@ object ExchangeAttachPlanner {
         if (payload.hosts.isEmpty()) {
             timber.log.Timber.d("FMSAND-5575: empty-host directory descriptor routed to tunnel")
         }
-        val root = item.record.root?.let { if (it.startsWith(PATH_SEPARATOR)) it else PATH_SEPARATOR + it }.orEmpty()
+        val rawRoot = (
+            item.record.root?.takeIf(String::isNotBlank)
+                ?: item.record.identityRoot?.takeIf(String::isNotBlank)
+            )?.trim()
+        val root = when {
+            rawRoot.isNullOrEmpty() -> PATH_SEPARATOR
+            rawRoot.startsWith(PATH_SEPARATOR) -> rawRoot
+            else -> PATH_SEPARATOR + rawRoot
+        }
         val altPaths = if (payload.hosts.isNotEmpty()) {
             payload.hosts.drop(1).map { HostPort(it, payload.port) } + listOfNotNull(tunnel)
         } else {

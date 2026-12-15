@@ -66,6 +66,7 @@ $buildApk = $Artifact -in @('Apk', 'Both')
 $buildAab = $Artifact -in @('Aab', 'Both')
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 Enter-BuildLockOrExit -Reason "build-wear-release.PS1" -Domain Build.Wear
 try {
 
@@ -117,7 +118,7 @@ if ($buildAab) {
     }
     else {
         $aabDest = Join-Path $downloadsDir "FastMediaSorter_wear_release.aab"
-        Copy-Item -Path $aab.FullName -Destination $aabDest -Force
+        Copy-FileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
         Write-Host "AAB copied to $aabDest ($([math]::Round($aab.Length / 1MB, 2)) MB)" -ForegroundColor Green
     }
 }
@@ -145,7 +146,7 @@ if ($NoDistribute) {
 else {
 
 $destName = "FastMediaSorter_wear_release.apk"
-Copy-Item -Path $apkPath -Destination "$downloadsDir\$destName" -Force
+Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

@@ -3902,7 +3902,6 @@
     <string name="sysinfo_action_collapse_all">Recolher tudo</string>
     <string name="sysinfo_action_copy_section">Copiar seção</string>
     <string name="sysinfo_toast_section_copied">Seção copiada: %s</string>
-    <string name="stream_broadcast_trust_refused">A verificação de segurança de %1$s não correspondeu ao convite da transmissão, então a reprodução foi interrompida.</string>
     <string name="stream_broadcast_ended">Esta difusão terminou ou não pode ser alcançada no momento.</string>
     <string name="stream_broadcast_through_server">Por meio do servidor: %1$s</string>
     <string name="settings_streams_cast_play_at_once">Reproduzir transmissões imediatamente</string>

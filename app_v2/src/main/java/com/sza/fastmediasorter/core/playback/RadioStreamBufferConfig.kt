@@ -6,6 +6,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import timber.log.Timber
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -202,7 +203,8 @@ object RadioStreamBufferConfig {
      * otherwise reconnect forever.
      */
     private fun isHardFailure(error: Throwable?): Boolean =
-        StreamPlaybackFailureReader.isUntrustedCertificate(error) ||
+        BroadcastLoopbackRefusals.isRefusal(error) ||
+            StreamPlaybackFailureReader.isUntrustedCertificate(error) ||
             decisiveTransportCause(error)?.let(::isClientErrorVerdict) == true
 
     private fun decisiveTransportCause(error: Throwable?): Throwable? =

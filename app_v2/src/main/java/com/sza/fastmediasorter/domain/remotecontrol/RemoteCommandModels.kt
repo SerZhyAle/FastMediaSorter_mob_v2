@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.remotecontrol
 
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 
 /** Risk classes of APP-COMMANDS rule 13; [wire] is the manifest token. */
 enum class RemoteRiskClass(val wire: String) {
@@ -54,12 +55,24 @@ enum class RemoteAccessLevel(val wire: String) {
     }
 }
 
-/** Pending per-command level updates for one controller device. */
+/** Identifies one controller inside one carrier scope (REMOTE-CONTROL 0.18 rule 9). */
+data class RemoteControllerKey(
+    val deviceId: String,
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    /** Backward-compatible token for `offered_devices_v1`: bare id on server, prefixed on Drive. */
+    fun offerToken(): String = if (transport == RemoteTransport.SERVER) deviceId else "${transport.wire}:$deviceId"
+}
+
+/** Pending per-command level updates for one controller device in one carrier scope. */
 data class RemoteControllerVerbUpdate(
     val deviceId: String,
     val deviceName: String,
     val changes: Map<String, RemoteAccessLevel>,
-)
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+}
 
 /** `remote.confirm` of a manifest verb: `device` asks on the target whatever the class mode says. */
 enum class RemoteConfirm(val wire: String) {
@@ -75,7 +88,10 @@ data class RemoteCommandRequest(
     val args: JsonObject,
     val issuedAtMillis: Long,
     val ttlSeconds: Int,
-)
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    val controllerKey: RemoteControllerKey get() = RemoteControllerKey(fromDeviceId, transport)
+}
 
 /** An answer in the shape of REMOTE-CONTROL section 2.2; statuses and exits follow APP-COMMANDS rules 11 and 12. */
 data class RemoteCommandAnswer(
@@ -146,7 +162,10 @@ data class RemoteControllerGrant(
     val deviceName: String,
     val classes: Map<RemoteRiskClass, RemoteConsentMode> = mapOf(RemoteRiskClass.SAFE to RemoteConsentMode.ALWAYS),
     val verbs: Map<String, RemoteAccessLevel> = emptyMap(),
+    val transport: RemoteTransport = RemoteTransport.SERVER,
 ) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+
     fun levelFor(spec: RemoteVerbSpec, allSpecs: Collection<RemoteVerbSpec>): RemoteAccessLevel =
         RemoteCommandGrantTable.effectiveLevel(this, spec, allSpecs)
 
@@ -162,6 +181,7 @@ data class RemoteControllerGrant(
             deviceId: String,
             deviceName: String,
             allSpecs: Collection<RemoteVerbSpec>,
+            transport: RemoteTransport = RemoteTransport.SERVER,
         ): RemoteControllerGrant {
             val defaultVerbs = RemoteCommandGrantTable.defaultVerbsFor(allSpecs)
             return RemoteControllerGrant(
@@ -169,6 +189,7 @@ data class RemoteControllerGrant(
                 deviceName = deviceName,
                 classes = RemoteCommandGrantTable.legacyClassSummary(defaultVerbs, allSpecs),
                 verbs = defaultVerbs,
+                transport = transport,
             )
         }
     }

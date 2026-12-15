@@ -41,7 +41,7 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null) intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
+        if (savedInstanceState != null && !openedByAction()) intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
     }
 
     override fun onResume() {
@@ -70,9 +70,13 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         screen = ExternalControlScreenManager(this, binding, viewModel, sections).also { screenManager ->
             targetsManager.onPanelAvailabilityChanged = screenManager::syncTargetPanelVisibility
             targetsManager.bind()
-            screenManager.bind(intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false), targetsManager)
+            val openControllers = !openedByAction() && intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false)
+            screenManager.bind(openControllers, targetsManager)
         }
     }
+
+    // The action is open to every app on the device, so nothing that came with it is read.
+    private fun openedByAction(): Boolean = intent.action == ACTION_OPEN_EXTERNAL_CONTROL
 
     override fun observeData() = Unit
 
@@ -98,6 +102,12 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         screen?.handleKey(event) == true || super.dispatchKeyEvent(event)
 
     companion object {
+        /**
+         * Opens this window from outside the app (REMOTE-CONTROL 0.21, WINDOW.md section 2 item 9): no extras, no
+         * result, no setting changed. The manifest filter spells the same string.
+         */
+        const val ACTION_OPEN_EXTERNAL_CONTROL = "com.sza.fastmediasorter.action.OPEN_EXTERNAL_CONTROL"
+
         private const val EXTRA_OPEN_CONTROLLERS = "open_controllers"
 
         fun intent(context: Context, openControllers: Boolean = false): Intent =

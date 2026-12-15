@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.remotecontrol
 
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeServerCall
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -9,7 +10,13 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /** A device of the account that may be asked to control this phone; only a device holding an `e2e-v1` key qualifies. */
-data class RemoteControllerCandidate(val deviceId: String, val deviceName: String)
+data class RemoteControllerCandidate(
+    val deviceId: String,
+    val deviceName: String,
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+}
 
 /**
  * The account devices read from every exchange entry that carries commands. [complete] holds when every such
@@ -31,20 +38,31 @@ data class RemoteControllerChoice(
     val deviceName: String,
     val grant: RemoteControllerGrant?,
     val onAccount: Boolean = true,
+    val transport: RemoteTransport = RemoteTransport.SERVER,
 ) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+
     companion object {
         /** Listed devices first with their rights, then every grant the account no longer lists, by name. */
         fun merge(
             candidates: RemoteControllerCandidates,
             grants: List<RemoteControllerGrant>,
         ): List<RemoteControllerChoice> {
-            val byId = grants.associateBy(RemoteControllerGrant::deviceId)
+            val byKey = grants.associateBy(RemoteControllerGrant::key)
             val listed = candidates.devices.map {
-                RemoteControllerChoice(it.deviceId, it.deviceName, byId[it.deviceId])
+                RemoteControllerChoice(it.deviceId, it.deviceName, byKey[it.key], transport = it.transport)
             }
-            val listedIds = listed.mapTo(HashSet(), RemoteControllerChoice::deviceId)
-            val kept = grants.filter { it.deviceId !in listedIds }
-                .map { RemoteControllerChoice(it.deviceId, it.deviceName, it, onAccount = !candidates.complete) }
+            val listedKeys = listed.mapTo(HashSet(), RemoteControllerChoice::key)
+            val kept = grants.filter { it.key !in listedKeys }
+                .map {
+                    RemoteControllerChoice(
+                        deviceId = it.deviceId,
+                        deviceName = it.deviceName,
+                        grant = it,
+                        onAccount = !candidates.complete,
+                        transport = it.transport,
+                    )
+                }
             return (listed + kept).sortedBy { it.deviceName.lowercase() }
         }
     }
@@ -110,36 +128,44 @@ class ManageRemoteControlUseCase @Inject constructor(
     }
 
     /** A new grant carries only `safe` with `always` (REMOTE-CONTROL rules 9 and 10). */
-    suspend fun grant(deviceId: String, deviceName: String) = repository.grant(deviceId, deviceName)
+    suspend fun grant(
+        deviceId: String,
+        deviceName: String,
+        transport: RemoteTransport = RemoteTransport.SERVER,
+    ) = repository.grant(deviceId, deviceName, transport)
 
-    suspend fun revoke(deviceId: String) = repository.revoke(deviceId)
+    suspend fun revoke(deviceId: String, transport: RemoteTransport = RemoteTransport.SERVER) =
+        repository.revoke(deviceId, transport)
+
+    suspend fun revokeCarrier(transport: RemoteTransport) = repository.revokeCarrier(transport)
 
     suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) =
         repository.applyCommandLevels(updates)
 
-    suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>) =
+    suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) =
         repository.restoreGrants(snapshots)
 
     /**
      * REMOTE-CONTROL 0.15 rule 8 "Yes": turns listening on and grants current `e2e-v1` devices `safe` / `always`
      * only, recording each offered id so only devices joining later can trigger a one-time follow-up offer.
      */
-    suspend fun enableWithCurrentDevices() {
+    suspend fun enableWithCurrentDevices(extraControllers: List<RemoteControllerCandidate> = emptyList()) {
         repository.setListening(true)
         repository.markFirstSignInPrompted(accepted = true)
-        val found = candidates().devices
-        found.forEach { repository.grant(it.deviceId, it.deviceName) }
-        repository.markDevicesOffered(found.mapTo(HashSet(), RemoteControllerCandidate::deviceId))
+        val found = (candidates().devices + extraControllers).distinctBy(RemoteControllerCandidate::key)
+        found.forEach { repository.grant(it.deviceId, it.deviceName, it.transport) }
+        repository.markDevicesOffered(found.mapTo(HashSet()) { it.key.offerToken() })
     }
 
     suspend fun declineFirstSignInPrompt() = repository.markFirstSignInPrompted(accepted = false)
 
     suspend fun dismissRefusalReoffer() = repository.markRefusalReofferDismissed()
 
-    suspend fun acceptNewDeviceOffer(deviceId: String, deviceName: String) {
-        repository.grant(deviceId, deviceName)
-        repository.markDevicesOffered(setOf(deviceId))
+    suspend fun acceptNewDeviceOffer(key: RemoteControllerKey, deviceName: String) {
+        repository.grant(key.deviceId, deviceName, key.transport)
+        repository.markDevicesOffered(setOf(key.offerToken()))
     }
 
-    suspend fun dismissNewDeviceOffer(deviceId: String) = repository.markDevicesOffered(setOf(deviceId))
+    suspend fun dismissNewDeviceOffer(key: RemoteControllerKey) =
+        repository.markDevicesOffered(setOf(key.offerToken()))
 }

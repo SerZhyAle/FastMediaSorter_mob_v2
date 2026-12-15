@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.tourist.helpers
 
 import android.content.Context
 import android.view.View
+import android.view.ViewPropertyAnimator
 import androidx.core.content.ContextCompat
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityTouristInfoBinding
@@ -26,7 +27,12 @@ class TouristHeroTileManager(
     private val onStopwatchToggleClicked: () -> Unit = {},
     private val onStopwatchResetClicked: () -> Unit = {},
     private val onStopwatchOpenClicked: () -> Unit = {},
+    private val onWaypointSaveClicked: () -> Unit = {},
+    private val onWaypointListClicked: () -> Unit = {},
+    private val onSunLightsClicked: () -> Unit = {},
 ) {
+
+    private var arrowAnimator: ViewPropertyAnimator? = null
 
     fun bind(state: TouristDashboardState, context: Context) {
         val tile = state.focusedTile
@@ -47,9 +53,11 @@ class TouristHeroTileManager(
         binding.tvHeroSecondaryDetail.text = content.detail.orEmpty()
 
         bindStopwatchControls(state, tile)
+        bindWaypointControls(tile)
+        bindSunControls(state, tile)
 
         val isCompass = tile == TouristTileType.COMPASS
-        bindVisual(content.visual, isCompass, context)
+        bindVisual(content.visual, isCompass, context, smoothArrow = tile == TouristTileType.WAYPOINTS)
     }
 
     /**
@@ -74,7 +82,25 @@ class TouristHeroTileManager(
         binding.btnStopwatchOpen.setOnClickListener { onStopwatchOpenClicked() }
     }
 
-    private fun bindVisual(visual: HeroVisual, isCompass: Boolean, context: Context) {
+    /** FMSAND-5665: the Saved spot tile's save and list buttons, hidden for every other tile. */
+    private fun bindWaypointControls(tile: TouristTileType) {
+        val isWaypoints = tile == TouristTileType.WAYPOINTS
+        binding.layoutHeroWaypoints.visibility = if (isWaypoints) View.VISIBLE else View.GONE
+        if (!isWaypoints) return
+        binding.btnWaypointSave.setOnClickListener { onWaypointSaveClicked() }
+        binding.btnWaypointList.setOnClickListener { onWaypointListClicked() }
+    }
+
+    /** FMSAND-5667: quick Lights shortcut shown on the focused Sun Time card during low-light/night. */
+    private fun bindSunControls(state: TouristDashboardState, tile: TouristTileType) {
+        val showLights = tile == TouristTileType.SUN_TIME && state.daylight?.showLightsShortcut == true
+        binding.layoutHeroSunLights.visibility = if (showLights) View.VISIBLE else View.GONE
+        if (showLights) {
+            binding.btnSunLights.setOnClickListener { onSunLightsClicked() }
+        }
+    }
+
+    private fun bindVisual(visual: HeroVisual, isCompass: Boolean, context: Context, smoothArrow: Boolean) {
         binding.layoutHeroTextMetrics.visibility =
             if (visual is HeroVisual.Coordinates || isCompass) View.GONE else View.VISIBLE
         binding.layoutHeroCoords.visibility = if (visual is HeroVisual.Coordinates) View.VISIBLE else View.GONE
@@ -93,11 +119,28 @@ class TouristHeroTileManager(
         when (visual) {
             is HeroVisual.Coordinates -> bindCoordinates(visual)
             is HeroVisual.CompassRose -> Unit
-            is HeroVisual.Arrow -> binding.ivHeroDirectionArrow.rotation = visual.rotationDegrees
+            is HeroVisual.Arrow -> rotateArrow(visual.rotationDegrees, smoothArrow)
             is HeroVisual.Level -> bindLevel(visual, context)
             HeroVisual.Attitude -> Unit
             HeroVisual.None -> Unit
         }
+    }
+
+    /**
+     * FMSAND-5665: the return arrow turns the short way, so 359 to 1 is a two-degree turn and never a
+     * spin through south; the previous animation is cancelled so turns never queue behind each other.
+     */
+    private fun rotateArrow(target: Float, smooth: Boolean) {
+        val arrow = binding.ivHeroDirectionArrow
+        arrowAnimator?.cancel()
+        arrowAnimator = null
+        if (!smooth) {
+            arrow.rotation = target
+            return
+        }
+        val current = arrow.rotation
+        val delta = ((target - current) % FULL_CIRCLE + FULL_CIRCLE + HALF_CIRCLE) % FULL_CIRCLE - HALF_CIRCLE
+        arrowAnimator = arrow.animate().rotation(current + delta).setDuration(ARROW_TURN_MS).also { it.start() }
     }
 
     /**
@@ -138,5 +181,8 @@ class TouristHeroTileManager(
 
     private companion object {
         const val FULL_SCALE_DEGREES = 30f
+        const val FULL_CIRCLE = 360f
+        const val HALF_CIRCLE = 180f
+        const val ARROW_TURN_MS = 250L
     }
 }

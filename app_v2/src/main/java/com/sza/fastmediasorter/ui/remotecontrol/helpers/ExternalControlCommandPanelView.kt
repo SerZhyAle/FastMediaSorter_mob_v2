@@ -128,6 +128,7 @@ internal class ExternalControlCommandPanelView(
             text = ExternalControlPanelCatalog.groupHeading(context, group.id, state.targetProgramName)
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
             setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
+            setContractElementId(ExternalControlElementIds.group(group.id))
         }
         section.addView(heading, LinearLayout.LayoutParams(MATCH, WRAP))
 
@@ -162,6 +163,7 @@ internal class ExternalControlCommandPanelView(
             "device brightness-set" -> addPercentSlider(
                 row = row,
                 label = context.getString(R.string.external_control_verb_brightness),
+                elementId = ExternalControlElementIds.command(verb.name),
                 initialValue = brightnessPercent,
                 onCommit = { chosen ->
                     brightnessPercent = chosen
@@ -181,6 +183,7 @@ internal class ExternalControlCommandPanelView(
         ExternalControlPanelCatalog.mediaActions(verb).forEach { action ->
             val label = context.getString(ExternalControlPanelCatalog.mediaActionLabelRes(action))
             val btn = outlinedButton(label).apply {
+                setContractElementId(ExternalControlElementIds.commandValue(verb.name, action))
                 setOnClickListener {
                     val args = JsonObject().apply { addProperty("action", action) }
                     listener.onSendVerb(verb, args, groupId)
@@ -198,6 +201,7 @@ internal class ExternalControlCommandPanelView(
         addPercentSlider(
             row = row,
             label = context.getString(R.string.external_control_verb_volume),
+            elementId = ExternalControlElementIds.command(verb.name),
             initialValue = volumePercent,
             onCommit = { chosen ->
                 volumePercent = chosen
@@ -206,6 +210,9 @@ internal class ExternalControlCommandPanelView(
             },
         )
         val muteBtn = outlinedButton(context.getString(R.string.external_control_verb_mute)).apply {
+            setContractElementId(
+                ExternalControlElementIds.commandValue(verb.name, ExternalControlElementIds.VALUE_MUTE),
+            )
             setOnClickListener {
                 volumeMuted = !volumeMuted
                 val args = JsonObject().apply { addProperty("mute", volumeMuted) }
@@ -218,6 +225,7 @@ internal class ExternalControlCommandPanelView(
     private fun addPercentSlider(
         row: WrappingButtonRow,
         label: String,
+        elementId: String,
         initialValue: Int,
         onCommit: (Int) -> Unit,
     ) {
@@ -225,10 +233,15 @@ internal class ExternalControlCommandPanelView(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = touchMinPx
+            // The Material slider reports itself invisible to a UI dump, so the line around it carries the id and the
+            // word; the caption stops speaking for itself, or a screen reader would say the word twice.
+            contentDescription = label
+            setContractElementId(elementId)
         }
         val titleView = TextView(context).apply {
             text = label
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         val valueView = TextView(context).apply {
             text = context.getString(R.string.external_control_percent_value, initialValue)
@@ -283,6 +296,7 @@ internal class ExternalControlCommandPanelView(
     ): MaterialButton {
         val caption = ExternalControlPanelCatalog.buttonCaption(context, verb)
         return outlinedButton(caption).apply {
+            setContractElementId(ExternalControlElementIds.command(verb.name))
             setOnClickListener {
                 if (ExternalControlPanelCatalog.usesInlineForm(verb)) {
                     toggleInlineForm(verb, groupId, state)
@@ -350,6 +364,13 @@ internal class ExternalControlCommandPanelView(
             if (isError) {
                 setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
             }
+            setContractElementId(
+                if (run.waiting) {
+                    ExternalControlElementIds.waiting(run.transport)
+                } else {
+                    ExternalControlElementIds.answer(run.verbName)
+                },
+            )
         }
         container.addView(statusView, LinearLayout.LayoutParams(MATCH, WRAP))
     }
@@ -373,7 +394,7 @@ internal class ExternalControlCommandPanelView(
             return
         }
         val rowVerbs = rowActionVerbsFor(listVerb.name, spec)
-        items.forEach { item ->
+        items.forEachIndexed { position, item ->
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -387,6 +408,7 @@ internal class ExternalControlCommandPanelView(
             if (item.actionTarget.isNotBlank()) {
                 rowVerbs.forEach { actionVerb ->
                     val btn = outlinedButton(ExternalControlPanelCatalog.captionText(context, actionVerb)).apply {
+                        setContractElementId(ExternalControlElementIds.commandRow(actionVerb.name, position))
                         setOnClickListener {
                             val args = RemoteListAnswerParser.buildRowActionArgs(actionVerb, item)
                             listener.onSendVerb(actionVerb, args, groupId)
@@ -439,6 +461,7 @@ internal class ExternalControlCommandPanelView(
             }
             hiddenOptional.forEach { arg -> addArgInput(optBox, verb.name, arg, refreshBtn) }
             val moreBtn = outlinedButton(context.getString(R.string.external_control_more)).apply {
+                setContractElementId(ExternalControlElementIds.MORE)
                 setOnClickListener {
                     showMoreFields = !showMoreFields
                     optBox.isVisible = showMoreFields
@@ -452,6 +475,7 @@ internal class ExternalControlCommandPanelView(
             isAllCaps = false
             minimumHeight = touchMinPx
             setText(R.string.external_control_send)
+            setContractElementId(ExternalControlElementIds.SEND)
             setOnClickListener {
                 collectArguments(verb)?.let { args ->
                     openFormVerb = null
@@ -490,6 +514,7 @@ internal class ExternalControlCommandPanelView(
     ) {
         val box = MaterialCheckBox(context).apply {
             text = label
+            setContractElementId(ExternalControlElementIds.argument(verbName, arg.name))
             minimumHeight = touchMinPx
             isChecked = (values.read(verbName, arg.name) ?: arg.default) == true.toString()
             setOnCheckedChangeListener { _, checked ->
@@ -515,6 +540,7 @@ internal class ExternalControlCommandPanelView(
             minimumHeight = touchMinPx
             isFocusable = true
             contentDescription = label
+            setContractElementId(ExternalControlElementIds.argument(verbName, arg.name))
         }
         val current = values.read(verbName, arg.name) ?: arg.default
         val start = choices.indexOf(current).coerceAtLeast(0)
@@ -547,6 +573,7 @@ internal class ExternalControlCommandPanelView(
         val field = EditText(context).apply {
             hint = label
             minimumHeight = touchMinPx
+            setContractElementId(ExternalControlElementIds.argument(verbName, arg.name))
             inputType = if (arg.kind == RemoteTargetArg.KIND_INT) {
                 InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
             } else {
@@ -596,16 +623,15 @@ internal class ExternalControlCommandPanelView(
         val inner = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val header = CollapsibleSectionHeader(context).apply {
             setTitle(context.getString(R.string.external_control_not_allowed_there, denied.size))
+            setHeadingElementId(ExternalControlElementIds.NOT_ALLOWED_THERE)
             setExpanded(false, notify = false)
         }
         val row = WrappingButtonRow(context, marginSmallPx).apply {
             setPadding(marginMediumPx, marginSmallPx, marginMediumPx, marginMediumPx)
             isVisible = false
         }
-        denied.forEach { verb ->
-            val btn = outlinedButton(ExternalControlPanelCatalog.buttonCaption(context, verb)).apply {
-                isEnabled = false
-            }
+        denied.flatMap(::deniedButtons).forEach { btn ->
+            btn.isEnabled = false
             row.addView(btn, LinearLayout.LayoutParams(WRAP, WRAP))
         }
         header.setOnExpandedChangeListener { expanded ->
@@ -617,6 +643,22 @@ internal class ExternalControlCommandPanelView(
         card.addView(inner)
         return card
     }
+
+    // A refused command shows the controls it would have had, so its words stay the ones of the open groups.
+    private fun deniedButtons(verb: RemoteTargetVerb): List<MaterialButton> =
+        if (verb.name == "device media-control") {
+            ExternalControlPanelCatalog.mediaActions(verb).map { action ->
+                outlinedButton(context.getString(ExternalControlPanelCatalog.mediaActionLabelRes(action))).apply {
+                    setContractElementId(ExternalControlElementIds.commandValue(verb.name, action))
+                }
+            }
+        } else {
+            listOf(
+                outlinedButton(ExternalControlPanelCatalog.buttonCaption(context, verb)).apply {
+                    setContractElementId(ExternalControlElementIds.command(verb.name))
+                },
+            )
+        }
 
     private fun outlinedButton(label: String): MaterialButton =
         MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {

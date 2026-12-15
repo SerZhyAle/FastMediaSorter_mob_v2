@@ -43,6 +43,8 @@ data class DeviceExchangeAccountEntry(
      * own act on each device, and on at most one entry, since notes are never merged across two servers.
      */
     val syncNotes: Boolean = false,
+    /** The `serverVersion` of the last `welcome` or `enrolled`; null until this build has seen one that names it. */
+    val serverVersion: String? = null,
 ) {
 
     /** Host lower-cased, port and login compared case-insensitively (5.1); the device token is kept under it. */

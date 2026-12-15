@@ -3,16 +3,19 @@ package com.sza.fastmediasorter.ui.remotecontrol
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
-import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerCandidate
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteGrantChangePlan
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,7 +32,7 @@ import javax.inject.Inject
 
 internal data class ExternalControlUndoState(
     val changedCount: Int,
-    val snapshots: Map<String, RemoteControllerGrant?>,
+    val snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
 )
 
 internal data class ExternalControlState(
@@ -39,8 +42,8 @@ internal data class ExternalControlState(
     val failedRows: Set<String> = emptySet(),
     val commands: List<RemoteVerbSpec> = emptyList(),
     val showRefusalOffer: Boolean = false,
-    val newDeviceOffer: SftpRendezvousDevice? = null,
-    val selectedDeviceId: String? = null,
+    val newDeviceOffer: RemoteControlController? = null,
+    val selectedControllerKey: RemoteControllerKey? = null,
     val undoState: ExternalControlUndoState? = null,
     val tableSaveFailed: Boolean = false,
 )
@@ -55,7 +58,7 @@ internal class ExternalControlViewModel @Inject constructor(
     private val writes = Mutex()
     private val failedRows = MutableStateFlow<Set<String>>(emptySet())
     private val availableCommands = MutableStateFlow(currentAvailableCommands())
-    private val selectedDeviceId = MutableStateFlow<String?>(null)
+    private val selectedControllerKey = MutableStateFlow<RemoteControllerKey?>(null)
     private val undoState = MutableStateFlow<ExternalControlUndoState?>(null)
     private val tableSaveFailed = MutableStateFlow(false)
     private var pickerInitialized = false
@@ -87,25 +90,25 @@ internal class ExternalControlViewModel @Inject constructor(
     val state = combine(
         coreState,
         offerInputs,
-        selectedDeviceId,
+        selectedControllerKey,
         undoState,
         tableSaveFailed,
-    ) { core, offers, pickedId, undo, saveFailed ->
+    ) { core, offers, pickedKey, undo, saveFailed ->
         val showRefusalOffer = !core.listening && !offers.refusalDismissed && offers.hasRefusal
-        val grantsById = core.grants.associateBy(RemoteControllerGrant::deviceId)
+        val grantsByKey = core.grants.associateBy(RemoteControllerGrant::key)
         val newDeviceOffer = if (core.listening && offers.optedIn) {
-            core.directory.devices.firstOrNull {
-                val allowed = grantsById[it.deviceId]?.isAllowed(core.commands) == true
-                !allowed && it.deviceId !in offers.offeredIds
+            core.directory.controllers.firstOrNull { controller ->
+                val allowed = grantsByKey[controller.key]?.isAllowed(core.commands) == true
+                !allowed && controller.key.offerToken() !in offers.offeredIds
             }
         } else {
             null
         }
-        val effectivePickerId = resolvePickerDeviceId(core, grantsById, pickedId)
+        val effectivePickerKey = resolvePickerControllerKey(core, grantsByKey, pickedKey)
         core.copy(
             showRefusalOffer = showRefusalOffer,
             newDeviceOffer = newDeviceOffer,
-            selectedDeviceId = effectivePickerId,
+            selectedControllerKey = effectivePickerKey,
             undoState = undo,
             tableSaveFailed = saveFailed,
         )
@@ -127,27 +130,27 @@ internal class ExternalControlViewModel @Inject constructor(
         }
     }
 
-    private fun resolvePickerDeviceId(
+    private fun resolvePickerControllerKey(
         core: ExternalControlState,
-        grantsById: Map<String, RemoteControllerGrant>,
-        pickedId: String?,
-    ): String? {
-        val devices = core.directory.devices
-        if (!core.listening || devices.isEmpty()) return pickedId
-        val listedIds = devices.map(SftpRendezvousDevice::deviceId)
-        val nextId = when {
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
+        pickedKey: RemoteControllerKey?,
+    ): RemoteControllerKey? {
+        val controllers = core.directory.controllers
+        if (!core.listening || controllers.isEmpty()) return pickedKey
+        val listedKeys = controllers.map(RemoteControlController::key)
+        val nextKey = when {
             !pickerInitialized -> {
                 pickerInitialized = true
-                RemoteCommandGrantTable.initialPickerDeviceId(listedIds, grantsById, core.commands)
-                    .also { selectedDeviceId.value = it }
+                RemoteCommandGrantTable.initialPickerKey(listedKeys, grantsByKey, core.commands)
+                    .also { selectedControllerKey.value = it }
             }
-            pickedId != null && pickedId !in listedIds -> {
-                RemoteCommandGrantTable.initialPickerDeviceId(listedIds, grantsById, core.commands)
-                    .also { selectedDeviceId.value = it }
+            pickedKey != null && pickedKey !in listedKeys -> {
+                RemoteCommandGrantTable.initialPickerKey(listedKeys, grantsByKey, core.commands)
+                    .also { selectedControllerKey.value = it }
             }
-            else -> pickedId
+            else -> pickedKey
         }
-        return nextId
+        return nextKey
     }
 
     fun refreshCommands() {
@@ -165,9 +168,9 @@ internal class ExternalControlViewModel @Inject constructor(
         write(LISTENING) { manage.setListening(on) }
     }
 
-    fun selectDevice(deviceId: String?) {
+    fun selectController(key: RemoteControllerKey?) {
         pickerInitialized = true
-        selectedDeviceId.value = deviceId
+        selectedControllerKey.value = key
     }
 
     fun applyGrantPlan(plan: RemoteGrantChangePlan) {
@@ -206,16 +209,21 @@ internal class ExternalControlViewModel @Inject constructor(
         }
     }
 
-    fun acceptRefusalOffer() = write(LISTENING) { manage.enableWithCurrentDevices() }
+    fun acceptRefusalOffer() = write(LISTENING) {
+        val driveExtras = state.value.directory.controllers
+            .filter { it.transport == RemoteTransport.VIA_GD }
+            .map { RemoteControllerCandidate(it.device.deviceId, it.device.deviceName, it.transport) }
+        manage.enableWithCurrentDevices(driveExtras)
+    }
 
     fun dismissRefusalOffer() = write(LISTENING) { manage.dismissRefusalReoffer() }
 
-    fun acceptNewDeviceOffer(device: SftpRendezvousDevice) = write(device.deviceId) {
-        manage.acceptNewDeviceOffer(device.deviceId, device.deviceName)
+    fun acceptNewDeviceOffer(controller: RemoteControlController) = write(controller.key.offerToken()) {
+        manage.acceptNewDeviceOffer(controller.key, controller.device.deviceName)
     }
 
-    fun dismissNewDeviceOffer(deviceId: String) = write(deviceId) {
-        manage.dismissNewDeviceOffer(deviceId)
+    fun dismissNewDeviceOffer(key: RemoteControllerKey) = write(key.offerToken()) {
+        manage.dismissNewDeviceOffer(key)
     }
 
     fun answer(key: Int, accepted: Boolean) {
@@ -239,17 +247,29 @@ internal class ExternalControlViewModel @Inject constructor(
     private suspend fun removeInvalidGrants(value: ExternalControlState) {
         val snapshot = value.directory
         if (!value.listening) return
-        val listedIds = snapshot.devices.mapTo(HashSet()) { it.deviceId }
+        val serverListed = snapshot.controllers
+            .filter { it.transport == RemoteTransport.SERVER }
+            .mapTo(HashSet()) { it.device.deviceId }
+        val driveListed = snapshot.controllers
+            .filter { it.transport == RemoteTransport.VIA_GD }
+            .mapTo(HashSet()) { it.device.deviceId }
         value.grants.forEach { grant ->
-            if (grant.deviceId in snapshot.changedKeys || (snapshot.complete && grant.deviceId !in listedIds)) {
-                revokeInvalidGrant(grant.deviceId)
+            val invalid = when (grant.transport) {
+                RemoteTransport.SERVER ->
+                    grant.deviceId in snapshot.changedKeys || (snapshot.complete && grant.deviceId !in serverListed)
+                RemoteTransport.VIA_GD ->
+                    grant.deviceId in snapshot.driveChangedKeys ||
+                        (snapshot.driveComplete && grant.deviceId !in driveListed)
+            }
+            if (invalid) {
+                revokeInvalidGrant(grant.deviceId, grant.transport)
             }
         }
     }
 
-    private suspend fun revokeInvalidGrant(deviceId: String) {
+    private suspend fun revokeInvalidGrant(deviceId: String, transport: RemoteTransport) {
         try {
-            writes.withLock { manage.revoke(deviceId) }
+            writes.withLock { manage.revoke(deviceId, transport) }
         } catch (error: IOException) {
             Timber.w(error, "Could not remove an invalid External control grant")
         }

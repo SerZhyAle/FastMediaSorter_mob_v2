@@ -38,6 +38,7 @@ class BrowseFileMenuActions(
     /** S0459 Phase 07: single «Send to..» entry point - replaces the former Share + Telegram items. */
     val onSendTo: ((MediaFile) -> Unit)? = null,
     val onInfo: ((MediaFile) -> Unit)? = null,
+    val onEditMetadata: ((MediaFile) -> Unit)? = null,
     val onDrawOverlay: ((MediaFile) -> Unit)? = null,
     val onSearchYoutubeMusic: ((MediaFile) -> Unit)? = null,
     val onOpenInPlayer: ((MediaFile) -> Unit)? = null,

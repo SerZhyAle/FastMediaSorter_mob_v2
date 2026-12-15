@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.os.Build
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
+import com.sza.fastmediasorter.data.local.db.AutoSortRuleEntity
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.LauncherCellEntity
 import com.sza.fastmediasorter.data.local.db.LauncherJournalEntity
@@ -21,6 +22,10 @@ import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.model.TimeFilter
+import com.sza.fastmediasorter.domain.model.autosort.AutoSortAction
+import com.sza.fastmediasorter.domain.model.autosort.AutoSortNameMatchMode
+import com.sza.fastmediasorter.domain.model.autosort.AutoSortRule
+import com.sza.fastmediasorter.domain.model.autosort.AutoSortSubfolderMode
 import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -57,7 +62,8 @@ object BackupMapper {
         favorites: List<BackupFavorite>,
         appVersionCode: Long,
         appVersionName: String,
-        scheduledOperations: List<BackupScheduledOperation> = emptyList()
+        scheduledOperations: List<BackupScheduledOperation> = emptyList(),
+        autoSortRules: List<BackupAutoSortRule>? = null
     ): BackupPayload {
         val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -72,8 +78,145 @@ object BackupMapper {
             settings = toBackupSettings(settings),
             resources = resources.map { toBackupResource(it) },
             favorites = favorites,
-            scheduledOperations = scheduledOperations
+            scheduledOperations = scheduledOperations,
+            autoSortRules = autoSortRules
         )
+    }
+
+    fun toAutoSortRuleEntity(rule: AutoSortRule): AutoSortRuleEntity = AutoSortRuleEntity(
+        id = rule.id,
+        name = rule.name,
+        sourceResourceId = rule.sourceResourceId,
+        priorityOrder = rule.priorityOrder,
+        isEnabled = rule.isEnabled,
+        mediaTypesMask = rule.mediaTypesMask,
+        namePattern = rule.namePattern,
+        nameMatchMode = rule.nameMatchMode.name,
+        minSizeBytes = rule.minSizeBytes,
+        maxSizeBytes = rule.maxSizeBytes,
+        minAgeDays = rule.minAgeDays,
+        maxAgeDays = rule.maxAgeDays,
+        action = rule.action.name,
+        targetResourceId = rule.targetResourceId,
+        targetSubfolder = rule.targetSubfolder,
+        subfolderMode = rule.subfolderMode.name,
+        createdAt = rule.createdAt,
+        updatedAt = rule.updatedAt,
+    )
+
+    fun toBackupAutoSortRule(
+        entity: AutoSortRuleEntity,
+        resourceLookup: Map<Long, MediaResource>,
+    ): BackupAutoSortRule? = toBackupAutoSortRule(
+        AutoSortRule(
+            id = entity.id,
+            name = entity.name,
+            sourceResourceId = entity.sourceResourceId,
+            priorityOrder = entity.priorityOrder,
+            isEnabled = entity.isEnabled,
+            mediaTypesMask = entity.mediaTypesMask,
+            namePattern = entity.namePattern,
+            nameMatchMode = runCatching { AutoSortNameMatchMode.valueOf(entity.nameMatchMode) }
+                .getOrDefault(AutoSortNameMatchMode.CONTAINS),
+            minSizeBytes = entity.minSizeBytes,
+            maxSizeBytes = entity.maxSizeBytes,
+            minAgeDays = entity.minAgeDays,
+            maxAgeDays = entity.maxAgeDays,
+            action = runCatching { AutoSortAction.valueOf(entity.action) }
+                .getOrDefault(AutoSortAction.MOVE),
+            targetResourceId = entity.targetResourceId,
+            targetSubfolder = entity.targetSubfolder,
+            subfolderMode = runCatching { AutoSortSubfolderMode.valueOf(entity.subfolderMode) }
+                .getOrDefault(AutoSortSubfolderMode.NONE),
+            createdAt = entity.createdAt,
+            updatedAt = entity.updatedAt,
+        ),
+        resourceLookup,
+    )
+
+    fun toBackupAutoSortRule(
+        rule: AutoSortRule,
+        resourceLookup: Map<Long, MediaResource>,
+    ): BackupAutoSortRule? {
+        val src = resourceLookup[rule.sourceResourceId]
+        val dst = resourceLookup[rule.targetResourceId]
+        return if (src == null || dst == null) {
+            null
+        } else {
+            BackupAutoSortRule(
+                name = rule.name,
+                sourceResourcePath = src.path,
+                sourceResourceType = src.type.name,
+                sourceExchangeAccount = src.exchangeAccount,
+                sourceExchangeResourceId = src.exchangeResourceId,
+                priorityOrder = rule.priorityOrder,
+                isEnabled = rule.isEnabled,
+                mediaTypesMask = rule.mediaTypesMask,
+                namePattern = rule.namePattern,
+                nameMatchMode = rule.nameMatchMode.name,
+                minSizeBytes = rule.minSizeBytes,
+                maxSizeBytes = rule.maxSizeBytes,
+                minAgeDays = rule.minAgeDays,
+                maxAgeDays = rule.maxAgeDays,
+                action = rule.action.name,
+                targetResourcePath = dst.path,
+                targetResourceType = dst.type.name,
+                targetExchangeAccount = dst.exchangeAccount,
+                targetExchangeResourceId = dst.exchangeResourceId,
+                targetSubfolder = rule.targetSubfolder,
+                subfolderMode = rule.subfolderMode.name,
+                createdAt = rule.createdAt,
+                updatedAt = rule.updatedAt,
+            )
+        }
+    }
+
+    fun toAutoSortRule(
+        backup: BackupAutoSortRule,
+        resourcesByPath: Map<String, MediaResource>,
+    ): AutoSortRule? {
+        val src = findResource(
+            candidates = resourcesByPath.values,
+            exchangeAccount = backup.sourceExchangeAccount,
+            exchangeResourceId = backup.sourceExchangeResourceId,
+            path = backup.sourceResourcePath,
+            type = backup.sourceResourceType,
+        )
+        val dst = findResource(
+            candidates = resourcesByPath.values,
+            exchangeAccount = backup.targetExchangeAccount,
+            exchangeResourceId = backup.targetExchangeResourceId,
+            path = backup.targetResourcePath,
+            type = backup.targetResourceType,
+        )
+        val name = backup.name.trim().takeIf { it.isNotEmpty() }
+        return if (src == null || dst == null || name == null) {
+            null
+        } else {
+            AutoSortRule(
+                id = 0L,
+                name = name,
+                sourceResourceId = src.id,
+                priorityOrder = backup.priorityOrder,
+                isEnabled = backup.isEnabled,
+                mediaTypesMask = backup.mediaTypesMask,
+                namePattern = backup.namePattern,
+                nameMatchMode = runCatching { AutoSortNameMatchMode.valueOf(backup.nameMatchMode) }
+                    .getOrDefault(AutoSortNameMatchMode.CONTAINS),
+                minSizeBytes = backup.minSizeBytes,
+                maxSizeBytes = backup.maxSizeBytes,
+                minAgeDays = backup.minAgeDays,
+                maxAgeDays = backup.maxAgeDays,
+                action = runCatching { AutoSortAction.valueOf(backup.action) }
+                    .getOrDefault(AutoSortAction.MOVE),
+                targetResourceId = dst.id,
+                targetSubfolder = backup.targetSubfolder,
+                subfolderMode = runCatching { AutoSortSubfolderMode.valueOf(backup.subfolderMode) }
+                    .getOrDefault(AutoSortSubfolderMode.NONE),
+                createdAt = backup.createdAt,
+                updatedAt = backup.updatedAt,
+            )
+        }
     }
 
     fun toBackupScheduledOperation(

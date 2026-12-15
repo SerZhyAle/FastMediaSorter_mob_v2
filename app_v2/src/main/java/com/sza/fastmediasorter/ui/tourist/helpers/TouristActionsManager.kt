@@ -4,11 +4,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.panel.AppLaunchPanelRouteIntents
 import com.sza.fastmediasorter.ui.tourist.counter.TouristCounterActivity
+import com.sza.fastmediasorter.ui.tourist.customization.TouristTileCustomizationActivity
+import com.sza.fastmediasorter.ui.tourist.hikes.TouristHikeLogActivity
 import java.util.Locale
 
 /**
@@ -84,6 +87,29 @@ class TouristActionsManager(
     /** S4184: opens the tally counter from its hero card. */
     fun launchCounter() {
         tryStartActivity(TouristCounterActivity.createIntent(context))
+    }
+
+    /** FMSAND-5666: opens the Hike Log from its button or the Trip Distance hero card. */
+    fun launchHikeLog() {
+        tryStartActivity(TouristHikeLogActivity.createIntent(context))
+    }
+
+    /** FMSAND-5668: opens the Tourist dashboard tile customization screen. */
+    fun launchTileCustomization() {
+        tryStartActivity(TouristTileCustomizationActivity.createIntent(context))
+    }
+
+    /**
+     * FMSAND-5667: opens the camera torch toggle when hardware flash is present, or falls back to
+     * the full-screen front flashlight lamp on flashless devices.
+     */
+    fun launchLights() {
+        val intent = if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) {
+            AppLaunchPanelRouteIntents.physicalFlashlight(context)
+        } else {
+            AppLaunchPanelRouteIntents.frontFlashlight(context)
+        }
+        tryStartActivity(intent)
     }
 
     private fun tryStartActivity(intent: Intent, onFallback: (() -> Unit)? = null) {

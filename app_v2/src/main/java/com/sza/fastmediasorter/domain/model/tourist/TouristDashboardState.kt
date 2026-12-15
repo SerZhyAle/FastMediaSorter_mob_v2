@@ -15,6 +15,11 @@ data class TouristDashboardState(
     val speedKmh: Float? = null,
     val maxSpeedKmh: Float = 0f,
     val altitudeMeters: Double? = null,
+    /**
+     * FMSAND-5665: reference of [altitudeMeters] when it came from GPS - true for the WGS84 ellipsoid,
+     * false for mean sea level, null when no GPS altitude arrived yet.
+     */
+    val gpsAltitudeIsEllipsoid: Boolean? = null,
     val azimuthDegrees: Float? = null,
     val compassAccuracy: SensorAccuracy = SensorAccuracy.UNRELIABLE,
     val latitude: Double? = null,
@@ -44,6 +49,25 @@ data class TouristDashboardState(
     val stopwatchRunning: Boolean = false,
     /** S4560: gyroscope turning speed, present only while the GYROSCOPE tile is focused. */
     val turnRateDegreesPerSecond: Float? = null,
+    val waypoint: WaypointStats = WaypointStats(),
+    /** FMSAND-5667: full offline daylight, civil twilight, low-light cue, and turn-back snapshot. */
+    val daylight: DaylightStatus? = null,
+    /** FMSAND-5668: ordered visible offered tiles from user customization. */
+    val visibleTiles: List<TouristTileType> = TouristTileType.entries,
+    /** FMSAND-5668: count of offered tiles currently hidden by user customization. */
+    val hiddenTilesCount: Int = 0,
+)
+
+/**
+ * FMSAND-5665: the active saved spot and the way back to it. [reading] is null while no position is
+ * known, so the tile says it is waiting instead of drawing a stale arrow.
+ */
+data class WaypointStats(
+    val active: SavedSpot? = null,
+    val reading: BacktrackReading? = null,
+    val liveCount: Int = 0,
+    val isFull: Boolean = false,
+    val positionKnown: Boolean = false,
 )
 
 /**
@@ -57,6 +81,7 @@ data class WatchHealthStats(
 )
 
 data class TripStats(
+    val startedAtMillis: Long? = null,
     val elapsedMillis: Long? = null,
     val movingMillis: Long = 0L,
     val gainMeters: Double = 0.0,

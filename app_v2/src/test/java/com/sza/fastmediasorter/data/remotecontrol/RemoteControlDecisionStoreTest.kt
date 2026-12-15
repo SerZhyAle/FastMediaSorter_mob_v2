@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -86,6 +87,40 @@ class RemoteControlDecisionStoreTest {
     fun `an unknown version or broken text grants nothing`() {
         assertTrue(RemoteControllerGrantCodec.decode("""{"v":2,"grants":[{"deviceId":"dev"}]}""").isEmpty())
         assertTrue(RemoteControllerGrantCodec.decodeV2("""{"v":99,"grants":[{"deviceId":"dev"}]}""").isEmpty())
+        assertTrue(RemoteControllerGrantCodec.decodeV3("""{"v":2,"grants":[{"deviceId":"dev"}]}""").isEmpty())
         assertTrue(RemoteControllerGrantCodec.decodeV2("not json").isEmpty())
+        assertTrue(RemoteControllerGrantCodec.decodeV3("not json").isEmpty())
+    }
+
+    @Test
+    fun `v3 codec keeps server and drive grants with same deviceId separate and fails closed on unknown transport`() {
+        val grants = listOf(
+            RemoteControllerGrant(
+                deviceId = "dev",
+                deviceName = "Laptop",
+                verbs = mapOf("status" to RemoteAccessLevel.ALWAYS),
+                transport = RemoteTransport.SERVER,
+            ),
+            RemoteControllerGrant(
+                deviceId = "dev",
+                deviceName = "Laptop",
+                verbs = mapOf("status" to RemoteAccessLevel.ASK),
+                transport = RemoteTransport.VIA_GD,
+            ),
+        )
+
+        val decoded = RemoteControllerGrantCodec.decodeV3(RemoteControllerGrantCodec.encodeV3(grants))
+        assertEquals(grants, decoded)
+
+        val unknownTransport = """
+            {"v":3,"grants":[
+              {"deviceId":"dev","transport":"bluetooth","verbs":{"status":"always"}},
+              {"deviceId":"dev","verbs":{"status":"always"}},
+              {"deviceId":"dev","transport":"drive","verbs":{"status":"ask"}}
+            ]}
+        """.trimIndent()
+        val filtered = RemoteControllerGrantCodec.decodeV3(unknownTransport)
+        assertEquals(1, filtered.size)
+        assertEquals(RemoteTransport.VIA_GD, filtered.single().transport)
     }
 }

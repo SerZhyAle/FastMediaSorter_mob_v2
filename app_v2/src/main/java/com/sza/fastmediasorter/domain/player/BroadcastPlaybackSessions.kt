@@ -3,9 +3,22 @@ package com.sza.fastmediasorter.domain.player
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastExchangeEndpoints
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
-/** A broadcast row being played: the stored row and, when it plays through an exchange server, its broadcast id. */
-class BroadcastPlaybackSession(val source: StreamSourceEntity, val broadcastId: String?) {
+/** Emitted when a broadcast channel is deleted from the list so active players stop it at once. */
+data class RemovedBroadcastSession(
+    val sourceId: String,
+    val playedUrls: Set<String>,
+)
+
+/** A broadcast row being played: the stored row, its exchange broadcast id, and resolved target latency. */
+class BroadcastPlaybackSession(
+    val source: StreamSourceEntity,
+    val broadcastId: String?,
+    val targetLatencyMs: Long? = null,
+) {
     /** S4607, item BJ: the entry whose directory alone may end this channel; null reads the whole account. */
     val entryKey: String? get() = source.exchangeEntryId?.takeIf { it.isNotEmpty() }
 
@@ -22,18 +35,26 @@ class BroadcastPlaybackSession(val source: StreamSourceEntity, val broadcastId: 
 object BroadcastPlaybackSessions {
 
     private const val MAX_SESSIONS = 8
+    private const val REMOVED_BUFFER = 8
+
+    private val mutableRemovedSessions = MutableSharedFlow<RemovedBroadcastSession>(
+        extraBufferCapacity = REMOVED_BUFFER,
+    )
+
+    /** Notifies active playback hosts when a channel is removed from the list. */
+    val removedSessions: SharedFlow<RemovedBroadcastSession> = mutableRemovedSessions.asSharedFlow()
 
     private val byPlayedUrl = object : LinkedHashMap<String, BroadcastPlaybackSession>(MAX_SESSIONS, LOAD_FACTOR) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, BroadcastPlaybackSession>) =
             size > MAX_SESSIONS
     }
 
-    /** Records that [playedUrl] plays the stored row [source]. */
+    /** Records that [playedUrl] plays the stored row [source] with optional resolved [targetLatencyMs]. */
     @Synchronized
-    fun register(playedUrl: String, source: StreamSourceEntity) {
+    fun register(playedUrl: String, source: StreamSourceEntity, targetLatencyMs: Long? = null) {
         if (endedInService?.id == source.id) endedInService = null
         byPlayedUrl.remove(playedUrl)
-        byPlayedUrl[playedUrl] = BroadcastPlaybackSession(source, broadcastIdOf(source))
+        byPlayedUrl[playedUrl] = BroadcastPlaybackSession(source, broadcastIdOf(source), targetLatencyMs)
     }
 
     @Synchronized
@@ -43,6 +64,29 @@ object BroadcastPlaybackSessions {
     fun clear(playedUrl: String) {
         byPlayedUrl.remove(playedUrl)
         if (leftToService == playedUrl) leftToService = null
+    }
+
+    /**
+     * Drops every session recorded for [sourceId] (including service-owned and pending-ended state), notifies active
+     * playback hosts via [removedSessions], and returns the removed played URLs so callers can close their bridges.
+     */
+    fun removeBySourceId(sourceId: String): Set<String> {
+        val removedUrls = synchronized(this) {
+            val urls = linkedSetOf<String>()
+            val iterator = byPlayedUrl.entries.iterator()
+            while (iterator.hasNext()) {
+                val entry = iterator.next()
+                if (entry.value.source.id == sourceId) {
+                    urls.add(entry.key)
+                    iterator.remove()
+                }
+            }
+            if (leftToService in urls) leftToService = null
+            if (endedInService?.id == sourceId) endedInService = null
+            urls.toSet()
+        }
+        mutableRemovedSessions.tryEmit(RemovedBroadcastSession(sourceId, removedUrls))
+        return removedUrls
     }
 
     /**

@@ -5,11 +5,12 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSendOutcome
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
  * Formats C1's auto-filled state line from answered `status`, `exchange status`, and `device status`,
- * omitting any refused or unavailable part (WINDOW.md 0.20 section 4 C1).
+ * omitting any refused or unavailable part (WINDOW.md 0.23 section 4 C1).
  */
 internal object ExternalControlStateLineFormatter {
 
@@ -30,7 +31,17 @@ internal object ExternalControlStateLineFormatter {
             addDeviceParts(context, devData, parts)
         }
         if (exchangeStatus?.data?.bool("connected") == true) {
-            parts += context.getString(R.string.external_control_state_line_exchange)
+            val host = extractServerHost(exchangeStatus.data.str("server"))
+            val exchangePart = if (host != null) {
+                context.getString(R.string.external_control_state_line_connected_to, host)
+            } else {
+                context.getString(R.string.external_control_state_line_exchange)
+            }
+            parts += if (parts.isEmpty()) {
+                exchangePart.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+            } else {
+                exchangePart
+            }
         }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(", ")
     }
@@ -85,6 +96,24 @@ internal object ExternalControlStateLineFormatter {
             level.coerceIn(0, PERCENT_SCALE)
         }
     }
+
+    internal fun extractServerHost(server: String?): String? {
+        val trimmed = server?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        val host = if (trimmed.startsWith("[")) {
+            val closeIdx = trimmed.indexOf(']')
+            if (closeIdx > 0) trimmed.substring(1, closeIdx) else trimmed.removePrefix("[")
+        } else if (trimmed.indexOf(':') == trimmed.lastIndexOf(':')) {
+            // Zero or one colon: plain host or host:port. Multiple colons without brackets mean bare IPv6.
+            trimmed.substringBefore(':')
+        } else {
+            trimmed
+        }
+        return host.trim().ifEmpty { null }
+    }
+
+    private fun JsonObject.str(key: String): String? =
+        get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
 
     private fun JsonObject.bool(key: String): Boolean? =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean

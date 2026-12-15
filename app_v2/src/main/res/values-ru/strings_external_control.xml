@@ -109,7 +109,7 @@
     <string name="remote_command_verb_schedule_remove">Удалить запланированную задачу</string>
     <string name="remote_command_verb_schedule_remove_id">Удалить запланированную задачу #%1$d</string>
     <string name="remote_command_verb_schedule_remove_task">Удалить запланированную задачу: %1$s</string>
-    <string name="external_control_program_fms_wear">Fast Media Sorter &amp;amp; Organizer для часов</string>
+    <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer для часов</string>
     <string name="external_control_summary_controllers">%1$d/%2$d разрешено - %3$d в сети</string>
     <string name="external_control_summary_targets">%1$d в сети - %2$d</string>
     <string name="external_control_summary_count">%1$d</string>
@@ -256,4 +256,10 @@
     <string name="external_control_outcome_proposal_duplicate">уже ждёт подтверждения</string>
     <string name="external_control_outcome_proposal_already_shared">уже открыта</string>
     <string name="external_control_outcome_proposal_full">слишком много запросов там</string>
+    <string name="external_control_state_line_connected_to">подключено к %1$s</string>
+    <string name="external_control_state_no_channel">Не подключён ни сервер обмена, ни Google Drive для команд.</string>
+    <string name="external_control_state_offline_channel">Включено. Подключённый сервер обмена или Google Drive сейчас недоступны.</string>
+    <string name="external_control_t3_empty_channel">Пока ни одно другое устройство не может отправлять команды. Войдите на нём в тот же аккаунт обмена или аккаунт Google.</string>
+    <string name="external_control_power_title">%1$s просит %2$s</string>
+    <string name="external_control_power_countdown">Выполнится через %1$d с. Отмените, чтобы остановить.</string>
 </resources>

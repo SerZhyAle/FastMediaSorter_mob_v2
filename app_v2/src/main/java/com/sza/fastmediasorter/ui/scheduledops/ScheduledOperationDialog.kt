@@ -30,6 +30,8 @@ import com.sza.fastmediasorter.domain.model.computeNextRunAt
 import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
+import com.sza.fastmediasorter.ui.scheduledops.helpers.AutoSortScheduleInput
+import com.sza.fastmediasorter.ui.scheduledops.helpers.ScheduledOpAutoSortSaveHelper
 import com.sza.fastmediasorter.ui.scheduledops.helpers.ScheduledOpConditionsFormManager
 import com.sza.fastmediasorter.ui.scheduledops.helpers.ScheduledOpWatchMessageFormManager
 import com.sza.fastmediasorter.util.showBoundToHost
@@ -39,6 +41,7 @@ import java.util.Calendar
 /** S1009: which scheduled-op field an ad-hoc local-folder pick targets. */
 enum class SchedOpPickSide { SOURCE, TARGET }
 
+@Suppress("LargeClass")
 class ScheduledOperationDialog(
     context: Context,
     private val resources: List<MediaResource>,
@@ -49,8 +52,9 @@ class ScheduledOperationDialog(
     private val onPickLocalFolder: (SchedOpPickSide) -> Unit,
     private val onPickWatchImage: () -> Unit = {},
     // S4522: a FILL_FREE_SPACE draft is checked and confirmed by the host, which closes this dialog itself.
-    private val onSave: (ScheduledOperationDraft) -> Unit
+    private val onSave: (ScheduledOperationDraft) -> Unit,
 ) : Dialog(context) {
+    internal var preselectAutoSort: Boolean = false
 
     private lateinit var b: DialogScheduledOperationBinding
 
@@ -83,7 +87,7 @@ class ScheduledOperationDialog(
     private val offeredOperations: List<ScheduledOpType> by lazy {
         val offersWatch = mediaCapabilities.supportsWearCompanion ||
             existing?.operationType == ScheduledOpType.WATCH_MESSAGE
-        val fileOperations = OPERATION_ORDER + ScheduledOpType.FILL_FREE_SPACE
+        val fileOperations = OPERATION_ORDER + ScheduledOpType.FILL_FREE_SPACE + ScheduledOpType.AUTO_SORT_RULES
         if (offersWatch) fileOperations + ScheduledOpType.WATCH_MESSAGE else fileOperations
     }
 
@@ -122,6 +126,7 @@ class ScheduledOperationDialog(
             when (resolveOperationType(b.actvOperation.text.toString())) {
                 ScheduledOpType.WATCH_MESSAGE -> trySaveWatchMessage()
                 ScheduledOpType.FILL_FREE_SPACE -> trySaveFill()
+                ScheduledOpType.AUTO_SORT_RULES -> trySaveAutoSort()
                 else -> trySave()
             }
         }
@@ -210,6 +215,7 @@ class ScheduledOperationDialog(
             ScheduledOpType.ARCHIVE -> R.string.scheduled_ops_op_archive
             ScheduledOpType.WATCH_MESSAGE -> R.string.scheduled_ops_op_watch_message
             ScheduledOpType.FILL_FREE_SPACE -> R.string.scheduled_ops_op_fill
+            ScheduledOpType.AUTO_SORT_RULES -> R.string.scheduled_ops_op_auto_sort_rules
         }
     )
 
@@ -303,7 +309,7 @@ class ScheduledOperationDialog(
         }
     }
 
-    // Save stays disabled until the form is valid; an error text is shown only for a touched field.
+    /** Sets up the dialog action pair. */
     private fun updateSaveButtonState() {
         if (isWatchMessageSelected()) {
             b.tilSource.error = null
@@ -325,13 +331,11 @@ class ScheduledOperationDialog(
     }
 
     private fun setupTimePicker() {
-        // Pre-fill start time with current time for new operations
         if (existing == null) {
             val now = Calendar.getInstance()
             b.etStartHour.setText(now.get(Calendar.HOUR_OF_DAY).toString())
             b.etStartMinute.setText(now.get(Calendar.MINUTE).toString().padStart(2, '0'))
         }
-
         b.btnPickTime.setOnClickListener {
             val hour = b.etStartHour.text.toString().toIntOrNull() ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             val minute = b.etStartMinute.text.toString().toIntOrNull() ?: Calendar.getInstance().get(Calendar.MINUTE)
@@ -343,47 +347,38 @@ class ScheduledOperationDialog(
     }
 
     private fun setupIntervalPicker() {
-        // Default interval for new operations: 24h 00m
         if (existing == null) {
             b.etIntervalHours.setText("24")
             b.etIntervalMinutes.setText("00")
         }
+        b.btnPickInterval.setOnClickListener { showIntervalPickerDialog() }
+    }
 
-        b.btnPickInterval.setOnClickListener {
-            val currentHours = b.etIntervalHours.text.toString().toIntOrNull() ?: 24
-            val currentMinutes = b.etIntervalMinutes.text.toString().toIntOrNull() ?: 0
-
-            val pickerHours = NumberPicker(context).apply {
-                minValue = 0
-                maxValue = 1440
-                value = currentHours.coerceIn(0, 1440)
-                wrapSelectorWheel = false
-            }
-            val pickerMinutes = NumberPicker(context).apply {
-                minValue = 0
-                maxValue = 59
-                value = currentMinutes.coerceIn(0, 59)
-                wrapSelectorWheel = true
-            }
-
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                val pad = (24 * context.resources.displayMetrics.density).toInt()
-                setPadding(pad, 0, pad, 0)
-                addView(pickerHours, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(pickerMinutes, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            }
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-                .setTitle(context.getString(R.string.scheduled_ops_col_schedule))
-                .setView(row)
-                .setPositiveButton(R.string.ok) { _, _ ->
-                    b.etIntervalHours.setText(pickerHours.value.toString())
-                    b.etIntervalMinutes.setText(pickerMinutes.value.toString().padStart(2, '0'))
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .showBoundToHost(context)
+    private fun showIntervalPickerDialog() {
+        val currentHours = b.etIntervalHours.text.toString().toIntOrNull() ?: 24
+        val currentMinutes = b.etIntervalMinutes.text.toString().toIntOrNull() ?: 0
+        val pickerHours = NumberPicker(context).apply {
+            minValue = 0; maxValue = 1440; value = currentHours.coerceIn(0, 1440); wrapSelectorWheel = false
         }
+        val pickerMinutes = NumberPicker(context).apply {
+            minValue = 0; maxValue = 59; value = currentMinutes.coerceIn(0, 59); wrapSelectorWheel = true
+        }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val pad = (24 * context.resources.displayMetrics.density).toInt()
+            setPadding(pad, 0, pad, 0)
+            addView(pickerHours, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(pickerMinutes, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setTitle(context.getString(R.string.scheduled_ops_col_schedule))
+            .setView(row)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                b.etIntervalHours.setText(pickerHours.value.toString())
+                b.etIntervalMinutes.setText(pickerMinutes.value.toString().padStart(2, '0'))
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundToHost(context)
     }
 
     private fun updateFileTypeCheckboxVisibility() {
@@ -530,11 +525,20 @@ class ScheduledOperationDialog(
 
     /** Pre-fill source dropdown when opening dialog from Browse with a pre-selected resource. */
     private fun applyPrefilledSource() {
-        if (existing != null || prefilledSourceId == null) return
-        val srcResource = resources.find { it.id == prefilledSourceId } ?: return
-        selectedSourceId = srcResource.id
-        b.actvSource.setText(srcResource.name, false)
-        applyReadOnlySourceConstraint(srcResource)
+        if (existing == null) {
+            if (preselectAutoSort) {
+                b.actvOperation.setText(operationLabel(ScheduledOpType.AUTO_SORT_RULES), false)
+                applyOperationVisibility(ScheduledOpType.AUTO_SORT_RULES)
+            }
+            val srcResource = prefilledSourceId?.let { id -> resources.find { it.id == id } }
+            if (srcResource != null) {
+                selectedSourceId = srcResource.id
+                b.actvSource.setText(srcResource.name, false)
+                if (!preselectAutoSort) {
+                    applyReadOnlySourceConstraint(srcResource)
+                }
+            }
+        }
     }
 
     private fun populateExisting() {
@@ -762,6 +766,34 @@ class ScheduledOperationDialog(
             sourceFolderReadOnly = stagedSourceReadOnly,
         )
         onSave(draft)
+    }
+
+    private fun trySaveAutoSort() {
+        val stagedSource = stagedSourceFolderPath
+        val pickedSource = resolvePicked(resources, selectedSourceId, b.actvSource.text.toString())
+            .takeIf { stagedSource == null }
+        if (stagedSource == null && pickedSource == null) {
+            Toast.makeText(context, R.string.scheduled_ops_error_source_required, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val (intervalHours, intervalMinutes) = readIntervalWithFloor()
+        onSave(
+            ScheduledOpAutoSortSaveHelper.buildDraft(
+                AutoSortScheduleInput(
+                    existing = existing,
+                    sourceId = pickedSource?.id ?: existing?.sourceResourceId ?: 0L,
+                    stagedSource = stagedSource,
+                    stagedSourceName = stagedSourceFolderName,
+                    stagedSourceReadOnly = stagedSourceReadOnly,
+                    startHour = b.etStartHour.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 0,
+                    startMinute = b.etStartMinute.text.toString().toIntOrNull()?.coerceIn(0, 59) ?: 0,
+                    intervalHours = intervalHours,
+                    intervalMinutes = intervalMinutes,
+                    silentMode = b.switchSilentMode.isChecked,
+                )
+            )
+        )
+        dismiss()
     }
 
     /** S4248: a picture chosen through the host's document picker. */

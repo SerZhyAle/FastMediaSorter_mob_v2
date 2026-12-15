@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.DialogExchangeAdminAccountBinding
 import com.sza.fastmediasorter.databinding.DialogExchangeAdminLimitsBinding
 import com.sza.fastmediasorter.databinding.DialogExchangeServerDevicesBinding
@@ -130,6 +131,8 @@ class ExchangeServerAdminDialogManager(
         binding.etExchangeAdminLimitBroadcasts.setInt(account.ownLimits?.broadcastsPerAccount)
         binding.etExchangeAdminLimitBroadcastsPerDevice.setInt(account.ownLimits?.broadcastsPerDevice)
         binding.etExchangeAdminLimitClipboard.setLong(account.ownLimits?.clipboardMaxBytes)
+        binding.tilExchangeAdminLimitClipboard.helperText = account.ownLimits?.clipboardMaxBytes
+            ?.takeIf { it >= 0L }?.let { formatFileSize(activity, it) }
         holder.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val limits = ownLimits(binding) ?: return@setOnClickListener
             viewModel.setAccountLimits(account.login, limits)
@@ -183,6 +186,8 @@ class ExchangeServerAdminDialogManager(
         binding.etExchangeAdminLimitBroadcasts.setInt(policy.defaults.broadcasts)
         binding.etExchangeAdminLimitBroadcastsPerDevice.setInt(policy.defaults.broadcastsPerDevice)
         binding.etExchangeAdminLimitClipboard.setLong(policy.defaults.clipboardBytes)
+        binding.tilExchangeAdminLimitClipboard.helperText = policy.defaults.clipboardBytes
+            .takeIf { it >= 0L }?.let { formatFileSize(activity, it) }
         holder.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val maxAccounts = binding.etExchangeAdminMaxAccounts.intField()
             if (maxAccounts == INVALID_INT) {

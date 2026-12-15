@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 05:40</sub>
+<sub class="doc-stamp">26.12.15 11:24</sub>
 
 # Watch size-profile record
 
@@ -72,17 +72,18 @@ Every other watch control keeps the 48 dp floor.
 
 ## Open deviations
 
-Each one is carried by S4619 (migration of the shared UI contracts) and recorded in the catalog registry.
+Each one is recorded in the catalog registry as a permanent supported variant (exception rows "FMSAND-5655", the
+owner's decision of 2026-12-15); S4619, which carried them before, is Archived.
 
 1. Closed in source by S4627: a boolean `StandardWearToggleChip` row draws the toolkit checkbox glyph at reading start,
    top-aligned with the caption's first line and 8 dp before it, leaves the trailing toggle slot empty and is exposed as
-   one checkbox (`Role.Checkbox`). The dated registry exception (until 2026-12-31) stays until the `BOOLEAN-OPTION`
-   section 5 captures from a real build exist; S4619 moves the registry row. The radio form is a single choice, not a
+   one checkbox (`Role.Checkbox`). The registry row is the permanent variant; the `BOOLEAN-OPTION` section 5
+   captures from a real build are a release-tier check. The radio form is a single choice, not a
    boolean option, and is outside `BOOLEAN-OPTION`.
 2. Closed in source by S4628 and S4632: the System info group header, open (`SectionTitle`) and collapsed
    (`SectionChip`), draws the vector triangle marker at the reading-start side, toggles from the whole header and is at
-   least 48 dp high. The dated registry exception stays until the `COLLAPSIBLE-GROUP` conformance captures from a real
-   build exist, narrow and wide examples of the packed form among them; S4619 moves the registry row.
+   least 48 dp high. The registry row is the permanent variant; the `COLLAPSIBLE-GROUP` conformance captures from a real
+   build, narrow and wide examples of the packed form among them, are a release-tier check.
 3. Closed in source by S4628: the calculator keys are 25 dp high by owner ruling S2007, and that height is the declared
-   compact floor of the keypad, pinned by `CalculatorKeyFloorTest`. The dated registry exception stays until the
-   measured captures of the keypad exist; S4619 moves the registry row.
+   compact floor of the keypad, pinned by `CalculatorKeyFloorTest`. The registry row is the permanent variant; the
+   measured captures of the keypad are a release-tier check.

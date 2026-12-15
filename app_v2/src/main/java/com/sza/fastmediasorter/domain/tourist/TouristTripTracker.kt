@@ -40,6 +40,9 @@ class TouristTripTracker @Inject constructor(
     @Volatile
     private var lastPersistedAtMillis = 0L
 
+    @Volatile
+    private var lastStepsSinceBoot: Long? = null
+
     val snapshot: StateFlow<TouristTripSnapshot> = state.asStateFlow()
 
     suspend fun ensureLoaded() {
@@ -60,6 +63,30 @@ class TouristTripTracker @Inject constructor(
         if (updated.elevationSource == source) {
             slopeWindow.update { (it + (updated.distanceMeters to metres)).takeLast(SLOPE_WINDOW_SIZE) }
         }
+    }
+
+    /**
+     * FMSAND-5666: adds the steps taken since the previous reading. Counting begins only on an empty trip,
+     * so a trip already running without a count keeps none instead of showing a partial figure. The last
+     * reading stays in memory: steps-since-boot restarts at a reboot, and a stale anchor would add a jump.
+     */
+    fun onSteps(stepsSinceBoot: Long) {
+        val previous = lastStepsSinceBoot
+        lastStepsSinceBoot = stepsSinceBoot
+        val delta = previous?.let { (stepsSinceBoot - it).coerceAtLeast(0L) } ?: 0L
+        state.update { trip ->
+            when {
+                trip.steps != null -> trip.copy(steps = trip.steps + delta)
+                trip.startedAtMillis == null -> trip.copy(steps = 0L)
+                else -> trip
+            }
+        }
+    }
+
+    /** FMSAND-5666: the trip as it stands, read from disk first if this process has not yet. */
+    suspend fun current(): TouristTripSnapshot {
+        ensureLoaded()
+        return state.value
     }
 
     fun onPressure(sample: PressureSample) {

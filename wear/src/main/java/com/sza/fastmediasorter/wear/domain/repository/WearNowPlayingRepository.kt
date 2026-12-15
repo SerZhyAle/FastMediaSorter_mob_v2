@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.repository
 
 import com.sza.fastmediasorter.wear.domain.model.WearNowPlaying
+import com.sza.fastmediasorter.wear.domain.model.WearNowPlayingFileTarget
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -11,8 +12,13 @@ interface WearNowPlayingRepository {
     /** Observed stream of current or last-played track info. */
     val nowPlaying: Flow<WearNowPlaying>
 
-    /** Updates title and optional subtitle when a new media item starts playing. */
-    suspend fun setNowPlaying(title: String, subtitle: String?)
+    /** Updates title, optional subtitle, and optional stream or file target when a media item starts playing. */
+    suspend fun setNowPlaying(
+        title: String,
+        subtitle: String?,
+        streamUrl: String? = null,
+        fileTarget: WearNowPlayingFileTarget? = null
+    )
 
     /** Updates the live playback flag when playback pauses or resumes. */
     suspend fun setPlaying(isPlaying: Boolean)

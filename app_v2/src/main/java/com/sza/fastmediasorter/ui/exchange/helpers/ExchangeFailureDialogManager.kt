@@ -18,7 +18,7 @@ class ExchangeFailureDialogManager(private val activity: AppCompatActivity) {
 
     private var dialog: AlertDialog? = null
 
-    fun show(diagnosis: ExchangeDiagnosis) {
+    fun show(diagnosis: ExchangeDiagnosis, onSignInAgain: (() -> Unit)? = null) {
         dialog?.dismiss()
         val binding = ViewExchangeFailurePanelBinding.inflate(LayoutInflater.from(activity))
         val title = ExchangeMessageText.title(diagnosis.message)
@@ -30,6 +30,11 @@ class ExchangeFailureDialogManager(private val activity: AppCompatActivity) {
             .setView(binding.root)
             .setNegativeButton(R.string.close, null)
             .setOnDismissListener { dialog = null }
+        if (onSignInAgain != null) {
+            MyDevicesDialogManager.devicesSignInActionLabel(diagnosis.message)?.let { actionLabel ->
+                builder.setPositiveButton(actionLabel) { _, _ -> onSignInAgain() }
+            }
+        }
         title?.let(builder::setTitle)
         dialog = builder.showBoundTo(activity)
     }

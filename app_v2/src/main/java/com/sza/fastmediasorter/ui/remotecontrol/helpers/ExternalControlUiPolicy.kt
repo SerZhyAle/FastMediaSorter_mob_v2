@@ -20,6 +20,14 @@ internal object ExternalControlUiPolicy {
         { it.deviceId },
     )
 
+    private val CONTROLLER_ORDER: Comparator<RemoteControlController> = compareBy<RemoteControlController>(
+        { !it.device.isOnline },
+        { it.device.deviceName.lowercase(Locale.ROOT) },
+        { it.device.product.lowercase(Locale.ROOT) },
+        { it.transport.ordinal },
+        { it.device.deviceId },
+    )
+
     private val TARGET_ORDER: Comparator<RemoteControlTarget> = compareBy<RemoteControlTarget>(
         { !isTargetPickable(it) },
         { !it.device.isOnline },
@@ -35,6 +43,10 @@ internal object ExternalControlUiPolicy {
     /** Deterministic online-first order with product and id tie-breakers so devices never jump between renders. */
     fun sortDevices(devices: List<SftpRendezvousDevice>): List<SftpRendezvousDevice> =
         devices.sortedWith(DEVICE_ORDER)
+
+    /** Deterministic online-first order across carriers, keeping each carrier entry separate. */
+    fun sortControllers(controllers: List<RemoteControlController>): List<RemoteControlController> =
+        controllers.sortedWith(CONTROLLER_ORDER)
 
     /** Pickable targets first, unreachable targets last (WINDOW.md 0.20 section 4 C1). */
     fun sortTargets(targets: List<RemoteControlTarget>): List<RemoteControlTarget> =

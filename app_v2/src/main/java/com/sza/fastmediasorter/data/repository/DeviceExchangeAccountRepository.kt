@@ -22,8 +22,11 @@ import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
 import com.sza.fastmediasorter.domain.model.SftpShareId
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -45,6 +48,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
     private val pins: ExchangeResourcePinStore,
     private val resourceDao: ResourceDao,
     private val e2eKeys: DeviceExchangeE2eKeyStore,
+    private val remoteControl: RemoteControlRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
@@ -168,6 +172,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
                     pinCapable = pinCapable,
                     features = result.welcome.features,
                     accountKind = result.welcome.accountKind,
+                    serverVersion = result.welcome.serverVersion,
                 ).withAcceptedCertificate(result)
             )
         }
@@ -224,6 +229,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
         tokens.forget(entry)
         e2eKeys.forget(entry.deviceId)
         store.remove(entry.identity)
+        revokeServerGrantsIfNoCommandAccount()
         return removal
     }
 
@@ -252,6 +258,16 @@ class DeviceExchangeAccountRepository @Inject constructor(
         tokens.forget(entry)
         e2eKeys.forget(entry.deviceId)
         store.remove(entry.identity)
+        revokeServerGrantsIfNoCommandAccount()
+    }
+
+    private suspend fun revokeServerGrantsIfNoCommandAccount() {
+        if (store.entries.first().any(DeviceExchangeAccountEntry::acceptsCommands)) return
+        try {
+            remoteControl.revokeCarrier(RemoteTransport.SERVER)
+        } catch (error: IOException) {
+            Timber.w(error, "Could not revoke exchange-server remote-control grants on sign-out")
+        }
     }
 
     /**
@@ -287,9 +303,9 @@ class DeviceExchangeAccountRepository @Inject constructor(
     }
 
     /**
-     * Remembers what the latest `welcome` announced: the address [announcedEndpoint] offers, and the features and
-     * account kind that decide whether the entry takes part in the clipboard (22 item BV). Writes nothing when
-     * all three are unchanged.
+     * Remembers what the latest `welcome` announced: the address [announcedEndpoint] offers, the features and
+     * account kind that decide whether the entry takes part in the clipboard (22 item BV), and the server version
+     * the administration screen names. Writes nothing when all are unchanged.
      */
     suspend fun rememberWelcome(entry: DeviceExchangeAccountEntry, welcome: DeviceExchangeWelcome) {
         // An equal list leaves the preferences equal, and DataStore skips the write of unchanged data.
@@ -298,6 +314,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
                 publicEndpoint = welcome.publicEndpoint,
                 features = welcome.features,
                 accountKind = welcome.accountKind,
+                serverVersion = welcome.serverVersion,
             )
         }
     }

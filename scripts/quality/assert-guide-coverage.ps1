@@ -88,7 +88,10 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot 'lib/baseline-set-writer.ps1')
 
 $inventoryPath = Join-Path $repoRoot 'docs/ALL_FEATURES.jsonl'
-$registryPath = Join-Path $repoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+$registryPath = Join-Path $repoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
+if (-not (Test-Path -LiteralPath $registryPath)) {
+    $registryPath = Join-Path $repoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+}
 $baselinePath = Join-Path $PSScriptRoot 'guide-coverage-baseline.txt'
 
 function Stop-CannotRun([string]$why) {
@@ -98,7 +101,7 @@ function Stop-CannotRun([string]$why) {
 }
 
 if (-not (Test-Path $inventoryPath)) { Stop-CannotRun "docs/ALL_FEATURES.jsonl not found" }
-if (-not (Test-Path $registryPath)) { Stop-CannotRun "docs/DOCUMENT_REGISTRY.jsonl not found" }
+if (-not (Test-Path $registryPath)) { Stop-CannotRun "dev/DOCUMENT_REGISTRY.jsonl (or docs/DOCUMENT_REGISTRY.jsonl) not found" }
 
 # Words that carry no capability meaning. Kept short on purpose: every word dropped here
 # is one the coverage test stops demanding, so a long list quietly weakens the signal.

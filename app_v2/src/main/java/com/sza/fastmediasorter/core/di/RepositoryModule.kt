@@ -18,6 +18,7 @@ import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRouter
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpExchangeProducerProvider
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpExchangeProducerSource
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.TlsExchangeConnector
+import com.sza.fastmediasorter.data.repository.AutoSortRuleRepositoryImpl
 import com.sza.fastmediasorter.data.repository.DischargeRateBatteryRuntimeEstimator
 import com.sza.fastmediasorter.data.repository.FavoritesRepositoryImpl
 import com.sza.fastmediasorter.data.repository.NetworkCredentialsRepositoryImpl
@@ -35,6 +36,7 @@ import com.sza.fastmediasorter.data.repository.StorageVolumeRepositoryImpl
 import com.sza.fastmediasorter.data.repository.StorageVolumeSource
 import com.sza.fastmediasorter.data.repository.StreamingCacheRepositoryImpl
 import com.sza.fastmediasorter.data.repository.ThumbnailCacheRepositoryImpl
+import com.sza.fastmediasorter.data.repository.search.UnifiedSearchStore
 import com.sza.fastmediasorter.data.repository.settings.DataStoreBroadcastPendingStore
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreBroadcastLinkPasswordStore
@@ -55,6 +57,7 @@ import com.sza.fastmediasorter.data.repository.wear.WearResourceIdAliasStore
 import com.sza.fastmediasorter.data.repository.wear.WearResourceStampStore
 import com.sza.fastmediasorter.data.repository.wear.WearResourceTombstoneStore
 import com.sza.fastmediasorter.data.repository.wear.WearSettingsMirrorStore
+import com.sza.fastmediasorter.data.transfer.AutoSortTransferGatewayImpl
 import com.sza.fastmediasorter.domain.detector.DeviceProfileDetector
 import com.sza.fastmediasorter.domain.filler.FillerJournal
 import com.sza.fastmediasorter.domain.filler.FillerPendingCleanup
@@ -62,6 +65,8 @@ import com.sza.fastmediasorter.domain.filler.FillerStorage
 import com.sza.fastmediasorter.domain.filler.FillerTargetResolver
 import com.sza.fastmediasorter.domain.game.GameStateRepository
 import com.sza.fastmediasorter.domain.port.MediaAddressResolver
+import com.sza.fastmediasorter.domain.repository.AutoSortRuleRepository
+import com.sza.fastmediasorter.domain.repository.AutoSortTransferGateway
 import com.sza.fastmediasorter.domain.repository.BatteryRuntimeEstimator
 import com.sza.fastmediasorter.domain.repository.BroadcastLinkPasswordStore
 import com.sza.fastmediasorter.domain.repository.BroadcastPasswordStore
@@ -82,6 +87,7 @@ import com.sza.fastmediasorter.domain.repository.StatisticsRepository
 import com.sza.fastmediasorter.domain.repository.StorageVolumeRepository
 import com.sza.fastmediasorter.domain.repository.StreamingCacheRepository
 import com.sza.fastmediasorter.domain.repository.ThumbnailCacheRepository
+import com.sza.fastmediasorter.domain.repository.UnifiedSearchRepository
 import com.sza.fastmediasorter.domain.streams.StreamFrameIngestor
 import dagger.Binds
 import dagger.Module
@@ -359,4 +365,22 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindExchangeTunnelRouter(impl: DefaultExchangeTunnelRouter): ExchangeTunnelRouter
+
+    @Binds
+    @Singleton
+    abstract fun bindAutoSortRuleRepository(
+        impl: AutoSortRuleRepositoryImpl,
+    ): AutoSortRuleRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAutoSortTransferGateway(
+        impl: AutoSortTransferGatewayImpl,
+    ): AutoSortTransferGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindUnifiedSearchRepository(
+        impl: UnifiedSearchStore,
+    ): UnifiedSearchRepository
 }

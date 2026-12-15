@@ -247,7 +247,10 @@ if ($Id) {
 Write-Host "trivial-scope: ${label}baseline: $baseSource"
 
 $generatedPatterns = [System.Collections.Generic.List[string]]::new()
-$registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+$registryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
+if (-not (Test-Path -LiteralPath $registryPath)) {
+    $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+}
 if (Test-Path -LiteralPath $registryPath) {
     foreach ($line in (Get-Content -LiteralPath $registryPath -Encoding UTF8)) {
         if (-not "$line".Trim()) { continue }

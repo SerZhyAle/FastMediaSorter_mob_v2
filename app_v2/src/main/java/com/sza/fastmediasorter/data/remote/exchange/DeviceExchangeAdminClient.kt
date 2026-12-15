@@ -6,17 +6,26 @@ import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTrust
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 import java.io.Closeable
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.SocketAddress
+import java.net.SocketTimeoutException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.thread
 
 /**
  * One administration stream of contract DEVICE-EXCHANGE 1.4 `REMOTE-ADMIN.md` `native-administration-stream`. The
@@ -26,10 +35,33 @@ import javax.inject.Singleton
 class DeviceExchangeAdminSession internal constructor(
     private val connection: ExchangeConnection,
     private val token: String,
+    private val replyTimeoutMs: Long = DEFAULT_REPLY_TIMEOUT_MS,
+    private val reachabilityProbe: () -> Boolean = { probeReachable(connection.socket.remoteSocketAddress) },
 ) : Closeable {
 
     private val nextId = AtomicLong(1)
     private val closed = AtomicBoolean(false)
+    private val ended = AtomicBoolean(false)
+    private val writeLock = Any()
+    private val pending = ConcurrentHashMap<Long, CompletableDeferred<DeviceExchangeAdminReply>>()
+
+    @Volatile
+    private var onEndedListener: (() -> Unit)? = null
+
+    @Volatile
+    private var endFailure: Throwable? = null
+
+    init {
+        thread(isDaemon = true, name = READER_THREAD_NAME) { readLoop() }
+    }
+
+    /** Registers a callback invoked once when the server ends the stream while no request is in flight. */
+    fun setOnEnded(listener: (() -> Unit)?) {
+        onEndedListener = listener
+        if (listener != null && ended.get() && !closed.get()) {
+            listener.invoke()
+        }
+    }
 
     /**
      * Sends one `admin-request` and returns its `data`.
@@ -39,13 +71,24 @@ class DeviceExchangeAdminSession internal constructor(
      * @throws IOException when the stream failed.
      */
     suspend fun call(op: String, members: JsonObject.() -> Unit = {}): JsonElement? {
+        ensureActive()
         val id = nextId.getAndIncrement()
         val request = DeviceExchangeAdminCodec.request(id, token, op, members)
         // The op and the size are enough to place a failure; a request may carry a password.
         Timber.d("Exchange admin %s: request id=%d", op, id)
-        val reply = closingOnCancel {
-            DeviceExchangeFrameCodec.write(connection.output, request, MAX_BODY)
-            awaitReply(id)
+        val deferred = CompletableDeferred<DeviceExchangeAdminReply>()
+        pending[id] = deferred
+        if (ended.get()) {
+            pending.remove(id)
+            ensureActive()
+        }
+        val reply = try {
+            closingOnCancel {
+                writeRequest(request)
+                awaitDeferred(deferred)
+            }
+        } finally {
+            pending.remove(id)
         }
         Timber.d("Exchange admin %s: reply ok=%s", op, reply is DeviceExchangeAdminReply.Ok)
         return when (reply) {
@@ -54,21 +97,80 @@ class DeviceExchangeAdminSession internal constructor(
         }
     }
 
-    private fun awaitReply(id: Long): DeviceExchangeAdminReply {
-        repeat(MAX_UNRELATED_ENVELOPES) {
-            val envelope = DeviceExchangeFrameCodec.read(connection.input, MAX_BODY)
-            if (envelope == null || envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
-                throw DeviceExchangeAdminSessionLapsedException()
-            }
-            if (envelope.type == DeviceExchangeEnvelope.TYPE_ADMIN_REPLY) {
-                val reply = DeviceExchangeAdminCodec.readReply(envelope)
-                if (reply.id == id) return reply
-            }
-        }
-        throw DeviceExchangeWireException("admin-request was not answered")
+    private fun ensureActive() {
+        if (ended.get()) throw endFailure ?: DeviceExchangeAdminSessionLapsedException()
     }
 
-    private suspend fun <T> closingOnCancel(block: () -> T): T = coroutineScope {
+    private fun writeRequest(request: DeviceExchangeEnvelope) {
+        try {
+            synchronized(writeLock) {
+                DeviceExchangeFrameCodec.write(connection.output, request, MAX_BODY)
+            }
+        } catch (e: IOException) {
+            val cause = if (ended.get()) endFailure ?: classifyStreamDrop(e) else classifyStreamDrop(e)
+            failSession(cause)
+            throw cause
+        }
+    }
+
+    private suspend fun awaitDeferred(
+        deferred: CompletableDeferred<DeviceExchangeAdminReply>,
+    ): DeviceExchangeAdminReply = try {
+        withTimeout(replyTimeoutMs) { deferred.await() }
+    } catch (timeout: TimeoutCancellationException) {
+        Timber.d(timeout, "Exchange admin: reply timed out")
+        close()
+        throw SocketTimeoutException("admin-request timed out")
+    }
+
+    private fun readLoop() {
+        var unrelated = 0
+        try {
+            while (!closed.get()) {
+                val envelope = DeviceExchangeFrameCodec.read(connection.input, MAX_BODY)
+                if (envelope == null || envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
+                    failSession(DeviceExchangeAdminSessionLapsedException())
+                    return
+                }
+                if (envelope.type == DeviceExchangeEnvelope.TYPE_ADMIN_REPLY) {
+                    unrelated = 0
+                    val reply = DeviceExchangeAdminCodec.readReply(envelope)
+                    pending.remove(reply.id)?.complete(reply)
+                } else {
+                    unrelated++
+                    if (unrelated >= MAX_UNRELATED_ENVELOPES) {
+                        failSession(DeviceExchangeWireException("admin-request was not answered"))
+                        return
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            val cause = if (closed.get()) DeviceExchangeAdminSessionLapsedException() else classifyStreamDrop(e)
+            failSession(cause)
+        }
+    }
+
+    // A restarted server drops the old TLS socket while still accepting new connections; probing distinguishes
+    // a lapsed session from a genuinely down server.
+    private fun classifyStreamDrop(e: IOException): IOException = when {
+        e is DeviceExchangeWireException -> e
+        reachabilityProbe() -> DeviceExchangeAdminSessionLapsedException()
+        else -> e
+    }
+
+    private fun failSession(cause: Throwable) {
+        if (!ended.compareAndSet(false, true)) return
+        endFailure = cause
+        val waiters = pending.values.toList()
+        pending.clear()
+        waiters.forEach { it.completeExceptionally(cause) }
+        ExchangeStreamOpening.closeQuietly(connection)
+        if (!closed.get() && waiters.isEmpty()) {
+            onEndedListener?.invoke()
+        }
+    }
+
+    private suspend fun <T> closingOnCancel(block: suspend () -> T): T = coroutineScope {
         val done = AtomicBoolean(false)
         val closer = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
@@ -88,21 +190,39 @@ class DeviceExchangeAdminSession internal constructor(
     /** Ends the stream with `bye` when it still can; the socket closes either way. */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        onEndedListener = null
         try {
-            DeviceExchangeFrameCodec.write(
-                connection.output,
-                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BYE),
-                DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
-            )
+            synchronized(writeLock) {
+                DeviceExchangeFrameCodec.write(
+                    connection.output,
+                    DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BYE),
+                    DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
+                )
+            }
         } catch (e: IOException) {
             Timber.d(e, "Exchange admin: bye was not written")
         }
         ExchangeStreamOpening.closeQuietly(connection)
+        failSession(DeviceExchangeAdminSessionLapsedException())
     }
 
     private companion object {
         const val MAX_UNRELATED_ENVELOPES = 8
         const val MAX_BODY = DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED
+        const val DEFAULT_REPLY_TIMEOUT_MS = 15_000L
+        const val PROBE_TIMEOUT_MS = 2_000
+        const val READER_THREAD_NAME = "exchange-admin-reader"
+
+        fun probeReachable(remote: SocketAddress?): Boolean {
+            val address = remote as? InetSocketAddress ?: return false
+            return try {
+                Socket().use { probe -> probe.connect(address, PROBE_TIMEOUT_MS) }
+                true
+            } catch (e: IOException) {
+                Timber.d(e, "Exchange admin: server reachability probe failed")
+                false
+            }
+        }
     }
 }
 
@@ -138,7 +258,8 @@ class DeviceExchangeAdminClient @Inject constructor(
         Timber.d("Exchange admin sign-in: answer type=%s", answer?.type)
         if (answer?.type == DeviceExchangeEnvelope.TYPE_ADMIN_AUTH_OK) {
             return try {
-                connection.socket.soTimeout = REPLY_TIMEOUT_MS
+                // Keep idle reads un-timed; per-request reply timeouts are enforced by DeviceExchangeAdminSession.
+                connection.socket.soTimeout = 0
                 DeviceExchangeAdminSession(connection, DeviceExchangeAdminCodec.readToken(answer))
             } catch (e: IOException) {
                 connection.close()

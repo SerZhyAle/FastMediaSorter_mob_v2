@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- FMSAND-5668: opens the Tourist dashboard tile visibility and ordering editor. -->
+    <item
+        android:id="@+id/action_customize_tiles"
+        android:icon="@drawable/ic_tune"
+        android:title="@string/tourist_customize_tiles_title"
+        app:showAsAction="ifRoom" />
+</menu>

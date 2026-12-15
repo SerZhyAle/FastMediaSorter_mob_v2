@@ -129,7 +129,7 @@ class ResolveBroadcastPlaybackUseCaseTest {
 
         val outcome = useCase(connector)(row(lan, listOf(lan(lan), relay(pin = null), tunnel())))
 
-        assertEquals(Playback.Playable(lan), outcome)
+        assertEquals(Playback.Playable(lan, targetLatencyMs = 1_000L), outcome)
         assertTrue("the exchange is never contacted while the LAN answers", connector.pins.isEmpty())
     }
 
@@ -139,7 +139,9 @@ class ResolveBroadcastPlaybackUseCaseTest {
             row(deadLan(), listOf(lan(deadLan()), relay(pin = null), tunnel()))
         )
 
-        assertTrue((outcome as Playback.Playable).url.startsWith("http://127.0.0.1:"))
+        val playable = outcome as Playback.Playable
+        assertTrue(playable.url.startsWith("http://127.0.0.1:"))
+        assertEquals(2_000L, playable.targetLatencyMs)
     }
 
     @Test
@@ -221,7 +223,7 @@ class ResolveBroadcastPlaybackUseCaseTest {
 
         val outcome = savedUseCase(probe)(row(deadLan(), listOf(lan(deadLan()), relay(pin = null), tunnel())))
 
-        assertEquals(Playback.Playable(deadLan()), outcome)
+        assertEquals(Playback.Playable(deadLan(), targetLatencyMs = 1_000L), outcome)
         verify(exactly = 0) { probe.relayStatus(any()) }
     }
 

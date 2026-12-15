@@ -153,7 +153,7 @@ class ResourceNavigationCoordinator(
                         resource.type,
                         resource.path,
                         networkContextAnalyzer,
-                        resource.isCompanionOrigin,
+                        resource.sharedOrigin(),
                     )
                     NavigationResult.Error(userMessage, null)
                 }
@@ -180,10 +180,16 @@ class ResourceNavigationCoordinator(
                 resource.type,
                 resource.path,
                 networkContextAnalyzer,
-                resource.isCompanionOrigin,
+                resource.sharedOrigin(),
             )
             NavigationResult.Error(userMessage, null)
         }
+    }
+
+    private fun MediaResource.sharedOrigin(): NetworkErrorMessageMapper.SharedOrigin = when {
+        isPcCompanionOrigin -> NetworkErrorMessageMapper.SharedOrigin.PC_COMPANION
+        isCompanionOrigin -> NetworkErrorMessageMapper.SharedOrigin.SHARED_DEVICE
+        else -> NetworkErrorMessageMapper.SharedOrigin.NONE
     }
     
     /**

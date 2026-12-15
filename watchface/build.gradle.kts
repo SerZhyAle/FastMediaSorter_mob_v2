@@ -25,10 +25,17 @@ val overrideFaceVersionName = providers.gradleProperty("fms.versionName").orNull
 
 // The same keystore properties file the wear module reads, so every bundle carries the one pinned
 // upload fingerprint. Absent on a machine without the key: debug builds must still configure.
+val watchfaceSecretsRoot: File = File(
+    System.getenv("SZA_SECRETS_ROOT")?.takeIf { it.isNotBlank() }
+        ?: File(System.getProperty("user.home"), ".sza/secrets").path,
+    "FastMediaSorter_mob_v2"
+)
 val faceKeystorePropertiesFile: File? =
-    listOf(".secrets/keystore.properties", "keystore.properties")
-        .map(rootProject::file)
-        .firstOrNull(File::exists)
+    listOf(
+        File(watchfaceSecretsRoot, "keystore.properties"),
+        rootProject.file(".secrets/keystore.properties"),
+        rootProject.file("keystore.properties")
+    ).firstOrNull(File::exists)
 
 android {
     // No Kotlin toolchain: the module has no sources to compile, and leaving the toolchain on

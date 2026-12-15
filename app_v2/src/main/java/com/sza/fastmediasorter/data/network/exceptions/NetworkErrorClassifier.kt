@@ -223,6 +223,12 @@ object NetworkErrorClassifier {
                     usedFallback = false
                 )
 
+            throwable.messageContains("invalid sftp path", "invalid ftp path", "invalid smb path") ->
+                ClassificationResult(
+                    NetworkInvalidResourceException(throwable.message ?: "Invalid resource path", throwable),
+                    usedFallback = false
+                )
+
             throwable.messageContains("unsupported", "not implemented") ->
                 ClassificationResult(
                     NetworkUnsupportedOperationException(throwable.message ?: "Unsupported operation", throwable),

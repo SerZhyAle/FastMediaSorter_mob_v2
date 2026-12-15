@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.12 19:00</sub>
+<sub class="doc-stamp">26.12.15 11:58</sub>
 
 # scripts/release - Operator Handbook
 
@@ -23,7 +23,7 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | `publish-github-release.ps1` | Publish a stable release: discover prebuilt APKs, stage them with deterministic names, create a GitHub Release tag from `main`, attach release notes from `docs/WHATS_NEW.md`, upload both APKs as assets. |
 | `publish-play-release.ps1` | Plan an AAB release and stage the tracks and listing changes for one application. See [current client eligibility](#current-local-clients) before use. |
 | `measure-wear-change.ps1` | Read-only: the watch source change since the `wear:production` release - shipping and test files changed from the last commit before that release; `/skill-release-wear` Step 0 reads it to decide whether the watch goes (S4799, contract `GOOGLE-PLAY` rule 31). |
-| `read-play-tracks.ps1` | Read-only: what each Play track **holds** - versionName, versionCode and status for `production`, `wear:production`, `internal`, `beta`, `alpha`. Needs `.venv` and `.secrets/play-console-key.json`. A track's `completed` status is not proof the release is served or that it passed review - a rejected release keeps reporting `completed`. |
+| `read-play-tracks.ps1` | Read-only: what each Play track **holds** - versionName, versionCode and status for `production`, `wear:production`, `internal`, `beta`, `alpha`. Needs `.venv` and `$HOME/.sza/secrets/FastMediaSorter_mob_v2/play-console-key.json` (`SZA_SECRETS_ROOT`). A track's `completed` status is not proof the release is served or that it passed review - a rejected release keeps reporting `completed`. |
 | `refresh-play-publishing-state.ps1` | The only writer of the measured half of `docs/PLAY_PUBLISHING_STATE.md`: runs both readers and rewrites the two `s2272:measured:*` regions, touching nothing outside them. `-Check` makes it a non-writing staleness probe (exit 1 = out of date). The `Policy status` block stays the owner's - the API serves no policy surface, so the script only reports how old that transcription is. Run it at every release and at every Play verdict. |
 | `clear-play-track-release.ps1` | One-way write, gated by `-Confirm` (dry run without it) and [the owner's go](#the-owners-go): removes the draft releases of one named Play track. It refuses any track holding a non-draft release - Play's empty-release update leaves that record in place; the header has the measurements and the route that works. Read the result back with `read-play-tracks.ps1`. |
 | `read-play-vitals.ps1` | Read-only: Android vitals from the Play Developer Reporting API (S2917) - user-perceived crash, ANR and low-memory-kill rates over 28 days by versionCode and device model, both February-2027 memory sets, the top grouped error issues with their console links and Google's own anomalies. A separate Google service from the publishing API: it needs enabling on the service account's Cloud project and a Play Console permission, and its exit 2 names whichever is missing. |
@@ -64,7 +64,10 @@ pwsh -NoProfile -File scripts/release/apply-github-store-metadata.ps1
 .\a.ps1 r
 .\a.ps1 vr
 
-# 3. Publish GitHub Store source release.
+# 3. Verify external APK registration and save the check evidence (see "External APK registration check" below).
+# Run the canon checker against every staged APK before offering the release outside Google Play.
+
+# 4. Publish GitHub Store source release.
 pwsh -NoProfile -File scripts/release/publish-github-release.ps1 -DryRun
 pwsh -NoProfile -File scripts/release/publish-github-release.ps1
 
@@ -171,9 +174,9 @@ Until then the watch exits 2 with that instruction and writes nothing. Two value
 
 ## Google Play publishing procedure
 
-Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference, section 7, together with [GOOGLE-PLAY](../../docs/contracts/GOOGLE-PLAY.md), including amendments 0.4 and 0.6. The procedure applies per application id for Android phone, Wear OS and watch-face releases. Read section 7 from the canon checkout if the installed plugin predates it.
+Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference, section 7, together with [GOOGLE-PLAY](../../dev/contracts/GOOGLE-PLAY.md), including amendments 0.4 and 0.6. The procedure applies per application id for Android phone, Wear OS and watch-face releases. Read section 7 from the canon checkout if the installed plugin predates it.
 
-1. **Bind the release.** Record the owner's order as [the owner's go](#the-owners-go), the pre-flight PASS for each artifact, signed AAB path, application id, upload signer, version code and name, localized notes, and the exact app and track. Apply the current target-API and required-feature checks. Confirm the service account can upload and commit for each app. Point `SZA_PLAY_SERVICE_ACCOUNT_JSON` at a key file outside all repositories for the shared probe and updated publishers. For a FastMediaSorter publication that is the publisher key, `$HOME/.sza/secrets/play-publisher.json` (the copy of `.secrets/play-console-key.json` kept outside the repositories), set for the call: the user-level variable may name the read-only ledger key, which passes the upload and is refused with HTTP 403 at validate. A publisher refused with 403 prints the service account it used.
+1. **Bind the release.** Record the owner's order as [the owner's go](#the-owners-go), the pre-flight PASS for each artifact, signed AAB path, application id, upload signer, version code and name, localized notes, and the exact app and track. Apply the current target-API and required-feature checks. Confirm the service account can upload and commit for each app. Point `SZA_PLAY_SERVICE_ACCOUNT_JSON` at a key file outside all repositories for the shared probe and updated publishers. For a FastMediaSorter publication that is the publisher key, `$HOME/.sza/secrets/play-publisher.json` (the copy of `play-console-key.json` kept in the machine secrets vault `$HOME/.sza/secrets/FastMediaSorter_mob_v2/`), set for the call: the user-level variable may name the read-only ledger key, which passes the upload and is refused with HTTP 403 at validate. A publisher refused with 403 prints the service account it used.
 2. **Confirm publisher eligibility.** The client must send `changesInReviewBehavior=ERROR_IF_IN_REVIEW` on both commit modes and stage all tracks and changed listing material for the intended same-app batch in one edit. Stop before the first publishing edit if it lacks either capability. [Current local clients](#current-local-clients).
 3. **Verify first-use prerequisites.** Find an accepted prior artifact for the exact app. Missing evidence stops API upload and commit. Google's edits guide describes a first APK in Console. First-AAB acceptance through the API remains unverified. Compare the merged release manifest to the prior release and confirm every required new foreground-service declaration is saved in App content before upload. An unavailable form stops the API write sequence. Close any active edit before a Console write. Use draft and held commits only after the first-use checks pass. A Console bootstrap or continuation needs a documented procedure and separate owner authorization for the exact upload, Console save, commit or review submission. [Edits guide](https://developers.google.com/android-publisher/edits), [FGS declarations](https://support.google.com/googleplay/android-developer/answer/13392821).
 4. **Serialize and select the batch.** Coordinate publishers, Console writes and readers that open edits by application id. Finish and delete track-discovery edits before opening the publishing edit. Review the pending items in Publishing overview and stop if they differ from the authorized batch. FMS phone and Wear share `com.sza.fastmediasorter`. A phone release that carries the watch sends the phone track, `wear:production` and the changed listing in one edit with one successful commit, never as submissions in a row (rules 28 and 31). A watch release between phone releases is its own submission, sent while the app is clear of review. The watch face has its own app id and review batch, committed in the same sitting right after. [Play edit concurrency](https://developers.google.com/android-publisher/concurrency-considerations).
@@ -224,7 +227,7 @@ pwsh -NoProfile -File scripts/release/publish-play-listing.ps1 -WhatIf
 
 ### The owner's go
 
-Every run that can commit takes `-Go <FMSAND-#### or file>`: the id of the release ticket (its spec under `PLAN/` or `PLAN/archive/`) or the path of a release plan file. That file carries this line, outside any code block, one per application:
+Every run that can commit takes `-Go <FMSAND-#### or file>`: the id of the release ticket (its spec under `PLAN/` or `PLAN/DONE/`) or the path of a release plan file. That file carries this line, outside any code block, one per application:
 
 ```text
 Owner go: <package> | <targets> | <yyyy-MM-dd> | <the owner's words>
@@ -292,6 +295,32 @@ After the StreamsPlayer sweep passes, bind the signed artifacts and their own ve
 Owner stated that the shared service account read both apps' empty tracks successfully. For each id, establish accepted prior artifact history and upload/commit permission separately. Confirm exact track ids in the app before an edit. Group phone and Wear in one edit when the owner orders them as one release. Give the face its own edit and review batch. Where first artifact history is missing or an FGS form is unavailable, stop at step 3 and obtain a separately authorized, documented bootstrap or Google guidance. Use an eligible client with the product's own release inputs after those checks pass.
 
 ---
+
+## External APK registration check
+
+Before offering APKs outside Google Play, including the phone standard and VR
+artifacts or a watch-face APK prepared for a forum, check every APK against the
+verified application-id and signer-certificate pairs in
+`docs/PLAY_PUBLISHING_STATE.md`. Use the canon checker on the complete staged
+release directory, and keep its exact command, exit code and full output beside
+the release artifacts. Do not offer the release unless the checker exits 0.
+
+```powershell
+$checker = 'P:\WEB\sza-unified-rules\tools\check-android-registration.ps1'
+$apks = @('temp/release/<version>/FastMediaSorter-standard-<version>.apk', 'temp/release/<version>/FastMediaSorter-vr-<version>.apk')
+$record = 'docs/PLAY_PUBLISHING_STATE.md'
+$evidence = 'temp/release/<version>/android-registration-check.txt'
+$command = "pwsh -NoProfile -File $checker -Apk $($apks -join ',') -Record $record"
+"Command: $command" | Set-Content $evidence
+& pwsh -NoProfile -File $checker -Apk ($apks -join ',') -Record $record 2>&1 | Tee-Object -FilePath $evidence -Append
+$exitCode = $LASTEXITCODE
+"Exit code: $exitCode" | Add-Content $evidence
+if ($exitCode -ne 0) { throw "Android registration check failed: $exitCode" }
+```
+
+The saved evidence must include the command, exit code and checker output. Include
+the watch-face APK in the staged directory whenever it is part of the external
+offer. An APK signed by an unrecorded or unverified certificate fails the check.
 
 ## Worked Examples
 

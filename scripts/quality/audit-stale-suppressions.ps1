@@ -49,6 +49,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if (-not $RepoRoot) { $RepoRoot = Join-Path $PSScriptRoot '..' '..' }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path.TrimEnd('\', '/')
@@ -108,7 +109,7 @@ function Write-SourceFile([string]$path, [string]$text, [bool]$bom) {
 }
 
 function Get-Sha([string]$path) {
-    return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+    return Get-FileDoSha256 -Path $path -Upper
 }
 
 function Get-LineStart([string]$text, [int]$offset) {
@@ -249,7 +250,7 @@ function Invoke-Mask {
 
         $backupPath = Join-Path (Join-Path $OutDir 'backup') $relative
         New-Item -ItemType Directory -Force -Path (Split-Path $backupPath) | Out-Null
-        Copy-Item -LiteralPath $path -Destination $backupPath -Force
+        Copy-FileDoItem -Source $path -Destination $backupPath -Replace -Permanent
         Write-SourceFile $path $masked $source.Bom
         $fileRecords.Add([ordered]@{ file = $relative; hash = (Get-Sha $path) })
     }

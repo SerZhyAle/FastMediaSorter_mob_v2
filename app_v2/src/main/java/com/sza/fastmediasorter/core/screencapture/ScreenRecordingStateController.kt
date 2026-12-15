@@ -1,8 +1,11 @@
 package com.sza.fastmediasorter.core.screencapture
 
 import android.os.SystemClock
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,11 +19,19 @@ import javax.inject.Singleton
 @Singleton
 class ScreenRecordingStateController @Inject constructor() {
 
+    data class SavedScreenRecording(
+        val path: String,
+        val displayName: String,
+    )
+
     private val _isRecording = MutableStateFlow(false)
     val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
 
     private val _isPaused = MutableStateFlow(false)
     val isPaused: StateFlow<Boolean> = _isPaused.asStateFlow()
+
+    private val _lastSaved = MutableSharedFlow<SavedScreenRecording>(extraBufferCapacity = 1)
+    val lastSaved: SharedFlow<SavedScreenRecording> = _lastSaved.asSharedFlow()
 
     @Volatile
     var startedAtElapsedRealtimeMs: Long = 0L
@@ -57,6 +68,10 @@ class ScreenRecordingStateController @Inject constructor() {
         _isRecording.value = false
         _isPaused.value = false
         accumulatedPausedMs = 0L
+    }
+
+    fun notifySaved(path: String, displayName: String) {
+        _lastSaved.tryEmit(SavedScreenRecording(path, displayName))
     }
 
     /** Elapsed recording time excluding any paused span(s), recomputed from stored instants. */

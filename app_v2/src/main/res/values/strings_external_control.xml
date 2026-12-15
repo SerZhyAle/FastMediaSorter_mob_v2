@@ -109,7 +109,7 @@
     <string name="remote_command_verb_schedule_remove">Remove a scheduled task</string>
     <string name="remote_command_verb_schedule_remove_id">Remove scheduled task #%1$d</string>
     <string name="remote_command_verb_schedule_remove_task">Remove scheduled task: %1$s</string>
-    <string name="external_control_program_fms_wear">Fast Media Sorter &amp;amp; Organizer for Watch</string>
+    <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer for Watch</string>
     <string name="external_control_summary_controllers">%1$d/%2$d allowed - %3$d online</string>
     <string name="external_control_summary_targets">%1$d online - %2$d</string>
     <string name="external_control_summary_count">%1$d</string>
@@ -256,4 +256,11 @@
     <string name="external_control_outcome_proposal_duplicate">already waiting for confirmation</string>
     <string name="external_control_outcome_proposal_already_shared">already shared</string>
     <string name="external_control_outcome_proposal_full">too many requests waiting there</string>
+    <string name="external_control_state_line_connected_to">connected to %1$s</string>
+    <string name="external_control_state_no_channel">No exchange server or Google Drive is connected for commands.</string>
+    <string name="external_control_state_offline_channel">On. No connected exchange server or Google Drive can be reached right now.</string>
+    <string name="external_control_t3_empty_channel">No other device can send commands yet. Sign in on it with the same exchange account or Google account.</string>
+    <!-- The two lines of a power countdown: this program hosts no power command, so only the family word check reads them. -->
+    <string name="external_control_power_title">%1$s asks to %2$s</string>
+    <string name="external_control_power_countdown">Runs in %1$d s. Cancel to stop it.</string>
 </resources>

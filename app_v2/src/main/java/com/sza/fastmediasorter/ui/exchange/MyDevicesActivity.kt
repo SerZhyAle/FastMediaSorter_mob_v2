@@ -74,6 +74,7 @@ class MyDevicesActivity : BaseActivity<ActivityMyDevicesBinding>() {
         ExchangeServerCardAdapter(
             dialogs::showDevices,
             dialogs::showSignInAgain,
+            viewModel::showUnreachableChecks,
             ::showMenu,
         )
     }
@@ -133,6 +134,7 @@ class MyDevicesActivity : BaseActivity<ActivityMyDevicesBinding>() {
     }
 
     override fun observeData() {
+        collectOnLifecycle(viewModel.liveStatusSync) {}
         collectOnLifecycle(viewModel.cards) { cards ->
             adapter.submitList(cards)
             binding.textExchangeServersEmpty.isVisible = cards.isEmpty()
@@ -147,7 +149,10 @@ class MyDevicesActivity : BaseActivity<ActivityMyDevicesBinding>() {
         collectOnLifecycle(viewModel.messages) { message ->
             dialogs.showMessage(message)
         }
-        collectOnLifecycle(viewModel.failures) { failureDialogs.show(it) }
+        collectOnLifecycle(viewModel.failures) { diagnosis ->
+            val onSignInAgain = viewModel.lastFailureEntry?.let { entry -> { dialogs.showSignInAgain(entry) } }
+            failureDialogs.show(diagnosis, onSignInAgain)
+        }
         collectOnLifecycle(viewModel.signIn) { state ->
             dialogs.renderSignIn(state)
             if (state is ExchangeSignInState.Done && state.askRemoteControl) {

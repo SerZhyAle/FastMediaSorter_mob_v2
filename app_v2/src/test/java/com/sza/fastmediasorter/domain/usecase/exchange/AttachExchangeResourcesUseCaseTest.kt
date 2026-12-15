@@ -313,6 +313,36 @@ class AttachExchangeResourcesUseCaseTest {
         coVerify { credentials.saveSftpCredentials(tunnelHost, entry.port, "fms", "secret", null) }
     }
 
+    @Test
+    fun `attaching a whole-server phone share without access root keeps slash root and primary credentials`() =
+        runTest {
+            val phoneShare = record("r11", hosts = listOf("192.168.1.5"), shareId = SHARE_ID)
+                .copy(root = null, identityRoot = "/")
+
+            val result = useCase.attach(listingOf(phoneShare).devices.single().resources)
+
+            assertEquals(1, result.attached)
+            val made = resources.resources.single()
+            val tunnelHost = SftpTunnelAddress.host(SHARE_ID, entry.host)
+            assertEquals("sftp://192.168.1.5:$PORT/", made.path)
+            coVerify { credentials.saveSftpCredentials("192.168.1.5", PORT, "fms", "secret", null) }
+            coVerify { credentials.saveSftpCredentials(tunnelHost, entry.port, "fms", "secret", null) }
+        }
+
+    @Test
+    fun `attaching an empty-host phone share without root routes to tunnel with slash root`() = runTest {
+        val phoneShare = record("r12", hosts = emptyList(), shareId = SHARE_ID)
+            .copy(root = null, identityRoot = null)
+
+        val result = useCase.attach(listingOf(phoneShare).devices.single().resources)
+
+        assertEquals(1, result.attached)
+        val made = resources.resources.single()
+        val tunnelHost = SftpTunnelAddress.host(SHARE_ID, entry.host)
+        assertEquals("sftp://$tunnelHost:${entry.port}/", made.path)
+        coVerify { credentials.saveSftpCredentials(tunnelHost, entry.port, "fms", "secret", null) }
+    }
+
     private fun protectedRecord(id: String) =
         record(id).copy(pinProtected = true, protectionScheme = SftpRendezvousResource.PROTECTION_PIN_V1)
 

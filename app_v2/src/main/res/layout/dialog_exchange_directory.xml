@@ -1,25 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- List height is capped so stacked MaterialAlertDialog buttons (including Close) stay visible on screen.
+     Every view id mirrors layout-land/dialog_exchange_directory.xml (one ViewBinding). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:paddingHorizontal="@dimen/dialog_padding_large"
     android:paddingTop="@dimen/margin_small">
 
     <TextView
         android:id="@+id/textExchangeDirectoryStatus"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:accessibilityLiveRegion="polite"
         android:text="@string/exchange_devices_list_loading"
-        android:textAppearance="?attr/textAppearanceBodyMedium" />
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvExchangeDirectory"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:focusable="true"
-        android:nextFocusDown="@id/btnExchangeDirectoryMyDevices" />
+        android:nextFocusDown="@id/btnExchangeDirectoryMyDevices"
+        android:overScrollMode="ifContentScrolls"
+        android:scrollbars="vertical"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintBottom_toTopOf="@id/btnExchangeDirectoryMyDevices"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_max="@dimen/dialog_list_max_height"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/textExchangeDirectoryStatus"
+        app:layout_constraintVertical_bias="0.0" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExchangeDirectoryMyDevices"
@@ -31,7 +45,10 @@
         android:focusable="true"
         android:nextFocusUp="@id/rvExchangeDirectory"
         android:nextFocusDown="@+id/btnExchangePortalDirectory"
-        android:text="@string/exchange_devices_title" />
+        android:text="@string/exchange_devices_title"
+        app:layout_constraintBottom_toTopOf="@id/btnExchangePortalDirectory"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rvExchangeDirectory" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExchangePortalDirectory"
@@ -42,5 +59,8 @@
         android:clickable="true"
         android:focusable="true"
         android:nextFocusUp="@id/btnExchangeDirectoryMyDevices"
-        android:text="@string/exchange_portal_link_folders_exchange_server" />
-</LinearLayout>
+        android:text="@string/exchange_portal_link_folders_exchange_server"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnExchangeDirectoryMyDevices" />
+</androidx.constraintlayout.widget.ConstraintLayout>

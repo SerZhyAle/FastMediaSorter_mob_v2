@@ -1,11 +1,13 @@
 package com.sza.fastmediasorter.ui.remotecontrol.helpers
 
+import android.content.Context
 import android.content.DialogInterface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.text.BidiFormatter
 import androidx.core.view.isVisible
@@ -144,6 +146,9 @@ internal class ExternalControlTargetsManager(
         }
         sections.textExternalControlTargets.isVisible = label != null
         label?.let(sections.textExternalControlTargets::setText)
+        sections.textExternalControlTargets.setContractElementId(
+            ExternalControlElementIds.C1_EMPTY.takeIf { label == R.string.external_control_c1_empty },
+        )
 
         sections.spinnerExternalControlTarget.isVisible = targets.isNotEmpty()
         if (targets.isNotEmpty()) {
@@ -232,12 +237,21 @@ internal class ExternalControlTargetsManager(
         ).joinToString(", ")
 
         val list = state.session.lists[id]
-        val line = when {
-            list == null || list.loading -> RemoteDeviceWords.waiting(activity, target.transport)
-            else -> list.failure?.let { RemoteTargetAnswerText.text(activity, it, target.device.product) }
+        val waiting = list == null || list.loading
+        val line = if (waiting) {
+            RemoteDeviceWords.waiting(activity, target.transport)
+        } else {
+            list?.failure?.let { RemoteTargetAnswerText.text(activity, it, target.device.product) }
         }
         sections.textExternalControlTargetState.isVisible = line != null
         sections.textExternalControlTargetState.text = line.orEmpty()
+        sections.textExternalControlTargetState.setContractElementId(
+            if (waiting) {
+                ExternalControlElementIds.waiting(target.transport)
+            } else {
+                ExternalControlElementIds.answer(VERB_COMMANDS)
+            },
+        )
 
         val verbs = list?.verbs.orEmpty()
         sections.headerExternalControlTargetCommands.setSummary(
@@ -286,13 +300,35 @@ internal class ExternalControlTargetsManager(
             action,
             BidiFormatter.getInstance().unicodeWrap(target.device.deviceName),
         )
-        val message = ExternalControlPanelCatalog.confirmMessage(activity, verb, args)
-        val dialog = MaterialAlertDialogBuilder(activity)
+        val lines = ExternalControlPanelCatalog.confirmLines(activity, verb, args)
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             .setNegativeButton(R.string.external_control_cancel, null)
             .setPositiveButton(R.string.external_control_send) { _, _ -> send() }
-        if (!message.isNullOrBlank()) dialog.setMessage(message)
-        dialog.showBoundTo(activity)?.getButton(DialogInterface.BUTTON_NEGATIVE)?.requestFocus()
+        if (lines.isNotEmpty()) builder.setView(confirmBody(builder.context, lines))
+        val dialog = builder.showBoundTo(activity) ?: return
+        dialog.setConfirmElementIds(ExternalControlElementIds.SEND_TITLE_NAMED, ExternalControlElementIds.SEND)
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.requestFocus()
+    }
+
+    // Each sentence is a text of its own, because the class line and the restart line are separate words of the
+    // contract and one message view could carry only one id.
+    private fun confirmBody(themed: Context, lines: List<ConfirmLine>): View {
+        val column = LinearLayout(themed).apply {
+            orientation = LinearLayout.VERTICAL
+            val side = resources.getDimensionPixelSize(R.dimen.dialog_padding_large)
+            setPadding(side, resources.getDimensionPixelSize(R.dimen.margin_small), side, 0)
+        }
+        lines.forEach { line ->
+            column.addView(
+                TextView(themed, null, com.google.android.material.R.attr.materialAlertDialogBodyTextStyle).apply {
+                    text = line.text
+                    setContractElementId(line.elementId)
+                },
+                LinearLayout.LayoutParams(MATCH, WRAP),
+            )
+        }
+        return ScrollView(themed).apply { addView(column) }
     }
 
     private fun updateTargetsHeaderSummary(targets: List<RemoteControlTarget>) {
@@ -315,6 +351,7 @@ internal class ExternalControlTargetsManager(
                 label = activity.getString(R.string.external_control_c3_empty),
                 status = null,
                 divider = false,
+                elementId = ExternalControlElementIds.C3_EMPTY,
             )
         } else {
             val reversed = sent.asReversed()
@@ -353,7 +390,12 @@ internal class ExternalControlTargetsManager(
         header.setSummary(summary)
     }
 
-    private fun LinearLayout.addSentLine(label: String, status: String?, divider: Boolean) {
+    private fun LinearLayout.addSentLine(
+        label: String,
+        status: String?,
+        divider: Boolean,
+        elementId: String? = null,
+    ) {
         val padV = activity.resources.getDimensionPixelSize(R.dimen.margin_small)
         if (divider) {
             addView(
@@ -370,6 +412,7 @@ internal class ExternalControlTargetsManager(
                 text = label
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
                 setPadding(0, padV, 0, padV)
+                setContractElementId(elementId)
                 when (status) {
                     RemoteCommandAnswer.STATUS_FAILED,
                     RemoteCommandAnswer.STATUS_REFUSED,
@@ -392,7 +435,6 @@ internal class ExternalControlTargetsManager(
         fun replace(items: List<RemoteControlTarget>) {
             clear()
             addAll(items)
-            notifyDataSetChanged()
         }
 
         override fun areAllItemsEnabled(): Boolean = false
@@ -405,12 +447,14 @@ internal class ExternalControlTargetsManager(
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val view = super.getView(position, convertView, parent) as TextView
             bindItemText(view, getItem(position), enabled = true)
+            view.setContractElementId(ExternalControlElementIds.device(position))
             return view
         }
 
         override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
             val view = super.getDropDownView(position, convertView, parent) as TextView
             bindItemText(view, getItem(position), enabled = isEnabled(position))
+            view.setContractElementId(ExternalControlElementIds.device(position))
             return view
         }
 
@@ -435,6 +479,7 @@ internal class ExternalControlTargetsManager(
         const val KEY_TARGETS = "external_control__c1"
         const val KEY_SENT = "external_control__c3"
         const val DEFAULT_LANG = "en"
+        const val VERB_COMMANDS = "commands"
         const val DISABLED_ALPHA = 0.45f
         const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT

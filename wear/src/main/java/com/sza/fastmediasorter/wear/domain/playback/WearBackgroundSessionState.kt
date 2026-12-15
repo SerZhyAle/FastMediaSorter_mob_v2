@@ -26,6 +26,7 @@ data class WearBackgroundSession(
     val isPlaying: Boolean,
     val broadcastRoute: WearBroadcastRoute? = null,
     val networkSourceId: String? = null,
+    val streamChannelUrl: String? = null,
 )
 
 /** S4902: a broadcast handed to the service, and whether it sounded since its last failure (item DY). */

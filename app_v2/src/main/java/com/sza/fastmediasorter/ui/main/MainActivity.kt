@@ -104,6 +104,7 @@ import com.sza.fastmediasorter.ui.main.table.ResourceTableColumn
 import com.sza.fastmediasorter.ui.player.AudioPlaybackService
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.resourceeditor.ResourceEditorActivity
+import com.sza.fastmediasorter.ui.search.UnifiedSearchActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.share.LinkAutoDownloadResultPresenter
 import com.sza.fastmediasorter.ui.share.ShareDownloadResultBus
@@ -1253,6 +1254,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 mediaTypes = currentState.filterByMediaType,
                 nameFilter = currentState.filterByName
             ).show(supportFragmentManager, "FilterResourceDialog")
+        }
+
+        binding.btnUnifiedSearch.setOnClickListenerDebounced {
+            startActivity(UnifiedSearchActivity.createIntent(this))
         }
 
         binding.btnRefresh.setOnClickListenerDebounced {

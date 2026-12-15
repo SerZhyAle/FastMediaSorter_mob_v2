@@ -70,6 +70,7 @@ internal object WearLaunchRoutes {
         WearAppId.TOURIST -> WearRoutes.TOURIST
         WearAppId.CLIPBOARD -> WearRoutes.CLIPBOARD
         WearAppId.SOS -> WearRoutes.SOS
+        WearAppId.TICKET_COMPOSER -> WearRoutes.TICKET_COMPOSER
     }
 
     /**

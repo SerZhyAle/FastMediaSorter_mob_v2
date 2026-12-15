@@ -3,8 +3,12 @@ package com.sza.fastmediasorter.ui.player.helpers
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
 import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
+import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.domain.player.BroadcastEndDecision
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import com.sza.fastmediasorter.domain.player.BroadcastRemovalHold
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveBroadcastRemovalUseCase
@@ -32,7 +36,26 @@ class AudioServiceBroadcastEndManager @Inject constructor(
     private val hold = BroadcastRemovalHold()
     private var watchedId: String? = null
     private var removalWatch: Job? = null
+    private var sourceRemovalWatch: Job? = null
     private var pending: Job? = null
+
+    /** Stops background playback at once if the user deletes the channel currently playing. */
+    fun watchSourceRemoval(scope: CoroutineScope, currentUrl: () -> String?, onRemoved: () -> Unit) {
+        sourceRemovalWatch?.cancel()
+        sourceRemovalWatch = scope.launch {
+            BroadcastPlaybackSessions.removedSessions.collect { removed ->
+                val url = currentUrl()
+                if (url != null && url in removed.playedUrls) {
+                    Timber.i("AudioServiceBroadcastEndManager: channel removed while playing - stopping")
+                    onRemoved()
+                }
+            }
+        }
+    }
+
+    /** True when [signal] is a definitive relay end that needs no prior play confirmation. */
+    fun isFinalStop(signal: BroadcastStopSignal): Boolean =
+        signal is BroadcastStopSignal.HttpStatus && signal.code == HTTP_GONE
 
     /**
      * [playedUrl] delivers: its directory entry is watched, and a removal seen while it delivers is only held. A
@@ -90,6 +113,36 @@ class AudioServiceBroadcastEndManager @Inject constructor(
         return BroadcastStopSignal.HttpStatus(code)
     }
 
+    /**
+     * Handles a final broadcast refusal for [playedUrl]/[error] without retries. Returns true when handled;
+     * [onForwardFailure] delivers non-ended refusals to the Streams screen and [onEnd] stops the service.
+     */
+    fun handleFinalRefusal(
+        playedUrl: String?,
+        error: PlaybackException,
+        isLeftToService: Boolean,
+        onForwardFailure: (StreamFailureReason, StreamFailureCode) -> Unit,
+        onEnd: (notify: Boolean, ended: Boolean) -> Unit,
+    ): Boolean {
+        val refusal = BroadcastLoopbackRefusals.refusalOf(playedUrl, error) ?: return false
+        Timber.w("AudioServiceBroadcastEndManager: final broadcast refusal (%s) - stopping service", refusal)
+        val ended = refusal == BroadcastRefusal.ENDED
+        if (!ended) {
+            val (reason, code) = failureDetailFor(refusal)
+            onForwardFailure(reason, code)
+        }
+        onEnd(isLeftToService || ended, ended)
+        return true
+    }
+
+    private fun failureDetailFor(refusal: BroadcastRefusal): Pair<StreamFailureReason, StreamFailureCode> =
+        when (refusal) {
+            BroadcastRefusal.UNTRUSTED_CONNECTION ->
+                StreamFailureReason.UNTRUSTED_CERTIFICATE to StreamFailureCode.UNTRUSTED_CERTIFICATE
+            BroadcastRefusal.NO_PLACE_LEFT -> StreamFailureReason.REFUSED to StreamFailureCode.HTTP_5XX
+            BroadcastRefusal.ENDED -> StreamFailureReason.REFUSED to StreamFailureCode.HTTP_4XX
+        }
+
     /** A failure that outlived the ladder: true when a removal held while it delivered makes it an end. */
     fun removedAtFailure(): Boolean = hold.atFailure()
 
@@ -113,7 +166,13 @@ class AudioServiceBroadcastEndManager @Inject constructor(
         cancel()
         removalWatch?.cancel()
         removalWatch = null
+        sourceRemovalWatch?.cancel()
+        sourceRemovalWatch = null
         watchedId = null
         hold.reset()
+    }
+
+    private companion object {
+        const val HTTP_GONE = 410
     }
 }

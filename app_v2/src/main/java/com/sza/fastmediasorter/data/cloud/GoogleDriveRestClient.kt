@@ -482,8 +482,8 @@ class GoogleDriveRestClient @Inject constructor(
 
     // Helper to resolve folder name to ID if needed.
     private suspend fun resolveFolderId(idOrName: String?): String? {
-        // Handle null or empty string as root folder (no parent)
-        if (idOrName.isNullOrEmpty()) return null
+        // Handle null, empty, or "root" as root folder so "root" is not created as a literal folder.
+        if (idOrName.isNullOrEmpty() || idOrName == "root") return null
 
         // Google Drive IDs are typically long (33+ chars). Names like "test_media" are short.
         if (idOrName.length < 25 && !idOrName.startsWith("cloud://")) {

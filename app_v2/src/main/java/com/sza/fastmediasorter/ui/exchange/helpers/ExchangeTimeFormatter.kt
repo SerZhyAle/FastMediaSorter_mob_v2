@@ -46,6 +46,7 @@ object ExchangeTimeFormatter {
     private const val TWELVE_HOURS_MS = 12L * 60L * MILLIS_PER_MINUTE
     private const val TICK_CUSHION_MS = 50L
     private const val MIN_SHORT_ID_LENGTH = 6
+    private const val SHORT_HASH_LENGTH = 8
     private const val FALLBACK_DAYS_ONE = 1L
 
     /** Parses an RFC3339/ISO-8601 instant (`Z` or explicit offset) into epoch milliseconds, or null if invalid. */
@@ -60,6 +61,28 @@ object ExchangeTimeFormatter {
                 null
             }
         }
+    }
+
+    /**
+     * Formats an RFC 3339 / ISO-8601 instant in the phone's own local date and time format.
+     * Falls back to the trimmed input if it cannot be parsed, or null when [raw] is null or blank.
+     */
+    fun formatLocalDateTime(context: Context, raw: String?): String? {
+        val text = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val epochMs = parseIsoInstantMs(text)
+        return if (epochMs == null) {
+            text
+        } else {
+            val date = DateFormat.getMediumDateFormat(context).format(Date(epochMs))
+            val time = DateFormat.getTimeFormat(context).format(Date(epochMs))
+            "$date $time"
+        }
+    }
+
+    /** Short distinguishing mark (`#<prefix>`) derived from an invitation's SHA-256 hash. */
+    fun shortHashMark(hash: String?): String? {
+        val trimmed = hash?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return "#${trimmed.take(SHORT_HASH_LENGTH)}"
     }
 
     fun classifyPairingExpiry(expiresAtMs: Long, nowMs: Long): PairingCodeExpiry {

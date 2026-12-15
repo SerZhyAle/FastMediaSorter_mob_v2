@@ -209,9 +209,9 @@ $contextLast = if ($tokenCounts.Count -gt 0) { $tokenCounts[-1].payload.info.las
 # it S3143, which depends on S3090, reported 19 cross-ticket findings that were all its blocker.
 $linkedSpecText = ''
 if (-not [string]::IsNullOrWhiteSpace($Id)) {
-    # PLAN/archive/ too: a transcript is usually measured after its ticket closed, and S3143 was
+    # PLAN/DONE/ (legacy PLAN/archive/) too: a transcript is usually measured after its ticket closed, and S3143 was
     # archived minutes after its session - the PLAN/-only lookup then saw no spec and no links.
-    $activeSpec = @(foreach ($dir in @('PLAN', 'PLAN/archive')) {
+    $activeSpec = @(foreach ($dir in @('PLAN', 'PLAN/DONE', 'PLAN/archive')) {
         Get-ChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
     })
     if ($activeSpec.Count -ge 1) { $linkedSpecText = Get-Content -LiteralPath $activeSpec[0].FullName -Raw }

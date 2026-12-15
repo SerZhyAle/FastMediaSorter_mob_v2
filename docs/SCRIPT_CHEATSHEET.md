@@ -1354,7 +1354,72 @@ scripts/devtest/adb.ps1
     -ScreenDp             [Int32]
     -NoRestore            [SwitchParameter]
     -Kind                 [String]  {gamepad|keyboard|mouse}
-  Exit: 0 - OK; 1 - adb not found, or bad arguments; 2 - no online device; 3 - automatic selection is ambiguous or cannot claim a device; 4 - target package not installed (for app verbs); 5 - a destructive verb was refused: `clear` (removed), or `wipe-data`/`uninstall` without -Yes.
+    -Shared               [SwitchParameter]
+  Exit: 0 - OK; 1 - adb not found, or bad arguments; 2 - no online device; 3 - automatic selection is ambiguous or cannot claim a device; 4 - target package not installed (for app verbs); 5 - a destructive verb was refused: `clear` (removed), `wipe-data`/`uninstall` without -Yes,
+```
+
+### android-device.ps1
+Shared portfolio CLI for testing an Android app on a phone, watch, or emulator.
+
+```
+scripts/devtest/android-device.ps1
+  Shared portfolio CLI for testing an Android app on a phone, watch, or emulator.
+  Params:
+    -Verb                    [String] = 'help'
+    -DeviceId                [String] = ''
+    -Package                 [String] = ''
+    -Release                 [SwitchParameter]
+    -Module                  [String] = ''
+    -Flavor                  [String] = ''
+    -Screen                  [String] = ''
+    -Apk                     [String] = ''
+    -X                       [Int32]
+    -Y                       [Int32]
+    -X2                      [Int32]
+    -Y2                      [Int32]
+    -Direction               [String] = ''  {|up|down|left|right}
+    -Duration                [Int32] = 300
+    -Text                    [String] = ''
+    -Key                     [String] = ''
+    -LongPress               [SwitchParameter]
+    -Cmd                     [String] = ''
+    -Remote                  [String] = ''
+    -Local                   [String] = ''
+    -Latest                  [SwitchParameter]
+    -Label                   [String] = ''
+    -Exact                   [SwitchParameter]
+    -ResourceId              [String] = ''
+    -Near                    [String] = ''
+    -NoIdle                  [SwitchParameter]
+    -NoWait                  [SwitchParameter]
+    -SettleTimeoutMs         [Int32] = 3500
+    -SettlePollMs            [Int32] = 200
+    -FixedPauseMs            [Int32] = 0
+    -Shot                    [SwitchParameter]
+    -NoErrors                [SwitchParameter]
+    -Ids                     [SwitchParameter]
+    -Index                   [Int32] = 1
+    -Tail                    [Int32] = 200
+    -Grep                    [String] = ''
+    -SinceStart              [SwitchParameter]
+    -SinceLastStep           [SwitchParameter]
+    -ErrorsOnly              [SwitchParameter]
+    -OutDir                  [String] = ''
+    -Json                    [SwitchParameter]
+    -Strict                  [SwitchParameter]
+    -StrictExit              [SwitchParameter]
+    -Claim                   [SwitchParameter]
+    -ClaimFree               [SwitchParameter]
+    -ExpectedVersion         [String] = ''
+    -Scale                   [Double]
+    -Axis                    [Double]
+    -Repeat                  [Int32] = 1
+    -Yes                     [SwitchParameter]
+    -KeepRotation            [SwitchParameter]
+    -NoRestore               [SwitchParameter]
+    -KeepLease               [SwitchParameter]
+    -Help             (req)  [SwitchParameter]
+  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, or protected device serial); 6 - `pull`: remote path does not exist; 7 - underlying adb failure or uiautomator refusal; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
 ```
 
 ### camera-wysiwyg-selftest.ps1
@@ -2062,6 +2127,18 @@ scripts/devtest/adb.tests/stub/adb-stub.ps1
   Exit: 0 - the call matched the table; 99 - the call matched nothing; the signature is appended to $FMS_STUB_HOME/stub-misses.txt
 ```
 
+## scripts\devtest\android-device.tests
+
+### Run-Tests.ps1
+Fast hermetic contract suite for FastMediaSorter Android's shared android-device adoption (FMSAND-5619).
+
+```
+scripts/devtest/android-device.tests/Run-Tests.ps1
+  Fast hermetic contract suite for FastMediaSorter Android's shared android-device adoption (FMSAND-5619).
+  (no param block)
+  Exit: 0 - every case passed; 1 - at least one case failed; 2 - shipped SZA harness (`devices/android-device.ps1`) could not be resolved
+```
+
 ## scripts\devtest\capture-about-evidence.tests
 
 ### Run-Tests.ps1
@@ -2517,6 +2594,15 @@ S5355 - runs a UiAutomation-backed read and leaves the device rotation lock as i
 ```
 scripts/devtest/lib/rotation-lock.ps1
   S5355 - runs a UiAutomation-backed read and leaves the device rotation lock as it found it.
+  (no param block)
+```
+
+### shared-android-bridge.ps1
+Dot-sourced bridge connecting scripts/devtest/adb.ps1 with the shared portfolio android-device.ps1 tool (FMSAND-5619).
+
+```
+scripts/devtest/lib/shared-android-bridge.ps1
+  Dot-sourced bridge connecting scripts/devtest/adb.ps1 with the shared portfolio android-device.ps1 tool (FMSAND-5619).
   (no param block)
 ```
 
@@ -9594,6 +9680,8 @@ scripts/spec_catalog/bulk-update.ps1
     -Status             [String]  {Draft|Approved|Tactical|In Progress|Implemented|Verified|Partial|Broken|BlockByOtherTask|BlockNeedUserTest|BlockQuestions|BlockExternal|Archived}
     -Priority           [Int32] = -1  {range 0..100}
     -StatusNote         [String] = $null
+    -BatchFile   (req)  [String]
+    -BatchJson   (req)  [String]
 ```
 
 ### check-audit-recorded.ps1
@@ -9759,15 +9847,16 @@ Insert a new spec catalog record. Supply the spec path with -File, or with -Slug
 scripts/spec_catalog/insert.ps1
   Insert a new spec catalog record. Supply the spec path with -File, or with -Slug to auto-build PLAN/Sxxxx_<slug>.md from the freshly allocated id.
   Params:
-    -Name             [String]
-    -File             [String]
-    -Status           [String] = 'Draft'
-    -Tier             [Int32] = -1
-    -Priority         [Int32] = 50  {range 0..100}
-    -Id               [String]
-    -Slug             [String]
-    -Source           [String] = ''
-    -Help             [SwitchParameter]
+    -Name               [String]
+    -File               [String]
+    -Status             [String] = 'Draft'
+    -Tier               [Int32] = -1
+    -Priority           [Int32] = 50  {range 0..100}
+    -Id                 [String]
+    -Slug               [String]
+    -Source             [String] = ''
+    -StatusNote         [String] = ''
+    -Help               [SwitchParameter]
 ```
 
 ### list-blockneedusertest.ps1
@@ -10315,13 +10404,13 @@ scripts/spec_catalog/update.tests/Run-Tests.ps1
 ## scripts\streams
 
 ### collect-stream-candidates.ps1
-Collect, validate, and maintain delivery/stream-catalog/streams.csv.
+Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
 
 ```
 scripts/streams/collect-stream-candidates.ps1
-  Collect, validate, and maintain delivery/stream-catalog/streams.csv.
+  Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
   Params:
-    -Axis                             [String[]] = @('official', 'livetv', 'genres', 'geo', 'webcam')  {official|livetv|genres|geo|webcam|iptvindex|iptvcam|tfl|webradiodb|radioparadise|akc|lautfm|xiph|language}
+    -Axis                             [String[]] = @('official', 'livetv', 'genres', 'geo', 'webcam')
     -LautFmImageBudget                [Int32] = 0
     -PerQuery                         [Int32] = 20
     -IptvIdPattern                    [String] = ''
@@ -10332,6 +10421,12 @@ scripts/streams/collect-stream-candidates.ps1
     -PreviewOnly                      [SwitchParameter]
     -CatalogOnly                      [SwitchParameter]
     -PruneDead                        [SwitchParameter]
+    -RefreshCatalog                   [SwitchParameter]
+    -DryRun                           [SwitchParameter]
+    -NoPublish                        [SwitchParameter]
+    -NoPrune                          [SwitchParameter]
+    -SkipIptvIndex                    [SwitchParameter]
+    -SkipArtwork                      [SwitchParameter]
     -Publish                          [SwitchParameter]
     -PublishTag                       [String] = 'delivery-so-v1'
     -SyncBrowserRoute                 [SwitchParameter]
@@ -10377,6 +10472,7 @@ scripts/streams/collect-stream-candidates.ps1
     -PreviewTilePackPath              [String] = 'temp/channel-preview-tiles.zip'
     -LogoTilePackPath                 [String] = 'temp/stream-logo-tiles.zip'
     -TilePackQuality                  [Int32] = 80
+    -MaxPreviewTilePackBytes          [Int32] = 50331648
     -FfmpegPath                       [String] = ''
     -MaxAtlasBytes                    [Int32] = 31457280
     -MaxPreviewAtlasBytes             [Int32] = 50331648
@@ -10386,6 +10482,9 @@ scripts/streams/collect-stream-candidates.ps1
     -SignalBytes                      [Int32] = 16384
     -SignalMinBytes                   [Int32] = 2048
     -SignalTimeoutSec                 [Int32] = 8
+    -SkipUnknownRetry                 [SwitchParameter]
+    -UnknownRetryThrottle             [Int32] = 8
+    -UnknownRetryTimeoutSec           [Int32] = 18
     -ExistingCsv                      [String] = 'delivery/stream-catalog/streams.csv'
     -OutDir                           [String] = 'temp'
     -CatalogLivenessReport            [String] = 'temp/stream-catalog-liveness.csv'
@@ -11022,6 +11121,15 @@ scripts/utils/extract-device-logs.ps1
     -PackageName         [String] = "com.sza.fastmediasorter"
 ```
 
+### filedo-cli.ps1
+Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
+
+```
+scripts/utils/filedo-cli.ps1
+  Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
+  (no param block)
+```
+
 ### find-build-artifact.ps1
 Single home of "which built file did the caller mean" - resolves one APK/AAB out of a variant output directory, by ABI when asked, and refuses to guess when it cannot tell.
 
@@ -11151,14 +11259,14 @@ scripts/utils/help.ps1
 ```
 
 ### import-remote-logs.ps1
-Imports the newest diagnostic-log archive dropped by an externally-tested device into logs/.
+Imports the newest diagnostic-log archive dropped by an externally-tested device into dev/logs/.
 
 ```
 scripts/utils/import-remote-logs.ps1
-  Imports the newest diagnostic-log archive dropped by an externally-tested device into logs/.
+  Imports the newest diagnostic-log archive dropped by an externally-tested device into dev/logs/.
   Params:
     -SourceDir             [String]
-    -DestDir               [String] = 'logs'
+    -DestDir               [String] = 'dev/logs'
     -ArchivePath           [String]
     -MaxCandidates         [Int32] = 25
     -Json                  [SwitchParameter]
@@ -11665,31 +11773,32 @@ Drive the release queue one ticket at a time, each in its own fresh Claude Code 
 scripts/utils/run-spec-queue.ps1
   Drive the release queue one ticket at a time, each in its own fresh Claude Code process.
   Params:
-    -Ids                        [String] = ''
-    -MaxTickets                 [Int32] = 0
-    -TimeoutMinutes             [Double] = 90
-    -StatusGraceMinutes         [Double] = 5.0
-    -MaxTimeoutMinutes          [Int32] = 150
-    -ModelPolicy                [String] = 'tiered'  {tiered|shape|fixed|default}
-    -Model                      [String] = 'opus'
-    -StrongModel                [String] = 'opus'
-    -CheapModel                 [String] = 'sonnet'
-    -DefaultModel               [String] = 'sonnet'
-    -Instance                   [String] = 'a'
-    -StartDelaySeconds          [Int32] = 0
-    -ClaimGraceSeconds          [Int32] = 180
-    -PromptTemplate             [String] = ''
-    -Parallel                   [String] = ''  {|ultracode}
-    -PermissionMode             [String] = 'bypassPermissions'  {acceptEdits|auto|bypassPermissions|manual|dontAsk|plan}
-    -Quiet                      [SwitchParameter]
-    -DryRun                     [SwitchParameter]
-    -Stop                       [SwitchParameter]
-    -Kill                       [SwitchParameter]
-    -KeepSkipCache              [SwitchParameter]
-    -RepoRoot                   [String] = ''
-    -AgentJson                  [String] = ''
-    -ExitOnLimit                [SwitchParameter]
-    -Help                       [SwitchParameter]
+    -Ids                           [String] = ''
+    -MaxTickets                    [Int32] = 0
+    -TimeoutMinutes                [Double] = 90
+    -StatusGraceMinutes            [Double] = 5.0
+    -IdleStallGraceMinutes         [Double] = 8.0
+    -MaxTimeoutMinutes             [Int32] = 150
+    -ModelPolicy                   [String] = 'tiered'  {tiered|shape|fixed|default}
+    -Model                         [String] = 'opus'
+    -StrongModel                   [String] = 'opus'
+    -CheapModel                    [String] = 'sonnet'
+    -DefaultModel                  [String] = 'sonnet'
+    -Instance                      [String] = 'a'
+    -StartDelaySeconds             [Int32] = 0
+    -ClaimGraceSeconds             [Int32] = 180
+    -PromptTemplate                [String] = ''
+    -Parallel                      [String] = ''  {|ultracode}
+    -PermissionMode                [String] = 'bypassPermissions'  {acceptEdits|auto|bypassPermissions|manual|dontAsk|plan}
+    -Quiet                         [SwitchParameter]
+    -DryRun                        [SwitchParameter]
+    -Stop                          [SwitchParameter]
+    -Kill                          [SwitchParameter]
+    -KeepSkipCache                 [SwitchParameter]
+    -RepoRoot                      [String] = ''
+    -AgentJson                     [String] = ''
+    -ExitOnLimit                   [SwitchParameter]
+    -Help                          [SwitchParameter]
   Exit: 2 = invalid invocation - the Claude CLI or the preflight script could not be found or
 ```
 
@@ -11914,6 +12023,16 @@ scripts/utils/test-agent-lock-queue.ps1
   Scenario check for the agent-lock queue: fairness, ticket retirement, liveness, compatibility.
   (no param block)
   Exit: 0 - every assertion ran and passed; the sandbox is deleted.; 1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.; 2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
+```
+
+### test-filedo-cli.ps1
+Self-test suite for scripts/utils/filedo-cli.ps1 in both live FileDO CLI and fallback modes.
+
+```
+scripts/utils/test-filedo-cli.ps1
+  Self-test suite for scripts/utils/filedo-cli.ps1 in both live FileDO CLI and fallback modes.
+  (no param block)
+  Exit: 0 All live and fallback assertions passed.; 1 One or more assertions failed.
 ```
 
 ### ticket-id-grammar.ps1

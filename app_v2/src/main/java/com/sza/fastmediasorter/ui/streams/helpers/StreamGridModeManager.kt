@@ -50,6 +50,11 @@ class StreamGridModeManager(
     private val onToggleIconChanged: (mode: DisplayMode) -> Unit,
     // S0700: report a video tile's capture outcome (ok = first frame decoded) as its green/red status.
     private val onStreamOutcome: (id: String, ok: Boolean) -> Unit = { _, _ -> },
+    // The capture of a broadcast row opens the address the playback walk hands the player: a sealed relay
+    // answers clear media only through its pinned loopback proxy, never on the row's raw https address.
+    // Default keeps ordinary rows capturing their stored url unchanged.
+    private val resolveCaptureUrl: suspend (id: String, url: String, endpoints: String?) -> String? =
+        { _, url, _ -> url },
 ) {
 
     private var currentMode: DisplayMode = DisplayMode.LIST
@@ -63,6 +68,16 @@ class StreamGridModeManager(
     private val prewarmAttempted = mutableSetOf<String>()
 
     init {
+        // The capture address resolver reads the list at request time, so a resubmit is picked up without
+        // re-wiring; a row missing from the list resolves to its own url (the pre-existing behaviour).
+        snapshotManager.captureUrlResolver = { url ->
+            val source = latestList.firstOrNull { it.url == url }
+            if (source == null) {
+                url
+            } else {
+                resolveCaptureUrl(source.id, source.url, source.broadcastEndpoints)
+            }
+        }
         snapshotManager.onCaptured = { url -> gridAdapter.repaintUrl(url) }
         // S0700: a captured frame means the video stream is reachable here -> green; a failed decode -> red.
         snapshotManager.onOutcome = { url, ok ->

@@ -61,10 +61,19 @@ val overrideAppVersionCode = providers.gradleProperty("fms.versionCode").orNull?
 }
 val overrideAppVersionName = providers.gradleProperty("fms.versionName").orNull
 
+fun projectSecretsDir(): File {
+    val root = System.getenv("SZA_SECRETS_ROOT")?.takeIf { it.isNotBlank() }
+        ?: File(System.getProperty("user.home"), ".sza/secrets").path
+    return File(root, "FastMediaSorter_mob_v2")
+}
+
 fun findRootSecretFile(vararg relativePaths: String): File? =
     relativePaths
         .asSequence()
-        .map(rootProject::file)
+        .flatMap { rel ->
+            val fileName = File(rel).name
+            sequenceOf(File(projectSecretsDir(), fileName), rootProject.file(rel))
+        }
         .firstOrNull(File::exists)
 
 fun resolveSiblingPath(baseFile: File, rawPath: String): File {
@@ -151,8 +160,9 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             } else if (requiresReleaseSigning) {
                 throw GradleException(
-                    "Wear release signing is requested, but .secrets/keystore.properties is missing " +
-                    "(root keystore.properties is still accepted as a fallback). " +
+                    "Wear release signing is requested, but keystore.properties is missing in " +
+                    "${projectSecretsDir().path} (SZA_SECRETS_ROOT; legacy .secrets/keystore.properties " +
+                    "or root keystore.properties is still accepted as a fallback). " +
                     "Create keystore.properties with keyAlias/keyPassword/storeFile/storePassword and ensure storeFile exists."
                 )
             }

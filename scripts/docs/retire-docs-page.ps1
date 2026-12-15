@@ -55,6 +55,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
 . (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
 
@@ -74,7 +75,10 @@ if (-not $Reason) { $Reason = "Page retired with the capability it described ($T
 
 $pagesPath = Join-Path $RepoRoot 'docs/docs-pages-manifest.jsonl'
 $redirectsPath = Join-Path $RepoRoot 'docs/site-redirects.jsonl'
-$registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+$registryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
+if (-not (Test-Path -LiteralPath $registryPath)) {
+    $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+}
 
 $pages = Read-JsonlRecords -Path $pagesPath
 $page = $pages | Where-Object { $_.page_id -eq $PageId } | Select-Object -First 1
@@ -124,9 +128,9 @@ if ($WhatIfPreference) { exit 0 }
 $registryText = if (Test-Path -LiteralPath $registryPath) { [IO.File]::ReadAllText($registryPath) } else { $null }
 foreach ($copy in $copies) {
     $source = $outputs[$copy].Source
-    Remove-Item -LiteralPath (Join-Path $RepoRoot $source) -Force
+    Remove-FileDoItem -Path (Join-Path $RepoRoot $source) -Permanent
     $html = Join-Path $RepoRoot $copy
-    if (Test-Path -LiteralPath $html) { Remove-Item -LiteralPath $html -Force }
+    if (Test-Path -LiteralPath $html) { Remove-FileDoItem -Path $html -Permanent }
     if ($null -ne $registryText) {
         # A path is a list element: first with its trailing comma, then as the last element, then alone.
         $quoted = '"' + $source + '"'

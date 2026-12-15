@@ -100,7 +100,11 @@ class NoLegalBoundaryTest {
     fun `every declared program is offered by the sideload build`() {
         val apps = WearAppCatalog.apps(capabilities).map { it.id }
 
-        assertEquals(WearAppId.entries.toSet(), apps.toSet())
+        assertEquals(WearAppId.entries.filterNot { it.isDebugOnly }.toSet(), apps.toSet())
+        assertEquals(
+            WearAppId.entries.toSet(),
+            WearAppCatalog.apps(capabilities, offersDebugTools = true).map { it.id }.toSet()
+        )
     }
 
     /**

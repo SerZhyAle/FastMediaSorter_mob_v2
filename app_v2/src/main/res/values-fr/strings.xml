@@ -3898,7 +3898,6 @@
     <string name="sysinfo_action_collapse_all">Tout réduire</string>
     <string name="sysinfo_action_copy_section">Copier la section</string>
     <string name="sysinfo_toast_section_copied">Section copiée : %s</string>
-    <string name="stream_broadcast_trust_refused">La vérification de sécurité pour %1$s ne correspondait pas à l\'invitation de diffusion, la lecture a donc été arrêtée.</string>
     <string name="stream_broadcast_ended">Cette diffusion est terminée ou injoignable pour le moment.</string>
     <string name="stream_broadcast_through_server">Via le serveur : %1$s</string>
     <string name="settings_streams_cast_play_at_once">Lire les diffusions immédiatement</string>

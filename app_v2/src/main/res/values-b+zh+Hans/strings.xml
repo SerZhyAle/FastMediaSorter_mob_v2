@@ -3903,7 +3903,6 @@
     <string name="sysinfo_action_collapse_all">全部收起</string>
     <string name="sysinfo_action_copy_section">复制分区</string>
     <string name="sysinfo_toast_section_copied">已复制分区：%s</string>
-    <string name="stream_broadcast_trust_refused">%1$s 的安全检查与广播邀请不匹配，因此已停止播放。</string>
     <string name="stream_broadcast_ended">此广播已结束，或当前无法连接。</string>
     <string name="stream_broadcast_through_server">通过服务器：%1$s</string>
     <string name="settings_streams_cast_play_at_once">立即播放投屏</string>

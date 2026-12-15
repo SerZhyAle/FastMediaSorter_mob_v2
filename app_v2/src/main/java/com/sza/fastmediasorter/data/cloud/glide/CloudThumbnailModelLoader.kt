@@ -156,7 +156,9 @@ class CloudThumbnailDataFetcher(
             )
             val oneDriveClient = entryPoint.oneDriveClient()
 
-            if (!oneDriveClient.isAuthenticated()) {
+            val authenticated = oneDriveClient.isAuthenticated() ||
+                runBlocking { oneDriveClient.tryRestoreFromStorage() }
+            if (!authenticated) {
                 callback.onLoadFailed(Exception("OneDrive not authenticated"))
                 return
             }

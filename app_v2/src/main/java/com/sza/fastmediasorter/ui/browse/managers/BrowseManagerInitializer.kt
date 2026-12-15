@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.VideoPlaybackFailureSessionCache
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.compat.MultiWindowCapabilityDetector
+import com.sza.fastmediasorter.core.security.SourcePinProofHost
 import com.sza.fastmediasorter.core.storage.RestrictedTreeTargetPolicy
 import com.sza.fastmediasorter.core.ui.UiState
 import com.sza.fastmediasorter.core.util.AudioMetadataLoader
@@ -36,6 +37,7 @@ import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.transfer.CloudFileHandle
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
+import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.BrowseSwipeAction
 import com.sza.fastmediasorter.domain.model.BrowseSwipeDirection
@@ -55,6 +57,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.RefreshPickedTransferCountsUseCase
+import com.sza.fastmediasorter.ui.autosort.AutoSortRulesActivity
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
@@ -78,6 +81,7 @@ import com.sza.fastmediasorter.ui.resourceeditor.ResourceEditorActivity
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.util.LimitedStorageReach
 import com.sza.fastmediasorter.util.VirtualPathUtils
+import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.UserActionLogger
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -681,6 +685,21 @@ class BrowseManagerInitializer(
                     )
                 }
             }
+            override fun onCompareClicked() {
+                val state = viewModel.state.value
+                val pair = ComparePhotoPolicy.selectBrowsePair(state.mediaFiles, state.selectedFiles)
+                if (pair == null) {
+                    Toast.makeText(activity, R.string.compare_requires_two_images, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                val intent = com.sza.fastmediasorter.ui.compare.PhotoCompareActivity.createIntent(
+                    context = activity,
+                    first = pair.first,
+                    second = pair.second,
+                    fallbackResourceId = state.resource?.id,
+                )
+                activity.startActivity(intent)
+            }
             override fun onPlayClicked() = startSlideshow()
             override fun onPlayRandomClicked() = startRandomPlay()
             override fun onRetryClicked() { viewModel.clearError(); viewModel.reloadFiles() }
@@ -837,6 +856,7 @@ class BrowseManagerInitializer(
                 }
             },
             onInfo = { f -> showFileInfoDialog(f) },
+            onEditMetadata = { f -> showMetadataEditDialog(listOf(f)) },
             onDrawOverlay = { f -> launchPlayerWithDrawOverlay(f) },
             onSearchYoutubeMusic = { f -> searchYoutubeMusicForFile(f) },
             onOpenInPlayer = { f -> openFileRespectingContainers(f) },
@@ -904,6 +924,16 @@ class BrowseManagerInitializer(
             val isVideoVisible = BrowseStateUiUpdater.isVideoCaptureVisible(viewModel.state.value, settings) &&
                 BrowseCameraCaptureManager.hasVideoCaptureHandler(activity)
             val resourceId = viewModel.state.value.resource?.id
+            resourceOpsMenuManager.onEditMetadata = {
+                val state = viewModel.state.value
+                val selected = state.mediaFiles.filter { it.path in state.selectedFiles }
+                if (selected.isNotEmpty()) {
+                    showMetadataEditDialog(selected)
+                }
+            }
+            resourceOpsMenuManager.onAutoSortRules = if (resourceId != null) {
+                { openAutoSortRules(resourceId) }
+            } else null
             resourceOpsMenuManager.showMenu(
                 anchor = anchor,
                 viewModel = viewModel,
@@ -943,6 +973,17 @@ class BrowseManagerInitializer(
             Intent(activity, ScheduledOperationsActivity::class.java).apply {
                 putExtra(ScheduledOperationsActivity.EXTRA_SOURCE_RESOURCE_ID, resourceId)
             }
+        )
+    }
+
+    private fun openAutoSortRules(resourceId: Long) {
+        val proof = (activity as? SourcePinProofHost)?.sourcePinProofFor(resourceId)
+        activity.startActivity(
+            AutoSortRulesActivity.createIntent(
+                context = activity,
+                sourceResourceId = resourceId,
+                pinProof = proof,
+            )
         )
     }
 
@@ -1232,8 +1273,21 @@ class BrowseManagerInitializer(
             credentialsRepository = credentialsRepository.get(),
             unifiedCache = unifiedFileCache,
             audioMetadataLoader = audioMetadataLoader,
-        )
-        dialog.show()
+        ).apply {
+            onMetadataChanged = { viewModel.reloadFiles() }
+        }
+        dialog.showBoundTo(activity)
+    }
+
+    private fun showMetadataEditDialog(files: List<MediaFile>) {
+        val resource = viewModel.state.value.resource
+        val isReadOnly = !(resource?.allowsWriteOperations() ?: true)
+        com.sza.fastmediasorter.ui.dialog.MediaMetadataEditDialog(
+            context = activity,
+            files = files,
+            isResourceReadOnly = isReadOnly,
+            onSaved = { viewModel.reloadFiles() },
+        ).showBoundTo(activity)
     }
 
     /**

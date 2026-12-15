@@ -34,15 +34,18 @@ object ExchangeLocalFailureClassifier {
     fun of(failure: Throwable?): ExchangeLocalFailure {
         val chain = generateSequence(failure) { it.cause }.take(MAX_CHAIN).toList()
         val timeInvalid = chain.any { it is CertificateExpiredException || it is CertificateNotYetValidException }
+        val certChanged = chain.filterIsInstance<ExchangeCertificateChangedException>().firstOrNull()
+        val certUntrusted = chain.filterIsInstance<ExchangeCertificateUntrustedException>().firstOrNull()
         val message = when {
-            chain.any { it is ExchangeCertificateChangedException || it is ExchangeCertificateUntrustedException } ->
-                ExchangeMessage.CERTIFICATE_CHANGED
+            certChanged != null || certUntrusted != null -> ExchangeMessage.CERTIFICATE_CHANGED
             chain.any { it is DeviceExchangeWireException } || isDroppedHandshakeWithoutAlert(chain) ->
                 ExchangeMessage.UNANSWERED
             timeInvalid || chain.any { it is SSLException } -> ExchangeMessage.TLS_FAILED
             else -> ExchangeMessage.UNREACHABLE_SERVER
         }
-        return ExchangeLocalFailure(message, timeInvalid)
+        val pinnedFingerprint = certChanged?.pinned?.takeIf { it.isNotBlank() }
+        val presentedFingerprint = (certChanged?.presented ?: certUntrusted?.presented)?.takeIf { it.isNotBlank() }
+        return ExchangeLocalFailure(message, timeInvalid, pinnedFingerprint, presentedFingerprint)
     }
 
     /**

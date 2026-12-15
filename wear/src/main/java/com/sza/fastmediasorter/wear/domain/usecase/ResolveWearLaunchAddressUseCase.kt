@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
+import com.sza.fastmediasorter.wear.domain.capability.WearDebugToolsGate
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
+import com.sza.fastmediasorter.wear.domain.model.MediaType
 import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFileOpenRequest
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchAddress
@@ -9,8 +11,15 @@ import com.sza.fastmediasorter.wear.domain.model.WearTileTargetRef
 import com.sza.fastmediasorter.wear.domain.model.findByTargetRef
 import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
+import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
+import com.sza.fastmediasorter.wear.domain.repository.WearMediaRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamChannelRepository
 import dagger.Lazy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.URI
+import java.net.URISyntaxException
 import javax.inject.Inject
 
 /**
@@ -39,6 +48,10 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
     private val prepareWearStreamPlayback: PrepareWearStreamPlaybackUseCase,
     private val prepareWearFilePlayback: PrepareWearFilePlaybackUseCase,
     private val capabilities: WearRestrictedCapabilities,
+    private val debugToolsGate: WearDebugToolsGate = WearDebugToolsGate.Disabled,
+    private val prepareWearNetworkFilePlayback: PrepareWearNetworkFilePlaybackUseCase,
+    private val wearMediaRepository: Lazy<WearMediaRepository>,
+    private val selectedMediaManager: SelectedMediaManager,
 ) {
 
     suspend operator fun invoke(target: WearLaunchTarget): WearLaunchAddress? {
@@ -53,6 +66,10 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
 
         is WearLaunchTarget.Open -> resolveOpen(target.ref)
         is WearLaunchTarget.File -> if (capabilities.offersContentTransfer) resolveFile(target) else null
+        is WearLaunchTarget.NetworkFile ->
+            if (capabilities.offersRemoteSources) resolveNetworkFile(target) else null
+        is WearLaunchTarget.LocalFile ->
+            if (capabilities.offersMediaAccess) resolveLocalFile(target) else null
         is WearLaunchTarget.Destination -> screenFor(target.id)
     }
 
@@ -112,6 +129,12 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
         // S3362: the clipboard's one action is a Data Layer round trip to the paired phone.
         WearDestinationId.CLIPBOARD -> capabilities.offersContentTransfer
 
+        // FMSAND-5642: debug-only ticket composer; gated on build type, voice recording, and transfer.
+        WearDestinationId.TICKET_COMPOSER ->
+            debugToolsGate.offersTicketComposer &&
+                capabilities.offersVoiceRecording &&
+                capabilities.offersContentTransfer
+
         // The store-safe surface: no permission, no user content, no device data.
         WearDestinationId.APPS,
         WearDestinationId.CALCULATOR,
@@ -147,5 +170,73 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
     private suspend fun resolveFile(target: WearLaunchTarget.File): WearLaunchAddress {
         val playback = prepareWearFilePlayback(WearFileOpenRequest(target.path, target.mimeType))
         return WearLaunchAddress.MediaFile(playback.fileId, playback.mimeType, fileName = target.path)
+    }
+
+    private suspend fun resolveNetworkFile(target: WearLaunchTarget.NetworkFile): WearLaunchAddress? {
+        networkSourceRepository.get().getSourceById(target.sourceId) ?: return null
+        val playback = prepareWearNetworkFilePlayback.prepareByUri(
+            sourceId = target.sourceId,
+            uri = target.uri,
+            name = target.name,
+            mimeType = target.mimeType
+        )
+        return WearLaunchAddress.MediaFile(
+            fileId = playback.fileId,
+            mimeType = playback.mimeType.ifBlank { target.mimeType },
+            fileName = target.name
+        )
+    }
+
+    private suspend fun resolveLocalFile(target: WearLaunchTarget.LocalFile): WearLaunchAddress? = when {
+        target.uri.startsWith(CONTENT_URI_PREFIX, ignoreCase = true) -> resolveContentUriFile(target)
+        target.uri.startsWith(FILE_URI_PREFIX, ignoreCase = true) || target.uri.startsWith("/") ->
+            resolveDirectLocalFile(target)
+        else -> null
+    }
+
+    private suspend fun resolveContentUriFile(target: WearLaunchTarget.LocalFile): WearLaunchAddress? {
+        val mediaId = target.uri.substringAfterLast('/').toLongOrNull()
+        val mediaType = if (target.mimeType.startsWith("video/", ignoreCase = true)) {
+            MediaType.VIDEO
+        } else {
+            MediaType.MUSIC
+        }
+        val mediaFile = mediaId?.let { wearMediaRepository.get().getMediaFileById(it, mediaType) }
+        return mediaFile?.let { file ->
+            selectedMediaManager.selectFile(file = file, isNetworkSource = false)
+            WearLaunchAddress.MediaFile(
+                fileId = file.id,
+                mimeType = file.mimeType ?: target.mimeType,
+                fileName = file.name
+            )
+        }
+    }
+
+    private suspend fun resolveDirectLocalFile(target: WearLaunchTarget.LocalFile): WearLaunchAddress? {
+        val file = localFileFor(target.uri)?.takeIf { candidate ->
+            withContext(Dispatchers.IO) { candidate.exists() && candidate.isFile }
+        }
+        return file?.let { existing ->
+            val request = WearFileOpenRequest(path = existing.path, mimeType = target.mimeType)
+            val playback = prepareWearFilePlayback(request)
+            WearLaunchAddress.MediaFile(playback.fileId, playback.mimeType, fileName = target.name)
+        }
+    }
+
+    private fun localFileFor(uri: String): File? = if (uri.startsWith("/")) {
+        File(uri)
+    } else {
+        try {
+            File(URI(uri))
+        } catch (_: URISyntaxException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private companion object {
+        const val CONTENT_URI_PREFIX = "content://"
+        const val FILE_URI_PREFIX = "file:"
     }
 }

@@ -11,11 +11,15 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerTargetRef
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlController
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -158,7 +162,7 @@ class ExternalControlViewModelTest {
             val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet())
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
-            assertEquals("pc-2", viewModel.state.value.newDeviceOffer?.deviceId)
+            assertEquals("pc-2", viewModel.state.value.newDeviceOffer?.device?.deviceId)
             offered.value = setOf("pc-2")
             assertNull(viewModel.state.value.newDeviceOffer)
             collector.cancel()
@@ -169,6 +173,8 @@ class ExternalControlViewModelTest {
         runTest(testDispatcher) {
             val dev1 = SftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
             val dev2 = SftpRendezvousDevice("d2", "Work PC", "fms-windows", e2eKem = "k2")
+            val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
+            val d2Key = RemoteControllerKey("d2", RemoteTransport.SERVER)
             val handler = fakeHandler("status") { true }
             val grantsFlow = MutableStateFlow(
                 listOf(RemoteControllerGrant.defaultFor("d2", "Work PC", listOf(handler.spec))),
@@ -192,16 +198,19 @@ class ExternalControlViewModelTest {
             val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
-            assertEquals("d2", viewModel.state.value.selectedDeviceId)
-            viewModel.selectDevice(null)
-            assertNull(viewModel.state.value.selectedDeviceId)
+            assertEquals(d2Key, viewModel.state.value.selectedControllerKey)
+            viewModel.selectController(null)
+            assertNull(viewModel.state.value.selectedControllerKey)
 
             val groups = RemoteCommandGrantTable.buildGroups(listOf(handler.spec))
             val plan = RemoteCommandGrantTable.planGroupChange(
                 group = groups.single(),
                 targetLevel = RemoteAccessLevel.ASK,
-                targetDevices = listOf("d1" to "Home PC", "d2" to "Work PC"),
-                grantsById = grantsFlow.value.associateBy { it.deviceId },
+                targetControllers = listOf(
+                    RemoteControllerTargetRef(d1Key, "Home PC"),
+                    RemoteControllerTargetRef(d2Key, "Work PC"),
+                ),
+                grantsByKey = grantsFlow.value.associateBy(RemoteControllerGrant::key),
                 allSpecs = listOf(handler.spec),
             )
             viewModel.applyGrantPlan(plan)
@@ -218,6 +227,7 @@ class ExternalControlViewModelTest {
     @Test
     fun `save failure sets tableSaveFailed and keeps undo state unchanged`() = runTest(testDispatcher) {
         val dev1 = SftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
+        val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
         val handler = fakeHandler("status") { true }
         val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
             every { listening } returns flowOf(true)
@@ -241,8 +251,8 @@ class ExternalControlViewModelTest {
         val plan = RemoteCommandGrantTable.planRowChange(
             row = row,
             targetLevel = RemoteAccessLevel.ALWAYS,
-            targetDevices = listOf("d1" to "Home PC"),
-            grantsById = emptyMap(),
+            targetControllers = listOf(RemoteControllerTargetRef(d1Key, "Home PC")),
+            grantsByKey = emptyMap(),
             allSpecs = listOf(handler.spec),
             isAllDevicesMode = true,
         )
@@ -252,6 +262,71 @@ class ExternalControlViewModelTest {
         assertNull(viewModel.state.value.undoState)
         collector.cancel()
     }
+
+    @Test
+    fun `drive-only controller stays selectable and grant removal judges each carrier independently`() =
+        runTest(testDispatcher) {
+            val sharedId = "shared-1"
+            val driveOnlyId = "drive-only"
+            val sharedDev = SftpRendezvousDevice(sharedId, "Laptop", "fms-windows", e2eKem = "k1")
+            val driveDev = SftpRendezvousDevice(driveOnlyId, "Phone", "fms-android", e2eKem = "k2")
+            val handler = fakeHandler("status") { true }
+            val grantsFlow = MutableStateFlow(
+                listOf(
+                    RemoteControllerGrant.defaultFor(sharedId, "Laptop", listOf(handler.spec), RemoteTransport.SERVER),
+                    RemoteControllerGrant.defaultFor(sharedId, "Laptop", listOf(handler.spec), RemoteTransport.VIA_GD),
+                    RemoteControllerGrant.defaultFor(
+                        driveOnlyId,
+                        "Phone",
+                        listOf(handler.spec),
+                        RemoteTransport.VIA_GD,
+                    ),
+                ),
+            )
+            val directoryFlow = MutableStateFlow(
+                ExternalControlDirectory(
+                    devices = listOf(sharedDev),
+                    controllers = listOf(
+                        RemoteControlController(sharedDev, RemoteTransport.SERVER),
+                        RemoteControlController(driveDev, RemoteTransport.VIA_GD),
+                    ),
+                    checked = true,
+                    reachable = true,
+                    complete = true,
+                    driveChecked = true,
+                    driveComplete = true,
+                    driveChangedKeys = setOf(sharedId),
+                ),
+            )
+            val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
+                every { listening } returns flowOf(true)
+                every { grants } returns grantsFlow
+                every { recentLog } returns flowOf(emptyList())
+                every { refusalReofferDismissed } returns flowOf(true)
+                every { optedInViaPrompt } returns flowOf(false)
+                every { offeredDeviceIds } returns flowOf(emptySet())
+            }
+            val directoryManager = mockk<ExternalControlDirectoryManager> {
+                every { observe() } returns directoryFlow
+            }
+            val consent = mockk<RemoteCommandConsentNotifier> {
+                every { prompt } returns MutableStateFlow(null)
+            }
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+            val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+            assertEquals(
+                listOf(
+                    RemoteControllerKey(sharedId, RemoteTransport.SERVER),
+                    RemoteControllerKey(driveOnlyId, RemoteTransport.VIA_GD),
+                ),
+                viewModel.state.value.directory.controllers.map { it.key },
+            )
+            coVerify(exactly = 1) { manage.revoke(sharedId, RemoteTransport.VIA_GD) }
+            coVerify(exactly = 0) { manage.revoke(sharedId, RemoteTransport.SERVER) }
+            coVerify(exactly = 0) { manage.revoke(driveOnlyId, RemoteTransport.VIA_GD) }
+            collector.cancel()
+        }
 
     private fun fakeHandler(name: String, isAvailable: () -> Boolean) = object : RemoteVerbHandler {
         override val spec = RemoteVerbSpec(

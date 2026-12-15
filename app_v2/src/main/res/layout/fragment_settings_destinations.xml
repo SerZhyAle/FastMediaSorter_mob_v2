@@ -793,6 +793,16 @@
                         app:str_helpTitle="@string/tooltip_tourist_title"
                         app:str_helpMessage="@string/tooltip_tourist_message" />
 
+                    <!-- FMSAND-5668: opens the Tourist dashboard tile customization screen. -->
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                        android:id="@+id/rowCustomizeTouristTiles"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:ssr_icon="@drawable/ic_tune"
+                        app:ssr_showChevron="true"
+                        app:ssr_subtitle="@string/tourist_customize_tiles_desc"
+                        app:ssr_title="@string/tourist_customize_tiles_title" />
+
                     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                         android:id="@+id/rowEnableNotes"
                         android:layout_width="match_parent"

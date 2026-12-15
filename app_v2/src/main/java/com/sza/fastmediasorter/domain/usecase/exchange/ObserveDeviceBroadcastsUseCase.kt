@@ -1,11 +1,13 @@
 package com.sza.fastmediasorter.domain.usecase.exchange
 
+import com.google.gson.JsonParser
 import com.sza.fastmediasorter.broadcast.BroadcastMode
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.ExchangeDirectoryRepository
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcast
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcasts
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryListing
+import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -27,8 +29,29 @@ class ObserveDeviceBroadcastsUseCase @Inject constructor(
 
     companion object {
 
+        private const val KEY_TITLE = "title"
+
         // The streams player plays every LIVE-BROADCAST mode; this section exists only where it is built in.
         private val PLAYABLE_MODES = BroadcastMode.entries.mapTo(HashSet()) { it.name }
+
+        /**
+         * Prefers the descriptor's own human-facing title over the outer directory record title so the name
+         * shown in the list matches what direct playback and channel import use (even when an older producer
+         * puts a technical capture source name in the outer record).
+         */
+        internal fun resolveTitle(recordTitle: String?, descriptorJson: String): String? {
+            val descriptorTitle = runCatching {
+                JsonParser.parseString(descriptorJson)
+                    .takeIf { it.isJsonObject }
+                    ?.asJsonObject
+                    ?.get(KEY_TITLE)
+                    ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                    ?.asString
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+            }.getOrNull()
+            return descriptorTitle ?: recordTitle?.trim()?.takeIf { it.isNotEmpty() }
+        }
 
         fun toBroadcasts(listing: ExchangeDirectoryListing) = ExchangeDeviceBroadcasts(
             items = listing.devices.flatMap { device ->
@@ -38,7 +61,7 @@ class ObserveDeviceBroadcastsUseCase @Inject constructor(
                     ExchangeDeviceBroadcast(
                         broadcastId = listed.record.broadcastId,
                         deviceName = device.device?.deviceName,
-                        title = listed.record.title,
+                        title = resolveTitle(listed.record.title, listed.record.descriptorJson),
                         mode = listed.record.mode,
                         playable = listed.playable && listed.record.sealIssue == null,
                         descriptorJson = listed.record.descriptorJson,
@@ -48,7 +71,9 @@ class ObserveDeviceBroadcastsUseCase @Inject constructor(
                 }
             }.sortedWith(compareBy({ it.deviceName.orEmpty().lowercase() }, { it.title.orEmpty().lowercase() })),
             pending = listing.pending,
-            incomplete = listing.unreachableSources.isNotEmpty(),
+            // DEVICE-EXCHANGE item CL: Drive carries files only, never broadcasts, so an unsigned Drive account
+            // must not mark broadcast listings incomplete or suppress directory removal watches.
+            incomplete = (listing.unreachableSources - ExchangeDirectorySource.DRIVE_SOURCE).isNotEmpty(),
             listedSources = listing.listedSources,
         )
     }

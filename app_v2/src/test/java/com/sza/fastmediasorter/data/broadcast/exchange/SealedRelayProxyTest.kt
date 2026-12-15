@@ -5,6 +5,8 @@ import com.google.gson.JsonParser
 import com.sza.fastmediasorter.data.broadcast.auth.BroadcastDigest
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.security.e2e.E2eBytes
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,6 +17,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /** The opening proxy of contract DEVICE-EXCHANGE 27 item DL, fed the relay chunks of `vectors/e2e-v1.json`. */
@@ -78,10 +81,67 @@ class SealedRelayProxyTest {
     }
 
     @Test
-    fun `a relay 410 closes the player connection without a status line`() {
+    fun `a relay 410 reaches the player as 410 Gone, records ENDED, and closes the proxy`() {
         serveHead("410 Gone")
+        val closedLatch = CountDownLatch(1)
+        val opens = AtomicInteger(0)
+        val proxy = newProxy(onClosed = { closedLatch.countDown() }, openCounter = opens)
 
-        assertEquals(0, playerAnswer(newProxy()).size)
+        val answer = String(playerAnswer(proxy), Charsets.US_ASCII)
+
+        assertTrue(answer, answer.startsWith("HTTP/1.1 410 Gone"))
+        assertEquals(BroadcastRefusal.ENDED, BroadcastLoopbackRefusals.forPort(proxy.port))
+        assertTrue(closedLatch.await(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS))
+        assertTrue(proxy.isClosed)
+        assertTrue(runCatching { playerAnswer(proxy) }.isFailure)
+        assertEquals(1, opens.get())
+    }
+
+    @Test
+    fun `a relay 503 reaches the player as 503 Service Unavailable and records NO_PLACE_LEFT`() {
+        serveHead("503 Service Unavailable")
+        val proxy = newProxy()
+
+        val answer = String(playerAnswer(proxy), Charsets.US_ASCII)
+
+        assertTrue(answer, answer.startsWith("HTTP/1.1 503 Service Unavailable"))
+        assertEquals(BroadcastRefusal.NO_PLACE_LEFT, BroadcastLoopbackRefusals.forPort(proxy.port))
+    }
+
+    @Test
+    fun `a relay 404 reaches the player as 404 Not Found, records ENDED, and closes the proxy`() {
+        serveHead("404 Not Found")
+        val closedLatch = CountDownLatch(1)
+        val opens = AtomicInteger(0)
+        val proxy = newProxy(onClosed = { closedLatch.countDown() }, openCounter = opens)
+
+        val answer = String(playerAnswer(proxy), Charsets.US_ASCII)
+
+        assertTrue(answer, answer.startsWith("HTTP/1.1 404 Not Found"))
+        assertEquals(BroadcastRefusal.ENDED, BroadcastLoopbackRefusals.forPort(proxy.port))
+        assertTrue(closedLatch.await(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS))
+        assertTrue(proxy.isClosed)
+        assertEquals(1, opens.get())
+    }
+
+    @Test
+    fun `a sealed relay with the wrong group key answers 403 and records UNTRUSTED_CONNECTION`() {
+        val chunks = relay.getAsJsonArray("chunks").map { it.asJsonObject }
+        serveOnce(chunks.map { E2eBytes.fromB64url(it.get("payload").asString) })
+        val proxy = SealedRelayProxy(
+            label = "test",
+            path = "/v2/b/x/stream",
+            host = "exchange.example",
+            broadcastId = relay.get("broadcastId").asString,
+            groupKey = ByteArray(32),
+        ) {
+            ExchangeConnection(Socket(InetAddress.getLoopbackAddress(), upstream.localPort), "")
+        }.also(closeables::add)
+
+        val answer = String(playerAnswer(proxy), Charsets.US_ASCII)
+
+        assertTrue(answer, answer.startsWith("HTTP/1.1 403 Forbidden"))
+        assertEquals(BroadcastRefusal.UNTRUSTED_CONNECTION, BroadcastLoopbackRefusals.forPort(proxy.port))
     }
 
     @Test
@@ -149,13 +209,18 @@ class SealedRelayProxyTest {
         }
     }
 
-    private fun newProxy(): SealedRelayProxy = SealedRelayProxy(
+    private fun newProxy(
+        onClosed: () -> Unit = {},
+        openCounter: AtomicInteger? = null,
+    ): SealedRelayProxy = SealedRelayProxy(
         label = "test",
         path = "/v2/b/x/stream",
         host = "exchange.example",
         broadcastId = "b-1",
-        groupKey = ByteArray(32),
+        groupKey = ByteArray(KEY_BYTES),
+        onClosed = onClosed,
     ) {
+        openCounter?.incrementAndGet()
         ExchangeConnection(Socket(InetAddress.getLoopbackAddress(), upstream.localPort), "")
     }.also(closeables::add)
 
@@ -225,6 +290,7 @@ class SealedRelayProxyTest {
     private companion object {
         const val VECTORS = "device-exchange/e2e-v1.json"
         const val TIMEOUT_MS = 10_000
+        const val KEY_BYTES = 32
         val CRLF = "\r\n".toByteArray(Charsets.US_ASCII)
         val HEAD_END = "\r\n\r\n".toByteArray(Charsets.US_ASCII)
     }

@@ -41,6 +41,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $projectRoot = $PSScriptRoot | Split-Path | Split-Path
 
 function Resolve-FromRoot([string] $Path) {
@@ -102,7 +103,7 @@ if ($missing.Count -gt 0) {
 foreach ($entry in $targets) {
     $aar = Resolve-FromRoot $entry
     $item = Get-Item -LiteralPath $aar
-    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $aar).Hash.ToLowerInvariant()
+    $hash = Get-FileDoSha256 -Path $aar
 
     Write-Host ("Publishing {0} ({1:N1} MB) to release {2} (--clobber) .." -f $item.Name, ($item.Length / 1MB), $Tag) -ForegroundColor Cyan
     & $ghExe release upload $Tag $aar --clobber

@@ -74,7 +74,15 @@ data class RemoteTargetManifest(
  * The carrier that reaches a target (WINDOW.md C1, REMOTE-CONTROL rule 25): the exchange server when both hold
  * one, else Google Drive when both hold the Drive channel. A Drive answer waits on polling, never instant (rule 24).
  */
-enum class RemoteTransport { SERVER, VIA_GD }
+enum class RemoteTransport(val wire: String) {
+    SERVER("server"),
+    VIA_GD("drive"),
+    ;
+
+    companion object {
+        fun fromWire(value: String?): RemoteTransport? = entries.firstOrNull { it.wire == value }
+    }
+}
 
 /** How one sent command ended, as the controller saw it (REMOTE-CONTROL rule 13). */
 sealed interface RemoteSendOutcome {

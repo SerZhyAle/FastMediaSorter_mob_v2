@@ -45,7 +45,7 @@ class SettingsToggleRow @JvmOverloads constructor(
     private val switchView: MaterialSwitch
     private val iconView: ImageView
     private val titleView: TextView
-    private val subtitleView: TextView
+    internal val subtitleView: TextView
     private val help: HelpRowDelegate
     private val trailingSlot: FrameLayout
     private val textGroup: LinearLayout

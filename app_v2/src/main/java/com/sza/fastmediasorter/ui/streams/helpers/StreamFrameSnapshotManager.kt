@@ -75,6 +75,16 @@ class StreamFrameSnapshotManager(
      */
     var onOutcome: (url: String, ok: Boolean) -> Unit = { _, _ -> }
 
+    /**
+     * Maps a stored tile url to the address the capture actually opens; a null answer means "skip the
+     * capture calmly" - no player, no outcome write, only the ordinary failure cooldown. Unset keeps the
+     * pre-existing behaviour: the stored url opens as-is. The streams grid binds this to the broadcast
+     * endpoint walk so a relayed broadcast captures through the same pinned loopback the player reads;
+     * the cache and [onCaptured]/[onOutcome] stay keyed by the stored url, so a resolved loopback
+     * address never leaks into a repaint key.
+     */
+    var captureUrlResolver: (suspend (String) -> String?)? = null
+
     private val semaphore = Semaphore(MAX_CONCURRENT_CAPTURES)
     private val queue = ConcurrentLinkedQueue<String>()
 
@@ -176,8 +186,20 @@ class StreamFrameSnapshotManager(
             if (synchronized(pending) { url !in pending }) {
                 return@withPermit
             }
+            val resolver = captureUrlResolver
+            val targetUrl = resolver?.invoke(url)
+            Timber.d("FMSAND-5641: capture resolve -> %s", targetUrl ?: "calm-skip")
+            if (resolver != null && targetUrl == null) {
+                // The broadcast walk found nothing openable for this row: skip calmly - no capture and no
+                // outcome write (a trust refusal or a not-yet-on-air relay is not a dead channel), only the
+                // ordinary failure cooldown so the row is not re-probed on every refresh tick.
+                recordCaptureOutcome(url, ok = false)
+                synchronized(pending) { pending.remove(url) }
+                Timber.i("Stream snapshot: no openable broadcast address - calm skip: %s", url)
+                return@withPermit
+            }
             val job = scope.launch {
-                val bitmap = capture(url)
+                val bitmap = capture(url, targetUrl ?: url)
                 recordCaptureOutcome(url, bitmap != null)
                 withContext(Dispatchers.Main) {
                     if (bitmap != null) onCaptured(url)
@@ -203,8 +225,12 @@ class StreamFrameSnapshotManager(
      * the [hostProvider] container, await the first decoded frame (or time out), grab it via
      * [TextureView.getBitmap], cache it, and release. Returns the bitmap, or null on no-host/timeout/error.
      * Everything runs on the main looper: ExoPlayer, the view add/remove, and the getBitmap grab.
+     *
+     * [targetUrl] is the address the player opens; [url] stays the cache and callback key (the stored row
+     * address), so a broadcast capture that goes through a resolved loopback address still repaints the
+     * right tile.
      */
-    suspend fun capture(url: String): Bitmap? = withContext(Dispatchers.Main) {
+    suspend fun capture(url: String, targetUrl: String = url): Bitmap? = withContext(Dispatchers.Main) {
         val host = hostProvider()
         if (host == null) {
             Timber.i("Stream snapshot: no capture host - favicon fallback: %s", url)
@@ -254,7 +280,9 @@ class StreamFrameSnapshotManager(
                 .setMaxOffsetMs(20_000)
                 .setMaxPlaybackSpeed(1.02f)
                 .build()
-            built.setMediaItem(MediaItem.Builder().setUri(url).setLiveConfiguration(liveConfiguration).build())
+            built.setMediaItem(
+                MediaItem.Builder().setUri(targetUrl).setLiveConfiguration(liveConfiguration).build(),
+            )
             built.prepare()
             built.playWhenReady = true
 

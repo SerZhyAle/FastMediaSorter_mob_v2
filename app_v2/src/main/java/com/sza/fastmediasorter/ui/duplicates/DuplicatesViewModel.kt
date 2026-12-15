@@ -351,6 +351,32 @@ class DuplicatesViewModel @Inject constructor(
             else -> emptySet()
         }
 
+    fun onFilesRemovedExternally(removedPaths: Collection<String>) {
+        val removedSet = removedPaths.toSet()
+        if (removedSet.isEmpty()) return
+        val result = _state.value.result ?: return
+        val removedFiles = result.groups.flatMap { it.files }.filter { it.path in removedSet }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            removedFiles.forEach { hashRepository.deleteHashEntry(it) }
+            _state.update { current ->
+                val updatedResult = current.result?.let { oldResult ->
+                    val updatedGroups = oldResult.groups.mapNotNull { group ->
+                        val remaining = group.files.filter { it.path !in removedSet }
+                        if (remaining.size >= 2) group.copy(files = remaining) else null
+                    }
+                    oldResult.copy(
+                        groups = updatedGroups,
+                        totalWastedBytes = updatedGroups.sumOf { it.fileSize * (it.files.size - 1) },
+                    )
+                }
+                current.copy(
+                    result = updatedResult,
+                    selectedFilePaths = current.selectedFilePaths - removedSet,
+                )
+            }
+        }
+    }
+
     fun deleteFile(file: MediaFile, group: DuplicateGroup) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {

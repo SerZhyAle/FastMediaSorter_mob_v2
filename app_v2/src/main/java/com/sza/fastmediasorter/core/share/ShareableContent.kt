@@ -35,10 +35,19 @@ data class ShareableContent(
      * false exports as plain text, null falls back to content auto-detection.
      */
     val noteIsChecklist: Boolean? = null,
+    val containsPhotos: Boolean = false,
 ) {
     /** Content scoped to the first file - used by single-file receivers on a multi-selection (ADR-4). */
     fun single(): ShareableContent =
         if (uris.size <= 1) this else copy(uris = listOf(uris.first()))
+
+    fun hasPhotoContent(): Boolean =
+        !isTextOnly && (
+            containsPhotos ||
+                mediaType == MediaType.IMAGE ||
+                mediaFile?.type == MediaType.IMAGE ||
+                (mime.startsWith("image/") && mime != "image/gif")
+            )
 
     /**
      * True when no local Uri exists yet but a remote [sourcePath] is known - the dispatch layer must

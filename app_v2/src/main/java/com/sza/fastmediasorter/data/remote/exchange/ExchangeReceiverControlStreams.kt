@@ -7,6 +7,11 @@ import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.ExchangeCheckLadder
+import com.sza.fastmediasorter.domain.model.ExchangeCheckRoute
+import com.sza.fastmediasorter.domain.model.ExchangeLocalFailure
+import com.sza.fastmediasorter.domain.model.ExchangeMessage
+import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -76,6 +82,11 @@ class ExchangeReceiverControlStreams internal constructor(
     /** Every cast message and `command-request` or `command-result` read on one of these streams or a lent one. */
     val events: SharedFlow<ExchangeControlEvent> = mutableEvents.asSharedFlow()
 
+    private val mutableStreamHealth = MutableStateFlow<Map<String, ExchangeStreamHealth>>(emptyMap())
+
+    /** Live health of each active receive-only control stream, keyed by entry identity. */
+    val streamHealth: StateFlow<Map<String, ExchangeStreamHealth>> = mutableStreamHealth.asStateFlow()
+
     private val sessions = ConcurrentHashMap<String, DeviceExchangeSession>()
     private val lent = ConcurrentHashMap<String, DeviceExchangeSession>()
     private val connectedSince = ConcurrentHashMap<String, Long>()
@@ -101,7 +112,10 @@ class ExchangeReceiverControlStreams internal constructor(
             }
         } finally {
             // A blocked read ignores cancellation; closing the socket is what lets each loop end.
-            loops.keys.forEach(::release)
+            loops.keys.forEach { identity ->
+                release(identity)
+                mutableStreamHealth.update { it - identity }
+            }
         }
     }
 
@@ -133,6 +147,7 @@ class ExchangeReceiverControlStreams internal constructor(
         connectedEntries[entry.identity] = entry
         connectedSince.putIfAbsent(entry.identity, System.currentTimeMillis())
         lentIds.update { it + entry.identity }
+        mutableStreamHealth.update { it + (entry.identity to ExchangeStreamHealth.Connected) }
         sessions.remove(entry.identity)?.close()
     }
 
@@ -161,6 +176,7 @@ class ExchangeReceiverControlStreams internal constructor(
             val stale = wanted[identity]?.let(::StreamKey) != running.first
             if (stale) {
                 release(identity)
+                mutableStreamHealth.update { it - identity }
                 running.second.cancel()
             }
             stale
@@ -176,6 +192,13 @@ class ExchangeReceiverControlStreams internal constructor(
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
             lentIds.first { entry.identity !in it }
             if (!internetAvailable.value) {
+                mutableStreamHealth.update {
+                    it + (
+                        entry.identity to ExchangeStreamHealth.Unreachable(
+                            ExchangeLocalFailure(ExchangeMessage.UNREACHABLE_SERVER)
+                        )
+                        )
+                }
                 Timber.i("ExchangeReceiverControlStreams: offline, pausing reconnect until network returns")
                 internetAvailable.first { it }
                 backoffMs = INITIAL_BACKOFF_MS
@@ -230,21 +253,28 @@ class ExchangeReceiverControlStreams internal constructor(
         val session = try {
             client.openAuthenticated(entry, ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
         } catch (e: IOException) {
-            return openOutcome(e)
+            return openOutcome(entry.identity, e)
         }
         // Released while the connect was in flight: the read below would otherwise block on a stream nobody wants.
         if (!currentCoroutineContext().isActive) session.close()
         return serve(entry, session)
     }
 
-    private fun openOutcome(failure: IOException): Outcome = when (failure) {
-        is DeviceExchangeNotEnrolledException -> Outcome.TERMINAL
+    private fun openOutcome(identity: String, failure: IOException): Outcome = when (failure) {
+        is DeviceExchangeNotEnrolledException -> {
+            mutableStreamHealth.update {
+                it + (identity to ExchangeStreamHealth.Refused(ExchangeMessage.REASON_NOT_ENROLLED))
+            }
+            Outcome.TERMINAL
+        }
         is DeviceExchangeRefusedException -> {
             Timber.w("ExchangeReceiverControlStreams: refused (%s)", failure.reason)
+            mutableStreamHealth.update { it + (identity to ExchangeStreamHealth.Refused(failure.reason)) }
             if (failure.reason in PERMANENT_REFUSALS) Outcome.TERMINAL else Outcome.RETRY
         }
         is ExchangeCertificateUntrustedException, is ExchangeCertificateChangedException -> {
             Timber.w(failure, "ExchangeReceiverControlStreams: certificate refused")
+            mutableStreamHealth.update { it + (identity to ExchangeStreamHealth.CertificateChanged) }
             Outcome.TERMINAL
         }
         else -> {
@@ -256,6 +286,9 @@ class ExchangeReceiverControlStreams internal constructor(
                 )
             } else {
                 Timber.i(failure, "ExchangeReceiverControlStreams: exchange server unreachable")
+            }
+            mutableStreamHealth.update {
+                it + (identity to ExchangeStreamHealth.Unreachable(ExchangeLocalFailureClassifier.of(failure)))
             }
             Outcome.RETRY
         }
@@ -282,6 +315,7 @@ class ExchangeReceiverControlStreams internal constructor(
                 .toLong() * MILLIS_PER_SECOND
             val pacer = ExchangeKeepalivePacer(intervalMs, clock)
             var keepalive: Job? = null
+            var offlineWatch: Job? = null
             val outcome = try {
                 // Server enforces FirstFrameTimeout after welcome and counts a device online from the first envelope.
                 if (!sendQuietly(session, KEEPALIVE)) {
@@ -289,19 +323,31 @@ class ExchangeReceiverControlStreams internal constructor(
                 } else {
                     Timber.d("FMSAND-5563: receiver control stream sent initial keepalive")
                     keepalive = launch { keepalive(session, pacer) }
+                    offlineWatch = launchInternetLossWatch(this, entry, session)
                     connectedEntries[entry.identity] = entry
                     connectedSince[entry.identity] = System.currentTimeMillis()
+                    mutableStreamHealth.update { it + (entry.identity to ExchangeStreamHealth.Connected) }
                     // DEVICE-EXCHANGE 1.13 item FM: a connected entry is a moment the notes sync runs; no envelope of
                     // the stream says so, so the welcome marker does.
                     deliver(entry, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
                     receiveAll(entry, session, pacer)
                 }
             } finally {
+                offlineWatch?.cancel()
                 keepalive?.cancel()
                 sessions.remove(entry.identity, session)
                 connectedSince.remove(entry.identity)
                 connectedEntries.remove(entry.identity)
                 session.close()
+            }
+            if (pacer.ended && currentCoroutineContext().isActive) {
+                mutableStreamHealth.update {
+                    it + (
+                        entry.identity to ExchangeStreamHealth.Unreachable(
+                            ExchangeLocalFailure(ExchangeMessage.UNREACHABLE_SERVER)
+                        )
+                        )
+                }
             }
             if (outcome == Outcome.WELCOMED && !pacer.isStableSession()) Outcome.SHORT_WELCOMED else outcome
         }
@@ -320,6 +366,13 @@ class ExchangeReceiverControlStreams internal constructor(
                 if (envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
                     val reason = envelope.string(DeviceExchangeEnvelope.KEY_REASON)
                     Timber.w("ExchangeReceiverControlStreams: stream refused (%s)", reason)
+                    mutableStreamHealth.update {
+                        it + (
+                            entry.identity to ExchangeStreamHealth.Refused(
+                                reason ?: DeviceExchangeAccountClient.REASON_UNKNOWN
+                            )
+                            )
+                    }
                     if (reason in PERMANENT_REFUSALS) outcome = Outcome.TERMINAL
                     envelope = null
                 } else {
@@ -333,6 +386,21 @@ class ExchangeReceiverControlStreams internal constructor(
         return outcome
     }
 
+    // Closes a blocked internet-routed socket immediately when all internet transports vanish; LAN routes stay open.
+    private fun launchInternetLossWatch(
+        scope: CoroutineScope,
+        entry: DeviceExchangeAccountEntry,
+        session: DeviceExchangeSession,
+    ): Job? = if (ExchangeCheckLadder.routeOf(entry.host) == ExchangeCheckRoute.INTERNET) {
+        scope.launch {
+            internetAvailable.first { !it }
+            Timber.i("ExchangeReceiverControlStreams: internet lost on live stream, closing socket")
+            session.close()
+        }
+    } else {
+        null
+    }
+
     // Paced in real time (ExchangeKeepalivePacer): the server's window of three intervals runs while the CPU
     // sleeps (7.3).
     private suspend fun keepalive(session: DeviceExchangeSession, pacer: ExchangeKeepalivePacer) {
@@ -342,6 +410,7 @@ class ExchangeReceiverControlStreams internal constructor(
     }
 
     private fun release(identity: String) {
+        mutableStreamHealth.update { it - identity }
         val session = sessions.remove(identity) ?: return
         connectedSince.remove(identity)
         connectedEntries.remove(identity)

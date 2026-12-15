@@ -753,6 +753,17 @@
 -keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.ElevationSource {
     <fields>;
 }
+# FMSAND-5665: the saved-spot store and the watch sync payload carry these enums by name; a rename
+# would make every stored spot unreadable after an update.
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.SpotAltitudeSource {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.SpotAltitudeReference {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.SpotOrigin {
+    <fields>;
+}
 -keepclassmembernames enum com.sza.fastmediasorter.ui.common.support.MediaExchangePortalLinks$Page {
     <fields>;
 }

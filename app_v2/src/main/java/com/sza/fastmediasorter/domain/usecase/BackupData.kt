@@ -36,7 +36,9 @@ data class BackupPayload(
     // S3836: launcher recents, so the list survives an uninstall through the app's own backup.
     val launcherRecents: List<BackupLauncherRecent>? = null,
     // S4238: the exchange account entries as an address, a login and a pin - never a token or a device id.
-    val exchangeAccounts: List<BackupExchangeAccount>? = null
+    val exchangeAccounts: List<BackupExchangeAccount>? = null,
+    // FMSAND-5615: additive section for saved folder auto-sorting rules.
+    val autoSortRules: List<BackupAutoSortRule>? = null
 ) {
     companion object {
         // S1346: v5->v6 - not a payload-shape change but a trust marker for
@@ -717,4 +719,31 @@ data class BackupCookie(
     val secure: Boolean = false,
     val httpOnly: Boolean = false,
     val expiresAtEpochMillis: Long? = null
+)
+
+/** FMSAND-5615: serializable folder auto-sorting rule referencing resources by path+type and exchange id. */
+data class BackupAutoSortRule(
+    val name: String = "",
+    val sourceResourcePath: String = "",
+    val sourceResourceType: String = "LOCAL",
+    val sourceExchangeAccount: String? = null,
+    val sourceExchangeResourceId: String? = null,
+    val priorityOrder: Int = 0,
+    val isEnabled: Boolean = true,
+    val mediaTypesMask: Int = 0,
+    val namePattern: String? = null,
+    val nameMatchMode: String = "CONTAINS",
+    val minSizeBytes: Long? = null,
+    val maxSizeBytes: Long? = null,
+    val minAgeDays: Int? = null,
+    val maxAgeDays: Int? = null,
+    val action: String = "MOVE",
+    val targetResourcePath: String = "",
+    val targetResourceType: String = "LOCAL",
+    val targetExchangeAccount: String? = null,
+    val targetExchangeResourceId: String? = null,
+    val targetSubfolder: String? = null,
+    val subfolderMode: String = "NONE",
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L
 )

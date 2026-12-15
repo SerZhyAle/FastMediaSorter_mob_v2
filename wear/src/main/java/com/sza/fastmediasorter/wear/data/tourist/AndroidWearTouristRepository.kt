@@ -142,14 +142,18 @@ class AndroidWearTouristRepository @Inject constructor(
                 delay(AGE_TICK_INTERVAL_MS)
                 val trip = tripTracker.snapshot.value
                 val grade = tripTracker.slopePercent()
+                val nowMillis = System.currentTimeMillis()
                 updateAndEmit { prev ->
-                    withTrip(prev, trip, grade).copy(
-                        hasLocationPermission = hasLocationPermission(),
-                        hasPreciseLocationPermission = hasFineLocationPermission(),
-                        stepCount = sessionSteps.get(),
+                    withDaylight(
+                        withTrip(prev, trip, grade).copy(
+                            hasLocationPermission = hasLocationPermission(),
+                            hasPreciseLocationPermission = hasFineLocationPermission(),
+                            stepCount = sessionSteps.get(),
+                        ),
+                        nowMillis,
                     )
                 }
-                tripTracker.persistIfDue(System.currentTimeMillis())
+                tripTracker.persistIfDue(nowMillis)
             }
         }
 
@@ -187,6 +191,27 @@ class AndroidWearTouristRepository @Inject constructor(
         )
     }
 
+    private fun withDaylight(state: WearTouristState, nowMillis: Long): WearTouristState {
+        val lat = state.latitude
+        val lon = state.longitude
+        return if (lat == null || lon == null) {
+            state
+        } else {
+            val daylight = WearSolarCalculator.calculateDaylight(
+                latitude = lat,
+                longitude = lon,
+                timestampMillis = nowMillis,
+                tripStartedAtMillis = state.tripStartedAtMillis,
+            )
+            state.copy(
+                sunriseMillis = daylight.sunriseMillis,
+                sunsetMillis = daylight.sunsetMillis,
+                isDaylight = daylight.isDaylight,
+                daylight = daylight,
+            )
+        }
+    }
+
     /** Average speed is distance over moving time, not over clock time: a lunch stop does not slow it. */
     private fun withTrip(state: WearTouristState, trip: WearTripSnapshot, grade: Float?): WearTouristState {
         val movingSeconds = trip.movingMillis / MILLIS_PER_SECOND
@@ -216,20 +241,16 @@ class AndroidWearTouristRepository @Inject constructor(
                     onGpsFix(location, speed, accuracy, updateAndEmit)
                 }
 
-                val solar = WearSolarCalculator.calculateSunriseSunset(
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                )
-
+                val nowMillis = System.currentTimeMillis()
                 updateAndEmit { prev ->
-                    prev.copy(
-                        latitude = location.latitude,
-                        longitude = location.longitude,
-                        speedKmh = speed ?: prev.speedKmh,
-                        sunriseMillis = solar.sunriseMillis,
-                        sunsetMillis = solar.sunsetMillis,
-                        isDaylight = solar.isDaylight,
-                        hasGpsFix = true,
+                    withDaylight(
+                        prev.copy(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            speedKmh = speed ?: prev.speedKmh,
+                            hasGpsFix = true,
+                        ),
+                        nowMillis,
                     )
                 }
             }

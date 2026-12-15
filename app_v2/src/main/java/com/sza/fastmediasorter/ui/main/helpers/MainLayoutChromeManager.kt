@@ -133,6 +133,7 @@ class MainLayoutChromeManager(
         listOf(
             binding.btnAddResource,
             binding.btnFilter,
+            binding.btnUnifiedSearch,
             binding.btnRefresh,
             binding.btnSettings,
             binding.btnToggleView,
@@ -219,6 +220,7 @@ class MainLayoutChromeManager(
         get() = listOf(
             binding.btnAddResource,
             binding.btnFilter,
+            binding.btnUnifiedSearch,
             binding.btnRefresh,
             binding.btnSettings,
             binding.btnToggleView
@@ -311,6 +313,7 @@ class MainLayoutChromeManager(
             binding.btnExit to R.string.exit,
             binding.btnAddResource to R.string.add,
             binding.btnFilter to R.string.search,
+            binding.btnUnifiedSearch to R.string.unified_search_title,
             binding.btnRefresh to R.string.refresh,
             binding.btnSettings to R.string.settings,
             binding.btnToggleView to R.string.toggle_view,
@@ -531,6 +534,7 @@ class MainLayoutChromeManager(
             binding.btnExit,
             binding.btnAddResource,
             binding.btnFilter,
+            binding.btnUnifiedSearch,
             binding.btnRefresh,
             binding.btnMainDropdownMenu,
             binding.btnSettings,
@@ -726,6 +730,7 @@ private fun firstVisibleControlBarView(binding: ActivityMainBinding): View? = li
     binding.btnExit,
     binding.btnAddResource,
     binding.btnFilter,
+    binding.btnUnifiedSearch,
     binding.btnRefresh,
     binding.btnMainDropdownMenu,
     binding.btnSettings,

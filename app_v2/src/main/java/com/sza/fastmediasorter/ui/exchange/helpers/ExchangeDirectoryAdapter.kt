@@ -44,7 +44,11 @@ class ExchangeDirectoryAdapter(
             binding.rowExchangeDirectory.isFocusable = false
             binding.checkExchangeDirectory.isVisible = false
             binding.textExchangeDirectoryTitle.setTypeface(null, Typeface.NORMAL)
+            binding.textExchangeDirectoryDetails.isVisible = true
             when (row) {
+                is ExchangeDirectoryRow.SourceHeader -> bindHeader(
+                    if (row.isDrive) context.getString(R.string.google_drive) else row.label ?: row.sourceKey
+                )
                 is ExchangeDirectoryRow.Device -> bindDevice(context, row)
                 is ExchangeDirectoryRow.Resource -> bindResource(context, row)
                 ExchangeDirectoryRow.AttachedHeader ->
@@ -60,10 +64,12 @@ class ExchangeDirectoryAdapter(
             binding.textExchangeDirectoryTitle.text = title
             binding.textExchangeDirectoryTitle.setTypeface(null, Typeface.BOLD)
             binding.textExchangeDirectoryDetails.text = null
+            binding.textExchangeDirectoryDetails.isVisible = false
         }
 
         private fun bindDevice(context: Context, row: ExchangeDirectoryRow.Device) {
             bindHeader(row.title)
+            binding.textExchangeDirectoryDetails.isVisible = true
             // Item DA of DEVICE-EXCHANGE: a message of the shared table is shown whole, never joined with other text.
             if (row.paused) {
                 binding.textExchangeDirectoryDetails.setText(R.string.exchange_share_paused)
@@ -102,29 +108,6 @@ class ExchangeDirectoryAdapter(
             }
         }
 
-        private fun resourceText(row: ExchangeDirectoryRow.Resource): Int {
-            val access = row.item.access
-            val online = row.item.online
-            val sealNotice = row.item.sealNotice
-            return when {
-                row.asksPin -> R.string.exchange_directory_resource_pin_needed
-                row.attached -> R.string.exchange_directory_resource_attached
-                sealNotice != null -> ExchangeMessageText.what(sealNotice)
-                access == ExchangeResourceAccess.PIN_LOCKED ->
-                    ExchangeMessageText.what(ExchangeMessage.PROTECTION_UNSUPPORTED)
-                access == ExchangeResourceAccess.NO_ACCESS -> R.string.exchange_directory_resource_no_access
-                access == ExchangeResourceAccess.PIN_NO_ACCESS && online && row.signInNeeded ->
-                    R.string.exchange_directory_resource_pin_sign_in
-                access == ExchangeResourceAccess.PIN_NO_ACCESS && online ->
-                    R.string.exchange_directory_resource_no_access
-                !online && row.item.paused -> R.string.exchange_share_paused
-                !online -> R.string.exchange_directory_resource_offline
-                access == ExchangeResourceAccess.PIN_REQUIRED ->
-                    ExchangeMessageText.what(ExchangeMessage.RESOURCE_LOCKED)
-                else -> R.string.exchange_devices_device_online
-            }
-        }
-
         private fun stateText(state: ExchangeAttachmentState): Int = when (state) {
             ExchangeAttachmentState.NO_LONGER_PUBLISHED -> R.string.exchange_directory_no_longer_published
             ExchangeAttachmentState.UNAVAILABLE -> R.string.exchange_directory_unavailable
@@ -134,8 +117,14 @@ class ExchangeDirectoryAdapter(
 
     private object Diff : DiffUtil.ItemCallback<ExchangeDirectoryRow>() {
         override fun areItemsTheSame(oldItem: ExchangeDirectoryRow, newItem: ExchangeDirectoryRow): Boolean = when {
+            oldItem is ExchangeDirectoryRow.SourceHeader && newItem is ExchangeDirectoryRow.SourceHeader ->
+                oldItem.sourceKey == newItem.sourceKey
             oldItem is ExchangeDirectoryRow.Device && newItem is ExchangeDirectoryRow.Device ->
-                oldItem.title == newItem.title
+                if (oldItem.deviceId.isNotEmpty() || newItem.deviceId.isNotEmpty()) {
+                    oldItem.sourceKey == newItem.sourceKey && oldItem.deviceId == newItem.deviceId
+                } else {
+                    oldItem.title == newItem.title
+                }
             oldItem is ExchangeDirectoryRow.Resource && newItem is ExchangeDirectoryRow.Resource ->
                 oldItem.binding == newItem.binding
             oldItem is ExchangeDirectoryRow.Attached && newItem is ExchangeDirectoryRow.Attached ->
@@ -145,5 +134,31 @@ class ExchangeDirectoryAdapter(
 
         override fun areContentsTheSame(oldItem: ExchangeDirectoryRow, newItem: ExchangeDirectoryRow): Boolean =
             oldItem == newItem
+    }
+
+    companion object {
+        // Offline server records omit `access` by contract (DEVICE-EXCHANGE 6.2/7.9), so offline presence must
+        // be checked before `NO_ACCESS` to avoid falsely claiming the device withholds its address.
+        internal fun resourceText(row: ExchangeDirectoryRow.Resource): Int {
+            val access = row.item.access
+            val online = row.item.online
+            val sealNotice = row.item.sealNotice
+            return when {
+                row.asksPin -> R.string.exchange_directory_resource_pin_needed
+                row.attached -> R.string.exchange_directory_resource_attached
+                sealNotice != null -> ExchangeMessageText.what(sealNotice)
+                access == ExchangeResourceAccess.PIN_LOCKED ->
+                    ExchangeMessageText.what(ExchangeMessage.PROTECTION_UNSUPPORTED)
+                !online && row.item.paused -> R.string.exchange_share_paused
+                !online -> R.string.exchange_directory_resource_offline
+                access == ExchangeResourceAccess.NO_ACCESS -> R.string.exchange_directory_resource_no_access
+                access == ExchangeResourceAccess.PIN_NO_ACCESS && row.signInNeeded ->
+                    R.string.exchange_directory_resource_pin_sign_in
+                access == ExchangeResourceAccess.PIN_NO_ACCESS -> R.string.exchange_directory_resource_no_access
+                access == ExchangeResourceAccess.PIN_REQUIRED ->
+                    ExchangeMessageText.what(ExchangeMessage.RESOURCE_LOCKED)
+                else -> R.string.exchange_devices_device_online
+            }
+        }
     }
 }

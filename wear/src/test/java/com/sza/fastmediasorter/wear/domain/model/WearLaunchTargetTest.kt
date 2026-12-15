@@ -59,7 +59,18 @@ class WearLaunchTargetTest {
             WearLaunchTarget.Open(WearTileTargetRef.Favourites),
             WearLaunchTarget.Open(streamTargetRef("http://host.example/live")),
             WearLaunchTarget.Open(resourceRef),
-            WearLaunchTarget.File("/data/user/0/app/files/arrived.mp4", "video/mp4")
+            WearLaunchTarget.File("/data/user/0/app/files/arrived.mp4", "video/mp4"),
+            WearLaunchTarget.NetworkFile(
+                sourceId = "source-1",
+                uri = "smb://192.168.1.10/Music/track.mp3",
+                name = "track.mp3",
+                mimeType = "audio/mpeg"
+            ),
+            WearLaunchTarget.LocalFile(
+                uri = "content://media/external/audio/media/42",
+                name = "local.mp3",
+                mimeType = "audio/mpeg"
+            )
         )
 
         shapes.forEach { shape ->
@@ -129,5 +140,32 @@ class WearLaunchTargetTest {
             "a half-filled target must resolve to nothing rather than to some other address",
             readWearLaunchTarget(intentBackedBy(truncated))
         )
+    }
+
+    @Test
+    fun `a network file target missing sourceId reads back nothing`() {
+        val written = mutableMapOf<String, Any?>()
+        WearLaunchTarget.NetworkFile(
+            sourceId = "src-1",
+            uri = "smb://host/share/song.mp3",
+            name = "song.mp3",
+            mimeType = "audio/mpeg"
+        ).writeTo(intentBackedBy(written))
+        val truncated = written.filterValues { it != "src-1" }.toMutableMap()
+
+        assertNull(readWearLaunchTarget(intentBackedBy(truncated)))
+    }
+
+    @Test
+    fun `a local file target missing mimeType reads back nothing`() {
+        val written = mutableMapOf<String, Any?>()
+        WearLaunchTarget.LocalFile(
+            uri = "content://media/external/video/media/9",
+            name = "clip.mp4",
+            mimeType = "video/mp4"
+        ).writeTo(intentBackedBy(written))
+        val truncated = written.filterValues { it != "video/mp4" }.toMutableMap()
+
+        assertNull(readWearLaunchTarget(intentBackedBy(truncated)))
     }
 }

@@ -290,6 +290,8 @@
 
         <activity android:name=".ui.duplicates.DuplicatesActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <activity android:name=".ui.compare.PhotoCompareActivity" android:exported="false" android:label="@string/compare_screen_title" />
+
         <activity android:name=".ui.streams.StreamsActivity" android:exported="true" android:launchMode="singleTop" android:label="@string/streams_title" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="stateAlwaysHidden" android:parentActivityName=".ui.main.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -322,6 +324,7 @@
         <activity android:name=".ui.game.GameHelpActivity" android:exported="false" android:label="@string/game_help_title" android:configChanges="screenLayout|keyboardHidden" android:parentActivityName=".ui.game.GameActivity" />
 
         <activity android:name=".ui.player.PlayerActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
+        <activity android:name=".ui.trim.ClipTrimActivity" android:exported="false" android:label="@string/clip_trim_title" android:configChanges="keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
 
         <!-- S1549: no orientation|screenSize - the selected tab is restored by the framework, so recreation
              costs nothing and is what makes the thirteen tab fragments resolve their landscape variants. -->
@@ -342,6 +345,8 @@
         <!-- S3365: standalone scheduled-operations program screen; like the siblings, no
              orientation|screenSize - the landscape twin layout handles rotation. -->
         <activity android:name=".ui.scheduledops.ScheduledOperationsActivity" android:exported="false" android:label="@string/scheduled_ops_screen_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
+        <activity android:name=".ui.autosort.AutoSortRulesActivity" android:exported="false" android:label="@string/auto_sort_rules_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
+        <activity android:name=".ui.search.UnifiedSearchActivity" android:exported="false" android:label="@string/unified_search_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
 
         <!-- S1796: no orientation|screenSize in configChanges - the glow layout is orientation-agnostic,
              but absorbing the change would keep stale insets on the corner controls after a rotation. -->
@@ -408,6 +413,9 @@
         <activity android:name=".ui.settings.ticket.TicketComposerActivity" android:exported="false" android:label="@string/ticket_inbox_row_title" android:configChanges="keyboardHidden" android:windowSoftInputMode="adjustResize" android:parentActivityName=".ui.settings.SettingsActivity" />
         <!-- S4184: the Tourist tally counter, opened from its dashboard tile; rotation inflates layout-land. -->
         <activity android:name=".ui.tourist.counter.TouristCounterActivity" android:exported="false" android:label="@string/tourist_tile_counter" android:configChanges="keyboardHidden" android:parentActivityName=".ui.tourist.TouristInfoActivity" />
+        <activity android:name=".ui.tourist.hikes.TouristHikeLogActivity" android:exported="false" android:label="@string/tourist_hike_action_log" android:configChanges="keyboardHidden" android:parentActivityName=".ui.tourist.TouristInfoActivity" />
+        <activity android:name=".ui.tourist.hikes.TouristHikeSummaryActivity" android:exported="false" android:label="@string/tourist_hike_summary_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.tourist.TouristInfoActivity" />
+        <activity android:name=".ui.tourist.customization.TouristTileCustomizationActivity" android:exported="false" android:label="@string/tourist_customize_tiles_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.tourist.TouristInfoActivity" />
 
         <activity android:name=".ui.cameraocr.CameraOcrTranslateActivity" android:exported="false" android:label="@string/setting_camera_ocr_translation_title" android:configChanges="orientation|screenSize|keyboardHidden" android:parentActivityName=".ui.main.MainActivity" android:theme="@style/Theme.FastMediaSorter" />
         <!-- S0754: portrait-locked host; overlay controls rotate by sensor while the layout stays fixed. -->
@@ -751,7 +759,14 @@
         <!-- S4116: Accept / Decline of a cast offered by another device of the account (DEVICE-EXCHANGE 7.8) -->
         <activity android:name=".ui.exchange.ExchangeCastOfferActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />
 
-        <activity android:name=".ui.remotecontrol.ExternalControlActivity" android:exported="false" android:label="@string/external_control_name" android:theme="@style/Theme.FastMediaSorter.NoActionBar" android:parentActivityName=".ui.settings.SettingsActivity" />
+        <!-- Exported for its one action, which opens the window and nothing else (REMOTE-CONTROL 0.21). singleTop: the
+             action sent again shows the open window instead of a second copy above it. -->
+        <activity android:name=".ui.remotecontrol.ExternalControlActivity" android:exported="true" android:launchMode="singleTop" android:label="@string/external_control_name" android:theme="@style/Theme.FastMediaSorter.NoActionBar" android:parentActivityName=".ui.settings.SettingsActivity">
+            <intent-filter>
+                <action android:name="com.sza.fastmediasorter.action.OPEN_EXTERNAL_CONTROL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- S4701: Allow / Decline of a request from another device of the account (REMOTE-CONTROL rule 10) -->
         <activity android:name=".ui.remotecontrol.RemoteCommandConsentActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />

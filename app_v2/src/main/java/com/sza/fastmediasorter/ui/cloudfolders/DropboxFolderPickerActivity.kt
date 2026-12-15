@@ -22,7 +22,8 @@ import timber.log.Timber
 class DropboxFolderPickerActivity : BaseActivity<ActivityDropboxFolderPickerBinding>() {
 
     companion object {
-        const val EXTRA_ACCOUNT_EMAIL = "extra_account_email"
+        /** The account to list and bind: an account id, or the e-mail an older build filed it under. */
+        const val EXTRA_ACCOUNT_KEY = "extra_account_key"
     }
 
     private val viewModel: DropboxFolderPickerViewModel by viewModels()

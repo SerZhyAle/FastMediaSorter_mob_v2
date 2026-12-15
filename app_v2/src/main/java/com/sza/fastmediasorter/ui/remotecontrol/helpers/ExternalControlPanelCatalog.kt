@@ -28,6 +28,9 @@ internal data class ControlPanelGroupSpec(
     val verbs: List<RemoteTargetVerb>,
 )
 
+/** One line of the question before a send; [elementId] is null for a line that names what the person typed. */
+internal data class ConfirmLine(val text: String, val elementId: String? = null)
+
 internal data class ControlPanelSpec(
     val groups: List<ControlPanelGroupSpec>,
     val notAllowed: List<RemoteTargetVerb>,
@@ -88,6 +91,8 @@ internal object ExternalControlPanelCatalog {
     )
 
     private val STANDARD_VERB_CAPTION_RES: Map<String, Int> = mapOf(
+        "device volume-set" to R.string.external_control_verb_volume,
+        "device brightness-set" to R.string.external_control_verb_brightness,
         "device screen-off" to R.string.external_control_verb_screen_off,
         "device keep-awake" to R.string.external_control_verb_keep_awake,
         "device flashlight" to R.string.external_control_verb_flashlight,
@@ -232,7 +237,7 @@ internal object ExternalControlPanelCatalog {
     }
 
     /** Builds the pre-send confirmation body, naming the target folder when the command acts on one. */
-    fun confirmMessage(context: Context, verb: RemoteTargetVerb, args: JsonObject): String? {
+    fun confirmLines(context: Context, verb: RemoteTargetVerb, args: JsonObject): List<ConfirmLine> {
         val folderKey = when {
             args.has(ARG_FOLDER) -> ARG_FOLDER
             args.has(ARG_PATH) -> ARG_PATH
@@ -245,21 +250,24 @@ internal object ExternalControlPanelCatalog {
             ?.asString
             ?.trim()
             ?.takeIf(String::isNotEmpty)
-        val parts = buildList {
+        return buildList {
             if (folder != null) {
+                val wrapped = BidiFormatter.getInstance().unicodeWrap(folder)
+                add(ConfirmLine(context.getString(R.string.external_control_send_folder, wrapped)))
+            }
+            verb.riskClass?.let {
+                val label = context.getString(RemoteDeviceWords.controllerClassLabel(it))
+                add(ConfirmLine(label, ExternalControlElementIds.sendClass(it)))
+            }
+            if (verb.returns == RemoteTargetVerb.RETURNS_AFTER_SIGN_IN) {
                 add(
-                    context.getString(
-                        R.string.external_control_send_folder,
-                        BidiFormatter.getInstance().unicodeWrap(folder),
+                    ConfirmLine(
+                        context.getString(R.string.external_control_restart_returns_after_sign_in),
+                        ExternalControlElementIds.SEND_RESTART_AFTER_SIGN_IN,
                     ),
                 )
             }
-            verb.riskClass?.let { add(context.getString(RemoteDeviceWords.controllerClassLabel(it))) }
-            if (verb.returns == RemoteTargetVerb.RETURNS_AFTER_SIGN_IN) {
-                add(context.getString(R.string.external_control_restart_returns_after_sign_in))
-            }
         }
-        return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
     private const val ARG_FOLDER = "folder"

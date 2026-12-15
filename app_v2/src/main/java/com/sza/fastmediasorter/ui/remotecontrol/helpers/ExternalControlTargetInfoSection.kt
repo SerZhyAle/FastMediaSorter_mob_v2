@@ -59,6 +59,7 @@ internal class ExternalControlTargetInfoSection(
                     list.addView(
                         TextView(context).apply {
                             text = context.getString(R.string.external_control_asks_here)
+                            setContractElementId(ExternalControlElementIds.ASKS_HERE)
                             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
                             setTextColor(
                                 MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant),
@@ -84,7 +85,12 @@ internal class ExternalControlTargetInfoSection(
         container.removeAllViews()
         val visible = if (fullLog) entries else entries.takeLast(RECENT_LIMIT)
         if (visible.isEmpty()) {
-            container.addLogLine(context.getString(R.string.external_control_t5_empty), status = null, divider = false)
+            container.addLogLine(
+                label = context.getString(R.string.external_control_t5_empty),
+                status = null,
+                divider = false,
+                elementId = ExternalControlElementIds.T5_EMPTY,
+            )
         } else {
             val reversed = visible.asReversed()
             reversed.forEachIndexed { index, entry ->
@@ -125,7 +131,12 @@ internal class ExternalControlTargetInfoSection(
         header.setSummary(summary)
     }
 
-    private fun LinearLayout.addLogLine(label: String, status: String?, divider: Boolean) {
+    private fun LinearLayout.addLogLine(
+        label: String,
+        status: String?,
+        divider: Boolean,
+        elementId: String? = null,
+    ) {
         val padV = context.resources.getDimensionPixelSize(R.dimen.margin_small)
         if (divider) {
             addView(
@@ -142,6 +153,7 @@ internal class ExternalControlTargetInfoSection(
                 text = label
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
                 setPadding(0, padV, 0, padV)
+                setContractElementId(elementId)
                 when (status) {
                     RemoteCommandAnswer.STATUS_DONE, RemoteCommandAnswer.STATUS_ACCEPTED -> Unit
                     RemoteCommandAnswer.STATUS_FAILED,

@@ -88,6 +88,7 @@ class ExecuteScheduledOperationUseCaseTest {
             driveLeg,
             mockk(relaxed = true),
             mockk(relaxed = true),
+            mockk(relaxed = true),
         )
         coEvery { driveLeg.producerFor(any()) } returns null
     }

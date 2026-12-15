@@ -615,11 +615,18 @@ class BrowseResourceLoadManager(
         return false
     }
 
-    private fun checkOneDriveAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        if (resolvedOneDriveClient.isAuthenticated()) return true
-        Timber.w("BrowseResourceLoadManager: OneDrive not authenticated - emitting auth required")
-        sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
-        return false
+    private suspend fun checkOneDriveAuth(resource: MediaResource, provider: CloudProvider): Boolean {
+        val credId = resource.credentialsId
+        val authenticated = resolvedOneDriveClient.isAuthenticated() || if (credId != null) {
+            resolvedOneDriveClient.tryRestoreForAccount(credId)
+        } else {
+            resolvedOneDriveClient.tryRestoreFromStorage()
+        }
+        if (!authenticated) {
+            Timber.w("BrowseResourceLoadManager: OneDrive not authenticated - emitting auth required")
+            sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
+        }
+        return authenticated
     }
 
     private fun isAuthError(message: String) =

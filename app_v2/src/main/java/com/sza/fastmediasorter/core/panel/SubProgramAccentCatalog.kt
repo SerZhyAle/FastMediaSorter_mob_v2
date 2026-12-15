@@ -82,6 +82,7 @@ object SubProgramAccentCatalog {
         // shares the panel's tone rather than reading as a separate family.
         InternalRouteCatalog.KEY_ALL_APPS to R.color.color_program_accent_orange,
         InternalRouteCatalog.KEY_SCHEDULED_TASKS to R.color.color_program_accent_orange,
+        InternalRouteCatalog.KEY_AUTO_SORT_RULES to R.color.color_program_accent_orange,
 
         // The screen or the lamp used as a light.
         InternalRouteCatalog.KEY_FRONT_FLASHLIGHT to R.color.color_program_accent_amber,
@@ -124,6 +125,7 @@ object SubProgramAccentCatalog {
 
         // Content the user comes back to.
         InternalRouteCatalog.KEY_FAVORITES to R.color.color_program_accent_purple,
+        InternalRouteCatalog.KEY_UNIFIED_SEARCH to R.color.color_program_accent_purple,
         InternalRouteCatalog.KEY_CONTINUE_READING to R.color.color_program_accent_purple,
         InternalRouteCatalog.KEY_RANDOM_MUSIC to R.color.color_program_accent_purple,
         InternalRouteCatalog.KEY_NOTES to R.color.color_program_accent_purple,

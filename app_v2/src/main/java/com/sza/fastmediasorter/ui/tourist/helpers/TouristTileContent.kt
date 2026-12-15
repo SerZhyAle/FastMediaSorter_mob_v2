@@ -21,6 +21,10 @@ data class TouristTileContent(
     @ColorRes val backgroundRes: Int,
     val visual: HeroVisual,
     val spokenDescription: String,
+    /** FMSAND-5667: optional compact secondary line rendered inside secondary grid tiles. */
+    val tileSubtitle: String? = null,
+    /** FMSAND-5667: true when [tileSubtitle] carries an active low-light cue. */
+    val isLowLightCue: Boolean = false,
 )
 
 /** The card's optional picture; the grid ignores it. */

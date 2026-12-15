@@ -28,6 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if (-not $RepoRoot) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -91,7 +92,7 @@ foreach ($p in $planned) {
         if ($LASTEXITCODE -eq 0 -and $tracked) {
             & git -C $RepoRoot mv -- $p.From $p.To
         } else {
-            Move-Item -LiteralPath $p.From -Destination $p.To
+            Move-FileDoItem -Source $p.From -Destination $p.To -Permanent
         }
     }
 }

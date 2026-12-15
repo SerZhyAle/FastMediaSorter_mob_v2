@@ -385,28 +385,52 @@ class CloudMediaScanner @Inject constructor(
                 }
             }
             CloudProvider.DROPBOX, CloudProvider.ONEDRIVE -> {
-                // For Dropbox: try to restore the specific account linked to this resource
-                if (credentialsId != null && provider == CloudProvider.DROPBOX) {
-                    if (dropboxClient.tryRestoreForAccount(credentialsId)) {
-                        Timber.d("CloudMediaScanner: Dropbox restored for account $credentialsId")
-                        return
-                    }
-                    Timber.w("CloudMediaScanner: Could not restore Dropbox account $credentialsId, falling back")
-                }
-                when (val result = client.authenticate()) {
-                    is AuthResult.Success -> {
-                        Timber.d("Cloud client authenticated: ${result.accountName}")
-                    }
-                    is AuthResult.Error -> {
-                        // Propagate with "Not authenticated" prefix so catch block re-throws to ViewModel
-                        throw IllegalStateException("Not authenticated with $provider. ${result.message}")
-                    }
-                    AuthResult.Cancelled -> {
-                        throw IllegalStateException("Authentication cancelled for $provider")
+                if (!tryRestoreCloudSession(provider, credentialsId)) {
+                    when (val result = client.authenticate()) {
+                        is AuthResult.Success -> {
+                            Timber.d("Cloud client authenticated: ${result.accountName}")
+                        }
+                        is AuthResult.Error -> {
+                            // Propagate with "Not authenticated" prefix so catch block re-throws to ViewModel
+                            throw IllegalStateException("Not authenticated with $provider. ${result.message}")
+                        }
+                        AuthResult.Cancelled -> {
+                            throw IllegalStateException("Authentication cancelled for $provider")
+                        }
                     }
                 }
             }
             null -> throw IllegalStateException("Cloud provider not specified")
+        }
+    }
+
+    private suspend fun tryRestoreCloudSession(provider: CloudProvider, credentialsId: String?): Boolean {
+        return when (provider) {
+            CloudProvider.DROPBOX -> {
+                if (credentialsId != null && dropboxClient.tryRestoreForAccount(credentialsId)) {
+                    Timber.d("CloudMediaScanner: Dropbox restored for account $credentialsId")
+                    true
+                } else {
+                    if (credentialsId != null) {
+                        Timber.w("CloudMediaScanner: Could not restore Dropbox account $credentialsId, falling back")
+                    }
+                    false
+                }
+            }
+            CloudProvider.ONEDRIVE -> {
+                val restored = if (credentialsId != null) {
+                    oneDriveRestClient.tryRestoreForAccount(credentialsId)
+                } else {
+                    oneDriveRestClient.tryRestoreFromStorage()
+                }
+                if (restored) {
+                    Timber.d("CloudMediaScanner: OneDrive restored from MSAL cache")
+                } else {
+                    Timber.w("CloudMediaScanner: Could not restore OneDrive session, falling back")
+                }
+                restored
+            }
+            CloudProvider.GOOGLE_DRIVE -> false
         }
     }
 

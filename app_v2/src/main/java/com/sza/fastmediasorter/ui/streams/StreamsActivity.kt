@@ -10,11 +10,8 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.MenuItemCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
@@ -168,7 +165,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         override fun replayFromTop(session: BroadcastPlaybackSession) = playBroadcast(session.source)
         override fun showUnavailable(session: BroadcastPlaybackSession) = showStreamUnavailable(session.source)
         override fun remove(session: BroadcastPlaybackSession) {
-            viewModel.onRemove(session.source)
+            removeChannel(session.source)
         }
     }
 
@@ -605,8 +602,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 },
             ),
         )
-        // S0778: keep the bottom mini-control above the navigation bar / side cutout under edge-to-edge.
-        inlineAudio.applyWindowInsets()
     }
 
     private fun setupStreamSections() {
@@ -621,9 +616,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             fabScrollToBottom = binding.fabStreamsScrollToBottom,
         )
         scrollButtons.attach()
-        // Same edge-to-edge fix as S0778's miniControl: the bottom scroll-button group is anchored to the
-        // window edge (gravity bottom|end) and otherwise draws under the navigation bar / gesture inset.
-        binding.streamScrollButtonsBottom.applySystemBarInsetPadding(applyLeft = false, applyTop = false)
 
         gridModeManager = StreamGridModeManager(
             recyclerView = binding.rvStreams,
@@ -638,6 +630,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             onToggleIconChanged = ::updateDisplayToggleIcon,
             // S0700: grid frame capture reports reachability (green/amber, never red; not a play).
             onStreamOutcome = { id, ok -> viewModel.recordStreamProbeOutcome(id, ok) },
+            resolveCaptureUrl = broadcastEndpoints::captureUrl,
         )
 
         // S1141: pinned-section RecyclerView + its own grid-mode manager. The display-toggle icon is
@@ -657,6 +650,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             resources = resources,
             onToggleIconChanged = { },
             onStreamOutcome = { id, ok -> viewModel.recordStreamProbeOutcome(id, ok) },
+            resolveCaptureUrl = broadcastEndpoints::captureUrl,
         )
 
         // S4626: one shared manager remembers the three section headers (COLLAPSIBLE-GROUP section 4 rule 7).
@@ -685,6 +679,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             list = binding.streamsDevicesList,
             portalLink = binding.btnDevicesPortal,
             onChosen = deviceBroadcastsViewModel::onBroadcastChosen,
+            onKeep = deviceBroadcastsViewModel::onBroadcastKeepAsChannel,
             onPortalLink = {
                 MediaExchangePortalLinks.open(this, MediaExchangePortalLinks.Page.BROADCAST_RECEIVE)
             },
@@ -823,11 +818,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         binding.btnEmptyAddUrl.setOnClickListener { showSourceDialog(isImport = false) }
         emptyState.bind()
 
-        // The scrolling-view behaviour lets the content run under the navigation bar, over the mini player.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.streamsContent) { view, insets ->
-            view.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
-            insets
-        }
+        // Pad the whole column above systemBars + displayCutout using applySystemBarInsetPadding so
+        // root insets apply immediately after BaseActivity's deferred post {} setupViews(), keeping
+        // collapsed section headers, scroll buttons, and mini player above the navigation bar.
+        binding.streamsContent.applySystemBarInsetPadding(applyTop = false)
 
         // S0637: a home-screen shortcut may have launched this screen to play a specific stream.
         handlePlayIntent(intent)
@@ -1025,6 +1019,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         // the affected rows only, instead of re-emitting the catalog through the filter/sort pass.
         collectOnLifecycle(deviceBroadcastsViewModel.available) { showDeviceBroadcastsSection(it) }
         collectOnLifecycle(deviceBroadcastsViewModel.state) { deviceBroadcasts.render(it) }
+        collectOnLifecycle(deviceBroadcastsViewModel.playRequests) { source -> onPlay(source) }
         collectOnLifecycle(deviceBroadcastsViewModel.messages) { messageRes ->
             Toast.makeText(this, messageRes, Toast.LENGTH_LONG).show()
         }
@@ -1548,7 +1543,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     viewModel.onHide(source)
                     Toast.makeText(this, R.string.streams_channel_hidden_toast, Toast.LENGTH_SHORT).show()
                 },
-                onDeleteConfirmed = { viewModel.onRemove(source) },
+                onDeleteConfirmed = { removeChannel(source) },
                 onKeep = {},
             ),
         )
@@ -1590,7 +1585,16 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     private fun confirmRemove(source: StreamSourceEntity) {
         // S1424: the dialog itself moved to a shared object so the launcher desktop asks the same
         // question instead of a copy of it.
-        StreamRemoveConfirmation.show(this, source.title) { viewModel.onRemove(source) }
+        StreamRemoveConfirmation.show(this, source.title) { removeChannel(source) }
+    }
+
+    private fun removeChannel(source: StreamSourceEntity) {
+        if (inlineAudio.playingId == source.id) {
+            broadcastEnd.onStopAll()
+            inlineAudio.stop()
+            clearStreamResume()
+        }
+        viewModel.onRemove(source)
     }
 
     private fun showSourceDialog(isImport: Boolean) {

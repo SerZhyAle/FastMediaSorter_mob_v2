@@ -28,7 +28,7 @@
 
     Hermetic where it can be: both journals live under temp/S2400/archive-tests/<run>/ through
     $env:FMS_SPEC_CATALOG_DIR, and the archive FOLDER resolves beside the archive journal, so
-    nothing lands in PLAN/archive/; $env:FMS_SKIP_RELEASE_QUEUE keeps the release files unwritten.
+    nothing lands in PLAN/DONE/; $env:FMS_SKIP_RELEASE_QUEUE keeps the release files unwritten.
     The fixture .md files themselves sit in the real PLAN/ for the seconds the suite runs, because
     Assert-Record only accepts a `PLAN/` file path and _lib.ps1 deliberately does not redirect the
     repo root (S1534) - every one is removed in the finally block. Ids S9968-S9979 are never live.
@@ -141,7 +141,7 @@ try {
     Assert-That "A6. active journal keeps every untouched fixture" ($act.Count -eq 7) "rows: $($act.Count)"
     $movedOk = (Test-Path (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md')) -and -not (Test-Path (Join-Path $planDir 'S9970_s2400-fixture-s9970.md'))
     Assert-That "A7. spec file moved into the sandbox archive folder" $movedOk
-    Assert-That "A8. nothing landed in the production PLAN/archive" (-not (Test-Path (Join-Path $repoRoot 'PLAN/archive/S9970_s2400-fixture-s9970.md')))
+    Assert-That "A8. nothing landed in the production PLAN/DONE" (-not (Test-Path (Join-Path $repoRoot 'PLAN/DONE/S9970_s2400-fixture-s9970.md')))
     $movedHeader = Get-Content -LiteralPath (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md') -Raw
     Assert-That "A9. moved file header reads Archived" ($movedHeader -match '\*\*Status:\*\* Archived') $movedHeader
 

@@ -4,16 +4,22 @@ import com.sza.fastmediasorter.broadcast.WatchCameraSessionAnnouncer
 import com.sza.fastmediasorter.data.wear.WatchFaceInstallRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearFileTransferRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearPhoneBatteryReportSender
+import com.sza.fastmediasorter.data.wear.WearTouristSpotSyncPublisher
+import com.sza.fastmediasorter.data.wear.WearTouristTileSyncPublisher
 import com.sza.fastmediasorter.data.wear.WearWatchBatteryReportRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearWatchMediaScannerImpl
 import com.sza.fastmediasorter.data.wear.WearableDataLayerRepositoryImpl
 import com.sza.fastmediasorter.domain.repository.PhoneBatteryReportSender
+import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
+import com.sza.fastmediasorter.domain.repository.TouristTileSyncPublisher
 import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
 import com.sza.fastmediasorter.domain.repository.WatchFaceInstallRepository
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.scanner.WearWatchMediaScanner
+import com.sza.fastmediasorter.domain.tourist.WatchHikeInbox
 import com.sza.fastmediasorter.service.WearCameraSessionAnnouncer
+import com.sza.fastmediasorter.service.WearTouristHikeReceiver
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -73,4 +79,22 @@ abstract class WearModule {
     abstract fun bindWatchBatteryReportRepository(
         impl: WearWatchBatteryReportRepositoryImpl
     ): WatchBatteryReportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTouristSpotSyncPublisher(
+        impl: WearTouristSpotSyncPublisher
+    ): TouristSpotSyncPublisher
+
+    @Binds
+    @Singleton
+    abstract fun bindWatchHikeInbox(
+        impl: WearTouristHikeReceiver
+    ): WatchHikeInbox
+
+    @Binds
+    @Singleton
+    abstract fun bindTouristTileSyncPublisher(
+        impl: WearTouristTileSyncPublisher
+    ): TouristTileSyncPublisher
 }

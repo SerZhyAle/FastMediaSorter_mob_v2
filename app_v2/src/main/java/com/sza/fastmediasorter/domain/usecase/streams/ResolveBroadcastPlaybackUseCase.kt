@@ -37,7 +37,7 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
 ) {
 
     sealed interface Playback {
-        data class Playable(val url: String) : Playback
+        data class Playable(val url: String, val targetLatencyMs: Long? = null) : Playback
 
         /** A server answered with a certificate neither the descriptor's pin nor the platform accepts. */
         data class TrustRefused(val server: String) : Playback
@@ -60,11 +60,17 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
      * whose stored broadcast pair the played address answers a protected broadcast's challenge with (item M).
      */
     suspend operator fun invoke(url: String, endpoints: String?, streamId: String? = null): Playback {
-        if (endpoints == null) {
-            return if (BroadcastExchangeEndpoints.isExchangeUrl(url)) Playback.Unreachable else Playback.Playable(url)
-        }
         val pair = streamId?.let { passwords.get(it) }
             ?.let { stored -> stored.password?.let { BroadcastCredentialPair(stored.user, it) } }
+            ?: streamId?.let(BroadcastPlaybackPairs::forStream)
+        if (endpoints == null) {
+            return if (BroadcastExchangeEndpoints.isExchangeUrl(url)) {
+                Playback.Unreachable
+            } else {
+                if (pair != null) BroadcastPlaybackPairs.bind(url, pair)
+                Playback.Playable(url)
+            }
+        }
         val waitUntil = streamId?.let { pendingStore.untilMs(it) }
         val now = System.currentTimeMillis()
         val playback = withContext(ioDispatcher) {
@@ -84,6 +90,11 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
     fun closeBridgeOf(playedUrl: String) {
         val uri = Uri.parse(playedUrl)
         if (uri.host == BroadcastExchangeEndpoints.LOOPBACK_HOST && uri.port > 0) bridges.closePort(uri.port)
+    }
+
+    /** Closes every loopback bridge currently open for [broadcastId]. */
+    fun closeBridgesForBroadcast(broadcastId: String) {
+        bridges.closeByBroadcastId(broadcastId)
     }
 
     // S4247: the relay of a broadcast that has not started still passes the TLS probe, so its start is asked of
@@ -118,7 +129,10 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
             val outcome = attempt(endpoint)
             // Item AF: the relay and the tunnel of one list answer for the same broadcast on the same server, so a
             // relay that no longer knows it ends the walk - a tunnel behind it would only fail inside the player.
-            if (outcome is Playback.Playable && endpoint.isEndedRelay()) break
+            if (outcome is Playback.Playable && endpoint.isEndedRelay()) {
+                closeBridgeOf(outcome.url)
+                break
+            }
             when (outcome) {
                 is Playback.Playable -> return outcome.also { BroadcastPlaybackPairs.bind(it.url, pair) }
                 is Playback.TrustRefused -> refusedBy = refusedBy ?: outcome.server
@@ -140,11 +154,23 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
 
     private fun attempt(endpoint: BroadcastExchangeEndpoint): Playback = when (endpoint) {
         is BroadcastExchangeEndpoint.Lan ->
-            if (probe.lanAnswers(endpoint.url)) Playback.Playable(endpoint.url) else Playback.Unreachable
-        is BroadcastExchangeEndpoint.Relay -> exchange(endpoint.server, endpoint.certFingerprint) {
+            if (probe.lanAnswers(endpoint.url)) {
+                Playback.Playable(endpoint.url, endpoint.targetLatencyMs)
+            } else {
+                Playback.Unreachable
+            }
+        is BroadcastExchangeEndpoint.Relay -> exchange(
+            endpoint.server,
+            endpoint.certFingerprint,
+            endpoint.targetLatencyMs,
+        ) {
             relayUrl(endpoint)
         }
-        is BroadcastExchangeEndpoint.Tunnel -> exchange(endpoint.server, endpoint.certFingerprint) {
+        is BroadcastExchangeEndpoint.Tunnel -> exchange(
+            endpoint.server,
+            endpoint.certFingerprint,
+            endpoint.targetLatencyMs,
+        ) {
             BroadcastExchangeEndpoints.rewriteInner(endpoint.inner, bridges.tunnelPort(endpoint))
         }
     }
@@ -162,15 +188,20 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
         }
     }
 
-    private fun exchange(server: ExchangeServer, pin: String?, playUrl: () -> String?): Playback =
+    private fun exchange(
+        server: ExchangeServer,
+        pin: String?,
+        targetLatencyMs: Long,
+        playUrl: () -> String?,
+    ): Playback =
         when (probe.exchangeAnswers(server, pin)) {
             ExchangeAnswer.TRUST_REFUSED -> Playback.TrustRefused(server.label)
             ExchangeAnswer.UNREACHABLE -> Playback.Unreachable
-            ExchangeAnswer.TRUSTED -> bridged(server.label, playUrl)
+            ExchangeAnswer.TRUSTED -> bridged(server.label, targetLatencyMs, playUrl)
         }
 
-    private fun bridged(server: String, playUrl: () -> String?): Playback = try {
-        playUrl()?.let(Playback::Playable) ?: Playback.Unreachable
+    private fun bridged(server: String, targetLatencyMs: Long, playUrl: () -> String?): Playback = try {
+        playUrl()?.let { Playback.Playable(it, targetLatencyMs) } ?: Playback.Unreachable
     } catch (e: IOException) {
         Timber.w("ResolveBroadcastPlaybackUseCase: no loopback bridge for %s - %s", server, e.javaClass.simpleName)
         Playback.Unreachable

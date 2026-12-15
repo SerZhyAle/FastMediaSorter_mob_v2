@@ -20,6 +20,8 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -43,6 +45,7 @@ class DeviceExchangeAccountRepositoryTest {
     private val client = mockk<DeviceExchangeAccountClient>()
     private val pins = mockk<ExchangeResourcePinStore>(relaxed = true)
     private val resourceDao = mockk<ResourceDao>(relaxed = true)
+    private val remoteControl = mockk<RemoteControlRepository>(relaxed = true)
     private val enrollment = DeviceExchangeEnrollment("Pixel", "2.6.0", listOf("resource-consumer"))
     private val password = DeviceExchangeCredential.Password("secret-value")
 
@@ -54,6 +57,7 @@ class DeviceExchangeAccountRepositoryTest {
             pins,
             resourceDao,
             InMemoryE2eKeyStore(),
+            remoteControl,
             StandardTestDispatcher(testScheduler),
         )
 
@@ -69,6 +73,20 @@ class DeviceExchangeAccountRepositoryTest {
         val held = store.snapshot().single()
         assertEquals(first.deviceId, held.deviceId)
         assertEquals(ANNOUNCED, held.publicEndpoint)
+    }
+
+    @Test
+    fun `removing last exchange account revokes server remote-control grants without touching Drive`() = runTest {
+        coEvery { client.revokeOwnDevice(any()) } returns Unit
+        enrollAnswers(enrolled())
+        val repository = repository()
+
+        repository.enroll(SERVER_A, LOGIN, null, password, enrollment)
+        val entry = store.snapshot().single()
+        repository.remove(entry)
+
+        coVerify(exactly = 1) { remoteControl.revokeCarrier(RemoteTransport.SERVER) }
+        coVerify(exactly = 0) { remoteControl.revokeCarrier(RemoteTransport.VIA_GD) }
     }
 
     @Test
@@ -218,7 +236,7 @@ class DeviceExchangeAccountRepositoryTest {
     fun `an enrollment keeps the features and the account kind it was answered with`() = runTest {
         enrollAnswers(
             DeviceExchangeEnrollResult.Enrolled(
-                DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, listOf("clipboard"), null, accountKind = "member")
+                DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, listOf("clipboard"), "26.12.1", accountKind = "member")
             )
         )
 
@@ -227,6 +245,7 @@ class DeviceExchangeAccountRepositoryTest {
         val held = store.snapshot().single()
         assertEquals(listOf("clipboard"), held.features)
         assertEquals("member", held.accountKind)
+        assertEquals("26.12.1", held.serverVersion)
     }
 
     @Test
@@ -252,6 +271,10 @@ class DeviceExchangeAccountRepositoryTest {
 
         assertEquals(1, afterUnchanged)
         assertEquals("member", store.snapshot().single().accountKind)
+
+        repository.rememberWelcome(entry, unchanged.copy(serverVersion = "26.12.2"))
+
+        assertEquals("26.12.2", store.snapshot().single().serverVersion)
     }
 
     @Test

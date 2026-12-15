@@ -416,6 +416,15 @@ class NetworkErrorClassifierTest {
         assertFalse(NetworkErrorClassifier.isTransient(classified))
     }
 
+    @Test
+    fun `invalid SFTP path classifies as non-transient NetworkInvalidResourceException`() {
+        val detailed = NetworkErrorClassifier.classifyDetailedSilently(Exception("Invalid SFTP path format"))
+
+        assertTrue(detailed.exception is NetworkInvalidResourceException)
+        assertFalse(detailed.usedFallback)
+        assertFalse(NetworkErrorClassifier.isTransient(detailed.exception))
+    }
+
     private companion object {
         const val JSCH_PRE_BANNER_CLOSE = "connection is closed by foreign host"
     }

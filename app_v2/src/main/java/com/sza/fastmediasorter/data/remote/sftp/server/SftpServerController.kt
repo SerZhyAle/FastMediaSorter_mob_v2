@@ -321,6 +321,7 @@ class SftpServerController @Inject constructor(
     private fun watchRoots() {
         rootsJob?.cancel()
         rootsJob = appScope.launch(ioDispatcher) {
+            var initial = true
             settingsStore.values
                 .map { config: SftpServerConfig -> config.rootUris }
                 .distinctUntilChanged()
@@ -328,7 +329,13 @@ class SftpServerController @Inject constructor(
                     val resolved = resolveRoots(uris)
                     // Under the mutex: a resolve still running when stopLocked cleared the roots
                     // must not bring them back for a server that no longer runs.
-                    mutex.withLock { if (server != null) roots = resolved }
+                    mutex.withLock {
+                        if (server != null) {
+                            roots = resolved
+                            if (!initial) restartTunnel()
+                        }
+                    }
+                    initial = false
                 }
         }
     }

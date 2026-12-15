@@ -437,4 +437,14 @@
     <string name="exchange_file_inbox_received_multiple">Received %1$d files from %2$s</string>
     <string name="exchange_file_inbox_received_body_single">%1$s saved to incoming folder</string>
     <string name="exchange_file_inbox_received_body_multiple">Saved to incoming folder: %1$s</string>
+    <string name="exchange_devices_device_folders_hint">Folders shared by this device are added under Add - From my devices.</string>
+    <string name="exchange_devices_open_from_my_devices">Open \"From my devices\"</string>
+    <string name="exchange_admin_invitation_expected_login">Expected login: %1$s</string>
+    <string name="exchange_admin_invitation_used_by">Used by %1$s</string>
+    <string name="exchange_admin_limit_clipboard_display">Clipboard size</string>
+    <string name="exchange_step_operator_self">Check on the server computer that it is on and awake, the exchange server is started, and the address is reachable.</string>
+    <string name="streams_device_broadcast_keep">Save as channel</string>
+    <string name="streams_device_broadcast_mode_video_only">Video only</string>
+    <string name="streams_device_broadcast_mode_video_audio">Video + audio</string>
+    <string name="exchange_failure_reverify_sign_in">Confirm and sign in again</string>
 </resources>

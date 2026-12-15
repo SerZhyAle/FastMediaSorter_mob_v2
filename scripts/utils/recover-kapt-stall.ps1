@@ -37,6 +37,7 @@ $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..").Path
 $gradleWrapper = Join-Path $projectRoot "gradlew.bat"
 . (Join-Path $projectRoot "scripts/utils/agent-lock.ps1")
+. (Join-Path $projectRoot "scripts/utils/filedo-cli.ps1")
 
 if (-not (Test-Path -Path $gradleWrapper)) {
     Write-Host "Error: gradlew.bat not found at $gradleWrapper" -ForegroundColor Red
@@ -54,7 +55,7 @@ function Remove-PathIfExists {
     $absolutePath = Join-Path $projectRoot $RelativePath
     if (Test-Path -Path $absolutePath) {
         Write-Host "Removing $RelativePath" -ForegroundColor DarkGray
-        Remove-Item -Path $absolutePath -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $absolutePath -Permanent -IgnoreErrors
         return $true
     }
 

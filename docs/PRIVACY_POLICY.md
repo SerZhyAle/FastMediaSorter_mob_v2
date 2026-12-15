@@ -4,7 +4,7 @@ title: "Privacy Policy for Fast Media Sorter & Organizer"
 description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.12.13 19:00</sub>
+<sub class="doc-stamp">26.12.15 15:10</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
@@ -39,6 +39,8 @@ Fast Media Sorter & Organizer accesses the following data **only on your device 
    - A GNSS track only while you turn on its separate setting and keep the Monitor's Satellites screen open
    - Stored on your device; it does not start in the background or leave the app unless you explicitly share its file
    - The Tourist dashboard reads your location only while its screen is open to display coordinates, speed, altitude and sunrise/sunset times; it stays on the device and never leaves the app
+   - Places you save in the Tourist dashboard are stored on this device, are left out of backups and transfers to a new device, and are copied only to your own paired watch
+   - Hikes you save in the Tourist dashboard hold no coordinates, stay on your device, are left out of backups and transfers to a new device, and travel from your watch to your phone only between your own paired devices
    - The desktop map gadgets turn your position into a map-tile address and ask an online map service for the picture of that tile, and ask Android for the name of the place. That is the only case where your position leaves the device; it is used for the request and not stored by us
 
 5. **Exchange Between Your Devices (Optional - exchange server, Google Drive, live broadcast)**

@@ -54,8 +54,16 @@ import json
 import os
 import sys
 
+def _default_play_key_path():
+    root = os.environ.get("SZA_SECRETS_ROOT") or os.path.join(os.path.expanduser("~"), ".sza", "secrets")
+    vault = os.path.join(root, "FastMediaSorter_mob_v2", "play-console-key.json")
+    if os.path.isfile(vault):
+        return vault
+    return os.path.join(".secrets", "play-console-key.json")
+
+
 PACKAGE_NAME = "com.sza.fastmediasorter"
-KEY_PATH = os.path.join(".secrets", "play-console-key.json")
+KEY_PATH = _default_play_key_path()
 SCOPE = "https://www.googleapis.com/auth/playdeveloperreporting"
 DAILY_ZONE = "America/Los_Angeles"
 PLAY_PERMISSION = "View app information and download bulk reports (read-only)"

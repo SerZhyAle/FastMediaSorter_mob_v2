@@ -250,6 +250,25 @@
       }
     },
     {
+      "url": "https://serzhyale.github.io/sza-windows-suite/",
+      "name": "SZA Windows Suite",
+      "caption": {
+        "en": "Windows application catalog and installer",
+        "ru": "Каталог и установщик приложений Windows",
+        "uk": "Каталог і встановлювач програм Windows",
+        "zh-hans": "Windows 应用目录与安装器",
+        "hi": "Windows एप्लिकेशन कैटलॉग और इंस्टॉलर",
+        "es": "Catálogo e instalador de aplicaciones Windows",
+        "fr": "Catalogue et installateur d’applications Windows",
+        "ar": "دليل ومثبت تطبيقات Windows",
+        "bn": "Windows অ্যাপ্লিকেশন ক্যাটালগ ও ইনস্টলার",
+        "pt": "Catálogo e instalador de aplicativos Windows",
+        "ur": "Windows ایپلیکیشن کیٹلاگ اور انسٹالر",
+        "de": "Windows-App-Katalog und Installer",
+        "it": "Catalogo e installer di app Windows"
+      }
+    },
+    {
       "url": "https://sza.od.ua",
       "name": "SZA",
       "caption": {

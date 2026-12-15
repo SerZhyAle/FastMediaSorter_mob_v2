@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Stream publisher module: liveness probes that classify each catalog row before pruning.
 #>
@@ -430,10 +430,50 @@ function Get-CapturedFrameKinds {
     return $result
 }
 
-function Invoke-SignalProbe {
+function Get-UnknownRetrySettings {
+    param(
+        [Parameter(Mandatory = $true)][int]$BaseThrottle,
+        [Parameter(Mandatory = $true)][int]$BaseTimeoutSec,
+        [int]$BaseCaptureTimeoutSec = 20,
+        [int]$RetryThrottle = 8,
+        [int]$RetryTimeoutSec = 18
+    )
+    [pscustomobject]@{
+        Throttle          = [Math]::Max(1, [Math]::Min($BaseThrottle, $RetryThrottle))
+        TimeoutSec        = [Math]::Max($BaseTimeoutSec + 4, $RetryTimeoutSec)
+        CaptureTimeoutSec = [Math]::Max($BaseCaptureTimeoutSec + 6, $RetryTimeoutSec + 8)
+    }
+}
+
+function Merge-SignalProbeRetryResults {
+    param(
+        [Parameter(Mandatory = $true)][object[]]$InitialRows,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$RetryRows
+    )
+    $retryByUrl = @{}
+    foreach ($r in $RetryRows) {
+        $retryByUrl[[string]$r.url] = $r
+    }
+    $merged = [System.Collections.Generic.List[object]]::new()
+    foreach ($row in $InitialRows) {
+        $u = [string]$row.url
+        if ([string]$row.liveness_status -eq 'unknown' -and $retryByUrl.ContainsKey($u)) {
+            $merged.Add($retryByUrl[$u])
+        }
+        else {
+            $merged.Add($row)
+        }
+    }
+    return @($merged)
+}
+
+function Invoke-SignalProbePass {
     param(
         [Parameter(Mandatory = $true)][object[]]$Rows,
-        [string]$Activity = 'Signal probe'
+        [string]$Activity = 'Signal probe',
+        [int]$PassThrottle = $Throttle,
+        [int]$PassTimeoutSec = $SignalTimeoutSec,
+        [int]$PassCaptureTimeoutSec = $PreviewCaptureTimeoutSec
     )
 
     if (-not $Rows -or $Rows.Count -eq 0) { return @() }
@@ -476,22 +516,22 @@ function Invoke-SignalProbe {
     if ($captureDir) { $framesBefore = @(Get-ChildItem $captureDir -Filter '*.png' -ErrorAction SilentlyContinue).Count }
 
     Write-Host ("{0} {1} URLs across {2} provider(s), interleaved (throttle {3}, timeout {4}s, pull up to {5} KB, media check {6}) .." -f `
-            $Activity, $Rows.Count, $providerCount, $Throttle, $SignalTimeoutSec, [int]($SignalBytes / 1024),
+            $Activity, $Rows.Count, $providerCount, $PassThrottle, $PassTimeoutSec, [int]($SignalBytes / 1024),
             $(if ($captureExe) { 'capture-first, then ffprobe' } elseif ($ffprobeExe) { 'ffprobe' } else { 'BYTES ONLY' })) -ForegroundColor Yellow
 
-    $probeJob = $ordered | ForEach-Object -ThrottleLimit $Throttle -Parallel {
+    $probeJob = $ordered | ForEach-Object -ThrottleLimit $PassThrottle -Parallel {
         ${function:Get-MediaStreamKinds} = $using:mediaProbeDef
         ${function:Get-CapturedFrameKinds} = $using:frameCaptureDef
         ${function:Get-PreviewFrameFile} = $using:previewPathDef
         $row      = $_
-        $timeout  = $using:SignalTimeoutSec
+        $timeout  = $using:PassTimeoutSec
         $maxBytes = $using:SignalBytes
         $minBytes = $using:SignalMinBytes
         $ua2      = $using:ua
         $ffprobe  = $using:ffprobeExe
         $capExe   = $using:captureExe
         $capDir   = $using:captureDir
-        $capSec   = $using:PreviewCaptureTimeoutSec
+        $capSec   = $using:PassCaptureTimeoutSec
         $url      = ([string]$row.url).Trim()
         $fmt      = ([string]$row.format).ToLowerInvariant()
         $proto    = ([string]$row.protocol).ToUpperInvariant()
@@ -774,5 +814,44 @@ function Invoke-SignalProbe {
     }
 
     return $probed
+}
+
+function Invoke-SignalProbe {
+    param(
+        [Parameter(Mandatory = $true)][object[]]$Rows,
+        [string]$Activity = 'Signal probe'
+    )
+
+    if (-not $Rows -or $Rows.Count -eq 0) { return @() }
+
+    $firstPass = @(Invoke-SignalProbePass -Rows $Rows -Activity $Activity `
+            -PassThrottle $Throttle -PassTimeoutSec $SignalTimeoutSec -PassCaptureTimeoutSec $PreviewCaptureTimeoutSec)
+
+    $skipRetry = (Get-Variable -Name SkipUnknownRetry -ErrorAction SilentlyContinue)?.Value -eq $true
+    if ($skipRetry) { return $firstPass }
+
+    $unknownRows = @($firstPass | Where-Object { $_.liveness_status -eq 'unknown' })
+    if ($unknownRows.Count -eq 0) { return $firstPass }
+
+    $retryThrottleVar = (Get-Variable -Name UnknownRetryThrottle -ErrorAction SilentlyContinue)?.Value
+    $retryTimeoutVar = (Get-Variable -Name UnknownRetryTimeoutSec -ErrorAction SilentlyContinue)?.Value
+    $retryThrottle = if ($null -ne $retryThrottleVar -and [int]$retryThrottleVar -gt 0) { [int]$retryThrottleVar } else { 8 }
+    $retryTimeout = if ($null -ne $retryTimeoutVar -and [int]$retryTimeoutVar -gt 0) { [int]$retryTimeoutVar } else { 18 }
+
+    $cfg = Get-UnknownRetrySettings -BaseThrottle $Throttle -BaseTimeoutSec $SignalTimeoutSec `
+        -BaseCaptureTimeoutSec $PreviewCaptureTimeoutSec -RetryThrottle $retryThrottle -RetryTimeoutSec $retryTimeout
+    Write-Host ("{0}: retrying {1} unknown row(s) slower (throttle {2}, timeout {3}s, capture {4}s) .." -f `
+            $Activity, $unknownRows.Count, $cfg.Throttle, $cfg.TimeoutSec, $cfg.CaptureTimeoutSec) -ForegroundColor DarkYellow
+    $retried = @(Invoke-SignalProbePass -Rows $unknownRows -Activity ("{0} (unknown retry)" -f $Activity) `
+            -PassThrottle $cfg.Throttle -PassTimeoutSec $cfg.TimeoutSec -PassCaptureTimeoutSec $cfg.CaptureTimeoutSec)
+    $merged = @(Merge-SignalProbeRetryResults -InitialRows $firstPass -RetryRows $retried)
+
+    $resolvedAlive = @($retried | Where-Object { $_.liveness_status -eq 'alive' }).Count
+    $resolvedDead = @($retried | Where-Object { $_.liveness_status -eq 'dead' }).Count
+    $resolvedGeo = @($retried | Where-Object { $_.liveness_status -eq 'geo' }).Count
+    $stillUnknown = @($retried | Where-Object { $_.liveness_status -eq 'unknown' }).Count
+    Write-Host ("{0} retry result: {1} alive, {2} dead, {3} geo, {4} still unknown" -f `
+            $Activity, $resolvedAlive, $resolvedDead, $resolvedGeo, $stillUnknown) -ForegroundColor DarkGray
+    return $merged
 }
 

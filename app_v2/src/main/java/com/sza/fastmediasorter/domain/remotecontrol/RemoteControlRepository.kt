@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.remotecontrol
 
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -27,15 +28,22 @@ interface RemoteControlRepository {
 
     suspend fun markDevicesOffered(deviceIds: Set<String>) = Unit
 
-    suspend fun grant(deviceId: String, deviceName: String)
+    suspend fun grant(
+        deviceId: String,
+        deviceName: String,
+        transport: RemoteTransport = RemoteTransport.SERVER,
+    )
 
-    suspend fun revoke(deviceId: String)
+    suspend fun revoke(deviceId: String, transport: RemoteTransport = RemoteTransport.SERVER)
+
+    /** Drops all grants belonging to [transport] while leaving other carriers untouched. */
+    suspend fun revokeCarrier(transport: RemoteTransport) = Unit
 
     /** Atomically applies per-command level updates across one or more controllers. */
     suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>)
 
     /** Restores exact prior grants (or revokes when snapshot is null) for undo. */
-    suspend fun restoreGrants(snapshots: Map<String, RemoteControllerGrant?>)
+    suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>)
 
     suspend fun findAnswered(controllerId: String, requestId: String): RemoteCommandAnswer?
 

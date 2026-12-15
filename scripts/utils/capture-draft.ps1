@@ -102,6 +102,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 function Stop-BadInvocation([string]$Reason) {
     Write-Host "capture-draft: $Reason"
@@ -242,7 +243,7 @@ foreach ($path in $attachments) {
     $destRel = "PLAN/${id}_$Slug/attachments/$name"
     $dest = Join-Path $RepoRoot $destRel
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-    Copy-Item -LiteralPath $path -Destination $dest
+    Copy-FileDoItem -Source $path -Destination $dest -Permanent
     $attachmentLines.Add("- $([System.IO.Path]::GetFileName($path)) - ``$destRel``")
 }
 

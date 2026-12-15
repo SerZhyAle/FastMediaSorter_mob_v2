@@ -129,9 +129,13 @@ class CloudAuthStateMachine @Inject constructor(
             }
         }
         CloudProvider.ONEDRIVE -> {
-            val initialized = oneDriveClient.initialize("{}")
-            if (initialized) {
-                CloudResult.Success(oneDriveClient.getAccountEmail() ?: "") to false
+            val restored = if (!accountEmail.isNullOrEmpty()) {
+                oneDriveClient.tryRestoreForAccount(accountEmail)
+            } else {
+                oneDriveClient.tryRestoreFromStorage()
+            }
+            if (restored) {
+                CloudResult.Success(oneDriveClient.getAccountEmail() ?: accountEmail ?: "") to false
             } else {
                 mapAuthResult(CloudProvider.ONEDRIVE, oneDriveClient.authenticate())
             }

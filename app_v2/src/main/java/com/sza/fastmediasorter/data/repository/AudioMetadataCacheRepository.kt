@@ -78,6 +78,14 @@ class AudioMetadataCacheRepository @Inject constructor(
         return if (file.exists()) file else null
     }
 
+    /** Deletes any cached `.metadata` JSON sidecar for [audioFileName] after a tag edit. */
+    fun invalidateMetadata(audioFileName: String) {
+        val metaFile = File(cacheDir, "$audioFileName.metadata")
+        if (metaFile.exists() && !metaFile.delete()) {
+            Timber.w("AudioMetadataCache: failed to invalidate %s", metaFile.name)
+        }
+    }
+
     fun getCacheSize(): Long =
         cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 

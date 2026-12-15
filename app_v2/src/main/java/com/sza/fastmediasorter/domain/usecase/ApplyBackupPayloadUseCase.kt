@@ -360,6 +360,9 @@ class ApplyBackupPayloadUseCase @Inject constructor(
                 }
             }
 
+            // 5b. FMSAND-5615: Folder auto-sorting rules (replace all or deduplicate on merge).
+            restoreAutoSortRules(payload, merge)
+
             // 6. Launcher desktop cells (shortcuts, gadgets, sections).
             val keepDesktop = merge && launcherCellDao.getAllCellsSync().isNotEmpty()
             payload.launcherCells?.takeUnless { keepDesktop }?.let { cells ->
@@ -445,6 +448,42 @@ class ApplyBackupPayloadUseCase @Inject constructor(
             launcherCellsRestored = launcherCellsRestored,
             launcherRecentsRestored = launcherRecentsRestored
         )
+    }
+
+    private suspend fun restoreAutoSortRules(payload: BackupPayload, merge: Boolean) {
+        val rules = payload.autoSortRules ?: return
+        val dao = db.autoSortRuleDao()
+        if (!merge) dao.deleteAll()
+        val existingKeys = if (merge) {
+            dao.getAllSync().map { rule ->
+                Triple(
+                    rule.sourceResourceId,
+                    rule.name.lowercase(),
+                    Pair(rule.targetResourceId, rule.targetSubfolder.orEmpty()),
+                )
+            }.toMutableSet()
+        } else {
+            mutableSetOf()
+        }
+        val resourcesByPath = resourceRepository.getAllResourcesSync().associateBy { it.path }
+        val toInsert = mutableListOf<com.sza.fastmediasorter.data.local.db.AutoSortRuleEntity>()
+        rules.forEach { backupRule ->
+            runCatching {
+                val mapped = BackupMapper.toAutoSortRule(backupRule, resourcesByPath) ?: return@forEach
+                val dedupKey = Triple(
+                    mapped.sourceResourceId,
+                    mapped.name.lowercase(),
+                    Pair(mapped.targetResourceId, mapped.targetSubfolder.orEmpty()),
+                )
+                if (existingKeys.add(dedupKey)) {
+                    toInsert.add(BackupMapper.toAutoSortRuleEntity(mapped))
+                }
+            }.onFailure { throwable ->
+                if (throwable is Exception) throwable.rethrowIfCancellation()
+                Timber.w(throwable, "ApplyBackup: skip auto-sort rule %s", backupRule.name)
+            }
+        }
+        if (toInsert.isNotEmpty()) dao.upsertAll(toInsert)
     }
 
     private fun isSameResource(existing: MediaResource, candidate: MediaResource): Boolean {

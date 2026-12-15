@@ -19,6 +19,8 @@ import com.sza.fastmediasorter.domain.model.ExchangeAdminReplyCode
 import com.sza.fastmediasorter.domain.model.ExchangeAdminSharedInvitation
 import com.sza.fastmediasorter.domain.model.ExchangeAdminSignIn
 import com.sza.fastmediasorter.domain.model.ExchangeAdminStatus
+import com.sza.fastmediasorter.domain.model.ExchangeCheckStep
+import com.sza.fastmediasorter.domain.model.ExchangeDiagnosis
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import timber.log.Timber
 import java.io.IOException
@@ -41,14 +43,24 @@ class AdministerExchangeServerUseCase @Inject constructor(
         ExchangeAdminSignIn.Refused(diagnose(ExchangeMessage.ofWire(e.reason, adminSignIn = true), entry.host))
     } catch (e: DeviceExchangeWireException) {
         Timber.i(e, "Exchange admin sign-in not answered")
-        ExchangeAdminSignIn.Refused(diagnose(ExchangeMessage.UNANSWERED, entry.host))
+        ExchangeAdminSignIn.Refused(forOperator(diagnose(ExchangeMessage.UNANSWERED, entry.host), entry.host))
     } catch (e: IOException) {
         Timber.i(e, "Exchange admin server not reached")
-        ExchangeAdminSignIn.Refused(diagnose.fromCause(e, entry.host))
+        ExchangeAdminSignIn.Refused(forOperator(diagnose.fromCause(e, entry.host), entry.host))
     }
 
-    suspend fun status(session: DeviceExchangeAdminSession, host: String?): ExchangeAdminOutcome<ExchangeAdminStatus> =
-        run(host) { repository.status(session) }
+    /**
+     * `version` is optional in the reply and the administration stream has no `welcome`, so [cachedVersion], the one
+     * the account's last `welcome` named, stands in for it.
+     */
+    suspend fun status(
+        session: DeviceExchangeAdminSession,
+        host: String?,
+        cachedVersion: String? = null,
+    ): ExchangeAdminOutcome<ExchangeAdminStatus> = run(host) {
+        val reply = repository.status(session)
+        if (reply.version.isNullOrBlank()) reply.copy(version = cachedVersion) else reply
+    }
 
     suspend fun accounts(
         session: DeviceExchangeAdminSession,
@@ -156,9 +168,18 @@ class AdministerExchangeServerUseCase @Inject constructor(
         ExchangeAdminOutcome.Lapsed
     } catch (e: DeviceExchangeWireException) {
         Timber.i(e, "Exchange admin request not answered")
-        ExchangeAdminOutcome.Unreachable(diagnose(ExchangeMessage.UNANSWERED, host))
+        ExchangeAdminOutcome.Unreachable(forOperator(diagnose(ExchangeMessage.UNANSWERED, host), host))
     } catch (e: IOException) {
         Timber.i(e, "Exchange admin stream failed")
-        ExchangeAdminOutcome.Unreachable(diagnose.fromCause(e, host))
+        ExchangeAdminOutcome.Unreachable(forOperator(diagnose.fromCause(e, host), host))
+    }
+
+    // On the administration surface the person is the operator; append the reachability steps after OPERATOR
+    // when the server did not answer so "server down" offers the same troubleshooting path across transports.
+    private fun forOperator(diagnosis: ExchangeDiagnosis, host: String?): ExchangeDiagnosis {
+        if (diagnosis.message != ExchangeMessage.UNANSWERED) return diagnosis
+        val extraSteps = diagnose(ExchangeMessage.UNREACHABLE_SERVER, host).steps
+            .filter { it != ExchangeCheckStep.OPERATOR && it != ExchangeCheckStep.PC_ASLEEP }
+        return diagnosis.copy(steps = (diagnosis.steps + extraSteps).distinct())
     }
 }

@@ -3900,7 +3900,6 @@
     <string name="sysinfo_action_collapse_all">Comprimi tutto</string>
     <string name="sysinfo_action_copy_section">Copia sezione</string>
     <string name="sysinfo_toast_section_copied">Sezione copiata: %s</string>
-    <string name="stream_broadcast_trust_refused">La verifica di sicurezza per %1$s non corrisponde all\'invito della trasmissione, quindi la riproduzione è stata interrotta.</string>
     <string name="stream_broadcast_ended">Questa trasmissione è terminata o al momento non è raggiungibile.</string>
     <string name="stream_broadcast_through_server">Tramite il server: %1$s</string>
     <string name="settings_streams_cast_play_at_once">Riproduci subito le trasmissioni inviate</string>

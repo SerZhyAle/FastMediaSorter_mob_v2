@@ -1162,4 +1162,12 @@
     <!-- Image edit dialog preview: portrait sits above the controls, landscape beside them. -->
     <dimen name="image_edit_preview_height">200dp</dimen>
     <dimen name="image_edit_preview_height_land">220dp</dimen>
+    <!-- Clip trim editor timeline and preview sizing -->
+    <dimen name="clip_trim_preview_min_height">180dp</dimen>
+    <dimen name="clip_trim_timeline_height">72dp</dimen>
+    <dimen name="clip_trim_handle_width">14dp</dimen>
+    <dimen name="clip_trim_handle_touch_width">48dp</dimen>
+    <dimen name="clip_trim_timeline_corner_radius">8dp</dimen>
+    <dimen name="clip_trim_timeline_stroke_width">2dp</dimen>
+    <dimen name="clip_trim_playhead_width">2dp</dimen>
 </resources>

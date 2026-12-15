@@ -1,8 +1,13 @@
 package com.sza.fastmediasorter.data.broadcast.exchange
 
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelUnavailableException
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -63,6 +68,38 @@ class BroadcastLoopbackBridgeTest {
         }
 
         assertEquals("the player must see a closed stream, never a hang", -1, read)
+    }
+
+    @Test
+    fun aTunnelLeafTrustMismatchRecordsUntrustedConnection() {
+        val bridge = BroadcastLoopbackBridge("test") {
+            throw BroadcastTunnelTrustException(IOException("wrong leaf"))
+        }.also(closeables::add)
+
+        val read = Socket(BroadcastExchangeEndpoints.LOOPBACK_HOST, bridge.port).use { client ->
+            client.soTimeout = TIMEOUT_MS
+            client.getInputStream().read()
+        }
+
+        assertEquals(-1, read)
+        assertEquals(BroadcastRefusal.UNTRUSTED_CONNECTION, BroadcastLoopbackRefusals.forPort(bridge.port))
+        BroadcastLoopbackRefusals.clear(bridge.port)
+        assertNull(BroadcastLoopbackRefusals.forPort(bridge.port))
+    }
+
+    @Test
+    fun aTunnelEndedRefusalRecordsEnded() {
+        val bridge = BroadcastLoopbackBridge("test") {
+            throw ExchangeTunnelUnavailableException(DeviceExchangeEnvelope.REASON_ENDED)
+        }.also(closeables::add)
+
+        Socket(BroadcastExchangeEndpoints.LOOPBACK_HOST, bridge.port).use { client ->
+            client.soTimeout = TIMEOUT_MS
+            client.getInputStream().read()
+        }
+
+        assertEquals(BroadcastRefusal.ENDED, BroadcastLoopbackRefusals.forPort(bridge.port))
+        BroadcastLoopbackRefusals.clear(bridge.port)
     }
 
     @Test

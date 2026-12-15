@@ -441,4 +441,14 @@
     <string name="exchange_file_inbox_received_multiple">Получено файлов от %2$s: %1$d</string>
     <string name="exchange_file_inbox_received_body_single">%1$s сохранён в папку входящих</string>
     <string name="exchange_file_inbox_received_body_multiple">Сохранено в папку входящих: %1$s</string>
+    <string name="exchange_devices_device_folders_hint">Папки этого устройства подключаются в разделе «Добавить» - «С моих устройств».</string>
+    <string name="exchange_devices_open_from_my_devices">Открыть «С моих устройств»</string>
+    <string name="exchange_admin_invitation_expected_login">Ожидаемый логин: %1$s</string>
+    <string name="exchange_admin_invitation_used_by">Использовано: %1$s</string>
+    <string name="exchange_admin_limit_clipboard_display">Размер буфера обмена</string>
+    <string name="exchange_step_operator_self">Проверьте на компьютере сервера, что он включён и не спит, сервер обмена запущен, а адрес доступен.</string>
+    <string name="streams_device_broadcast_keep">Сохранить как канал</string>
+    <string name="streams_device_broadcast_mode_video_only">Только видео</string>
+    <string name="streams_device_broadcast_mode_video_audio">Видео + звук</string>
+    <string name="exchange_failure_reverify_sign_in">Подтвердить и войти снова</string>
 </resources>

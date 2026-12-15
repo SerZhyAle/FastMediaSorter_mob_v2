@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.ItemDuplicateFileBinding
 import com.sza.fastmediasorter.databinding.ItemDuplicateGroupBinding
+import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.ui.common.dragselect.DragSelectTouchListener
@@ -20,7 +21,8 @@ private const val PAYLOAD_SELECTION = "payload_selection"
 class DuplicateGroupAdapter(
     private val onToggleSelection: (file: MediaFile) -> Unit,
     // S0512: within-group drag-select unions a range of file paths into the selection.
-    private val onSelectRange: (paths: List<String>) -> Unit = {}
+    private val onSelectRange: (paths: List<String>) -> Unit = {},
+    private val onCompareGroup: (group: DuplicateGroup) -> Unit = {},
 ) : ListAdapter<DuplicateGroup, DuplicateGroupAdapter.GroupViewHolder>(GroupDiffCallback()) {
 
     var selectedFilePaths: Set<String> = emptySet()
@@ -146,6 +148,10 @@ class DuplicateGroupAdapter(
                 }
                 binding.rvFiles.isVisible = expanded
             }
+
+            val canCompare = ComparePhotoPolicy.selectDuplicatePair(group.files, selectedFilePaths) != null
+            binding.btnCompareGroup.isVisible = canCompare
+            binding.btnCompareGroup.setOnClickListener { onCompareGroup(group) }
 
             fileAdapter.submitList(group.files)
         }

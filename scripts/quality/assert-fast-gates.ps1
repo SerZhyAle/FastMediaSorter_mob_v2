@@ -467,7 +467,7 @@ $gates = [ordered]@{
     # green against stale bytes. Hashes a few small files; exit 2 without FMS_CONTRACTS_ROOT, NOT
     # APPLICABLE with -AllowNoCatalog.
     'assert-fdsec-vectors-provenance.ps1'       = @('-Quiet', '-AllowNoCatalog')
-    # S3457: docs/contracts/<ID>.md, its README index, the summary table and the catalog registry
+    # S3457: dev/contracts/<ID>.md, its README index, the summary table and the catalog registry
     # must name one set of ids and versions; the LIVE-BROADCAST pointer had drifted two versions.
     # Reads 25 small files; exit 2 without FMS_CONTRACTS_ROOT once the in-repo half passed, PASS naming
     # the uncompared registry half with -AllowNoCatalog.

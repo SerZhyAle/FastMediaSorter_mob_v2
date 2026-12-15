@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.remotecontrol
 
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -146,33 +147,38 @@ class RemoteCommandGrantTableTest {
     @Test
     fun `W5 and W11 bulk-always caps confirm-device at ask names non-safe classes and provides undo snapshots`() {
         val groups = RemoteCommandGrantTable.buildGroups(allSpecs)
-        val devices = listOf("d1" to "Laptop", "d2" to "Desktop")
+        val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
+        val d2Key = RemoteControllerKey("d2", RemoteTransport.SERVER)
+        val devices = listOf(
+            RemoteControllerTargetRef(d1Key, "Laptop"),
+            RemoteControllerTargetRef(d2Key, "Desktop"),
+        )
         val initialGrants = mapOf(
-            "d1" to RemoteControllerGrant.defaultFor("d1", "Laptop", allSpecs),
+            d1Key to RemoteControllerGrant.defaultFor("d1", "Laptop", allSpecs),
         )
 
         val plan = RemoteCommandGrantTable.planBulkAction(
             action = RemoteBulkAction.ALWAYS,
             groups = groups,
-            selectedDeviceId = null,
-            allDevices = devices,
-            grantsById = initialGrants,
+            selectedKey = null,
+            allControllers = devices,
+            grantsByKey = initialGrants,
             allSpecs = allSpecs,
         )
 
         assertTrue(plan.undoable)
         assertEquals(listOf(RemoteRiskClass.READS_USER_DATA, RemoteRiskClass.LEAVES_MACHINE), plan.raisedNonSafeClasses)
-        val d1Update = plan.updates.first { it.deviceId == "d1" }
+        val d1Update = plan.updates.first { it.key == d1Key }
         assertEquals(RemoteAccessLevel.ASK, d1Update.changes["share add"])
         assertEquals(RemoteAccessLevel.ALWAYS, d1Update.changes["device screenshot"])
-        assertEquals(initialGrants["d1"], plan.beforeSnapshots["d1"])
-        assertNull(plan.beforeSnapshots["d2"])
+        assertEquals(initialGrants[d1Key], plan.beforeSnapshots[d1Key])
+        assertNull(plan.beforeSnapshots[d2Key])
 
         val d2AllAlways = RemoteCommandGrantTable.applyVerbUpdates(
             current = null,
             deviceId = "d2",
             deviceName = "Desktop",
-            changes = plan.updates.first { it.deviceId == "d2" }.changes,
+            changes = plan.updates.first { it.key == d2Key }.changes,
             allSpecs = allSpecs,
         )
         assertEquals(
@@ -183,20 +189,50 @@ class RemoteCommandGrantTableTest {
         val noop = RemoteCommandGrantTable.planBulkAction(
             action = RemoteBulkAction.ALWAYS,
             groups = groups,
-            selectedDeviceId = "d2",
-            allDevices = devices,
-            grantsById = mapOf("d2" to requireNotNull(d2AllAlways)),
+            selectedKey = d2Key,
+            allControllers = devices,
+            grantsByKey = mapOf(d2Key to requireNotNull(d2AllAlways)),
             allSpecs = allSpecs,
         )
         assertEquals(0, noop.changedCellCount)
     }
 
     @Test
-    fun `initialPickerDeviceId selects all-devices when none allowed else first allowed device`() {
-        assertNull(RemoteCommandGrantTable.initialPickerDeviceId(listOf("d1", "d2"), emptyMap(), allSpecs))
+    fun `initialPickerKey selects all-devices when none allowed else first allowed controller`() {
+        val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
+        val d2Key = RemoteControllerKey("d2", RemoteTransport.VIA_GD)
+        assertNull(RemoteCommandGrantTable.initialPickerKey(listOf(d1Key, d2Key), emptyMap(), allSpecs))
 
-        val grants = mapOf("d2" to RemoteControllerGrant.defaultFor("d2", "Desktop", allSpecs))
-        assertEquals("d2", RemoteCommandGrantTable.initialPickerDeviceId(listOf("d1", "d2"), grants, allSpecs))
+        val grants = mapOf(d2Key to RemoteControllerGrant.defaultFor("d2", "Desktop", allSpecs, RemoteTransport.VIA_GD))
+        assertEquals(d2Key, RemoteCommandGrantTable.initialPickerKey(listOf(d1Key, d2Key), grants, allSpecs))
+    }
+
+    @Test
+    fun `same deviceId across server and drive plans updates and snapshots independently`() {
+        val groups = RemoteCommandGrantTable.buildGroups(allSpecs)
+        val serverKey = RemoteControllerKey("d1", RemoteTransport.SERVER)
+        val driveKey = RemoteControllerKey("d1", RemoteTransport.VIA_GD)
+        val refs = listOf(
+            RemoteControllerTargetRef(serverKey, "Laptop"),
+            RemoteControllerTargetRef(driveKey, "Laptop"),
+        )
+        val grantsByKey = mapOf(
+            serverKey to RemoteControllerGrant.defaultFor("d1", "Laptop", allSpecs, RemoteTransport.SERVER),
+        )
+
+        val plan = RemoteCommandGrantTable.planBulkAction(
+            action = RemoteBulkAction.ASK,
+            groups = groups,
+            selectedKey = driveKey,
+            allControllers = refs,
+            grantsByKey = grantsByKey,
+            allSpecs = allSpecs,
+        )
+
+        assertEquals(listOf(driveKey), plan.affectedKeys)
+        assertEquals(RemoteTransport.VIA_GD, plan.updates.single().transport)
+        assertTrue(driveKey in plan.beforeSnapshots)
+        assertFalse(serverKey in plan.beforeSnapshots)
     }
 
     private fun spec(

@@ -71,5 +71,17 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="km/h" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTileSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone"
+            tools:text="2 h 15 m to sunset" />
     </LinearLayout>
 </com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>

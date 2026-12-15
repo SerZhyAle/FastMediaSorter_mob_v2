@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.exchange
 
 import com.sza.fastmediasorter.domain.model.AttachmentPin
+import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeAttachResult
 import com.sza.fastmediasorter.domain.model.ExchangeAttachment
 import com.sza.fastmediasorter.domain.model.ExchangeAttachmentState
@@ -229,6 +230,55 @@ class ExchangeDirectoryViewModelTest {
 
         coVerify(exactly = 1) { useCase.renewPin(any(), "4711") }
         assertEquals(ExchangePinPrompt.None, vm.pinPrompt.value)
+    }
+
+    @Test
+    fun `rows are grouped under account and Drive source headers with unique device keys`() = runTest {
+        val entryA = DeviceExchangeAccountEntry("192.168.1.10", 8443, "alice", "own-a", null)
+        val entryB = DeviceExchangeAccountEntry("192.168.1.10", 8443, "bob", "own-b", null)
+        val listing = ExchangeDirectoryRules.listing(
+            servers = listOf(
+                ExchangeDirectorySource(
+                    entryA.identity,
+                    emptyList(),
+                    listOf(record("r1", "lab-family", false)),
+                    emptyList()
+                ),
+                ExchangeDirectorySource(
+                    entryB.identity,
+                    emptyList(),
+                    listOf(record("r2", "photos", false)),
+                    emptyList()
+                ),
+            ),
+            drive = ExchangeDirectorySource(
+                ExchangeDirectorySource.DRIVE_SOURCE,
+                emptyList(),
+                listOf(record("r3", "drive-only", false)),
+                emptyList(),
+            ),
+            ownDeviceIds = emptySet(),
+            playableModes = emptySet(),
+        )
+        val view = ExchangeDirectoryView(
+            listing = listing,
+            attachments = emptyList(),
+            sourceEntries = mapOf(entryA.identity to entryA, entryB.identity to entryB),
+        )
+        val vm = viewModel(view)
+
+        val rows = (vm.state.value as ExchangeDirectoryState.Loaded).rows
+        val headers = rows.filterIsInstance<ExchangeDirectoryRow.SourceHeader>()
+        val devices = rows.filterIsInstance<ExchangeDirectoryRow.Device>()
+
+        assertEquals(3, headers.size)
+        assertEquals("alice - 192.168.1.10:8443", headers[0].label)
+        assertEquals("bob - 192.168.1.10:8443", headers[1].label)
+        assertTrue(headers[2].isDrive)
+        assertEquals(
+            listOf(entryA.identity, entryB.identity, ExchangeDirectorySource.DRIVE_SOURCE),
+            devices.map { it.sourceKey }
+        )
     }
 
     @Test

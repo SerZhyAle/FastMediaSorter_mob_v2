@@ -36,6 +36,9 @@ class BuildBackupPayloadUseCase @Inject constructor(
         val favorites = BackupMapper.toBackupFavorites(favoritesDao.getFileFavoritesSync(), resourceLookup)
         val scheduledOps = scheduledOperationRepository.getAll().first()
             .mapNotNull { BackupMapper.toBackupScheduledOperation(it, resourceLookup) }
+        val autoSortRules = db.autoSortRuleDao().getAllSync()
+            .mapNotNull { BackupMapper.toBackupAutoSortRule(it, resourceLookup) }
+            .takeIf { it.isNotEmpty() }
 
         val networkCredentials = credentialsRepository.getAllCredentials().first()
             .map { BackupMapper.toBackupNetworkCredential(it) }
@@ -57,7 +60,8 @@ class BuildBackupPayloadUseCase @Inject constructor(
             favorites = favorites,
             appVersionCode = BuildConfig.VERSION_CODE.toLong(),
             appVersionName = BuildConfig.VERSION_NAME,
-            scheduledOperations = scheduledOps
+            scheduledOperations = scheduledOps,
+            autoSortRules = autoSortRules
         ).copy(
             networkCredentials = networkCredentials,
             launcherCells = launcherCells,

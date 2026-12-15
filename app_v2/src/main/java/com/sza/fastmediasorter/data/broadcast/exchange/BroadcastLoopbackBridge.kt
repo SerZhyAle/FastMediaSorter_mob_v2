@@ -1,6 +1,12 @@
 package com.sza.fastmediasorter.data.broadcast.exchange
 
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelUnavailableException
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import timber.log.Timber
 import java.io.Closeable
 import java.io.IOException
@@ -17,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** A port on `127.0.0.1` a player is pointed at, closed when it is evicted. */
 interface LoopbackEndpoint : Closeable {
     val port: Int
+    val isClosed: Boolean
 }
 
 /**
@@ -30,6 +37,7 @@ interface LoopbackEndpoint : Closeable {
  */
 class BroadcastLoopbackBridge(
     private val label: String,
+    private val onClosed: () -> Unit = {},
     private val opener: () -> ExchangeConnection,
 ) : LoopbackEndpoint {
 
@@ -43,6 +51,7 @@ class BroadcastLoopbackBridge(
     }
 
     override val port: Int get() = server.localPort
+    override val isClosed: Boolean get() = closed.get()
 
     init {
         submit(::acceptLoop)
@@ -65,11 +74,15 @@ class BroadcastLoopbackBridge(
         val upstream = try {
             opener()
         } catch (e: IOException) {
-            // The player sees a closed connection and runs its own retry; the reason is logged without the id.
+            val refusal = classifyRefusal(e)
+            refusal?.let { BroadcastLoopbackRefusals.record(port, it) }
+            // The player sees a closed connection; final refusals are recorded by port so it does not retry.
             Timber.w("BroadcastLoopbackBridge %s: upstream refused - %s", label, e.javaClass.simpleName)
             release(client)
+            if (refusal == BroadcastRefusal.ENDED) close()
             return
         }
+        BroadcastLoopbackRefusals.clear(port)
         val started = track(upstream) && submit { pump(clientToUpstream = true, client = client, upstream = upstream) }
         if (started) {
             pump(clientToUpstream = false, client = client, upstream = upstream)
@@ -77,6 +90,21 @@ class BroadcastLoopbackBridge(
             release(client)
             release(upstream)
         }
+    }
+
+    private fun classifyRefusal(error: IOException): BroadcastRefusal? = when (error) {
+        is BroadcastTunnelTrustException,
+        is ExchangeCertificateChangedException,
+        is ExchangeCertificateUntrustedException,
+        -> BroadcastRefusal.UNTRUSTED_CONNECTION
+        is ExchangeTunnelUnavailableException -> when (error.reason) {
+            DeviceExchangeEnvelope.REASON_ENDED -> BroadcastRefusal.ENDED
+            DeviceExchangeEnvelope.REASON_LIMIT_REACHED,
+            DeviceExchangeEnvelope.REASON_CAPACITY,
+            -> BroadcastRefusal.NO_PLACE_LEFT
+            else -> null
+        }
+        else -> null
     }
 
     // Either direction ending closes both sockets, which unblocks the opposite pump.
@@ -105,6 +133,7 @@ class BroadcastLoopbackBridge(
         if (!closed.compareAndSet(false, true)) return
         closeQuietly(server)
         closeActiveConnections()
+        onClosed()
         workers.shutdownNow()
     }
 

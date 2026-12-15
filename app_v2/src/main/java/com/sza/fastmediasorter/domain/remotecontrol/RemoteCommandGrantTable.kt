@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.domain.remotecontrol
 
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
+
 /** Table row in External control section T3; [isBasics] collapses the four base verbs into one row. */
 data class RemoteCommandTableRow(
     val id: String,
@@ -33,14 +35,23 @@ enum class RemoteBulkAction {
     COPY_TO_ALL,
 }
 
+/** Target controller reference passed into grant table planning, scoped by carrier key. */
+data class RemoteControllerTargetRef(
+    val key: RemoteControllerKey,
+    val deviceName: String,
+) {
+    val deviceId: String get() = key.deviceId
+    val transport: RemoteTransport get() = key.transport
+}
+
 /** Atomic multi-device grant change computed before any confirmation dialog or write. */
 data class RemoteGrantChangePlan(
     val updates: List<RemoteControllerVerbUpdate>,
     val changedCellCount: Int,
     val raisedNonSafeClasses: List<RemoteRiskClass>,
     val undoable: Boolean,
-    val beforeSnapshots: Map<String, RemoteControllerGrant?>,
-    val affectedDeviceIds: List<String>,
+    val beforeSnapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
+    val affectedKeys: List<RemoteControllerKey>,
 )
 
 /**
@@ -125,6 +136,7 @@ object RemoteCommandGrantTable {
             deviceName = grant.deviceName,
             classes = legacyClassSummary(expanded, allSpecs),
             verbs = expanded,
+            transport = grant.transport,
         )
     }
 
@@ -149,6 +161,7 @@ object RemoteCommandGrantTable {
         deviceName: String,
         changes: Map<String, RemoteAccessLevel>,
         allSpecs: Collection<RemoteVerbSpec>,
+        transport: RemoteTransport = current?.transport ?: RemoteTransport.SERVER,
     ): RemoteControllerGrant? {
         val specsByName = allSpecs.associateBy(RemoteVerbSpec::name)
         val merged = LinkedHashMap<String, RemoteAccessLevel>()
@@ -178,6 +191,7 @@ object RemoteCommandGrantTable {
             deviceName = deviceName,
             classes = legacyClassSummary(merged, allSpecs),
             verbs = merged,
+            transport = transport,
         )
     }
 
@@ -238,30 +252,30 @@ object RemoteCommandGrantTable {
 
     fun commonRowLevel(
         row: RemoteCommandTableRow,
-        targetDeviceIds: List<String>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        targetKeys: List<RemoteControllerKey>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
     ): RemoteAccessLevel? {
-        if (targetDeviceIds.isEmpty()) return null
-        val first = rowLevel(row, grantsById[targetDeviceIds.first()], allSpecs)
-        return if (targetDeviceIds.all { rowLevel(row, grantsById[it], allSpecs) == first }) first else null
+        if (targetKeys.isEmpty()) return null
+        val first = rowLevel(row, grantsByKey[targetKeys.first()], allSpecs)
+        return if (targetKeys.all { rowLevel(row, grantsByKey[it], allSpecs) == first }) first else null
     }
 
     fun commonGroupLevel(
         group: RemoteCommandTableGroup,
-        targetDeviceIds: List<String>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        targetKeys: List<RemoteControllerKey>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
     ): RemoteAccessLevel? {
-        if (targetDeviceIds.isEmpty() || group.rows.isEmpty()) return null
+        if (targetKeys.isEmpty() || group.rows.isEmpty()) return null
         val candidates = if (group.rows.all { it.confirmDevice }) {
             listOf(RemoteAccessLevel.NO_ACCESS, RemoteAccessLevel.ASK)
         } else {
             RemoteAccessLevel.entries
         }
         return candidates.firstOrNull { targetLevel ->
-            targetDeviceIds.all { deviceId ->
-                val grant = grantsById[deviceId]
+            targetKeys.all { key ->
+                val grant = grantsByKey[key]
                 group.rows.all { row ->
                     val expected = if (row.confirmDevice && targetLevel == RemoteAccessLevel.ALWAYS) {
                         RemoteAccessLevel.ASK
@@ -300,24 +314,24 @@ object RemoteCommandGrantTable {
         }
     }
 
-    fun initialPickerDeviceId(
-        orderedDeviceIds: List<String>,
-        grantsById: Map<String, RemoteControllerGrant>,
+    fun initialPickerKey(
+        orderedKeys: List<RemoteControllerKey>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
-    ): String? = orderedDeviceIds.firstOrNull { grantsById[it]?.isAllowed(allSpecs) == true }
+    ): RemoteControllerKey? = orderedKeys.firstOrNull { grantsByKey[it]?.isAllowed(allSpecs) == true }
 
     fun planRowChange(
         row: RemoteCommandTableRow,
         targetLevel: RemoteAccessLevel,
-        targetDevices: List<Pair<String, String>>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        targetControllers: List<RemoteControllerTargetRef>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
         isAllDevicesMode: Boolean,
     ): RemoteGrantChangePlan = planRows(
         rows = listOf(row),
         levelForRow = { targetLevel },
-        targetDevices = targetDevices,
-        grantsById = grantsById,
+        targetControllers = targetControllers,
+        grantsByKey = grantsByKey,
         allSpecs = allSpecs,
         undoable = isAllDevicesMode,
     )
@@ -325,14 +339,14 @@ object RemoteCommandGrantTable {
     fun planGroupChange(
         group: RemoteCommandTableGroup,
         targetLevel: RemoteAccessLevel,
-        targetDevices: List<Pair<String, String>>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        targetControllers: List<RemoteControllerTargetRef>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
     ): RemoteGrantChangePlan = planRows(
         rows = group.rows,
         levelForRow = { targetLevel },
-        targetDevices = targetDevices,
-        grantsById = grantsById,
+        targetControllers = targetControllers,
+        grantsByKey = grantsByKey,
         allSpecs = allSpecs,
         undoable = true,
     )
@@ -340,18 +354,18 @@ object RemoteCommandGrantTable {
     fun planBulkAction(
         action: RemoteBulkAction,
         groups: List<RemoteCommandTableGroup>,
-        selectedDeviceId: String?,
-        allDevices: List<Pair<String, String>>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        selectedKey: RemoteControllerKey?,
+        allControllers: List<RemoteControllerTargetRef>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
     ): RemoteGrantChangePlan {
         val rows = groups.flatMap(RemoteCommandTableGroup::rows)
-        val targetDevices = when {
-            action == RemoteBulkAction.COPY_TO_ALL -> allDevices.filterNot { it.first == selectedDeviceId }
-            selectedDeviceId == null -> allDevices
-            else -> allDevices.filter { it.first == selectedDeviceId }
+        val targetControllers = when {
+            action == RemoteBulkAction.COPY_TO_ALL -> allControllers.filterNot { it.key == selectedKey }
+            selectedKey == null -> allControllers
+            else -> allControllers.filter { it.key == selectedKey }
         }
-        val sourceGrant = selectedDeviceId?.let { grantsById[it] }
+        val sourceGrant = selectedKey?.let { grantsByKey[it] }
         val levelForRow: (RemoteCommandTableRow) -> RemoteAccessLevel = when (action) {
             RemoteBulkAction.NONE -> { _ -> RemoteAccessLevel.NO_ACCESS }
             RemoteBulkAction.SAFE -> { row ->
@@ -364,8 +378,8 @@ object RemoteCommandGrantTable {
         return planRows(
             rows = rows,
             levelForRow = levelForRow,
-            targetDevices = targetDevices,
-            grantsById = grantsById,
+            targetControllers = targetControllers,
+            grantsByKey = grantsByKey,
             allSpecs = allSpecs,
             undoable = true,
         )
@@ -374,19 +388,19 @@ object RemoteCommandGrantTable {
     private fun planRows(
         rows: List<RemoteCommandTableRow>,
         levelForRow: (RemoteCommandTableRow) -> RemoteAccessLevel,
-        targetDevices: List<Pair<String, String>>,
-        grantsById: Map<String, RemoteControllerGrant>,
+        targetControllers: List<RemoteControllerTargetRef>,
+        grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         allSpecs: Collection<RemoteVerbSpec>,
         undoable: Boolean,
     ): RemoteGrantChangePlan {
         val updates = mutableListOf<RemoteControllerVerbUpdate>()
-        val snapshots = LinkedHashMap<String, RemoteControllerGrant?>()
-        val affectedIds = mutableListOf<String>()
+        val snapshots = LinkedHashMap<RemoteControllerKey, RemoteControllerGrant?>()
+        val affectedKeys = mutableListOf<RemoteControllerKey>()
         val raisedClasses = LinkedHashSet<RemoteRiskClass>()
         var changedCells = 0
 
-        for ((deviceId, deviceName) in targetDevices) {
-            val grant = grantsById[deviceId]
+        for (ref in targetControllers) {
+            val grant = grantsByKey[ref.key]
             val deviceChanges = LinkedHashMap<String, RemoteAccessLevel>()
             for (row in rows) {
                 val current = rowLevel(row, grant, allSpecs)
@@ -407,9 +421,9 @@ object RemoteCommandGrantTable {
                 }
             }
             if (deviceChanges.isNotEmpty()) {
-                updates += RemoteControllerVerbUpdate(deviceId, deviceName, deviceChanges)
-                snapshots[deviceId] = grant
-                affectedIds += deviceId
+                updates += RemoteControllerVerbUpdate(ref.deviceId, ref.deviceName, deviceChanges, ref.transport)
+                snapshots[ref.key] = grant
+                affectedKeys += ref.key
             }
         }
         val orderedRaised = RemoteRiskClass.entries.filter { it in raisedClasses }
@@ -419,7 +433,7 @@ object RemoteCommandGrantTable {
             raisedNonSafeClasses = orderedRaised,
             undoable = undoable && changedCells > 0,
             beforeSnapshots = snapshots,
-            affectedDeviceIds = affectedIds,
+            affectedKeys = affectedKeys,
         )
     }
 }

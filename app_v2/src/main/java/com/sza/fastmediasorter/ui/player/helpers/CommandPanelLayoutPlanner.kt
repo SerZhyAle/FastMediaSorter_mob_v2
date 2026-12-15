@@ -32,6 +32,7 @@ private const val AB_LOOP_PRIORITY = 720
 // S1364: the counter-clockwise twin sits immediately after its forward partner so the two always
 // render adjacently in the sorted overflow list.
 private const val ROTATE_CONTENT_CCW_PRIORITY = 670
+private const val COMPARE_WITH_NEXT_PRIORITY = 492
 
 // S4325: lowest-priority overflow-only command so Help always renders at the bottom of the menu. It has to
 // stay above the highest overflow-only priority (AB_LOOP_PRIORITY), or a newer command sorts under it.
@@ -52,6 +53,7 @@ private const val TEXT_ZOOM_OUT_PRIORITY = 534
 // gate failed on it. Its neighbours 392/394 stay literal: their findings sit in BOTH control files
 // as long-settled debt, which is the accepted state for entries that predate the naming convention.
 private const val OFFICE_TEXT_SETTINGS_PRIORITY = 393
+private const val TRIM_CLIP_PRIORITY = 236
 
 /**
  * Priority-driven portrait layout planner for the player command panel center group.
@@ -157,6 +159,7 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         // Low-priority direct video action: show on command bar when space permits,
         // otherwise let adaptive portrait layout spill it to overflow.
         SAVE_FRAME(235, R.id.menu_save_frame, true, R.string.menu_save_frame, R.drawable.ic_save_frame),
+        TRIM_CLIP(TRIM_CLIP_PRIORITY, R.id.menu_trim_clip, false, R.string.menu_trim_clip, R.drawable.ic_trim_clip),
         LYRICS(
             240,
             R.id.menu_lyrics,
@@ -184,6 +187,14 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         // File details are useful but rarely urgent; keep them bar-capable only after
         // primary playback, navigation, and media actions have taken their slots.
         INFO(495, R.id.menu_info, true, R.string.file_information, R.drawable.ic_info),
+
+        COMPARE_WITH_NEXT(
+            COMPARE_WITH_NEXT_PRIORITY,
+            R.id.menu_compare_with_next,
+            false,
+            R.string.compare_with_next,
+            R.drawable.ic_compare_photos,
+        ),
 
         // S1474: about the playing channel. Overflow-only by the owner's ruling of 2026-08-07
         // («Только в меню»), so no command-bar slot is ever taken from playback for it.
@@ -426,6 +437,7 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
         add(PlayerCommand.FULLSCREEN)
         add(PlayerCommand.EDIT)
         add(PlayerCommand.SAVE_FRAME)
+        add(PlayerCommand.TRIM_CLIP)
         add(PlayerCommand.INFO)
         add(PlayerCommand.STREAM_INFO)
         if (state.showRotationToggle) add(PlayerCommand.ROTATION_TOGGLE)
@@ -506,6 +518,7 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             if (isAudio) add(PlayerCommand.SEARCH_YOUTUBE_MUSIC)
             // S0162: Rotation toggle - only when global delegation is OFF and device has accelerometer
             if (state.showRotationToggle) add(PlayerCommand.ROTATION_TOGGLE)
+            if (isImage) add(PlayerCommand.COMPARE_WITH_NEXT)
             add(PlayerCommand.INFO)
 
             if (isPdf) add(PlayerCommand.SEARCH_PDF)
@@ -548,28 +561,37 @@ class CommandPanelLayoutPlanner(private val mediaCapabilities: MediaCapabilities
             if (isPdf) add(PlayerCommand.PDF_THUMBNAILS)
             if (isEpub) add(PlayerCommand.EPUB_READER_SETTINGS)
             if (isEpub) add(PlayerCommand.EPUB_SEARCH_ALL)
-            // S0459: Print is no longer a standalone panel command - it is a «Send to..» receiver
-            // (PrintShareTargetHandler, settings-gated). The SEND_TO entry above surfaces it, so emitting
-            // PRINT here too would duplicate «Печать» alongside «Send to.. → Печать».
             if (allowVrLaunch) add(PlayerCommand.OPEN_IN_VR)
-            // Save Frame is only available for video (not audio, images, or docs)
             if (file.type == MediaType.VIDEO) add(PlayerCommand.SAVE_FRAME)
-            // S0028: multi-window tear-off - VR+setting guard already applied by controller
+            if (canTrimMedia(file.type)) add(PlayerCommand.TRIM_CLIP)
             if (allowSeparateWindow) add(PlayerCommand.OPEN_IN_SEPARATE_WINDOW)
-            // S0106: Crop commands - static images only (exclude animated GIF and APNG)
-            val isStaticBitmap = isImage && !file.name.lowercase().endsWith(".gif") &&
-                !file.name.lowercase().endsWith(".apng")
-            if (isStaticBitmap && canWrite && !isReadOnly) add(PlayerCommand.CROP)
-            if (isStaticBitmap) add(PlayerCommand.CROP_TO_FILE)
-            if (isStaticBitmap) add(PlayerCommand.COMPRESS_COPY)
-            // S0107: Draw overlay - static images only (same guard as crop)
-            if (isStaticBitmap) add(PlayerCommand.DRAW_OVERLAY)
-            // S0995: manual visual rotation for anything with a rotatable frame - image/gif and video
-            // (not audio, which has no frame). isVideo already excludes audio via the !isAudio guard.
-            if (isImage || (isVideo && !isAudio)) add(PlayerCommand.ROTATE_CONTENT)
-            if (isImage || (isVideo && !isAudio)) add(PlayerCommand.ROTATE_CONTENT_CCW)
+            addImageEditAndRotateCommands(isImage, isVideo, isAudio, file.name, canWrite, isReadOnly)
             add(PlayerCommand.HELP)
         }.sortedBy { it.priority }
+    }
+
+    private fun MutableList<PlayerCommand>.addImageEditAndRotateCommands(
+        isImage: Boolean,
+        isVideo: Boolean,
+        isAudio: Boolean,
+        fileName: String,
+        canWrite: Boolean,
+        isReadOnly: Boolean,
+    ) {
+        val isStaticBitmap = isImage && !fileName.lowercase().endsWith(".gif") &&
+            !fileName.lowercase().endsWith(".apng")
+        if (isStaticBitmap && canWrite && !isReadOnly) add(PlayerCommand.CROP)
+        if (isStaticBitmap) add(PlayerCommand.CROP_TO_FILE)
+        if (isStaticBitmap) add(PlayerCommand.COMPRESS_COPY)
+        if (isStaticBitmap) add(PlayerCommand.DRAW_OVERLAY)
+        if (isImage || (isVideo && !isAudio)) add(PlayerCommand.ROTATE_CONTENT)
+        if (isImage || (isVideo && !isAudio)) add(PlayerCommand.ROTATE_CONTENT_CCW)
+    }
+
+    private fun canTrimMedia(type: MediaType): Boolean = when (type) {
+        MediaType.VIDEO -> mediaCapabilities.supportsVideo
+        MediaType.AUDIO -> mediaCapabilities.supportsAudio
+        else -> false
     }
 
     /** Removes touch-only image editing commands when running in TV mode; video and PDF stay untouched. */

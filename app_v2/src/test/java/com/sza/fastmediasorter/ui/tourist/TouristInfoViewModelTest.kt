@@ -1,14 +1,29 @@
 package com.sza.fastmediasorter.ui.tourist
 
 import androidx.lifecycle.SavedStateHandle
+import com.sza.fastmediasorter.domain.model.tourist.SavedSpot
+import com.sza.fastmediasorter.domain.model.tourist.SavedSpotsSnapshot
 import com.sza.fastmediasorter.domain.model.tourist.TouristCounterState
 import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
+import com.sza.fastmediasorter.domain.model.tourist.TouristTileConfig
+import com.sza.fastmediasorter.domain.model.tourist.TouristTileLayoutResolver
+import com.sza.fastmediasorter.domain.model.tourist.TouristTilePreset
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.domain.model.tourist.WatchHealthStats
+import com.sza.fastmediasorter.domain.repository.TouristSavedSpotsRepository
+import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
+import com.sza.fastmediasorter.domain.repository.TouristTileConfigRepository
 import com.sza.fastmediasorter.domain.usecase.sensors.ObserveDeviceAttitudeUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristSpotsUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristCounterUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristDashboardUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristTileConfigUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristWaypointUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveWatchTouristHealthUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.SaveSpotResult
+import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristHikeUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristSpotUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.TouristDashboardFeeds
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.clearMocks
 import io.mockk.every
@@ -16,6 +31,8 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -46,13 +63,26 @@ class TouristInfoViewModelTest {
         every { it() } returns MutableStateFlow(TouristCounterState())
     }
 
+    private val spotsRepository = FakeSavedSpotsRepository()
+    private val tileConfigRepository = FakeTileConfigRepository()
+    private val spotPublisher = object : TouristSpotSyncPublisher {
+        override suspend fun publish(snapshot: SavedSpotsSnapshot) = Unit
+    }
+
     private fun newViewModel() =
         TouristInfoViewModel(
-            observeTouristDashboardUseCase,
+            TouristDashboardFeeds(
+                observeTouristDashboardUseCase,
+                observeWatchHealth,
+                observeCounter,
+                mockk<ObserveDeviceAttitudeUseCase>(relaxed = true),
+                ObserveTouristTileConfigUseCase(tileConfigRepository),
+            ),
             SavedStateHandle(),
-            observeWatchHealth,
-            observeCounter,
-            mockk<ObserveDeviceAttitudeUseCase>(relaxed = true),
+            SaveTouristSpotUseCase(spotsRepository, spotPublisher),
+            EditTouristSpotsUseCase(spotsRepository, spotPublisher),
+            ObserveTouristWaypointUseCase(spotsRepository),
+            mockk<SaveTouristHikeUseCase>(relaxed = true),
         )
 
     @Test
@@ -149,5 +179,76 @@ class TouristInfoViewModelTest {
         newViewModel()
 
         verify(exactly = 0) { observeTouristDashboardUseCase(any()) }
+    }
+
+    @Test
+    fun `saveSpot without a fix emits NoFix`() = runTest {
+        flow.value = TouristDashboardState(hasLocationPermission = true)
+        every { observeTouristDashboardUseCase.hasFineLocationPermission() } returns true
+        val viewModel = newViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        viewModel.saveSpot("Car")
+
+        assertEquals(SaveSpotResult.NoFix, viewModel.spotEvents.first())
+    }
+
+    @Test
+    fun `hiding focused tile moves focus to first remaining visible tile`() = runTest {
+        val viewModel = newViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        viewModel.selectTile(TouristTileType.ALTITUDE)
+        assertEquals(TouristTileType.ALTITUDE, viewModel.state.value.focusedTile)
+
+        tileConfigRepository.setConfig(
+            TouristTileLayoutResolver.applyPreset(
+                TouristTilePreset.NAVIGATION_SENSORS,
+                syncToWatch = true,
+                nowMillis = 1L,
+            ),
+        )
+
+        assertEquals(TouristTileType.COMPASS, viewModel.state.value.focusedTile)
+    }
+
+    /** FMSAND-5668: in-memory tile config store for ViewModel layout tests. */
+    private class FakeTileConfigRepository : TouristTileConfigRepository {
+        private val state = MutableStateFlow(TouristTileConfig())
+        override val config: StateFlow<TouristTileConfig> = state
+
+        override suspend fun ensureLoaded() = Unit
+
+        override suspend fun update(
+            transform: (TouristTileConfig) -> TouristTileConfig,
+        ): TouristTileConfig {
+            val updated = transform(state.value)
+            state.value = updated
+            return updated
+        }
+
+        fun setConfig(config: TouristTileConfig) {
+            state.value = config
+        }
+    }
+
+    /** FMSAND-5665: in-memory store, so the real save and waypoint use cases run against it. */
+    private class FakeSavedSpotsRepository : TouristSavedSpotsRepository {
+        private val state = MutableStateFlow(SavedSpotsSnapshot())
+        override val snapshot: StateFlow<SavedSpotsSnapshot> = state
+
+        override suspend fun ensureLoaded() = Unit
+
+        override suspend fun upsert(spot: SavedSpot) {
+            state.value = state.value.copy(spots = state.value.spots.filterNot { it.id == spot.id } + spot)
+        }
+
+        override suspend fun replaceSpots(spots: List<SavedSpot>) {
+            state.value = state.value.copy(spots = spots)
+        }
+
+        override suspend fun setActive(id: String?) {
+            state.value = state.value.copy(activeId = id)
+        }
     }
 }

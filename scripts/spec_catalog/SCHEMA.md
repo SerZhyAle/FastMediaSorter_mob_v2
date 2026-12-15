@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.12 19:00</sub>
+<sub class="doc-stamp">26.12.15 11:58</sub>
 
 # Spec Catalog - Journal Schema
 
@@ -19,7 +19,7 @@ The two journals are JSONL (one JSON object per line, UTF-8 no BOM) and share th
 | `status` | string | yes | One of the values listed below. |
 | `priority` | integer | yes | 0..100. Higher = more urgent. See priority guide below. |
 | `tier` | integer | no | Roadmap tier 0..4 from the strategic spec header. Omit when not applicable. |
-| `file` | string | yes | Path to primary `.md` relative to repo root. Must start with `PLAN/FMSAND-\d{4}_` (legacy: `PLAN/S\d{4}_`), optionally under `PLAN/archive/`, and **must not** contain a `_spec_` segment. |
+| `file` | string | yes | Path to primary `.md` relative to repo root. Must start with `PLAN/FMSAND-\d{4}_` (legacy: `PLAN/S\d{4}_`), optionally under `PLAN/DONE/` (legacy `PLAN/archive/`), and **must not** contain a `_spec_` segment. |
 | `created` | string | yes | `YYYY-MM-DD` of allocation. |
 | `updated` | string | yes | `YYYY-MM-DD HH:mm` of last mutation (local time, 24h). |
 

@@ -3902,7 +3902,6 @@
     <string name="sysinfo_action_collapse_all">সব সংকুচিত করুন</string>
     <string name="sysinfo_action_copy_section">বিভাগ কপি করুন</string>
     <string name="sysinfo_toast_section_copied">বিভাগ কপি করা হয়েছে: %s</string>
-    <string name="stream_broadcast_trust_refused">%1$s-এর নিরাপত্তা যাচাই সম্প্রচারের আমন্ত্রণের সাথে মেলেনি, তাই প্লেব্যাক বন্ধ করা হয়েছে।</string>
     <string name="stream_broadcast_ended">এই ব্রডকাস্ট শেষ হয়ে গেছে বা এখন এতে পৌঁছানো যাচ্ছে না।</string>
     <string name="stream_broadcast_through_server">সার্ভারের মাধ্যমে: %1$s</string>
     <string name="settings_streams_cast_play_at_once">কাস্ট সঙ্গে সঙ্গে চালান</string>

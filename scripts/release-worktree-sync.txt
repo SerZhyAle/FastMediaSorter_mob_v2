@@ -13,9 +13,10 @@
 # Machine-specific SDK/NDK paths - always required
 local.properties
 
-# Release signing credentials
-.secrets/keystore.properties
-.secrets/fastmediasorter.keystore
+# Release signing credentials now live in the machine-level vault
+# $HOME/.sza/secrets/FastMediaSorter_mob_v2/ (overridable via SZA_SECRETS_ROOT,
+# REPO-LAYOUT 0.13 rule 10), so linked release worktrees read them directly
+# without syncing a repo-local .secrets/ folder.
 
 # OAuth client secrets (production credentials, release flavor only)
 app_v2/src/release/res/values/google_oauth.xml

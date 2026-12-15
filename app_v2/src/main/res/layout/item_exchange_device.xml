@@ -8,9 +8,14 @@
     android:paddingVertical="@dimen/margin_small">
 
     <LinearLayout
+        android:id="@+id/layoutExchangeDeviceInfo"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:background="?attr/selectableItemBackground"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:nextFocusRight="@id/btnExchangeDeviceRevoke"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <TextView
@@ -34,5 +39,6 @@
         android:layout_height="wrap_content"
         android:clickable="true"
         android:focusable="true"
+        android:nextFocusLeft="@id/layoutExchangeDeviceInfo"
         android:text="@string/exchange_devices_revoke" />
 </LinearLayout>

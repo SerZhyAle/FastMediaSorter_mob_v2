@@ -25,20 +25,29 @@ class DiagnoseExchangeFailureUseCase @Inject constructor(
         host: String?,
         target: ExchangeCheckTarget = ExchangeCheckTarget.SERVER,
         certificateTimeInvalid: Boolean = false,
+        pinnedFingerprint: String? = null,
+        presentedFingerprint: String? = null,
     ): ExchangeDiagnosis {
         val evidence = if (message.walked) {
             network.read(certificateTimeInvalid)
         } else {
             ExchangeCheckEvidence(certificateTimeInvalid = certificateTimeInvalid)
         }
-        return derive(message, host, target, evidence)
+        return derive(message, host, target, evidence, pinnedFingerprint, presentedFingerprint)
     }
 
     fun fromLocal(
         failure: ExchangeLocalFailure,
         host: String?,
         target: ExchangeCheckTarget = ExchangeCheckTarget.SERVER,
-    ): ExchangeDiagnosis = invoke(failure.message, host, target, failure.certificateTimeInvalid)
+    ): ExchangeDiagnosis = invoke(
+        message = failure.message,
+        host = host,
+        target = target,
+        certificateTimeInvalid = failure.certificateTimeInvalid,
+        pinnedFingerprint = failure.pinnedFingerprint,
+        presentedFingerprint = failure.presentedFingerprint,
+    )
 
     /** The failure a connect threw, read through the local classes of item CZ. */
     fun fromCause(
@@ -53,10 +62,17 @@ class DiagnoseExchangeFailureUseCase @Inject constructor(
             host: String?,
             target: ExchangeCheckTarget,
             evidence: ExchangeCheckEvidence,
+            pinnedFingerprint: String? = null,
+            presentedFingerprint: String? = null,
         ): ExchangeDiagnosis {
             val route = host?.let(ExchangeCheckLadder::routeOf) ?: ExchangeCheckRoute.INTERNET
             val family = host?.let(ExchangeCheckLadder::familyOf)
-            return ExchangeDiagnosis(message, ExchangeCheckLadder.walk(message, target, route, evidence, family))
+            return ExchangeDiagnosis(
+                message = message,
+                steps = ExchangeCheckLadder.walk(message, target, route, evidence, family),
+                pinnedFingerprint = pinnedFingerprint,
+                presentedFingerprint = presentedFingerprint,
+            )
         }
     }
 }

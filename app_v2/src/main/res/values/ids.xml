@@ -30,6 +30,7 @@
     <item name="actionBrowseUndo" type="id" />
     <item name="actionBrowseShare" type="id" />
     <item name="actionBrowseArchive" type="id" />
+    <item name="actionBrowseCompare" type="id" />
     <item name="actionBrowseScrollToTop" type="id" />
     <item name="actionBrowsePageUp" type="id" />
     <item name="actionBrowsePageDown" type="id" />

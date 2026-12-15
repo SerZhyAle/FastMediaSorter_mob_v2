@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
-import android.os.Build
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastSealMaterial
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeBroadcastGrants
@@ -161,6 +160,7 @@ class SftpExchangeProducerProvider @Inject constructor(
     private val seals: BroadcastSealMaterial,
     private val broadcastGrants: ExchangeBroadcastGrants,
     private val videoFeed: ExchangeVideoRelayFeed,
+    private val shareNameResolver: SftpShareNameResolver,
 ) : SftpExchangeProducerSource {
 
     override suspend fun broadcastGrantEnvelopes(sealing: ExchangeGrantSealing): List<DeviceExchangeEnvelope> {
@@ -311,17 +311,19 @@ class SftpExchangeProducerProvider @Inject constructor(
             hostKeyFingerprint = credentials.hostKeyFingerprint,
         ).encode()
         val now = System.currentTimeMillis()
+        val shareName = shareNameResolver.resolve()
         return SftpRendezvousResource(
             resourceId = ids.resourceIdFor(fingerprint).resourceId,
             deviceId = producer.entry.deviceId,
             kind = SftpRendezvousResource.KIND_SFTP_SHARE,
-            name = Build.MODEL.orEmpty(),
+            name = shareName,
             descriptor = descriptor,
             updatedAtMs = now,
             writtenAtMs = now,
             ttlSeconds = 0,
             shareId = producer.shareId,
             publicPort = ANY_PUBLIC_PORT,
+            root = WHOLE_SERVER_ROOT,
             hostKeyFingerprint = fingerprint,
             identityRoot = WHOLE_SERVER_ROOT,
         )

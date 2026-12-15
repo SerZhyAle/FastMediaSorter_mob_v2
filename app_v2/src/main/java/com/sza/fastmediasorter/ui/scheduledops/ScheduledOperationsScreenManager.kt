@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.databinding.ItemScheduledLogRowBinding
 import com.sza.fastmediasorter.domain.model.PermissionTask
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScheduledRunStatus
+import com.sza.fastmediasorter.ui.autosort.AutoSortRulesActivity
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
@@ -88,6 +89,9 @@ class ScheduledOperationsScreenManager(
         binding.btnScheduledLog.setOnClickListener { toggleHistory() }
         binding.btnScheduledHistoryClear.setOnClickListener { confirmClearHistory() }
         binding.btnClearAllScheduled.setOnClickListener { confirmClearAll() }
+        binding.btnOpenAutoSortRules.setOnClickListener {
+            activity.startActivity(AutoSortRulesActivity.createIntent(activity))
+        }
         dialogManager.restoreDialog(scheduledViewModel.resources.value)
     }
 
@@ -122,6 +126,13 @@ class ScheduledOperationsScreenManager(
             binding.btnTogglePauseScheduled.contentDescription = label
             // Only the landscape layout labels this button; the portrait one is icon-only and must stay so.
             if (binding.btnTogglePauseScheduled.text.isNotEmpty()) binding.btnTogglePauseScheduled.text = label
+        }
+        activity.collectOnLifecycle(scheduledViewModel.autoSortRuleCount) { count ->
+            binding.tvAutoSortRulesSummary.text = if (count == 0) {
+                activity.getString(R.string.auto_sort_scheduled_summary_empty)
+            } else {
+                activity.getString(R.string.auto_sort_scheduled_summary_count, count)
+            }
         }
     }
 
@@ -321,14 +332,19 @@ class ScheduledOperationsScreenManager(
     }
 
     private fun showScheduledOperationDialog(existing: ScheduledOperation?) {
-        openScheduledOperationDialog(existing, prefilledSourceId = null)
+        openScheduledOperationDialog(existing, prefilledSourceId = null, preselectAutoSort = false)
     }
 
-    private fun openScheduledOperationDialog(existing: ScheduledOperation?, prefilledSourceId: Long?) {
+    private fun openScheduledOperationDialog(
+        existing: ScheduledOperation?,
+        prefilledSourceId: Long?,
+        preselectAutoSort: Boolean = false,
+    ) {
         dialogManager.openScheduledOperationDialog(
             resources = scheduledViewModel.resources.value,
             existing = existing,
             prefilledSourceId = prefilledSourceId,
+            preselectAutoSort = preselectAutoSort,
         )
     }
 
@@ -337,11 +353,21 @@ class ScheduledOperationsScreenManager(
             ScheduledOperationsActivity.EXTRA_SOURCE_RESOURCE_ID,
             NO_RESOURCE_ID,
         )
+        val preselectAutoSort = activity.intent.getBooleanExtra(
+            ScheduledOperationsActivity.EXTRA_PRESELECT_AUTO_SORT,
+            false,
+        )
         val ready = scheduledViewModel.isEnabled.value && scheduledViewModel.dialogSession == null &&
-            scheduledViewModel.resources.value.isNotEmpty() && sourceId != NO_RESOURCE_ID
+            scheduledViewModel.resources.value.isNotEmpty() &&
+            (sourceId != NO_RESOURCE_ID || preselectAutoSort)
         if (!ready) return
         activity.intent.removeExtra(ScheduledOperationsActivity.EXTRA_SOURCE_RESOURCE_ID)
-        openScheduledOperationDialog(existing = null, prefilledSourceId = sourceId)
+        activity.intent.removeExtra(ScheduledOperationsActivity.EXTRA_PRESELECT_AUTO_SORT)
+        openScheduledOperationDialog(
+            existing = null,
+            prefilledSourceId = sourceId.takeIf { it != NO_RESOURCE_ID },
+            preselectAutoSort = preselectAutoSort,
+        )
     }
 
     private fun checkAndRequestScheduledPermissions() {

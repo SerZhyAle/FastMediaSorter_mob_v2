@@ -22,6 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
     $Media3Dir = "`$HOME/media3-$Media3Version"
 }
@@ -50,7 +51,7 @@ if (-not (Test-Path $androidJar)) {
 
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
-Remove-Item -Recurse -Force $CpDir -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $CpDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
@@ -72,7 +73,7 @@ foreach ($name in $wanted) {
         exit 1
     }
     $extract = Join-Path $CpDir $name
-    Expand-Archive -Path $aarPath -DestinationPath $extract -Force
+    Expand-FileDoZip -Archive $aarPath -Destination $extract -Force
     $classes = Join-Path $extract 'classes.jar'
     if (-not (Test-Path $classes)) {
         Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
@@ -116,7 +117,7 @@ if (-not $guavaJar) {
     $cpEntries += $guavaJar.FullName
 }
 
-Remove-Item -Recurse -Force $SrcDir -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $SrcDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
 # The checkout must match the app's media3 pin: 1.11.0 reflects Libdav1dVideoRenderer, which an
 # older branch does not contain.
@@ -142,7 +143,7 @@ if ($sources.Count -eq 0) {
     Write-Error "no AV1 Java sources landed in $SrcDir" -ErrorAction Continue
     exit 2
 }
-Remove-Item -Recurse -Force $ClassesDir -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $sourceList = Join-Path $Scratch 'av1-sources.txt'
 $sources.FullName | Set-Content -Path $sourceList -Encoding UTF8
@@ -152,7 +153,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Error "javac failed - see $Scratch\av1-javac.log" -ErrorAction Continue
     exit 3
 }
-Remove-Item -Force $JarPath -ErrorAction SilentlyContinue
+Remove-FileDoItem -Path $JarPath -Permanent -IgnoreErrors
 & $jar --create --file $JarPath -C $ClassesDir .
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue

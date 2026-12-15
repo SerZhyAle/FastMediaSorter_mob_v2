@@ -4,6 +4,7 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
+import com.sza.fastmediasorter.data.network.exceptions.NetworkInvalidResourceException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.repository.wear.WearResourceStampStore
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
@@ -522,7 +523,7 @@ class ResourceRepositoryImpl @Inject constructor(
 
         if (pathInfo == null) {
             Timber.w("Invalid SFTP path format: $path")
-            return Result.failure(Exception("Invalid SFTP path format"))
+            return Result.failure(NetworkInvalidResourceException("Invalid SFTP path format"))
         }
 
         val host = pathInfo.host
@@ -559,7 +560,7 @@ class ResourceRepositoryImpl @Inject constructor(
 
         if (pathInfo == null) {
             Timber.w("Invalid FTP path format: $path")
-            return Result.failure(Exception("Invalid FTP path format"))
+            return Result.failure(NetworkInvalidResourceException("Invalid FTP path format"))
         }
 
         val host = pathInfo.host

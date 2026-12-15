@@ -35,13 +35,13 @@
 
 .EXAMPLES
     # Convert .logcat JSON → standard text
-    .\scripts\utils\convert-log.ps1 -InputFile "logs/export.logcat"
+    .\scripts\utils\convert-log.ps1 -InputFile "dev/logs/export.logcat"
 
     # Convert Timber log → standard text
-    .\scripts\utils\convert-log.ps1 -InputFile "logs/fastmediasorter_20260419.log"
+    .\scripts\utils\convert-log.ps1 -InputFile "dev/logs/fastmediasorter_20260419.log"
 
     # Specify output path
-    .\scripts\utils\convert-log.ps1 -InputFile "logs/export.logcat" -OutputFile "temp/converted.log"
+    .\scripts\utils\convert-log.ps1 -InputFile "dev/logs/export.logcat" -OutputFile "temp/converted.log"
 
     # Then analyse with search-log.ps1
     .\scripts\utils\search-log.ps1 -LogFile "temp/converted.log" -Errors

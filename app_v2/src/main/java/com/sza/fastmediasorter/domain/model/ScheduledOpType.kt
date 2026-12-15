@@ -13,7 +13,10 @@ enum class ScheduledOpType {
      * S4522: fills the source's local volume with temporary files through the storage filler, then deletes
      * them; it reads no files of the source and has no target.
      */
-    FILL_FREE_SPACE;
+    FILL_FREE_SPACE,
+
+    /** FMSAND-5615: executes saved auto-sorting rules configured for the source folder. */
+    AUTO_SORT_RULES;
 
     /** True when the operation writes into a second, target resource. */
     val usesTarget: Boolean
@@ -21,5 +24,5 @@ enum class ScheduledOpType {
 
     /** True when the operation lists the source's files, so the file filters apply to it. */
     val usesFileFilters: Boolean
-        get() = this != WATCH_MESSAGE && this != FILL_FREE_SPACE
+        get() = this != WATCH_MESSAGE && this != FILL_FREE_SPACE && this != AUTO_SORT_RULES
 }

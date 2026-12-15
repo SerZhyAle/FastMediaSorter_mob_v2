@@ -162,6 +162,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
         /** The incoming-links rows inside the System apps group on the Operations tab. */
         const val SECTION_INCOMING_LINKS = "incoming_links"
+
+        /** The "Access from anywhere" group on the General tab, which holds the exchange connection. */
+        const val SECTION_EXCHANGE = "exchange"
         private const val PREFS_NAME = "settings_state"
         private const val KEY_LAST_TAB_POSITION = "last_tab_position"
         private const val KEY_SEARCH_OPEN = "search_open"
@@ -215,6 +218,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             Intent(context, SettingsActivity::class.java).apply {
                 putExtra(EXTRA_INITIAL_TAB, TAB_OPERATIONS)
                 putExtra(EXTRA_EXPAND_SECTION, SECTION_INCOMING_LINKS)
+            }
+
+        /** Opens the exchange group; the External control window offers it while no exchange is connected. */
+        fun openExchangeSectionIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                putExtra(EXTRA_INITIAL_TAB, TAB_GENERAL)
+                putExtra(EXTRA_EXPAND_SECTION, SECTION_EXCHANGE)
             }
 
         /**

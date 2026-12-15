@@ -33,6 +33,16 @@
             android:visibility="gone"
             style="@style/Widget.Material3.Button.TonalButton" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditMetadata"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/dialog_field_spacing"
+            android:text="@string/metadata_edit_action"
+            android:visibility="gone"
+            android:focusable="true"
+            style="@style/Widget.Material3.Button.TonalButton" />
+
         <include layout="@layout/view_dialog_help_button" />
 
         <com.google.android.material.button.MaterialButton

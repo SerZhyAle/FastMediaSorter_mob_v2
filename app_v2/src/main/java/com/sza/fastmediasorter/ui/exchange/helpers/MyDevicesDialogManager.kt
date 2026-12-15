@@ -2,10 +2,12 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
@@ -24,6 +26,8 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringResult
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.ui.addresource.AddResourceActivity
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
 import com.sza.fastmediasorter.ui.exchange.ExchangeDevicesState
@@ -222,11 +226,11 @@ class MyDevicesDialogManager(
             if (secret.isEmpty()) activity.getString(R.string.exchange_devices_signin_secret_empty) else null
         val registration = registrationFields(binding, secret)
         if (endpoint == null || !loginValid || secret.isEmpty()) {
-            clearSignInFailure()
+            rejectSignInSubmit(binding)
             return
         }
         if (registration == null) {
-            clearSignInFailure()
+            rejectSignInSubmit(binding)
             return
         }
         viewModel.signIn(
@@ -242,9 +246,27 @@ class MyDevicesDialogManager(
         )
     }
 
-    private fun clearSignInFailure() {
+    private fun rejectSignInSubmit(binding: DialogExchangeSignInBinding) {
         signInPanel?.hide()
         viewModel.resetSignIn()
+        focusFirstSignInError(binding)
+    }
+
+    private fun focusFirstSignInError(binding: DialogExchangeSignInBinding) {
+        val firstInvalid = listOf(
+            binding.tilExchangeSignInAddress to binding.etExchangeSignInAddress,
+            binding.tilExchangeSignInLogin to binding.etExchangeSignInLogin,
+            binding.tilExchangeSignInSecret to binding.etExchangeSignInSecret,
+            binding.tilExchangeSignInPasswordRepeat to binding.etExchangeSignInPasswordRepeat,
+            binding.tilExchangeSignInInvitationPassword to binding.etExchangeSignInInvitationPassword,
+        ).firstOrNull { (layout, _) -> layout.isVisible && !layout.error.isNullOrEmpty() } ?: return
+        val (fieldLayout, input) = firstInvalid
+        binding.root.post {
+            if (!fieldLayout.isVisible) return@post
+            input.requestFocus()
+            val rect = Rect(0, 0, fieldLayout.width, fieldLayout.height)
+            fieldLayout.requestRectangleOnScreen(rect, true)
+        }
     }
 
     private class Registration(val registers: Boolean, val invitation: String?, val invitationPassword: String?)
@@ -319,9 +341,14 @@ class MyDevicesDialogManager(
     fun showDevices(entry: DeviceExchangeAccountEntry) {
         val binding = DialogExchangeServerDevicesBinding.inflate(LayoutInflater.from(activity))
         binding.rvExchangeDevices.layoutManager = LinearLayoutManager(activity)
-        binding.rvExchangeDevices.adapter = ExchangeDeviceAdapter(activity, entry.deviceId) { device, revokeLabel ->
-            confirmRevoke(revokeLabel) { viewModel.revokeDevice(entry, device) }
-        }.also { devicesAdapter = it }
+        binding.rvExchangeDevices.adapter = ExchangeDeviceAdapter(
+            context = activity,
+            ownDeviceId = entry.deviceId,
+            onDeviceClick = ::showDeviceFoldersHint,
+            onRevoke = { device, revokeLabel ->
+                confirmRevoke(revokeLabel) { viewModel.revokeDevice(entry, device) }
+            },
+        ).also { devicesAdapter = it }
         binding.btnExchangeDevicesPairing.setOnClickListener { viewModel.issuePairingCode(entry) }
         binding.btnExchangeDevicesSignInAgain.setOnClickListener { showSignInAgain(entry) }
         devicesDialog = MaterialAlertDialogBuilder(activity)
@@ -349,8 +376,10 @@ class MyDevicesDialogManager(
         val binding = devicesBinding ?: return
         val panel = devicesPanel ?: return
         binding.btnExchangeDevicesPairing.isVisible = state is ExchangeDevicesState.Loaded
-        binding.btnExchangeDevicesSignInAgain.isVisible =
-            state is ExchangeDevicesState.Failed && ExchangeServerStatus.requiresSignInAgain(state.diagnosis.message)
+        val signInActionLabel = (state as? ExchangeDevicesState.Failed)?.diagnosis?.message
+            ?.let(::devicesSignInActionLabel)
+        binding.btnExchangeDevicesSignInAgain.isVisible = signInActionLabel != null
+        signInActionLabel?.let(binding.btnExchangeDevicesSignInAgain::setText)
         when (state) {
             ExchangeDevicesState.Closed, ExchangeDevicesState.Loading ->
                 panel.showProgress(activity.getString(R.string.exchange_devices_list_loading))
@@ -401,6 +430,18 @@ class MyDevicesDialogManager(
     private fun cancelPairingRefresh() {
         pairingRefreshRunnable?.let { devicesBinding?.textExchangeDevicesPairing?.removeCallbacks(it) }
         pairingRefreshRunnable = null
+    }
+
+    private fun showDeviceFoldersHint(device: SftpRendezvousDevice) {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(device.deviceName)
+            .setMessage(R.string.exchange_devices_device_folders_hint)
+            .setPositiveButton(R.string.exchange_devices_open_from_my_devices) { _, _ ->
+                devicesDialog?.dismiss()
+                activity.startActivity(AddResourceActivity.createIntent(activity, openMyDevicesDirectory = true))
+            }
+            .setNegativeButton(R.string.close, null)
+            .showBoundTo(activity)
     }
 
     private fun confirmRevoke(name: String, onConfirm: () -> Unit) {
@@ -536,6 +577,13 @@ class MyDevicesDialogManager(
             @Suppress("SpreadOperator")
             val text = context.getString(message.text, *args.toTypedArray())
             return text
+        }
+
+        @StringRes
+        internal fun devicesSignInActionLabel(message: ExchangeMessage): Int? = when {
+            !ExchangeServerStatus.canReverifyOrSignInAgain(message) -> null
+            message == ExchangeMessage.CERTIFICATE_CHANGED -> R.string.exchange_failure_reverify_sign_in
+            else -> R.string.exchange_devices_menu_sign_in_again
         }
     }
 }

@@ -44,6 +44,10 @@
         <exclude domain="sharedpref" path="fdsec_remembered_credential.xml" />
         <!-- S5121: welcome completion/skip state belongs to this install's local DB/DataStore setup -->
         <exclude domain="sharedpref" path="welcome_prefs.xml" />
+        <!-- FMSAND-5665: saved spot coordinates stay on this device -->
+        <exclude domain="sharedpref" path="tourist_saved_spots.xml" />
+        <!-- FMSAND-5666: the Hike Log stays on this device -->
+        <exclude domain="sharedpref" path="tourist_hike_log.xml" />
     </cloud-backup>
 
     <device-transfer>
@@ -68,5 +72,9 @@
         <exclude domain="sharedpref" path="fdsec_remembered_credential.xml" />
         <!-- S5121: welcome completion/skip state belongs to this install's local DB/DataStore setup -->
         <exclude domain="sharedpref" path="welcome_prefs.xml" />
+        <!-- FMSAND-5665: saved spot coordinates stay on this device -->
+        <exclude domain="sharedpref" path="tourist_saved_spots.xml" />
+        <!-- FMSAND-5666: the Hike Log stays on this device -->
+        <exclude domain="sharedpref" path="tourist_hike_log.xml" />
     </device-transfer>
 </data-extraction-rules>

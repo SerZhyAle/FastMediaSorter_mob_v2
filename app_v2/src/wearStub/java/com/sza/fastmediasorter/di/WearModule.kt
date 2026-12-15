@@ -2,18 +2,24 @@ package com.sza.fastmediasorter.di
 
 import com.sza.fastmediasorter.broadcast.NoOpWatchCameraSessionAnnouncer
 import com.sza.fastmediasorter.broadcast.WatchCameraSessionAnnouncer
+import com.sza.fastmediasorter.data.wear.NoOpTouristSpotSyncPublisher
+import com.sza.fastmediasorter.data.wear.NoOpTouristTileSyncPublisher
 import com.sza.fastmediasorter.data.wear.NoOpWatchBatteryReportRepository
 import com.sza.fastmediasorter.data.wear.NoOpWatchFaceInstallRepository
+import com.sza.fastmediasorter.data.wear.NoOpWatchHikeInbox
 import com.sza.fastmediasorter.data.wear.NoOpWearFileTransferRepository
 import com.sza.fastmediasorter.data.wear.NoOpWearWatchMediaScanner
 import com.sza.fastmediasorter.data.wear.NoOpWearableDataLayerRepository
 import com.sza.fastmediasorter.domain.repository.NoOpPhoneBatteryReportSender
 import com.sza.fastmediasorter.domain.repository.PhoneBatteryReportSender
+import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
+import com.sza.fastmediasorter.domain.repository.TouristTileSyncPublisher
 import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
 import com.sza.fastmediasorter.domain.repository.WatchFaceInstallRepository
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.scanner.WearWatchMediaScanner
+import com.sza.fastmediasorter.domain.tourist.WatchHikeInbox
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -77,4 +83,22 @@ abstract class WearModule {
     abstract fun bindWatchBatteryReportRepository(
         impl: NoOpWatchBatteryReportRepository
     ): WatchBatteryReportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTouristSpotSyncPublisher(
+        impl: NoOpTouristSpotSyncPublisher
+    ): TouristSpotSyncPublisher
+
+    @Binds
+    @Singleton
+    abstract fun bindWatchHikeInbox(
+        impl: NoOpWatchHikeInbox
+    ): WatchHikeInbox
+
+    @Binds
+    @Singleton
+    abstract fun bindTouristTileSyncPublisher(
+        impl: NoOpTouristTileSyncPublisher
+    ): TouristTileSyncPublisher
 }

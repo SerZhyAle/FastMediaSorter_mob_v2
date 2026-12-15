@@ -49,6 +49,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $MANIFEST_VERSION = 1
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -59,7 +60,7 @@ if (-not $CacheRoot) { $CacheRoot = Join-Path $projectRoot "temp\ocrbench\cache"
 
 function Get-Sha256 {
     param([string]$Path)
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    return Get-FileDoSha256 -Path $Path
 }
 
 if (-not (Test-Path -LiteralPath $Manifest)) {
@@ -138,10 +139,10 @@ foreach ($scene in $scenes) {
         Write-Host "  FAILED  $($scene.sceneId) - not found" -ForegroundColor Red
         continue
     }
-    Copy-Item -LiteralPath $source -Destination $target -Force
+    Copy-FileDoItem -Source $source -Destination $target -Replace -Permanent
     $actual = Get-Sha256 -Path $target
     if ($actual -ne $expected) {
-        Remove-Item -LiteralPath $target -Force
+        Remove-FileDoItem -Path $target -Permanent
         $failed.Add("$($scene.sceneId) - SHA-256 mismatch (manifest $expected, file $actual)")
         Write-Host "  FAILED  $($scene.sceneId) - SHA-256 mismatch" -ForegroundColor Red
         continue

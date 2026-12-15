@@ -63,6 +63,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -359,7 +360,7 @@ foreach ($target in $targets) {
         Stop-VectorExport -Code 2 -Message "parent directory missing: $parent"
     }
     [System.IO.File]::WriteAllBytes($target, $renderedBytes)
-    $sha = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+    $sha = Get-FileDoSha256 -Path $target
     Write-Host "  wrote $target (sha256=$sha)"
 }
 

@@ -28,6 +28,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason "build-vr-release.ps1" -Domain Build.Phone
 try {
@@ -103,7 +104,7 @@ if (-not (Test-Path -LiteralPath $downloadsDir)) {
 
 $destName = "FastMediaSorter_vr_release.apk"
 $destPath = Join-Path $downloadsDir $destName
-Copy-Item -LiteralPath $apkPath -Destination $destPath -Force
+Copy-FileDoItem -Source $apkPath -Destination $destPath -Replace -Permanent
 Write-Host "APK copied to $destPath" -ForegroundColor Green
 
 $journalPath = Join-Path $downloadsDir "builds_versions.lst"

@@ -107,6 +107,12 @@ class ReceiveShareActivity : AppCompatActivity() {
         const val EXTRA_REAUTH_DESTINATION = "extra_reauth_destination"
 
         /**
+         * When set on an incoming Intent from a worker failure notification, opens the saved-account
+         * picker for the URL's host so the user can retry with another account.
+         */
+        const val EXTRA_PICK_ACCOUNT_URL = "extra_pick_account_url"
+
+        /**
          * S0202: dedup key for [WorkManager.enqueueUniqueWork]. The KEEP policy ignores a
          * second share of the same URL ONLY while the prior work is still RUNNING/ENQUEUED;
          * once it finishes (any terminal state), a re-share starts a fresh worker.
@@ -204,11 +210,17 @@ class ReceiveShareActivity : AppCompatActivity() {
         // Must be checked BEFORE the action guard below, which would reject this Intent.
         // S5122: the share aliases are exported, so an outside sender must not reach this path - it
         // starts a request without asking.
-        val reAuthUrl = intent?.getStringExtra(EXTRA_REAUTH_URL)
-            ?.takeIf { LinkDownloadConsentManager.isInAppIntent(this) }
-        if (reAuthUrl != null) {
+        val inAppIntent = LinkDownloadConsentManager.isInAppIntent(this)
+        val reAuthUrl = intent?.getStringExtra(EXTRA_REAUTH_URL)?.takeIf { inAppIntent }
+        val pickAccountUrl = intent?.getStringExtra(EXTRA_PICK_ACCOUNT_URL)?.takeIf { inAppIntent }
+        if (reAuthUrl != null || pickAccountUrl != null) {
             confirmedDestination = LinkDownloadConsentManager.destinationFrom(intent, EXTRA_REAUTH_DESTINATION)
-            handleReAuthFromNotification(reAuthUrl)
+            if (reAuthUrl != null) {
+                handleReAuthFromNotification(reAuthUrl)
+            } else {
+                Timber.d("FMSAND-5646: pickAccountFromNotification host=%s", Uri.parse(pickAccountUrl!!).host.orEmpty())
+                maybeOfferAuthThenDownload(pickAccountUrl, isAuthRetry = true)
+            }
             return
         }
 
@@ -321,7 +333,7 @@ class ReceiveShareActivity : AppCompatActivity() {
      * (0 and not dismissed → offer auth; 0 but dismissed → proceed without auth;
      * 1 → use silently; ≥2 → show picker) then start the download.
      */
-    private fun maybeOfferAuthThenDownload(url: String) {
+    private fun maybeOfferAuthThenDownload(url: String, isAuthRetry: Boolean = false) {
         val host = Uri.parse(url).host.orEmpty()
         if (host.isBlank()) {
             processLinkAutoDownload(url, accountId = null)
@@ -333,7 +345,7 @@ class ReceiveShareActivity : AppCompatActivity() {
         // Google's OAuth policy forbids WebView. The auth-offer dialog is architecturally
         // useless for these hosts - route them through the silent unknown-host path.
         if (GoogleDomainMatcher.isGoogleAuthHost(Uri.parse(url))) {
-            enqueueLinkDownloadSilent(url)
+            if (isAuthRetry) processLinkAutoDownload(url, accountId = null) else enqueueLinkDownloadSilent(url)
             return
         }
         val resource = KnownAuthResources.matchHost(host)
@@ -347,11 +359,11 @@ class ReceiveShareActivity : AppCompatActivity() {
                 host = host,
                 activity = this@ReceiveShareActivity,
                 onSelected = { account ->
-                    processLinkAutoDownload(url, accountId = account.accountId)
+                    processLinkAutoDownload(url, accountId = account.accountId, isAuthRetry = isAuthRetry)
                 },
                 onNoneAvailable = {
                     Timber.i("no stored auth for host: host=%s", host)
-                    offerAuthThenDownload(url, host, resource)
+                    offerAuthThenDownload(url, host, resource, dialogType = if (isAuthRetry) "reauth" else "initial")
                 },
                 onCancelled = {
                     cleanupAndFinish()

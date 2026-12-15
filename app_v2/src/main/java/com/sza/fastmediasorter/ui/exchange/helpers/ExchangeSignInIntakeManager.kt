@@ -160,6 +160,8 @@ class ExchangeSignInIntakeManager(
     private fun renderMode() {
         val fromString = invitation != null
         val code = !fromString && binding.checkExchangeSignInUseCode.isChecked
+        binding.tilExchangeSignInIntake.isVisible = !fromString
+        binding.layoutExchangeSignInIntakeActions.isVisible = !fromString
         binding.textExchangeSignInInvitation.isVisible = fromString
         binding.checkExchangeSignInUseCode.isVisible = !fromString
         binding.checkExchangeSignInUseInvitationPassword.isVisible = !fromString
