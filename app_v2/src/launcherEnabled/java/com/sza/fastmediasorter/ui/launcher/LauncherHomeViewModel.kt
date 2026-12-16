@@ -68,7 +68,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
@@ -386,7 +385,6 @@ class LauncherHomeViewModel @Inject constructor(
             LauncherOrientation.PORTRAIT -> settings.launcherTaskbarPlacement
             LauncherOrientation.LANDSCAPE -> settings.launcherTaskbarPlacementLandscape
         }
-        Timber.d("FMSAND-5683: taskbar edge resolved orientation=%s edge=%s", orientation, token)
         LauncherTaskbarEdge.fromToken(token)
     }
         .distinctUntilChanged()

@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.domain.usecase.launcher
 import com.sza.fastmediasorter.domain.repository.LaunchStats
 import com.sza.fastmediasorter.domain.repository.LauncherPinsRepository
 import kotlinx.coroutines.flow.first
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -20,7 +19,6 @@ class SeedStarterTaskbarPinsUseCase @Inject constructor(
         includeFrequentApps: Boolean = false,
     ): Int {
         val existingEmpty = pins.observePins().first().isEmpty()
-        Timber.d("FMSAND-5683: seedStarterPins empty=%s frequent=%s", existingEmpty, includeFrequentApps)
         if (!existingEmpty) return 0
         val commands = resolveStarterPins(
             launchStats = launchStats,

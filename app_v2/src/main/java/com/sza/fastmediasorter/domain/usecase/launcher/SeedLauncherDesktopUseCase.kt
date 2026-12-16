@@ -37,7 +37,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -242,7 +241,6 @@ class SeedLauncherDesktopUseCase @Inject constructor(
                 ).encode(),
             )
         }
-        Timber.d("FMSAND-5683: desktop seed importedShortcuts=%d", importedShortcuts.size)
         // S2015: the user's own applications for the Apps section, behind the same early exit as
         // every other probe above. The exclusion set is the whole starter table's candidate list,
         // which already contains GOOGLE_APP_PACKAGES - so whatever the Google section takes, and

@@ -81,7 +81,6 @@ class DropboxFolderPickerViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true) }
 
             try {
-                Timber.d("FMSAND-5673: picker opens Dropbox account %s", accountKey)
                 val authError = signInError()
                 if (authError != null) {
                     Timber.e("Dropbox authentication failed: $authError")

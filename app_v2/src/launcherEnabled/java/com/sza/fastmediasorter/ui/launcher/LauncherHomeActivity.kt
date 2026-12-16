@@ -94,7 +94,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 
@@ -896,7 +895,6 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                 densityFactor = viewModel.densityFactor.value,
                 strongFocusFrame = strongFocus,
             )
-            Timber.d("FMSAND-5684: chrome icon=${metrics.iconSizeDp} dot=${metrics.pageDotSizeDp} focus=$strongFocus")
             taskbarManager.applyChromeMetrics(
                 LauncherTaskbarChromePx(
                     iconSizePx = (metrics.iconSizeDp * density).toInt(),

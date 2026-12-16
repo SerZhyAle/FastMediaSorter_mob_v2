@@ -123,9 +123,6 @@ object ExchangeAttachPlanner {
         }
         val primary = payload?.hosts?.firstOrNull()?.let { HostPort(it, payload.port) } ?: tunnel
         if (payload == null || pin == null || primary == null) return null
-        if (payload.hosts.isEmpty()) {
-            timber.log.Timber.d("FMSAND-5575: empty-host directory descriptor routed to tunnel")
-        }
         val rawRoot = (
             item.record.root?.takeIf(String::isNotBlank)
                 ?: item.record.identityRoot?.takeIf(String::isNotBlank)

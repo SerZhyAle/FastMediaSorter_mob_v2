@@ -188,7 +188,6 @@ class StreamFrameSnapshotManager(
             }
             val resolver = captureUrlResolver
             val targetUrl = resolver?.invoke(url)
-            Timber.d("FMSAND-5641: capture resolve -> %s", targetUrl ?: "calm-skip")
             if (resolver != null && targetUrl == null) {
                 // The broadcast walk found nothing openable for this row: skip calmly - no capture and no
                 // outcome write (a trust refusal or a not-yet-on-air relay is not a dead channel), only the

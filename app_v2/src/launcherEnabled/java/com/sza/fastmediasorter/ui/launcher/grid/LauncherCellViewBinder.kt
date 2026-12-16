@@ -28,7 +28,6 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleMarker
 import com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView
 import com.sza.fastmediasorter.ui.icon.RecyclableIconTint
-import timber.log.Timber
 import kotlin.math.roundToInt
 
 /**
@@ -180,7 +179,6 @@ class LauncherCellViewBinder(
         // removes none of them, so a root that passed through it twice would carry two of each.
         val pooledFromRest = lastKey?.editMode == false && !editMode
         lastKey = key
-        Timber.d("FMSAND-5684: bind cap=${cellLook.captionSize} 1L=${cellLook.singleLineCaptions}")
         harvestRoots(container, pooledFromRest)
         container.removeAllViews()
         container.columns = columns

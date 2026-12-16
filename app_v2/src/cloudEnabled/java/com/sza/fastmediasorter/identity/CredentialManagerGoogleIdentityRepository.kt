@@ -428,7 +428,6 @@ class CredentialManagerGoogleIdentityRepository @Inject constructor(
                 IdentityFailureReason.PlayServicesOutdated
             }
             GmsAvailabilityChecker.Status.UNAVAILABLE -> {
-                Timber.d("FMSAND-5596: gmsGuard aborted sign-in because Play Services are unavailable")
                 Timber.w("Sign-in aborted: Google Play Services unavailable on this device")
                 IdentityFailureReason.PlayServicesUnavailable
             }

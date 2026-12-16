@@ -372,7 +372,6 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
             if (googleSignInAvailable) {
                 googleAccountHelper.bind(card)
             } else {
-                Timber.d("FMSAND-5596: hiding Google Account card because Google sign-in is unavailable")
                 card.visibility = View.GONE
             }
         }

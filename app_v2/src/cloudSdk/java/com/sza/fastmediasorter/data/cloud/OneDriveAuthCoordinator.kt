@@ -297,7 +297,6 @@ internal class OneDriveAuthCoordinator(
 
     /** Restore the cached MSAL session for [email]; fails closed when [boundAccount] differs. */
     suspend fun tryRestoreForAccount(email: String): Boolean {
-        Timber.d("FMSAND-5680: onedrive restore account=%s bound=%s", SecretMasker.mask(email), boundAccount != null)
         if (boundAccount != null && !boundAccount.equals(email, ignoreCase = true)) {
             Timber.w(
                 "OneDrive restore: bound=${SecretMasker.mask(boundAccount)} refused request for " +

@@ -420,7 +420,6 @@ class CloudMediaScanner @Inject constructor(
      * The "Not authenticated with" prefix is how the catch block of the scan re-throws to the ViewModel.
      */
     private suspend fun acquireClient(provider: CloudProvider, credentialsId: String?): CloudStorageClient {
-        Timber.d("FMSAND-5674: scan acquire provider=$provider named=${credentialsId != null}")
         return when (val acquired = accountClients.acquire(provider, credentialsId)) {
             is CloudAccountClient.Ready -> acquired.client
             is CloudAccountClient.AuthRequired -> {

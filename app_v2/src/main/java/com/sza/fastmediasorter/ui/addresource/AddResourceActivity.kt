@@ -470,8 +470,6 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
                     com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("GoogleDriveCard", "AddResource")
                     viewModel.loadCloudAccounts(com.sza.fastmediasorter.data.cloud.CloudProvider.GOOGLE_DRIVE.name)
                 }
-            } else {
-                Timber.d("FMSAND-5596: hiding Google Drive card in AddResourceActivity without Play Services")
             }
             form.cardDropbox.setOnClickListener {
                 com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("DropboxCard", "AddResource")

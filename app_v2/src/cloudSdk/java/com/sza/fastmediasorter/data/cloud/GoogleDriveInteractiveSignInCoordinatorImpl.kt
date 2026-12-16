@@ -34,7 +34,6 @@ class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
             GmsAvailabilityChecker.MIN_GMS_VERSION_FOR_CREDENTIAL_MANAGER
         )
         if (gmsStatus == GmsAvailabilityChecker.Status.UNAVAILABLE) {
-            Timber.d("FMSAND-5596: Drive interactive sign-in refused because Play Services are unavailable")
             return GoogleDriveInteractiveSignInCoordinator.StartResult.Immediate(
                 AuthResult.Error(context.getString(R.string.s5596_google_sign_in_unavailable_summary))
             )

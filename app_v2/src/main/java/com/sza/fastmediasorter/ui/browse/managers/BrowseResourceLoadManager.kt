@@ -589,7 +589,6 @@ class BrowseResourceLoadManager(
 
     /** FMSAND-5674: the resource's own account, never whichever account of the provider is live. */
     private suspend fun checkAccountAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        Timber.d("FMSAND-5674: browse auth provider=$provider named=${resource.credentialsId != null}")
         val allowed = verifyCloudAccountAuthUseCase.get().invoke(resource, provider)
         if (!allowed) {
             Timber.w("BrowseResourceLoadManager: $provider account has no session - emitting auth required")

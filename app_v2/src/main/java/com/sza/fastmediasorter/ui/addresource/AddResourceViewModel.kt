@@ -387,7 +387,6 @@ class AddResourceViewModel @Inject constructor(
                 }
                 val accounts = mergeCloudAccounts(providerName, dbAccounts, cachedEmails)
 
-                Timber.d("FMSAND-5673: account picker lists %d accounts", accounts.size)
                 sendEvent(AddResourceEvent.ShowAccountPicker(providerName, accounts))
             } catch (e: Exception) {
                 e.rethrowIfCancellation()

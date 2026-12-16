@@ -191,7 +191,6 @@ class OneDriveMsalAppProvider @Inject constructor(
         loginHint: String?,
         callback: (OneDriveInteractiveOutcome) -> Unit
     ) {
-        Timber.d("FMSAND-5680: onedrive interactive loginHintPresent=%s", !loginHint.isNullOrBlank())
         val app = msalApp
         if (app == null) {
             callback(OneDriveInteractiveOutcome.Error("MSAL initialization failed"))

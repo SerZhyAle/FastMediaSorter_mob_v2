@@ -77,7 +77,6 @@ class OneDriveFolderPickerViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true) }
 
             try {
-                Timber.d("FMSAND-5680: onedrive picker loadFolders named=%s", accountEmail != null)
                 val client = when (val acquired = accountClients.acquire(CloudProvider.ONEDRIVE, accountEmail)) {
                     is CloudAccountClient.Ready -> acquired.client
                     is CloudAccountClient.AuthRequired -> {

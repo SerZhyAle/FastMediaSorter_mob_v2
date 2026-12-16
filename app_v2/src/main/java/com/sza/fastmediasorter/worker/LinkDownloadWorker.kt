@@ -574,7 +574,6 @@ class LinkDownloadWorker @AssistedInject constructor(
     }
 
     private fun buildChooseAccountAction(url: String): NotificationCompat.Action {
-        Timber.d("FMSAND-5646: buildChooseAccountAction host=%s", Uri.parse(url).host.orEmpty())
         val intent = Intent(context, ReceiveShareActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(ReceiveShareActivity.EXTRA_PICK_ACCOUNT_URL, url)

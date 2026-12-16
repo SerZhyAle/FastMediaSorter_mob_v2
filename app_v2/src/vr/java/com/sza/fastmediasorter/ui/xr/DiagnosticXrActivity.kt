@@ -671,7 +671,6 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
                     )
                     return false
                 }
-                Timber.d("FMSAND-5595: prepareLaunchMedia source=%s", launchSource.displayName)
                 // S1233: the caller may hand over the surrounding resource list so PREV/NEXT have
                 // somewhere to go. Absent or unusable, this stays the single-element list it was.
                 resolveCarriedPlaylist(launchInput)
@@ -1400,7 +1399,6 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
     fun onNativeSessionFocusChanged(focused: Boolean) {
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            Timber.d("FMSAND-5595: diagnostic focus=%b paused=%b", focused, pausedBySessionFocusLoss)
             if (!focused) {
                 pausePlaybackOnFocusLoss()
             } else if (pausedBySessionFocusLoss) {

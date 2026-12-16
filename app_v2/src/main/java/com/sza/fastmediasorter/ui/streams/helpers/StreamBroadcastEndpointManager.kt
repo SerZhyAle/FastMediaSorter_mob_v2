@@ -10,7 +10,6 @@ import com.sza.fastmediasorter.ui.streams.StreamUnavailableDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -71,7 +70,6 @@ class StreamBroadcastEndpointManager @Inject constructor(
      */
     suspend fun captureUrl(id: String, url: String, endpoints: String?): String? {
         val playback = resolvePlayback(url, endpoints, streamId = id)
-        Timber.d("FMSAND-5641: broadcast walk outcome -> %s", playback)
         return when (playback) {
             is Playback.Playable -> playback.url
             else -> null

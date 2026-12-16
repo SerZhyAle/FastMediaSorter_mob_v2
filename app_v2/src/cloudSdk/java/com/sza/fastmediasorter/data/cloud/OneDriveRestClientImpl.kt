@@ -163,7 +163,6 @@ class OneDriveRestClientImpl(
     override fun getAccountEmail(): String? = auth.accountEmail
 
     override suspend fun listCachedAccounts(): List<String> {
-        Timber.d("FMSAND-5680: onedrive listCachedAccounts")
         lifecycleBootstrapper.get().ensureInitialized()
         return auth.listCachedAccounts()
     }

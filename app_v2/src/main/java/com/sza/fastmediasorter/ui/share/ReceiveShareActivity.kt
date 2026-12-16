@@ -218,7 +218,6 @@ class ReceiveShareActivity : AppCompatActivity() {
             if (reAuthUrl != null) {
                 handleReAuthFromNotification(reAuthUrl)
             } else if (pickAccountUrl != null) {
-                Timber.d("FMSAND-5646: pickAccountFromNotification host=%s", Uri.parse(pickAccountUrl).host.orEmpty())
                 maybeOfferAuthThenDownload(pickAccountUrl, isAuthRetry = true)
             }
             return

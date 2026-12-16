@@ -377,7 +377,6 @@ class ImmersiveBrowseActivity : ComponentActivity(), SurfaceHolder.Callback {
     fun onNativeSessionFocusChanged(focused: Boolean) {
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            Timber.d("FMSAND-5595: browse focus=%b", focused)
             if (!focused) {
                 if (state == BrowseState.PLAYBACK && playbackController.pause()) {
                     pausedByFocusLoss = true
@@ -417,7 +416,6 @@ class ImmersiveBrowseActivity : ComponentActivity(), SurfaceHolder.Callback {
 
     private fun selectMedia(cell: ImmersiveBrowseCell) {
         val path = cell.filePath ?: return
-        Timber.d("FMSAND-5595: browse select type=%s label=%s", cell.mediaType, cell.label)
         mediaLoadJob?.cancel()
         statusMessage = null
         pausedByFocusLoss = false
@@ -503,7 +501,6 @@ class ImmersiveBrowseActivity : ComponentActivity(), SurfaceHolder.Callback {
     }
 
     private fun onBackRequested() {
-        Timber.d("FMSAND-5595: browse back state=%s depth=%d", state, folderStack.size)
         when {
             state == BrowseState.PLAYBACK -> returnToBrowse()
             folderStack.isNotEmpty() -> {

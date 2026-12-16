@@ -149,7 +149,6 @@ class WearTicketSubmitReceiver @Inject constructor(
      * taken unvalidated (delivery reports a stale one), or Drive when nothing was saved.
      */
     private suspend fun resolveDestination(): TicketDestination {
-        Timber.d("FMSAND-5664: phone resolving watch ticket destination with bounded wait")
         val startedAt = SystemClock.elapsedRealtime()
         val saved = ticketInboxRepository.lastDestination()
         val choice = withTimeoutOrNull(DESTINATION_RESOLVE_TIMEOUT_MS) { observeFeedbackFolders().first() }
