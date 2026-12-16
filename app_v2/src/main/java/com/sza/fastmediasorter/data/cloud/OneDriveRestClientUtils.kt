@@ -92,12 +92,18 @@ object OneDriveRestClientUtils {
         }
 
     /**
-     * Strip the optional `cloud://onedrive/` scheme prefix from a stored reference. The DB
-     * may persist either the bare item id ("01ABCDE..") or a fully scoped URI; downstream
+     * Strip the optional `cloud://onedrive[ ~<account> ]/` scheme prefix from a stored reference.
+     * The DB may persist either the bare item id ("01ABCDE..") or a scoped URI; downstream
      * Graph URL building expects the bare reference.
      */
     fun normalizeCloudItemReference(fileId: String): String =
-        if (fileId.startsWith("cloud://onedrive/")) fileId.substringAfter("cloud://onedrive/") else fileId
+        if (fileId.startsWith("cloud://onedrive", ignoreCase = true) ||
+            fileId.startsWith("cloud://msdrive", ignoreCase = true)
+        ) {
+            CloudLocations.parse(fileId)?.rest ?: fileId.substringAfter("cloud://onedrive/")
+        } else {
+            fileId
+        }
 
     /** Map a Graph `value` array of DriveItems to [CloudFile]s under [parentPath]. */
     fun parseItems(items: JSONArray, parentPath: String): List<CloudFile> {

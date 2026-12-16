@@ -78,9 +78,7 @@ class VideoPlayerManagerStateEndedTest {
                 sftpClient = dagger.Lazy { mockk(relaxed = true) },
                 endpointResolver = mockk(relaxed = true),
                 ftpClient = dagger.Lazy { mockk(relaxed = true) },
-                googleDriveClient = dagger.Lazy { mockk(relaxed = true) },
-                oneDriveClient = dagger.Lazy { mockk(relaxed = true) },
-                dropboxClient = dagger.Lazy { mockk(relaxed = true) },
+                prepareCloudPlaybackStream = dagger.Lazy { mockk(relaxed = true) },
             ),
             storeDependencies = VideoPlayerStoreDependencies(
                 playbackPositionRepository = mockRepo,

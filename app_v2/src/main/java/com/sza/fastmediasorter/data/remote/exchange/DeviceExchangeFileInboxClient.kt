@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.data.security.e2e.E2eDigestInputStream
 import com.sza.fastmediasorter.data.security.e2e.E2eSegmentException
 import com.sza.fastmediasorter.data.security.e2e.E2eSegmentStream
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.port.IncomingBatchResult
 import com.sza.fastmediasorter.domain.port.IncomingTransferFileSink
 import kotlinx.coroutines.CoroutineStart
@@ -63,9 +64,19 @@ sealed interface ExchangeFileAckResult {
  * its own dedicated data stream so `list` and data never share a TLS stream (item HV).
  */
 @Singleton
-class DeviceExchangeFileInboxClient @Inject constructor(
+class DeviceExchangeFileInboxClient internal constructor(
     private val accounts: DeviceExchangeAccountClient,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
 ) {
+
+    @Inject
+    constructor(
+        accounts: DeviceExchangeAccountClient,
+        liveControl: ExchangeLiveControlRouter,
+    ) : this(
+        accounts = accounts,
+        liveControl = liveControl as ExchangeLiveControlAccess,
+    )
 
     /**
      * Lists all pending incoming transfers for this device across all `file-queue` pages and captures
@@ -74,8 +85,10 @@ class DeviceExchangeFileInboxClient @Inject constructor(
     suspend fun listPending(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
-    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<ExchangeFileListResult>> = withFileSession(entry) { session ->
-        val directory = listDirectory(session)
+    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<ExchangeFileListResult>> = withControlStream(
+        entry
+    ) { stream ->
+        val directory = listDirectory(stream)
         // Refresh trust state against current directory devices before callers open boxes.
         if (directory != null) {
             keySource.keysFor(directory.devices)
@@ -84,24 +97,24 @@ class DeviceExchangeFileInboxClient @Inject constructor(
         val collected = mutableListOf<ExchangePendingFileTransfer>()
         var since = 0
         while (true) {
-            session.send(
+            val answer = stream.request(
                 DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_LIST) {
                     addProperty(DeviceExchangeEnvelope.KEY_SINCE, since)
-                }
+                },
+                QUEUE_ANSWERS,
             )
-            val answer = awaitAnswer(session, QUEUE_ANSWERS)
-            when (answer?.type) {
+            when (answer.type) {
                 DeviceExchangeEnvelope.TYPE_FILE_QUEUE -> {
                     val page = ExchangeFileTransferCodec.parseQueue(answer)
                         ?: throw DeviceExchangeWireException("malformed file-queue envelope")
                     collected += page.records
                     if (!page.more || page.records.isEmpty()) {
-                        return@withFileSession ExchangeFileListResult.Queue(collected, names)
+                        return@withControlStream ExchangeFileListResult.Queue(collected, names)
                     }
                     since += page.records.size
                 }
                 DeviceExchangeEnvelope.TYPE_REFUSED ->
-                    return@withFileSession ExchangeFileListResult.Refused(reasonOf(answer))
+                    return@withControlStream ExchangeFileListResult.Refused(reasonOf(answer))
                 else -> throw DeviceExchangeWireException("file-list was not answered with file-queue")
             }
         }
@@ -124,8 +137,8 @@ class DeviceExchangeFileInboxClient @Inject constructor(
     ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<ExchangeFileReceiveResult>> {
         var keys: ExchangeClipboardKeys? = null
         var deviceNames: Map<String, String> = emptyMap()
-        val listed = withFileSession(entry) { session ->
-            val directory = listDirectory(session)
+        val listed = withControlStream(entry) { stream ->
+            val directory = listDirectory(stream)
             keys = directory?.let { keySource.keysFor(it.devices) }
             deviceNames = directory?.devices?.associate { it.deviceId to it.deviceName }.orEmpty()
         }
@@ -173,14 +186,16 @@ class DeviceExchangeFileInboxClient @Inject constructor(
     suspend fun ack(
         entry: DeviceExchangeAccountEntry,
         transferId: String,
-    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<ExchangeFileAckResult>> = withFileSession(entry) { session ->
-        session.send(
+    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<ExchangeFileAckResult>> = withControlStream(
+        entry
+    ) { stream ->
+        val answer = stream.request(
             DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_ACK) {
                 addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, transferId)
-            }
+            },
+            ACK_ANSWERS,
         )
-        val answer = awaitAnswer(session, ACK_ANSWERS)
-        when (answer?.type) {
+        when (answer.type) {
             DeviceExchangeEnvelope.TYPE_FILE_OK -> ExchangeFileAckResult.Acknowledged(
                 transferId = answer.string(DeviceExchangeEnvelope.KEY_TRANSFER_ID) ?: transferId,
                 storedAt = ExchangeFileTransferCodec.parseFileOkStoredAt(answer),
@@ -278,6 +293,21 @@ class DeviceExchangeFileInboxClient @Inject constructor(
         }
     }
 
+    private suspend fun <T> withControlStream(
+        entry: DeviceExchangeAccountEntry,
+        block: suspend (LiveControlStream) -> T,
+    ): ExchangeClipboardAnswer<ExchangeFileInboxOutcome<T>> = when (val control = liveControl.lookup(entry.identity)) {
+        is LiveControlLookup.Live -> {
+            val welcome = control.stream.welcome
+            val outcome = gateOutcome(welcome) ?: ExchangeFileInboxOutcome.Done(block(control.stream))
+            ExchangeClipboardAnswer(welcome, outcome)
+        }
+        LiveControlLookup.Connecting ->
+            throw IOException("exchange control stream is connecting; deferring file-inbox request")
+        LiveControlLookup.None ->
+            withFileSession(entry) { session -> block(StandaloneControlStream(session)) }
+    }
+
     private suspend fun <T> withFileSession(
         entry: DeviceExchangeAccountEntry,
         block: suspend (DeviceExchangeSession) -> T,
@@ -293,26 +323,40 @@ class DeviceExchangeFileInboxClient @Inject constructor(
                     }
                 }
                 val welcome = session.welcome
-                val outcome = when {
-                    DeviceExchangeAccountEntry.FEATURE_FILES !in welcome.features ->
-                        ExchangeFileInboxOutcome.NotOffered
-                    welcome.accountKind == DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST ->
-                        ExchangeFileInboxOutcome.Guest
-                    DeviceExchangeAccountEntry.FEATURE_SEALED !in welcome.features ->
-                        ExchangeFileInboxOutcome.NotSealed
-                    else -> ExchangeFileInboxOutcome.Done(block(session))
-                }
+                val outcome = gateOutcome(welcome) ?: ExchangeFileInboxOutcome.Done(block(session))
                 closeOnCancel.cancel()
                 ExchangeClipboardAnswer(welcome, outcome)
             }
         }
     }
 
-    private fun listDirectory(session: DeviceExchangeSession): DeviceExchangeDirectory? {
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-        return awaitAnswer(session, DIRECTORY_ANSWERS)
-            ?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+    private fun gateOutcome(welcome: DeviceExchangeWelcome): ExchangeFileInboxOutcome<Nothing>? = when {
+        DeviceExchangeAccountEntry.FEATURE_FILES !in welcome.features -> ExchangeFileInboxOutcome.NotOffered
+        welcome.accountKind == DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST -> ExchangeFileInboxOutcome.Guest
+        DeviceExchangeAccountEntry.FEATURE_SEALED !in welcome.features -> ExchangeFileInboxOutcome.NotSealed
+        else -> null
+    }
+
+    private suspend fun listDirectory(stream: LiveControlStream): DeviceExchangeDirectory? =
+        stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+            .takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
             ?.let(DeviceExchangeDirectory::from)
+
+    private inner class StandaloneControlStream(
+        private val session: DeviceExchangeSession,
+    ) : LiveControlStream {
+        override val welcome: DeviceExchangeWelcome
+            get() = session.welcome
+
+        override suspend fun request(
+            envelope: DeviceExchangeEnvelope,
+            expectedTypes: Set<String>,
+            timeoutMs: Long,
+        ): DeviceExchangeEnvelope {
+            session.send(envelope)
+            return awaitAnswer(session, expectedTypes)
+                ?: throw DeviceExchangeWireException("${envelope.type} was not answered")
+        }
     }
 
     private fun awaitAnswer(session: DeviceExchangeSession, answers: Set<String>): DeviceExchangeEnvelope? {

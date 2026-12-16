@@ -153,6 +153,14 @@ class LauncherSectionCollapseManager(
     fun reveal(cell: LauncherCell): Boolean = revealIfCollapsed(cell)
 
     /**
+     * FMSAND-5682: forces [collapsed] to re-read [visibility] after an initial seed writes folded
+     * drawer states directly to the preferences store, which emits nothing on its own.
+     */
+    fun refresh() {
+        revision.value += 1
+    }
+
+    /**
      * S1742 §04.2: clears collapsed-state entry for [cell] when it is removed.
      *
      * Restores default (expanded) state, expressed as a reveal.

@@ -33,6 +33,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:imeOptions="actionGo|flagNoExtractUi"
+                android:importantForAutofill="no"
                 android:inputType="textUri|textNoSuggestions"
                 android:maxLines="1"
                 android:nextFocusDown="@+id/btnExchangeSignInPaste" />
@@ -165,6 +166,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:imeOptions="actionNext|flagNoExtractUi"
+                android:importantForAutofill="no"
                 android:inputType="textUri|textNoSuggestions"
                 android:nextFocusUp="@id/btnExchangeSignInPaste"
                 android:nextFocusDown="@id/etExchangeSignInLogin" />
@@ -185,6 +187,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:imeOptions="actionNext|flagNoExtractUi"
+                android:importantForAutofill="no"
                 android:inputType="text|textNoSuggestions"
                 android:nextFocusUp="@id/etExchangeSignInAddress"
                 android:nextFocusDown="@id/etExchangeSignInSecret" />
@@ -206,6 +209,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:imeOptions="actionDone|flagNoExtractUi"
+                android:importantForAutofill="no"
                 android:inputType="textPassword"
                 android:nextFocusUp="@id/etExchangeSignInLogin"
                 android:nextFocusDown="@+id/etExchangeSignInPasswordRepeat" />
@@ -228,6 +232,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:imeOptions="actionDone|flagNoExtractUi"
+                android:importantForAutofill="no"
                 android:inputType="textPassword"
                 android:nextFocusUp="@id/etExchangeSignInSecret"
                 android:nextFocusDown="@+id/checkExchangeSignInUseCode" />
@@ -268,6 +273,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:imeOptions="actionDone|flagNoExtractUi"
+                android:importantForAutofill="no"
                 android:inputType="textPassword"
                 android:nextFocusUp="@id/checkExchangeSignInUseInvitationPassword"
                 android:nextFocusDown="@+id/btnExchangePortalSignIn" />

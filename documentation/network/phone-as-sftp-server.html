@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.10.21 23:38</div>
+<div class="doc-stamp">26.12.16 12:41</div>
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
 
     <!-- Header Chrome -->
@@ -431,7 +431,7 @@ layout: null
                         <h2 class="doc-step-title">Turn the server on</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Open <strong>Settings</strong>, the <strong>General</strong> tab, and find the <strong>Share from phone</strong> card. Switch on <strong>SFTP server</strong> - "Other devices on your network can open the folders you pick" - and the status line below moves from <strong>Off</strong> to <strong>Starting..</strong> and then to <strong>Running at 192.168.1.42:2222</strong>, its address and port. Turning it on with nothing shared yet, or with no way to sign in configured, is caught before it starts: "Add at least one folder to share, then turn the server on" or "Add a public key or switch to password login, then turn the server on."</p>
+                        <p>Open <strong>Settings</strong>, the <strong>General</strong> tab, and find the <strong>Share from phone</strong> card. Switch on <strong>Share folders from this phone</strong> - "Other devices on your network can open the folders you pick" - and the status line below moves from <strong>Off</strong> to <strong>Starting..</strong> and then to <strong>Running</strong>. The address is under <strong>For other apps</strong> at the bottom of the card; another phone with Fast Media Sorter & Organizer does not need it, the pairing code carries it. Turning it on with nothing shared yet, or with no way to sign in configured, is caught before it starts: "Add at least one folder to share, then turn the server on" or "Add a public key or switch to password login, then turn the server on."</p>
                         <p>A phone with no Wi-Fi connection can still switch the server on, but it says so plainly: "Running, but the phone is not on Wi-Fi - other devices reach it through the exchange server or via Google Drive." A foreground notification, "SFTP server is on", stays up the whole time with the address to connect to and a one-tap <strong>Stop</strong> button; when the phone moves to another Wi-Fi network, the address shown follows it.</p>
                         <p>Sharing stays on until you switch it off yourself. It starts again on its own every time the app is opened - including when the app is your home screen - and Android 15 and newer may pause it after about 6 hours in the background in one day: the notification "Sharing paused" says so, and opening the app continues it. There is no start after the phone reboots until the app is opened. Sharing over mobile internet uses mobile traffic.</p>
                         <figure class="doc-figure" data-shot-id="network.phone-as-sftp-server-turn-on">
@@ -464,8 +464,8 @@ layout: null
                         <h2 class="doc-step-title">Decide how people sign in</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Right below the folder list, choose <strong>Password</strong> or <strong>SSH key</strong>. With <strong>Password</strong>, the app already generated one; tap <strong>New password</strong> any time to replace it. With <strong>SSH key</strong>, paste the public keys of whoever should connect into <strong>Public keys, one per line</strong> - the phone never needs their private key, only what proves it.</p>
-                        <p>While the server is running, the current sign-in details are shown right there: "Login: fms, password: 7f3kQ2mN" or "Login: fms, sign in with your SSH key" - so you can read them off to whoever is connecting without hunting for them elsewhere. The login name itself is fixed; only the password or the accepted keys change.</p>
+                        <p>Another phone with Fast Media Sorter & Organizer pairs by code and needs nothing here. For any other app, open <strong>For other apps</strong> at the bottom of the card and choose <strong>Password</strong> or <strong>SSH key</strong>. With <strong>Password</strong>, the app already generated one; tap <strong>New password</strong> any time to replace it. With <strong>SSH key</strong>, paste the public keys of whoever should connect into <strong>Public keys, one per line</strong> - the phone never needs their private key, only what proves it.</p>
+                        <p>While the server is running, the current sign-in details are shown there too, the password hidden until you tap <strong>Show password</strong>: "Login: fms, password: 7f3kQ2mN" or "Login: fms, sign in with your SSH key" - so you can read them off to whoever is connecting without hunting for them elsewhere. The login name itself is fixed; only the password or the accepted keys change.</p>
                         <figure class="doc-figure" data-shot-id="network.phone-as-sftp-server-auth-mode">
                             <img src="../assets/images/network/phone-as-sftp-server-auth-mode.png" alt="The Share from phone card's authentication section with Password selected, the New password button, and the running credentials line showing the login and password" class="doc-screenshot" loading="lazy" />
                             <figcaption>Password sign-in, with the current password shown while the server runs.</figcaption>
@@ -480,7 +480,7 @@ layout: null
                         <h2 class="doc-step-title">Change a setting without losing the connection</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>The <strong>Port</strong> field picks a free port and can be changed (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>) - a port already used by another app is refused, for example "Port 2222 is taken by another app - choose another port", and a value outside the allowed range with "Use a port from 1024 to 65535." Changing the port, the sign-in mode or the keys while the server is already running does not restart it on its own: "Turn the server off and on again to apply the change" - so a client already connected is not dropped by a setting you are still adjusting.</p>
+                        <p>The <strong>Port</strong> field under <strong>For other apps</strong> holds a free port and can be changed (see the <a href="../../docs/SETTINGS_REFERENCE.html" class="doc-link">settings reference</a>) - a port already used by another app is refused with "Number 2222 is already used by another app - choose a different number below" and the block opens by itself, and a value outside the allowed range with "Use a port from 1024 to 65535." Changing the port, the sign-in mode or the keys while the server is already running does not restart it on its own: "Turn the server off and on again to apply the change" - so a client already connected is not dropped by a setting you are still adjusting.</p>
                         <figure class="doc-figure" data-shot-id="network.phone-as-sftp-server-change-while-running">
                             <img src="../assets/images/network/phone-as-sftp-server-change-while-running.png" alt="Fast Media Sorter & Organizer screen showing Change a setting without losing the connection" class="doc-screenshot" loading="lazy" />
                             <figcaption>Change a setting without losing the connection.</figcaption>

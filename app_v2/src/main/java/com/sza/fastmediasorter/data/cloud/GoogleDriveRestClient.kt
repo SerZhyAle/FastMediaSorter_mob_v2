@@ -29,10 +29,18 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Google Drive REST API v3 client. Auth: Credential Manager (GMS) + AppAuth browser fallback (Quest/XR). https://developers.google.com/drive/api/v3/reference */
+/**
+ * Google Drive REST API v3 client. Auth: Credential Manager (GMS) + AppAuth browser fallback (Quest/XR).
+ * https://developers.google.com/drive/api/v3/reference
+ *
+ * FMSAND-5674: the Hilt-injected instance is the default client and follows whichever account is live;
+ * an instance built with a [boundAccount] answers for that account only and is the one a resource of
+ * that account is read through.
+ */
 @Singleton
-class GoogleDriveRestClient @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+@Suppress("LongParameterList")
+class GoogleDriveRestClient(
+    private val context: Context,
     private val credentialsManager: GoogleDriveCredentialsManager,
     private val httpClient: GoogleDriveHttpClient,
     private val pendingRevocationDao: PendingRevocationDao,
@@ -42,11 +50,43 @@ class GoogleDriveRestClient @Inject constructor(
     // S0200 Phase 04a - additive plumbing; consumed by Phase 04b token-source switchover.
     private val identityRepository: GoogleIdentityRepository,
     private val browserAuthManager: GoogleDriveBrowserAuthManager,
+    private val boundAccount: String?,
 ) : CloudStorageClient {
+
+    /** Hilt entry point: the default client, bound to no account. */
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        credentialsManager: GoogleDriveCredentialsManager,
+        httpClient: GoogleDriveHttpClient,
+        pendingRevocationDao: PendingRevocationDao,
+        networkCredentialsRepository: NetworkCredentialsRepository,
+        reachabilityGate: com.sza.fastmediasorter.core.network.NetworkReachabilityGate,
+        lifecycleBootstrapper: dagger.Lazy<com.sza.fastmediasorter.data.network.lifecycle.NetworkLifecycleBootstrapper>,
+        identityRepository: GoogleIdentityRepository,
+        browserAuthManager: GoogleDriveBrowserAuthManager,
+    ) : this(
+        context,
+        credentialsManager,
+        httpClient,
+        pendingRevocationDao,
+        networkCredentialsRepository,
+        reachabilityGate,
+        lifecycleBootstrapper,
+        identityRepository,
+        browserAuthManager,
+        null
+    )
 
     override val provider = CloudProvider.GOOGLE_DRIVE
 
-    private val auth = GoogleDriveAuthCoordinator(context, httpClient, identityRepository, browserAuthManager)
+    private val auth = GoogleDriveAuthCoordinator(
+        context,
+        httpClient,
+        identityRepository,
+        browserAuthManager,
+        boundAccount
+    )
 
     @Volatile private var restoreBackedOff: Boolean = false
 
@@ -109,25 +149,28 @@ class GoogleDriveRestClient @Inject constructor(
     /**
      * Try to restore the Google Drive client for a specific account (identified by email).
      * Used for multi-account support when scanning cloud resources.
-     * Falls back to any stored credentials if no per-account key found.
+     *
+     * FMSAND-5674: true only when the client ends up serving exactly [email]. A different live
+     * account no longer counts as restored - that answer let a scan of one account run in another.
      *
      * @param email Account email (stored as credentialsId in ResourceEntity for cloud resources)
      * @return true if client successfully restored or already active for this account
      */
     suspend fun tryRestoreForAccount(email: String): Boolean {
-        // Already authenticated with the correct account
-        if (isAuthenticated() && auth.accountEmail == email) return true
+        if (isAuthenticated() && auth.accountEmail.equals(email, ignoreCase = true)) return true
 
-        // Try per-account stored credentials
         val perAccountStored = credentialsManager.loadStoredCredentials(email)
-        if (perAccountStored != null) {
-            if (initialize(perAccountStored)) {
-                return true
+        val restored = (perAccountStored != null && initialize(perAccountStored)) || when (boundAccount) {
+            null -> tryRestoreFromStorage()
+            else -> {
+                // The identity half of tryRestoreFromStorage without its single-account credential
+                // fallback, so a bound client never loads a credential stored for another account.
+                lifecycleBootstrapper.get().ensureInitialized()
+                reachabilityGate.requireAnyNetwork("Cloud-GDrive")
+                silentSignIn() is AuthResult.Success
             }
         }
-
-        // Fallback: try whichever token source can restore first (identity or browser credentials).
-        return tryRestoreFromStorage()
+        return restored && auth.accountEmail.equals(email, ignoreCase = true)
     }
 
     override suspend fun authenticate(): AuthResult {

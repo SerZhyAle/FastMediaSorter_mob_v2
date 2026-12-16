@@ -105,6 +105,14 @@
                         app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_taskbar_placement_title" />
 
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
+                        android:id="@+id/rowLauncherTaskbarPlacementLandscape"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:sdr_valueAsText="true"
+                        app:sdr_title="@string/launcher_settings_taskbar_placement_landscape_title" />
+
                     <!-- S3131: the bar's height in rows. Sits beside the placement row because both
                          describe the bar itself rather than what it contains. -->
                     <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
@@ -619,6 +627,31 @@
                         android:layout_marginBottom="@dimen/margin_small"
                         app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_widget_backdrop_alpha_title" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
+                        android:id="@+id/rowLauncherCaptionSize"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:sdr_valueAsText="true"
+                        app:sdr_title="@string/launcher_settings_caption_size_title" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                        android:id="@+id/rowLauncherSingleLineCaptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:str_subtitle="@string/launcher_settings_single_line_captions_subtitle"
+                        app:str_title="@string/launcher_settings_single_line_captions_title" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                        android:id="@+id/rowLauncherStrongFocusFrame"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:str_subtitle="@string/launcher_settings_strong_focus_frame_subtitle"
+                        app:str_title="@string/launcher_settings_strong_focus_frame_title" />
 
                 </LinearLayout>
 

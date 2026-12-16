@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.model
 
 import android.content.Intent
+import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -100,6 +101,33 @@ class WearLaunchTargetTest {
             "an unknown destination must land on the ordinary launch, not on one the caller picked",
             readWearLaunchTarget(intentBackedBy(renamed))
         )
+    }
+
+    @Test
+    fun `a tourist focus survives the round trip`() {
+        val shape = WearLaunchTarget.TouristFocus(TouristMetricType.PRESSURE)
+
+        assertEquals(shape, roundTrip(shape))
+    }
+
+    @Test
+    fun `a tourist focus on a metric this build does not have reads back nothing`() {
+        val written = mutableMapOf<String, Any?>()
+        WearLaunchTarget.TouristFocus(TouristMetricType.PRESSURE).writeTo(intentBackedBy(written))
+        val renamed = written.mapValues { (_, value) ->
+            if (value == TouristMetricType.PRESSURE.name) "METRIC_FROM_A_LATER_BUILD" else value
+        }.toMutableMap()
+
+        assertNull(readWearLaunchTarget(intentBackedBy(renamed)))
+    }
+
+    @Test
+    fun `the launch extras of a tourist focus carry the mode and the metric`() {
+        val texts = WearLaunchTarget.TouristFocus(TouristMetricType.SUN_TIME).extras().values
+            .filterIsInstance<WearLaunchExtra.Text>()
+            .map { it.value }
+
+        assertEquals(listOf("tourist_focus", TouristMetricType.SUN_TIME.name), texts)
     }
 
     @Test

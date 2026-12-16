@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.repository
 
+import com.sza.fastmediasorter.data.cloud.CloudLegacyLocationPolicy
 import com.sza.fastmediasorter.data.local.db.PlaybackPositionDao
 import com.sza.fastmediasorter.data.local.db.PlaybackPositionEntity
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
@@ -11,7 +12,8 @@ import javax.inject.Singleton
 
 @Singleton
 class PlaybackPositionRepositoryImpl @Inject constructor(
-    private val dao: PlaybackPositionDao
+    private val dao: PlaybackPositionDao,
+    private val legacyLocations: CloudLegacyLocationPolicy
 ) : PlaybackPositionRepository {
     
     companion object {
@@ -22,7 +24,11 @@ class PlaybackPositionRepositoryImpl @Inject constructor(
     
     override suspend fun getPosition(filePath: String): Long? {
         return try {
-            dao.getPosition(filePath)?.let { entity ->
+            // A position saved before account-form locations is stored under the account-less string;
+            // the policy allows reading it only where that string cannot belong to another account.
+            val stored = dao.getPosition(filePath)
+                ?: legacyLocations.legacyFormOf(filePath)?.let { dao.getPosition(it) }
+            stored?.let { entity ->
                 // If file was completed or position > 95%, start from beginning
                 if (entity.isCompleted || (entity.duration > 0 && entity.position > entity.duration * COMPLETED_THRESHOLD)) {
                     Timber.d("PlaybackPosition: File completed, starting from beginning: $filePath")

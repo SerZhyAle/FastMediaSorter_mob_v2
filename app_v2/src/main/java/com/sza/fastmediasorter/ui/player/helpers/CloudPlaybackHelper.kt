@@ -2,13 +2,12 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.core.util.PathUtils
-import com.sza.fastmediasorter.data.cloud.datasource.CloudDataSourceFactory
+import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.datasource.TsPacketFormat
+import com.sza.fastmediasorter.domain.usecase.CloudPlaybackStreamResult
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
 
@@ -35,12 +34,18 @@ internal suspend fun VideoPlayerManager.playCloudVideo(path: String, playWhenRea
     // Setup runs inside the tracked load; cancelling it here would abort the replacement.
     releasePlayer(cancelPendingLoad = false)
 
-    val clients = mapOf(
-        "googledrive" to googleDriveClient,
-        "onedrive" to oneDriveClient,
-        "dropbox" to dropboxClient
-    )
-    val dataSourceFactory = CloudDataSourceFactory(clients)
+    // FMSAND-5674: the account of the file is acquired here, on a coroutine, because ExoPlayer reopens the
+    // stream on its own thread and the data source may only look up a client that is already signed in.
+    Timber.d("FMSAND-5674: playback pin named=${prepareCloudPlaybackStream.hasNamedAccount(path)}")
+    val dataSourceFactory = when (val prepared = prepareCloudPlaybackStream(path)) {
+        is CloudPlaybackStreamResult.Ready -> prepared.dataSourceFactory
+        is CloudPlaybackStreamResult.AuthRequired -> {
+            playerCallback.showError(
+                context.getString(R.string.cloud_auth_required, prepared.providerDisplayName)
+            )
+            return
+        }
+    }
 
     val loadControl = PrefetchLoadControlFactory.build(
         plan = activePrefetchPlan,
@@ -60,7 +65,7 @@ internal suspend fun VideoPlayerManager.playCloudVideo(path: String, playWhenRea
     val routeHint = NetworkPlaybackContainerHint.fromPath(path)
     Timber.d("VideoPlayerManager: Cloud routeHint=$routeHint path=$path")
     val tsFormat: TsPacketFormat = if (routeHint == NetworkPlaybackContainerHint.M2TS_TS_CANDIDATE) {
-        CloudDataSourceFactory(clients).detectTsFormatSuspend(cloudUri)
+        dataSourceFactory.detectTsFormatSuspend(cloudUri)
     } else {
         TsPacketFormat.STANDARD_188
     }
@@ -73,7 +78,7 @@ internal suspend fun VideoPlayerManager.playCloudVideo(path: String, playWhenRea
     exoPlayer = ExoPlayer.Builder(context)
         .setRenderersFactory(createPlaybackRenderersFactory(context))
         .setMediaSourceFactory(
-            (dataSourceFactory as DataSource.Factory).buildBdTsMediaSourceFactory(tsFormat)
+            dataSourceFactory.buildBdTsMediaSourceFactory(tsFormat)
         )
         .setLoadControl(loadControl)
         .setAudioAttributes(audioAttributes, true)

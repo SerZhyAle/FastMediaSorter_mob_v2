@@ -65,26 +65,10 @@ class CompareImageModelFactoryImpl @Inject constructor(
         path: String,
         isGif: Boolean,
     ): CompareImageRequest {
-        val provider = when {
-            path.startsWith(CLOUD_GDRIVE_PREFIX, ignoreCase = true) ||
-                path.startsWith(CLOUD_GDRIVE_ALT_PREFIX, ignoreCase = true) -> CloudProvider.GOOGLE_DRIVE
-            path.startsWith(CLOUD_ONEDRIVE_PREFIX, ignoreCase = true) -> CloudProvider.ONEDRIVE
-            path.startsWith(CLOUD_DROPBOX_PREFIX, ignoreCase = true) -> CloudProvider.DROPBOX
-            else -> CloudProvider.GOOGLE_DRIVE
-        }
-        val fileId = if (provider == CloudProvider.DROPBOX) {
-            val clean = path.substringAfter(CLOUD_DROPBOX_PREFIX).trimStart('/')
-            "/$clean"
-        } else {
-            path.substringAfterLast('/')
-        }
-        val fullData = CloudThumbnailData(
-            fileId = fileId,
-            thumbnailUrl = item.thumbnailUrl.orEmpty(),
-            loadFullImage = true,
-            cloudProvider = provider,
-        )
-        val fallbackThumb = if (provider == CloudProvider.GOOGLE_DRIVE && !item.thumbnailUrl.isNullOrBlank()) {
+        val fullData = CloudThumbnailData.forLocation(path, item.thumbnailUrl, loadFullImage = true)
+        val fallbackThumb = if (
+            fullData.cloudProvider == CloudProvider.GOOGLE_DRIVE && !item.thumbnailUrl.isNullOrBlank()
+        ) {
             fullData.copy(loadFullImage = false)
         } else {
             null
@@ -133,10 +117,6 @@ class CompareImageModelFactoryImpl @Inject constructor(
     private companion object {
         const val GIF_EXTENSION = ".gif"
         const val CLOUD_SCHEME = "cloud://"
-        const val CLOUD_GDRIVE_PREFIX = "cloud://googledrive"
-        const val CLOUD_GDRIVE_ALT_PREFIX = "cloud://google_drive"
-        const val CLOUD_ONEDRIVE_PREFIX = "cloud://onedrive"
-        const val CLOUD_DROPBOX_PREFIX = "cloud://dropbox"
         const val SMB_SCHEME = "smb://"
         const val SFTP_SCHEME = "sftp://"
         const val FTP_SCHEME = "ftp://"

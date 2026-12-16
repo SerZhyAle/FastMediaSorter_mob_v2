@@ -232,6 +232,12 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
 
     /** S1967: hands the base the sections this tab registered, so a search jump can open one. */
     override fun collapsibleSections(): CollapsibleSectionsManager = sectionsManager
+
+    override fun expandSectionForSearchTarget(ancestorIds: List<Int>) {
+        super.expandSectionForSearchTarget(ancestorIds)
+        if (_binding != null) sftpServerPanel.revealForSearch(ancestorIds)
+    }
+
     private val resetHelper by viewScoped { GeneralSettingsResetHelper(binding, viewModel, profileViewModel, this) }
     private val logHelper by viewScoped {
         GeneralSettingsLogHelper(

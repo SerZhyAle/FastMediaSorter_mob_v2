@@ -29,10 +29,11 @@ class CloudPathParser @Inject constructor() {
             
             val withoutProtocol = normalizedPath.removePrefix("cloud://")
             val parts = withoutProtocol.split("/", limit = 3)
-            
+
             if (parts.isEmpty()) return null
-            
-            val providerStr = parts[0].uppercase()
+
+            val (providerToken, accountKey) = CloudLocations.splitAuthority(parts[0])
+            val providerStr = providerToken.uppercase()
             val provider = when (providerStr) {
                 "GOOGLE_DRIVE", "GOOGLEDRIVE", "GDRIVE", "GOOGLE" -> CloudProvider.GOOGLE_DRIVE
                 "DROPBOX" -> CloudProvider.DROPBOX
@@ -66,7 +67,7 @@ class CloudPathParser @Inject constructor() {
                 folderId ?: ""
             }
             
-            return CloudPathInfo(provider, folderId, fileId)
+            return CloudPathInfo(provider, folderId, fileId, accountKey)
         } catch (e: Exception) {
             Timber.e(e, "Error parsing cloud path: $path. Stack trace: ${e.stackTraceToString()}")
             return null
@@ -101,10 +102,12 @@ class CloudPathParser @Inject constructor() {
      * @property provider Cloud storage provider (GOOGLE_DRIVE, DROPBOX, ONEDRIVE)
      * @property folderId Parent folder ID, may be null for root
      * @property fileId File or folder ID
+     * @property accountKey Account named by the location (`cloud://<provider>~<account>/..`), null when account-less
      */
     data class CloudPathInfo(
         val provider: CloudProvider,
         val folderId: String?,
-        val fileId: String
+        val fileId: String,
+        val accountKey: String? = null
     )
 }

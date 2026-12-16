@@ -89,6 +89,9 @@ class ExchangeReceiverControlStreams internal constructor(
 
     private val sessions = ConcurrentHashMap<String, DeviceExchangeSession>()
     private val lent = ConcurrentHashMap<String, DeviceExchangeSession>()
+    private val sessionGates = ConcurrentHashMap<String, ExchangeControlRequestGate>()
+    private val lentGates = ConcurrentHashMap<String, ExchangeControlRequestGate>()
+    private val managedIdentities = ConcurrentHashMap.newKeySet<String>()
     private val connectedSince = ConcurrentHashMap<String, Long>()
     private val connectedEntries = ConcurrentHashMap<String, DeviceExchangeAccountEntry>()
     private val lentIds = MutableStateFlow<Set<String>>(emptySet())
@@ -113,6 +116,7 @@ class ExchangeReceiverControlStreams internal constructor(
         } finally {
             // A blocked read ignores cancellation; closing the socket is what lets each loop end.
             loops.keys.forEach { identity ->
+                managedIdentities.remove(identity)
                 release(identity)
                 mutableStreamHealth.update { it - identity }
             }
@@ -138,21 +142,34 @@ class ExchangeReceiverControlStreams internal constructor(
     fun carriesCommands(identity: String): Boolean =
         DeviceExchangeAccountEntry.carriesCommands((lent[identity] ?: sessions[identity])?.welcome?.features)
 
+    /** Returns the live control stream or connecting state for [identity]. */
+    fun lookupControl(identity: String): LiveControlLookup {
+        (lentGates[identity] ?: sessionGates[identity])?.let { return LiveControlLookup.Live(it) }
+        return if (identity in managedIdentities) LiveControlLookup.Connecting else LiveControlLookup.None
+    }
+
+    /** Routes an envelope read on a lent directory stream to any pending request gate. */
+    fun onLentEnvelope(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope): Boolean =
+        lentGates[entry.identity]?.onEnvelope(envelope) == true
+
     /**
      * [session] is [entry]'s control stream for now: this entry's own stream steps aside without a `bye`, because
      * the lent one already replaced it on the server, and reconnects only after [giveBack].
      */
     fun lend(entry: DeviceExchangeAccountEntry, session: DeviceExchangeSession) {
         lent[entry.identity] = session
+        lentGates[entry.identity] = ExchangeControlRequestGate(session)
         connectedEntries[entry.identity] = entry
         connectedSince.putIfAbsent(entry.identity, System.currentTimeMillis())
         lentIds.update { it + entry.identity }
         mutableStreamHealth.update { it + (entry.identity to ExchangeStreamHealth.Connected) }
+        sessionGates.remove(entry.identity)?.close()
         sessions.remove(entry.identity)?.close()
     }
 
     fun giveBack(entry: DeviceExchangeAccountEntry, session: DeviceExchangeSession) {
         if (lent.remove(entry.identity, session)) {
+            lentGates.remove(entry.identity)?.close()
             lentIds.update { it - entry.identity }
             connectedSince.remove(entry.identity)
             connectedEntries.remove(entry.identity)
@@ -175,6 +192,7 @@ class ExchangeReceiverControlStreams internal constructor(
         loops.entries.removeAll { (identity, running) ->
             val stale = wanted[identity]?.let(::StreamKey) != running.first
             if (stale) {
+                managedIdentities.remove(identity)
                 release(identity)
                 mutableStreamHealth.update { it - identity }
                 running.second.cancel()
@@ -182,7 +200,10 @@ class ExchangeReceiverControlStreams internal constructor(
             stale
         }
         wanted.forEach { (identity, entry) ->
-            if (identity !in loops) loops[identity] = StreamKey(entry) to scope.launch(ioDispatcher) { loop(entry) }
+            if (identity !in loops) {
+                managedIdentities.add(identity)
+                loops[identity] = StreamKey(entry) to scope.launch(ioDispatcher) { loop(entry) }
+            }
         }
     }
 
@@ -314,6 +335,7 @@ class ExchangeReceiverControlStreams internal constructor(
             val intervalMs = (session.welcome.keepaliveSeconds ?: ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
                 .toLong() * MILLIS_PER_SECOND
             val pacer = ExchangeKeepalivePacer(intervalMs, clock)
+            val gate = ExchangeControlRequestGate(session)
             var keepalive: Job? = null
             var offlineWatch: Job? = null
             val outcome = try {
@@ -324,17 +346,20 @@ class ExchangeReceiverControlStreams internal constructor(
                     Timber.d("FMSAND-5563: receiver control stream sent initial keepalive")
                     keepalive = launch { keepalive(session, pacer) }
                     offlineWatch = launchInternetLossWatch(this, entry, session)
+                    sessionGates[entry.identity] = gate
                     connectedEntries[entry.identity] = entry
                     connectedSince[entry.identity] = System.currentTimeMillis()
                     mutableStreamHealth.update { it + (entry.identity to ExchangeStreamHealth.Connected) }
                     // DEVICE-EXCHANGE 1.13 item FM: a connected entry is a moment the notes sync runs; no envelope of
                     // the stream says so, so the welcome marker does.
                     deliver(entry, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
-                    receiveAll(entry, session, pacer)
+                    receiveAll(entry, session, pacer, gate)
                 }
             } finally {
                 offlineWatch?.cancel()
                 keepalive?.cancel()
+                sessionGates.remove(entry.identity, gate)
+                gate.close()
                 sessions.remove(entry.identity, session)
                 connectedSince.remove(entry.identity)
                 connectedEntries.remove(entry.identity)
@@ -357,26 +382,23 @@ class ExchangeReceiverControlStreams internal constructor(
         entry: DeviceExchangeAccountEntry,
         session: DeviceExchangeSession,
         pacer: ExchangeKeepalivePacer,
+        gate: ExchangeControlRequestGate,
     ): Outcome {
         var outcome = Outcome.WELCOMED
         try {
             var envelope = session.receive()
             while (envelope != null) {
                 pacer.heard()
-                if (envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
-                    val reason = envelope.string(DeviceExchangeEnvelope.KEY_REASON)
-                    Timber.w("ExchangeReceiverControlStreams: stream refused (%s)", reason)
-                    mutableStreamHealth.update {
-                        it + (
-                            entry.identity to ExchangeStreamHealth.Refused(
-                                reason ?: DeviceExchangeAccountClient.REASON_UNKNOWN
-                            )
-                            )
-                    }
-                    if (reason in PERMANENT_REFUSALS) outcome = Outcome.TERMINAL
+                val refusedOutcome = if (envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
+                    onRefused(entry, envelope, gate)
+                } else {
+                    if (!gate.onEnvelope(envelope)) deliver(entry, envelope)
+                    null
+                }
+                if (refusedOutcome != null) {
+                    outcome = refusedOutcome
                     envelope = null
                 } else {
-                    deliver(entry, envelope)
                     envelope = session.receive()
                 }
             }
@@ -384,6 +406,24 @@ class ExchangeReceiverControlStreams internal constructor(
             Timber.i(e, "ExchangeReceiverControlStreams: control stream ended")
         }
         return outcome
+    }
+
+    private fun onRefused(
+        entry: DeviceExchangeAccountEntry,
+        envelope: DeviceExchangeEnvelope,
+        gate: ExchangeControlRequestGate,
+    ): Outcome? {
+        if (gate.onEnvelope(envelope)) return null
+        val reason = envelope.string(DeviceExchangeEnvelope.KEY_REASON)
+        Timber.w("ExchangeReceiverControlStreams: stream refused (%s)", reason)
+        mutableStreamHealth.update {
+            it + (
+                entry.identity to ExchangeStreamHealth.Refused(
+                    reason ?: DeviceExchangeAccountClient.REASON_UNKNOWN
+                )
+                )
+        }
+        return if (reason in PERMANENT_REFUSALS) Outcome.TERMINAL else Outcome.WELCOMED
     }
 
     // Closes a blocked internet-routed socket immediately when all internet transports vanish; LAN routes stay open.
@@ -411,6 +451,7 @@ class ExchangeReceiverControlStreams internal constructor(
 
     private fun release(identity: String) {
         mutableStreamHealth.update { it - identity }
+        sessionGates.remove(identity)?.close()
         val session = sessions.remove(identity) ?: return
         connectedSince.remove(identity)
         connectedEntries.remove(identity)

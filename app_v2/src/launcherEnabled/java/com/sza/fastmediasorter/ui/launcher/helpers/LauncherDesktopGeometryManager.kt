@@ -35,7 +35,9 @@ class LauncherDesktopGeometryManager(
      * from before a rotation, which would size the new orientation's grid from the old one's width.
      */
     private var measuredAtScreenWidthDp: Int = UNMEASURED
+    private var measuredAtScreenHeightDp: Int = UNMEASURED
     private var measuredOuterWidthPx: Int = 0
+    private var measuredOuterHeightPx: Int = 0
 
     /**
      * S4492: what the window loses beside the viewport - a side taskbar, the system bar insets. It does
@@ -43,26 +45,55 @@ class LauncherDesktopGeometryManager(
      */
     private var chromeWidthDp: Float = 0f
 
-    private val viewportWidthListener = View.OnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+    private var pendingSeed: Boolean = false
+    private val checkMeasuredSeedRunnable = Runnable { dispatchMeasuredSeedOrScheduleFallback() }
+    private val fallbackSeedRunnable = Runnable { runFallbackSeedIfPending() }
+
+    private val viewportLayoutListener = View.OnLayoutChangeListener {
+            _,
+            left,
+            top,
+            right,
+            bottom,
+            oldLeft,
+            oldTop,
+            oldRight,
+            oldBottom,
+        ->
         val width = right - left
-        val stale = measuredAtScreenWidthDp != resources.configuration.screenWidthDp
-        if (width > 0 && (width != oldRight - oldLeft || stale)) {
-            recordMeasurement(width)
+        val height = bottom - top
+        val hasPositiveSize = width > 0 && height > 0
+        val changedOrStale = width != oldRight - oldLeft || height != oldBottom - oldTop ||
+            !isMeasuredForCurrentConfiguration()
+        if (hasPositiveSize && changedOrStale) {
+            recordMeasurement(width, height)
             // Posted: this runs inside a layout pass, and the re-render it triggers requests another.
-            viewport.post { applyGridGeometry() }
+            viewport.post { onMeasuredLayout() }
         }
     }
 
     init {
-        if (viewport.width > 0) {
-            recordMeasurement(viewport.width)
+        if (viewport.width > 0 && viewport.height > 0) {
+            recordMeasurement(viewport.width, viewport.height)
         }
-        viewport.addOnLayoutChangeListener(viewportWidthListener)
+        viewport.addOnLayoutChangeListener(viewportLayoutListener)
     }
 
-    /** Detaches the viewport listener; the host calls it once, when its views are destroyed. */
+    /** Detaches the viewport listener and pending seed callbacks; called once on view destruction. */
     fun release() {
-        viewport.removeOnLayoutChangeListener(viewportWidthListener)
+        viewport.removeOnLayoutChangeListener(viewportLayoutListener)
+        viewport.removeCallbacks(checkMeasuredSeedRunnable)
+        viewport.removeCallbacks(fallbackSeedRunnable)
+    }
+
+    private fun onMeasuredLayout() {
+        applyGridGeometry()
+        if (pendingSeed && isMeasuredForCurrentConfiguration()) {
+            viewport.removeCallbacks(checkMeasuredSeedRunnable)
+            viewport.removeCallbacks(fallbackSeedRunnable)
+            pendingSeed = false
+            dispatchMeasuredSeed()
+        }
     }
 
     /**
@@ -109,6 +140,7 @@ class LauncherDesktopGeometryManager(
         // S5193: part of the binder's render key, so a density change resizes the edit controls.
         cellBinder.compactEditTargets =
             LauncherGridGeometry.usesCompactEditTargets(viewModel.densityFactor.value)
+        cellBinder.cellLook = viewModel.cellLook.value
         cellBinder.bind(
             desktop,
             screenCells,
@@ -143,13 +175,25 @@ class LauncherDesktopGeometryManager(
         )
     }
 
-    private fun isMeasuredForCurrentConfiguration(): Boolean =
-        measuredAtScreenWidthDp == resources.configuration.screenWidthDp && measuredOuterWidthPx > 0
+    private fun contentHeightDp(): Float = viewportContentHeightDp(
+        measuredOuterHeightPx = measuredOuterHeightPx.takeIf { isMeasuredForCurrentConfiguration() },
+        verticalPaddingPx = viewport.paddingTop + viewport.paddingBottom,
+        density = resources.displayMetrics.density,
+    )
 
-    private fun recordMeasurement(outerWidthPx: Int) {
+    private fun isMeasuredForCurrentConfiguration(): Boolean =
+        measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
+            measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
+            measuredOuterWidthPx > 0 &&
+            measuredOuterHeightPx > 0
+
+    private fun recordMeasurement(outerWidthPx: Int, outerHeightPx: Int) {
         val screenWidthDp = resources.configuration.screenWidthDp
+        val screenHeightDp = resources.configuration.screenHeightDp
         measuredAtScreenWidthDp = screenWidthDp
+        measuredAtScreenHeightDp = screenHeightDp
         measuredOuterWidthPx = outerWidthPx
+        measuredOuterHeightPx = outerHeightPx
         chromeWidthDp = (screenWidthDp - outerWidthPx / resources.displayMetrics.density).coerceAtLeast(0f)
     }
 
@@ -190,13 +234,41 @@ class LauncherDesktopGeometryManager(
         }
 
     /**
-     * S0404: seed the starter desktop once, on first entry. The display metrics are read here
-     * (current axis = screenWidthDp, other = screenHeightDp); the ViewModel converts them to per-
-     * orientation column counts INSIDE its coroutine, using the real persisted density rather than the
-     * StateFlow default that may still be in place synchronously here (audit 2026-07-17, P1). The
-     * ViewModel and the repository both guard against re-seeding a live desktop.
+     * FMSAND-5682: seeds the current orientation once its viewport width and height are measured,
+     * falling back to the unmeasured screen-class seed only if measurement does not arrive.
      */
     fun seedDesktopIfNeeded() {
+        pendingSeed = true
+        viewport.removeCallbacks(checkMeasuredSeedRunnable)
+        viewport.removeCallbacks(fallbackSeedRunnable)
+        viewport.post(checkMeasuredSeedRunnable)
+    }
+
+    private fun dispatchMeasuredSeedOrScheduleFallback() {
+        if (!pendingSeed) return
+        if (isMeasuredForCurrentConfiguration()) {
+            pendingSeed = false
+            dispatchMeasuredSeed()
+        } else {
+            viewport.postDelayed(fallbackSeedRunnable, FALLBACK_SEED_DELAY_MS)
+        }
+    }
+
+    private fun dispatchMeasuredSeed() {
+        viewModel.seedOrientationIfNeeded(
+            orientation = currentOrientation(),
+            contentWidthDp = contentWidthDp(),
+            contentHeightDp = contentHeightDp(),
+        )
+    }
+
+    private fun runFallbackSeedIfPending() {
+        if (!pendingSeed) return
+        pendingSeed = false
+        if (isMeasuredForCurrentConfiguration()) {
+            dispatchMeasuredSeed()
+            return
+        }
         val config = resources.configuration
         // S4492: the other axis loses the same chrome beside the viewport, so it is subtracted from both.
         val widthDp = contentWidthDp()
@@ -228,6 +300,7 @@ class LauncherDesktopGeometryManager(
 
     companion object {
         private const val UNMEASURED = -1
+        private const val FALLBACK_SEED_DELAY_MS = 350L
 
         /**
          * S4492: the width, in dp, the desktop's columns divide. A viewport measured at the current window
@@ -244,6 +317,17 @@ class LauncherDesktopGeometryManager(
             val safeDensity = density.takeIf { it > 0f } ?: 1f
             val outerDp = measuredOuterWidthPx?.let { it / safeDensity } ?: (screenWidthDp - chromeWidthDp)
             return (outerDp - paddingPx / safeDensity).coerceAtLeast(0f)
+        }
+
+        /** FMSAND-5682: measured viewport height in dp after subtracting its vertical padding. */
+        fun viewportContentHeightDp(
+            measuredOuterHeightPx: Int?,
+            verticalPaddingPx: Int,
+            density: Float,
+        ): Float {
+            val outerPx = measuredOuterHeightPx ?: return 0f
+            val safeDensity = density.takeIf { it > 0f } ?: 1f
+            return ((outerPx - verticalPaddingPx) / safeDensity).coerceAtLeast(0f)
         }
 
         /**

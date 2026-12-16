@@ -88,7 +88,9 @@ class CloudDownloadUseCaseOverwriteTest {
 
         assertFalse(result)
         assertEquals("original", targetFile.readText())
-        coVerify(exactly = 0) { cloudAuthHelper.executeWithAutoReauth<Boolean>(any(), any()) }
+        coVerify(exactly = 0) {
+            cloudAuthHelper.executeWithAutoReauth<Boolean>(any<CloudPathParser.CloudPathInfo>(), any())
+        }
     }
 
     @Test
@@ -109,7 +111,10 @@ class CloudDownloadUseCaseOverwriteTest {
             CloudResult.Success(true)
         }
         coEvery {
-            cloudAuthHelper.executeWithAutoReauth<Boolean>(CloudProvider.GOOGLE_DRIVE, any())
+            cloudAuthHelper.executeWithAutoReauth<Boolean>(
+                match<CloudPathParser.CloudPathInfo> { it.provider == CloudProvider.GOOGLE_DRIVE },
+                any()
+            )
         } coAnswers {
             val block = secondArg<suspend (CloudStorageClient) -> CloudResult<Boolean>>()
             block(mockClient)

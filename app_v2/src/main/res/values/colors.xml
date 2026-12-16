@@ -206,6 +206,9 @@
     <color name="item_pressed">#FFE1F5FE</color>    <!-- Light Blue 50 -->
     <color name="focus_indicator">#FF1976D2</color>    <!-- Primary blue for focus rings -->
     <color name="focus_button_stroke">#FF1976D2</color>    <!-- S0289: button/tab focus ring (aliases focus_indicator) -->
+    <!-- FMSAND-5684: prominent focus frame for TV/D-pad launcher mode. -->
+    <color name="launcher_focus_frame_strong_stroke">#FFE65100</color>
+    <color name="launcher_focus_frame_strong_fill">#38E65100</color>
     <!-- S0512: translucent transient-state fills for item_interaction_overlay (android:foreground).
          Must be semi-transparent so they layer over selected/alternating row backgrounds without hiding content. -->
     <color name="item_overlay_pressed">#22000000</color>

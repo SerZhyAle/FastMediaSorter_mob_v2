@@ -74,7 +74,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
-import kotlin.LazyThreadSafetyMode
 
 @AndroidEntryPoint
 class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost {
@@ -134,6 +133,8 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
     }
 
     @Inject lateinit var googleDriveClient: Lazy<GoogleDriveRestClient>
+
+    @Inject lateinit var cloudOperationStrategy: Lazy<CloudOperationStrategy>
 
     @Inject lateinit var resourceOpsMenuManager: com.sza.fastmediasorter.ui.browse.managers.ResourceOpsMenuManager
 
@@ -203,16 +204,6 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
 
     @Inject lateinit var memoryProfileCoordinator: MemoryProfileCoordinator
 
-    // S0189: staging infra for text notes (and S0191 drawings) created in network/cloud directories
-    @Inject lateinit var stagingDirectoryProvider: com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider
-
-    @Inject lateinit var localStagingRegistry: com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
-
-    // S0231: scoped-storage-aware writer injected for ad-hoc CloudOperationStrategy construction.
-    @Inject lateinit var destinationClassifier: com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
-
-    @Inject lateinit var destinationWriter: com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
-
     // S0473: usage-statistics sink, threaded into BrowseMicRecordingManager for voice-note capture.
     @Inject lateinit var statsSink: com.sza.fastmediasorter.domain.stats.StatsSink
 
@@ -250,19 +241,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
     // perf traces can mark "primary content rendered" for the browse surface.
     private var firstListBoundLogged = false
     private var browseReadyTraceEmitted = false
-    private val cloudOperationStrategy by lazy(LazyThreadSafetyMode.NONE) {
-        CloudOperationStrategy(
-            this,
-            googleDriveClient.get(),
-            dropboxClient.get(),
-            oneDriveClient.get(),
-            stagingDirectoryProvider,
-            localStagingRegistry,
-            destinationClassifier,
-            destinationWriter
-        )
-    }
-    private val cloudOperationStrategyProvider: () -> CloudOperationStrategy = { cloudOperationStrategy }
+    private val cloudOperationStrategyProvider: () -> CloudOperationStrategy = { cloudOperationStrategy.get() }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)

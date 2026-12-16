@@ -12,7 +12,37 @@ data class LauncherDesktopState(
     val seededLandscape: Boolean,
     val columnsPortrait: Int,
     val columnsLandscape: Int,
-)
+) {
+
+    fun columnsFor(orientation: LauncherOrientation): Int = when (orientation) {
+        LauncherOrientation.PORTRAIT -> columnsPortrait
+        LauncherOrientation.LANDSCAPE -> columnsLandscape
+    }
+
+    /**
+     * FMSAND-5682: true for the orientation the launcher has not drawn yet while the other one already
+     * holds its desktop. It is seeded later from its own measured grid, and one cell written there now
+     * would turn that seed into a no-op for good. With neither orientation seeded nothing is deferred.
+     */
+    fun awaitsSeed(orientation: LauncherOrientation): Boolean {
+        val seeded = when (orientation) {
+            LauncherOrientation.PORTRAIT -> seededPortrait
+            LauncherOrientation.LANDSCAPE -> seededLandscape
+        }
+        return !seeded && (seededPortrait || seededLandscape)
+    }
+
+    /**
+     * FMSAND-5694: where a placement the user asked for in [requested] lands. An orientation that
+     * [awaitsSeed] hands it to the desktop already laid out, so the request is not refused and the
+     * pending seed is not blocked.
+     */
+    fun placementOrientation(requested: LauncherOrientation): LauncherOrientation = when {
+        !awaitsSeed(requested) -> requested
+        requested == LauncherOrientation.PORTRAIT -> LauncherOrientation.LANDSCAPE
+        else -> LauncherOrientation.PORTRAIT
+    }
+}
 
 /**
  * S0404: persistence facade for the launcher desktop. Portrait and landscape are separate layouts,

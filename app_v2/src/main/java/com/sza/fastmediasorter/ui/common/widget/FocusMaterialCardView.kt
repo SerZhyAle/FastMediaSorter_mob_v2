@@ -17,17 +17,34 @@ class FocusMaterialCardView @JvmOverloads constructor(
     defStyleAttr: Int = MaterialR.attr.materialCardViewStyle,
 ) : MaterialCardView(context, attrs, defStyleAttr) {
 
-    private val focusColor = ContextCompat.getColor(context, R.color.focus_button_stroke)
+    private val defaultFocusColor = ContextCompat.getColor(context, R.color.focus_button_stroke)
+    private val defaultStrokeWidth = resources.getDimension(R.dimen.focus_decoration_stroke_width)
+    private val strongFocusColor = ContextCompat.getColor(context, R.color.launcher_focus_frame_strong_stroke)
+    private val strongStrokeWidth = resources.getDimension(R.dimen.launcher_focus_frame_strong_stroke_width)
+
+    private var strongFocusFrame = false
 
     private val focusRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = focusColor
-        strokeWidth = resources.getDimension(R.dimen.focus_decoration_stroke_width)
+        color = defaultFocusColor
+        strokeWidth = defaultStrokeWidth
         style = Paint.Style.STROKE
     }
 
     private val focusFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ColorUtils.setAlphaComponent(focusColor, FOCUS_FILL_ALPHA)
+        color = ColorUtils.setAlphaComponent(defaultFocusColor, FOCUS_FILL_ALPHA)
         style = Paint.Style.FILL
+    }
+
+    /** FMSAND-5684: toggles the thicker high-contrast focus frame used by TV/remote launcher profiles. */
+    fun setStrongFocusFrame(enabled: Boolean) {
+        if (strongFocusFrame == enabled) return
+        strongFocusFrame = enabled
+        val color = if (enabled) strongFocusColor else defaultFocusColor
+        val fillAlpha = if (enabled) FOCUS_FILL_ALPHA_STRONG else FOCUS_FILL_ALPHA
+        focusRingPaint.color = color
+        focusRingPaint.strokeWidth = if (enabled) strongStrokeWidth else defaultStrokeWidth
+        focusFillPaint.color = ColorUtils.setAlphaComponent(color, fillAlpha)
+        invalidate()
     }
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
@@ -69,6 +86,7 @@ class FocusMaterialCardView @JvmOverloads constructor(
 
     private companion object {
         const val FOCUS_FILL_ALPHA = 38
+        const val FOCUS_FILL_ALPHA_STRONG = 64
         const val HALF_STROKE_DIVISOR = 2f
     }
 }

@@ -370,6 +370,15 @@ object SettingsDocScopeCatalog {
             titleRu = "Шифрование FileDO",
             titleUk = "Шифрування FileDO"
         ),
+        // FMSAND-5668: lightweight standalone preset switch for the watch Tourist dashboard (noLegal).
+        WearDocEntry(
+            key = "wearTouristDayHikePreset",
+            layout = "wear_other_settings",
+            kind = "TOGGLE_ROW",
+            titleEn = "Tourist: Day hike preset",
+            titleRu = "Турист: пресет «Дневной поход»",
+            titleUk = "Турист: пресет «Денний похід»"
+        ),
         // S3558: the watch face buttons, chosen only in the companion window's own group and published to
         // the watch face by themselves. Phone-owned, so they are not WearSettingsRegistry entries - the
         // watch has no row for them - but the owner sets them here, which is what this reference lists.

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.launcher.grid
 
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCell
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellSeating
@@ -43,6 +44,9 @@ object LauncherGridGeometry {
     // same way the icon and badge defaults above mirror the layout.
     private const val DEFAULT_LABEL_TEXT_SIZE_SP = 10f
     private const val MIN_LABEL_TEXT_SIZE_SP = 8f
+    private const val CAPTION_SIZE_LARGE_DELTA_SP = 2f
+    private const val CAPTION_SIZE_EXTRA_LARGE_DELTA_SP = 4f
+    private const val SINGLE_LABEL_LINE = 1
     private const val DEFAULT_CONTENT_PADDING_HORIZONTAL_DP = 4f
     private const val MIN_CONTENT_PADDING_HORIZONTAL_DP = 2f
     private const val DEFAULT_LABEL_PLATE_PADDING_HORIZONTAL_DP = 4f
@@ -63,6 +67,22 @@ object LauncherGridGeometry {
     private const val MIN_SECTION_INSET_HORIZONTAL_DP = 2f
     private const val SECTION_TITLE_MAX_TEXT_SIZE_SP = 14f
     private const val SECTION_TITLE_MIN_TEXT_SIZE_SP = 10f
+
+    // FMSAND-5684: taskbar and page-dot defaults match launcherEnabled dimens.xml and LauncherScreenPagingManager
+    // as the minimum phone floor; larger desktop squares scale them up proportionally up to MAX_CHROME_SCALE.
+    private const val MIN_CHROME_SCALE = 1.0f
+    private const val MAX_CHROME_SCALE = 1.7f
+    private const val BASE_TASKBAR_ICON_DP = 40f
+    private const val BASE_TASKBAR_ACTION_ICON_DP = 40f
+    private const val BASE_TASKBAR_SPACING_DP = 6f
+    private const val BASE_TASKBAR_ROW_HEIGHT_DP = 56f
+    private const val BASE_TASKBAR_ALL_APPS_WIDTH_DP = 60f
+    private const val BASE_PAGE_DOT_SIZE_DP = 8f
+    private const val BASE_PAGE_DOT_MARGIN_DP = 4f
+    private const val TV_MIN_PAGE_DOT_DP = 12f
+    private const val TV_MAX_PAGE_DOT_DP = 16f
+    private const val TV_MIN_PAGE_DOT_MARGIN_DP = 6f
+    private const val TV_MAX_PAGE_DOT_MARGIN_DP = 8f
 
     /** Higher [densityFactor] shrinks cells, so more of them fit across. */
     fun columns(availableWidthDp: Float, densityFactor: Float): Int {
@@ -121,10 +141,21 @@ object LauncherGridGeometry {
      * [fontScale] is the user's text scale: the caption is sized in sp, so a pure-dp estimate would repeat
      * the S1757 miscount on exactly the phones that enlarge the font.
      */
-    fun shortcutLayoutSpec(cellSizeDp: Float, fontScale: Float = 1f): ShortcutCellLayoutSpec {
-        if (cellSizeDp <= MIN_SHORTCUT_CELL_SIZE_DP) return nominalShortcutSpec()
+    fun shortcutLayoutSpec(
+        cellSizeDp: Float,
+        fontScale: Float = 1f,
+        captionSize: String = AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE,
+        singleLineCaptions: Boolean = false,
+    ): ShortcutCellLayoutSpec {
+        val labelDeltaSp = captionSizeDeltaSp(captionSize)
+        val maxLabelLines = if (singleLineCaptions) SINGLE_LABEL_LINE else FULL_LABEL_LINES
+        if (cellSizeDp <= MIN_SHORTCUT_CELL_SIZE_DP) return nominalShortcutSpec(labelDeltaSp, maxLabelLines)
         val scale = cellScale(cellSizeDp)
-        val labelTextSizeSp = interpolateByScale(MIN_LABEL_TEXT_SIZE_SP, DEFAULT_LABEL_TEXT_SIZE_SP, scale)
+        val labelTextSizeSp = interpolateByScale(
+            MIN_LABEL_TEXT_SIZE_SP + labelDeltaSp,
+            DEFAULT_LABEL_TEXT_SIZE_SP + labelDeltaSp,
+            scale,
+        )
         val paddingVerticalDp = (DEFAULT_SHORTCUT_CONTENT_PADDING_VERTICAL_DP * scale).coerceIn(
             MIN_SHORTCUT_CONTENT_PADDING_VERTICAL_DP,
             DEFAULT_SHORTCUT_CONTENT_PADDING_VERTICAL_DP,
@@ -143,6 +174,7 @@ object LauncherGridGeometry {
             plateVerticalDp = plateVerticalDp,
             scale = scale,
             fontScale = fontScale,
+            maxLines = maxLabelLines,
         )
         return ShortcutCellLayoutSpec(
             iconSizeDp = fit.iconSizeDp,
@@ -170,15 +202,24 @@ object LauncherGridGeometry {
         )
     }
 
+    private fun captionSizeDeltaSp(captionSize: String): Float = when (captionSize) {
+        AppSettings.LAUNCHER_CAPTION_SIZE_LARGE -> CAPTION_SIZE_LARGE_DELTA_SP
+        AppSettings.LAUNCHER_CAPTION_SIZE_EXTRA_LARGE -> CAPTION_SIZE_EXTRA_LARGE_DELTA_SP
+        else -> 0f
+    }
+
     /** The layout's own defaults - what a cell with no measured size (not laid out yet) is drawn at. */
-    private fun nominalShortcutSpec() = ShortcutCellLayoutSpec(
+    private fun nominalShortcutSpec(
+        labelDeltaSp: Float = 0f,
+        maxLabelLines: Int = FULL_LABEL_LINES,
+    ) = ShortcutCellLayoutSpec(
         iconSizeDp = DEFAULT_SHORTCUT_ICON_SIZE_DP,
         monogramTextSizeSp = DEFAULT_SHORTCUT_MONOGRAM_TEXT_SIZE_SP,
         modeBadgeSizeDp = DEFAULT_SHORTCUT_MODE_BADGE_SIZE_DP,
         contentPaddingVerticalDp = DEFAULT_SHORTCUT_CONTENT_PADDING_VERTICAL_DP,
         labelMarginTopDp = DEFAULT_SHORTCUT_LABEL_MARGIN_TOP_DP,
-        labelTextSizeSp = DEFAULT_LABEL_TEXT_SIZE_SP,
-        labelMaxLines = FULL_LABEL_LINES,
+        labelTextSizeSp = DEFAULT_LABEL_TEXT_SIZE_SP + labelDeltaSp,
+        labelMaxLines = maxLabelLines,
         contentPaddingHorizontalDp = DEFAULT_CONTENT_PADDING_HORIZONTAL_DP,
         labelPlatePaddingHorizontalDp = DEFAULT_LABEL_PLATE_PADDING_HORIZONTAL_DP,
         labelPlatePaddingVerticalDp = DEFAULT_LABEL_PLATE_PADDING_VERTICAL_DP,
@@ -195,18 +236,21 @@ object LauncherGridGeometry {
         plateVerticalDp: Float,
         scale: Float,
         fontScale: Float,
+        maxLines: Int,
     ): LabelFit {
         val scaledIconDp = (DEFAULT_SHORTCUT_ICON_SIZE_DP * scale).coerceIn(
             MIN_SHORTCUT_ICON_SIZE_DP,
             DEFAULT_SHORTCUT_ICON_SIZE_DP,
         )
-        val roomForFull = roomDp -
-            labelBlockHeightDp(labelTextSizeSp, FULL_LABEL_LINES, plateVerticalDp, fontScale)
-        if (roomForFull >= MIN_SHORTCUT_ICON_SIZE_DP) {
-            return LabelFit(FULL_LABEL_LINES, minOf(scaledIconDp, roomForFull))
+        if (maxLines > SINGLE_LABEL_LINE) {
+            val roomForFull = roomDp -
+                labelBlockHeightDp(labelTextSizeSp, maxLines, plateVerticalDp, fontScale)
+            if (roomForFull >= MIN_SHORTCUT_ICON_SIZE_DP) {
+                return LabelFit(maxLines, minOf(scaledIconDp, roomForFull))
+            }
         }
-        val roomForOne = roomDp - labelBlockHeightDp(labelTextSizeSp, 1, plateVerticalDp, fontScale)
-        return LabelFit(1, minOf(scaledIconDp, roomForOne.coerceAtLeast(MIN_SHORTCUT_ICON_SIZE_DP)))
+        val roomForOne = roomDp - labelBlockHeightDp(labelTextSizeSp, SINGLE_LABEL_LINE, plateVerticalDp, fontScale)
+        return LabelFit(SINGLE_LABEL_LINE, minOf(scaledIconDp, roomForOne.coerceAtLeast(MIN_SHORTCUT_ICON_SIZE_DP)))
     }
 
     private fun labelBlockHeightDp(
@@ -283,6 +327,21 @@ object LauncherGridGeometry {
      */
     fun rowsForViewport(availableHeightPx: Int, cellSizePx: Int): Int =
         if (availableHeightPx <= 0 || cellSizePx <= 0) 0 else (availableHeightPx + cellSizePx - 1) / cellSizePx
+
+    /**
+     * FMSAND-5682: whole grid rows that fit completely inside [availableHeightPx] without clipping,
+     * used to fit the starter desktop cleanly to the bottom edge.
+     */
+    fun wholeRowsForViewport(availableHeightPx: Int, cellSizePx: Int): Int =
+        if (availableHeightPx <= 0 || cellSizePx <= 0) 0 else (availableHeightPx / cellSizePx).coerceAtLeast(1)
+
+    /** FMSAND-5682: dp counterpart of [wholeRowsForViewport] for measured viewport dimensions. */
+    fun wholeRowsForViewportDp(availableHeightDp: Float, cellSizeDp: Float): Int =
+        if (availableHeightDp <= 0f || cellSizeDp <= 0f) {
+            0
+        } else {
+            (availableHeightDp / cellSizeDp).toInt().coerceAtLeast(1)
+        }
 
     /** The squares a cell occupies once clamped to the grid it is being drawn on. */
     data class CellFootprint(val row: Int, val col: Int, val spanW: Int, val spanH: Int) {
@@ -529,4 +588,49 @@ object LauncherGridGeometry {
     private fun safeRow(row: Int): Int = row.coerceAtLeast(0)
 
     private fun safeSpanH(spanH: Int): Int = spanH.coerceAtLeast(1)
+
+    /** FMSAND-5684: taskbar and page-dot dimensions in dp scaled from the desktop square size. */
+    data class LauncherChromeMetricsDp(
+        val iconSizeDp: Float,
+        val actionIconSizeDp: Float,
+        val itemSpacingDp: Float,
+        val rowHeightDp: Float,
+        val allAppsWidthDp: Float,
+        val pageDotSizeDp: Float,
+        val pageDotMarginDp: Float,
+    )
+
+    /**
+     * FMSAND-5684: scales taskbar icons, spacing, bar height and page dots from [windowWidthDp] and
+     * [densityFactor]. Deriving cell width from window width avoids layout feedback with side taskbars,
+     * and clamping scale >= 1.0 keeps today's phone sizes as the floor.
+     */
+    fun chromeMetricsDp(
+        windowWidthDp: Float,
+        densityFactor: Float,
+        strongFocusFrame: Boolean = false,
+    ): LauncherChromeMetricsDp {
+        val cols = columns(windowWidthDp, densityFactor)
+        val cellDp = if (cols > 0 && windowWidthDp > 0f) windowWidthDp / cols else BASE_CELL_DP
+        val scale = (cellDp / BASE_CELL_DP).coerceIn(MIN_CHROME_SCALE, MAX_CHROME_SCALE)
+        val scaledDot = BASE_PAGE_DOT_SIZE_DP * scale
+        val scaledDotMargin = BASE_PAGE_DOT_MARGIN_DP * scale
+        return LauncherChromeMetricsDp(
+            iconSizeDp = BASE_TASKBAR_ICON_DP * scale,
+            actionIconSizeDp = BASE_TASKBAR_ACTION_ICON_DP * scale,
+            itemSpacingDp = BASE_TASKBAR_SPACING_DP * scale,
+            rowHeightDp = BASE_TASKBAR_ROW_HEIGHT_DP * scale,
+            allAppsWidthDp = BASE_TASKBAR_ALL_APPS_WIDTH_DP * scale,
+            pageDotSizeDp = if (strongFocusFrame) {
+                scaledDot.coerceIn(TV_MIN_PAGE_DOT_DP, TV_MAX_PAGE_DOT_DP)
+            } else {
+                scaledDot
+            },
+            pageDotMarginDp = if (strongFocusFrame) {
+                scaledDotMargin.coerceIn(TV_MIN_PAGE_DOT_MARGIN_DP, TV_MAX_PAGE_DOT_MARGIN_DP)
+            } else {
+                scaledDotMargin
+            },
+        )
+    }
 }

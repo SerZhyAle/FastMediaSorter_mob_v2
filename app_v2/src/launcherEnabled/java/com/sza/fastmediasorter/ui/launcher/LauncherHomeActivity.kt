@@ -38,6 +38,7 @@ import com.sza.fastmediasorter.domain.network.HotspotStateSource
 import com.sza.fastmediasorter.ui.launcher.gadget.LauncherGadgetHost
 import com.sza.fastmediasorter.ui.launcher.gadget.LauncherGadgetRegistry
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherCellViewBinder
+import com.sza.fastmediasorter.ui.launcher.grid.LauncherGridGeometry
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAddFlowHostActions
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAddFlowManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAllAppsGestureManager
@@ -70,6 +71,7 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherSensorPermissionManag
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherStatusStripManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherStreamActionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarCallbacks
+import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarChromePx
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarPlacementManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTrayManager
@@ -92,6 +94,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 
@@ -745,20 +748,11 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         }
         collectOnLifecycle(viewModel.cells) { cells ->
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
-            // S1400: an empty desktop is the only signal this surface gets when a reset wipes the
-            // cells underneath it. Which of the two empty states it is, the seed use case decides from
-            // the persisted flags: a reset lowers them and the starter set comes back, while a desktop
-            // the user emptied by hand keeps them raised and stays empty.
             if (cells.isEmpty()) geometryManager.seedDesktopIfNeeded()
         }
-        // Entering/leaving edit mode adds or drops the empty slots and remove badges on the desktop and
-        // the unpin "X" / trailing "+" on the taskbar, so re-render both.
         collectOnLifecycle(viewModel.editMode) { editMode ->
-            val bottomPadding = if (editMode) {
-                resources.getDimensionPixelSize(R.dimen.launcher_edit_grid_bottom_padding)
-            } else {
-                0
-            }
+            val padRes = R.dimen.launcher_edit_grid_bottom_padding
+            val bottomPadding = if (editMode) resources.getDimensionPixelSize(padRes) else 0
             binding.launcherGridScroll.setPaddingRelative(
                 binding.launcherGridScroll.paddingStart,
                 binding.launcherGridScroll.paddingTop,
@@ -768,40 +762,34 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
             taskbarManager.setEditMode(editMode)
         }
-        // S3284: the two timeouts are one decision - the manager picks between them by the power state -
-        // so they arrive together rather than as two independent updates.
         collectOnLifecycle(
-            viewModel.screenBlackoutTimeoutSeconds.combine(
-                viewModel.screenBlackoutTimeoutOnChargeSeconds,
-            ) { onBattery, onCharge -> onBattery to onCharge },
-        ) { (onBattery, onCharge) ->
-            idleScreenOffManager.updateTimeouts(onBattery, onCharge)
-        }
+            viewModel.screenBlackoutTimeoutSeconds
+                .combine(viewModel.screenBlackoutTimeoutOnChargeSeconds) { onBat, onChg -> onBat to onChg },
+        ) { (onBattery, onCharge) -> idleScreenOffManager.updateTimeouts(onBattery, onCharge) }
         collectOnLifecycle(viewModel.chargingConnected) { charging ->
             idleScreenOffManager.onChargingChanged(charging)
             refreshKeepScreenAwake()
         }
-        // S1904: the backdrop is part of what a cell looks like, so a new opacity is a re-render - the
-        // binder's render key carries it and skips the rebuild when the value did not actually change.
         collectOnLifecycle(viewModel.widgetBackdropAlpha) { alpha ->
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
             taskbarManager.applyBackdropAlpha(alpha)
         }
-        // The density factor changes the column count, so re-derive the grid when it lands.
+        collectOnLifecycle(viewModel.cellLook) { look ->
+            geometryManager.renderDesktop(pagingManager.activeScreenIndex)
+            taskbarManager.setStrongFocusFrame(look.strongFocusFrame)
+            applyLauncherChromeSizing()
+        }
         collectOnLifecycle(viewModel.densityFactor) {
             geometryManager.applyGridGeometry()
+            applyLauncherChromeSizing()
         }
-        // S1428: folding a section changes which rows are drawn and nothing that is stored, so it is a
-        // render trigger like the two above rather than a desktop change.
         collectOnLifecycle(viewModel.sections.collapsed) {
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
         }
         collectOnLifecycle(viewModel.events) { event ->
             when (event) {
-                is LauncherHomeEvent.Message ->
-                    showToast(event.messageResId)
-                LauncherHomeEvent.OpenStreamPicker ->
-                    addFlowManager.openStreamPicker()
+                is LauncherHomeEvent.Message -> showToast(event.messageResId)
+                LauncherHomeEvent.OpenStreamPicker -> addFlowManager.openStreamPicker()
                 LauncherHomeEvent.OpenStreamsSettings -> {
                     startActivity(inOwnTask(SettingsActivity.openStreamsSectionIntent(this)))
                     showToast(R.string.launcher_edit_streams_enable_first, Toast.LENGTH_LONG)
@@ -811,8 +799,6 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                 is LauncherHomeEvent.CellRemoved ->
                     editModeManager.showCellRemovedUndo(event.label) { geometryManager.currentColumns() }
                 is LauncherHomeEvent.ConfirmScheduledOp -> {
-                    // Buttons are theme-styled (S0538 confirm/cancel pair via materialAlertDialogTheme),
-                    // not per-call, matching the launcher exit-confirm dialog.
                     MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.launcher_scheduled_op_confirm_title)
                         .setMessage(R.string.launcher_scheduled_op_confirm_message)
@@ -900,6 +886,32 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
      * the app's default affinity, NEW_TASK matches the home task and changes nothing.
      */
     private fun inOwnTask(intent: Intent): Intent = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private val applyLauncherChromeSizing: () -> Unit = {
+        val density = resources.displayMetrics.density
+        if (density > 0f) {
+            val strongFocus = viewModel.cellLook.value.strongFocusFrame
+            val metrics = LauncherGridGeometry.chromeMetricsDp(
+                windowWidthDp = resources.configuration.screenWidthDp.toFloat(),
+                densityFactor = viewModel.densityFactor.value,
+                strongFocusFrame = strongFocus,
+            )
+            Timber.d("FMSAND-5684: chrome icon=${metrics.iconSizeDp} dot=${metrics.pageDotSizeDp} focus=$strongFocus")
+            taskbarManager.applyChromeMetrics(
+                LauncherTaskbarChromePx(
+                    iconSizePx = (metrics.iconSizeDp * density).toInt(),
+                    actionIconSizePx = (metrics.actionIconSizeDp * density).toInt(),
+                    itemSpacingPx = (metrics.itemSpacingDp * density).toInt(),
+                    rowHeightPx = (metrics.rowHeightDp * density).toInt(),
+                    allAppsWidthPx = (metrics.allAppsWidthDp * density).toInt(),
+                ),
+            )
+            pagingManager.setDotMetrics(
+                dotSizePx = (metrics.pageDotSizeDp * density).toInt(),
+                dotMarginPx = (metrics.pageDotMarginDp * density).toInt(),
+            )
+        }
+    }
 
     /**
      * S1402: a launcher-action cell does exactly what its namesake row in the Start menu does - same

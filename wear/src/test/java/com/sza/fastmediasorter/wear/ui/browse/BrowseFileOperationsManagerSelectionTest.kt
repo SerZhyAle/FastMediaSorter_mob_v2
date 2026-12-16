@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.wear.domain.files.WearFdSecUseCase
 import com.sza.fastmediasorter.wear.domain.files.WearFileCapabilityPolicy
 import com.sza.fastmediasorter.wear.domain.model.WearFileOperationKind
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
+import com.sza.fastmediasorter.wear.domain.model.WearSendToReceiverEntry
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.PerformWearFileOperationUseCase
 import io.mockk.every
@@ -12,8 +13,13 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -149,5 +155,44 @@ class BrowseFileOperationsManagerSelectionTest {
 
         manager.clearFileSelection()
         assertEquals(emptySet<Long>(), manager.selectedFileIds.value)
+    }
+
+    @Test
+    fun `allowedOperations re-evaluates when sendToReceivers emits after initial collect`() = runTest {
+        val receiversFlow = MutableStateFlow<List<WearSendToReceiverEntry>>(emptyList())
+        every { sendToReceivers.observe() } returns receiversFlow
+        every { capabilityPolicy.allowedOperations(firstFile, any()) } answers {
+            if (receiversFlow.value.isEmpty()) eligibleOps else eligibleOps + WearFileOperationKind.SEND_TO_RECEIVER
+        }
+        val manager = BrowseFileOperationsManager(
+            capabilityPolicy = capabilityPolicy,
+            performFileOperation = performFileOperation,
+            sendToReceiversRepository = sendToReceivers,
+            preferences = preferences,
+            fdSec = WearFdSecUseCase(),
+            context = mockk(relaxed = true)
+        )
+        manager.bind(
+            scope = backgroundScope,
+            displayedFiles = MutableStateFlow(listOf(firstFile)),
+            isNetworkSource = { false },
+            networkSourceId = { null },
+            onListInvalidated = {}
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            manager.allowedOperations.collect {}
+        }
+
+        manager.enterSelection(firstFile)
+        assertFalse(WearFileOperationKind.SEND_TO_RECEIVER in manager.allowedOperations.value)
+
+        receiversFlow.value = listOf(
+            WearSendToReceiverEntry(
+                id = WearSendToReceiverCatalogRepository.SERVER_CLIPBOARD_RECEIVER_ID,
+                title = "Clipboard on the server",
+                servedOnWatch = true
+            )
+        )
+        assertTrue(WearFileOperationKind.SEND_TO_RECEIVER in manager.allowedOperations.value)
     }
 }

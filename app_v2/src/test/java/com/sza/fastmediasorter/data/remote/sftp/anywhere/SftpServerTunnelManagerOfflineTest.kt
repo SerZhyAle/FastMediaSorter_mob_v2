@@ -5,9 +5,15 @@ import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeBroadcastGrants
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeRelayKeys
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeFileInboxClient
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeFrameCodec
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardKeySource
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeFileAckResult
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeFileInboxOutcome
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeFileListResult
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeKeepalivePacer
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlAccess
 import com.sza.fastmediasorter.data.remote.exchange.InMemoryE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.RecordingPinRecorder
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -444,6 +450,161 @@ class SftpServerTunnelManagerOfflineTest {
                 val bye = poll(control)
                 assertEquals(DeviceExchangeEnvelope.TYPE_BYE, bye.type)
                 assertNull(bye.string("offlineReason"))
+            } finally {
+                manager.endBroadcast()
+            }
+        }
+
+    @Test
+    fun `file-list and file-ack reuse live tunnel control stream on single connection without displacing share`() =
+        runBlocking(Dispatchers.IO) {
+            val client = DeviceExchangeAccountClient(connector, tokens, InMemoryE2eKeyStore(), RecordingPinRecorder())
+            val manager = SftpServerTunnelManager(
+                client,
+                source,
+                this,
+                Dispatchers.IO,
+                broadcastGrants,
+                internetAvailable = MutableStateFlow(true),
+            )
+            startFakeInboxServer()
+            try {
+                manager.start(localServer.localPort, listOf("192.168.1.5"))
+                withTimeout(WAIT_SECONDS * 1_000L) {
+                    manager.state.first { it is SftpTunnelState.Registered }
+                }
+                val inbox = DeviceExchangeFileInboxClient(
+                    client,
+                    ExchangeLiveControlAccess { manager.lookupControl(it) },
+                )
+                val listed = inbox.listPending(entry, ExchangeClipboardKeySource { null }).result
+                val queue = (listed as ExchangeFileInboxOutcome.Done).value as ExchangeFileListResult.Queue
+                assertTrue(queue.records.isEmpty())
+
+                val acked = inbox.ack(entry, "TransferId000000000001").result
+                val ackResult = (acked as ExchangeFileInboxOutcome.Done).value as ExchangeFileAckResult.Refused
+                assertEquals(DeviceExchangeEnvelope.REASON_NOT_FOUND, ackResult.reason)
+                assertEquals(1, connections.get())
+                assertTrue(manager.state.value is SftpTunnelState.Registered)
+            } finally {
+                manager.stop()
+                manager.endBroadcast()
+            }
+        }
+
+    private fun startFakeInboxServer() {
+        thread(isDaemon = true) {
+            exchange.accept().use { stream ->
+                assertEquals(DeviceExchangeEnvelope.TYPE_HELLO, read(stream).type)
+                write(stream, inboxWelcomeEnvelope())
+                assertEquals(DeviceExchangeEnvelope.TYPE_PUBLISH, read(stream).type)
+                write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PUBLISHED))
+                var running = true
+                while (running) {
+                    val next = readNextOrNull(stream)
+                    running = next != null && handleInboxFrame(stream, next)
+                }
+            }
+        }
+    }
+
+    private fun handleInboxFrame(stream: Socket, next: DeviceExchangeEnvelope): Boolean {
+        val response = when (next.type) {
+            DeviceExchangeEnvelope.TYPE_LIST -> DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+                addProperty("revision", 1)
+                add("devices", com.google.gson.JsonArray())
+                add("resources", com.google.gson.JsonArray())
+                add("broadcasts", com.google.gson.JsonArray())
+            }
+            DeviceExchangeEnvelope.TYPE_FILE_LIST -> DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_QUEUE) {
+                add("records", com.google.gson.JsonArray())
+                addProperty(DeviceExchangeEnvelope.KEY_MORE, false)
+            }
+            DeviceExchangeEnvelope.TYPE_FILE_ACK -> DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_REFUSED) {
+                addProperty(DeviceExchangeEnvelope.KEY_REASON, DeviceExchangeEnvelope.REASON_NOT_FOUND)
+            }
+            DeviceExchangeEnvelope.TYPE_KEEPALIVE -> DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_KEEPALIVE)
+            else -> null
+        }
+        if (response != null) write(stream, response)
+        return next.type != DeviceExchangeEnvelope.TYPE_BYE
+    }
+
+    private fun inboxWelcomeEnvelope() = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME) {
+        addProperty("account", "owner")
+        addProperty("accountKind", "member")
+        add(
+            "features",
+            com.google.gson.JsonArray().apply {
+                add("directory")
+                add("tunnel")
+                add("files")
+                add("sealed")
+            },
+        )
+    }
+
+    private fun readNextOrNull(stream: Socket): DeviceExchangeEnvelope? = try {
+        DeviceExchangeFrameCodec.read(
+            stream.getInputStream(),
+            DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
+        )
+    } catch (_: IOException) {
+        null
+    }
+
+    @Test
+    fun `stop with time-limit while receiving sends offlineReason bye`() =
+        runBlocking(Dispatchers.IO) {
+            val control = ArrayBlockingQueue<DeviceExchangeEnvelope>(8)
+            val manager = SftpServerTunnelManager(
+                DeviceExchangeAccountClient(connector, tokens, InMemoryE2eKeyStore(), RecordingPinRecorder()),
+                source,
+                this,
+                Dispatchers.IO,
+                broadcastGrants,
+            )
+            thread(isDaemon = true) {
+                exchange.accept().use { stream ->
+                    control.put(read(stream))
+                    write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
+                    control.put(read(stream))
+                    write(stream, DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PUBLISHED))
+                    while (true) {
+                        val next = try {
+                            DeviceExchangeFrameCodec.read(
+                                stream.getInputStream(),
+                                DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED,
+                            )
+                        } catch (_: IOException) {
+                            null
+                        } ?: break
+                        control.put(next)
+                    }
+                }
+            }
+            try {
+                manager.setReceiving(entry.identity)
+                manager.start(localServer.localPort, listOf("192.168.1.5"))
+                assertEquals(DeviceExchangeEnvelope.TYPE_HELLO, poll(control).type)
+                assertEquals(DeviceExchangeEnvelope.TYPE_PUBLISH, poll(control).type)
+                withTimeout(WAIT_SECONDS * 1_000L) {
+                    manager.state.first { it is SftpTunnelState.Registered }
+                }
+
+                manager.stop(SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT)
+                manager.stop()
+                manager.setReceiving(null)
+
+                val seen = mutableListOf<DeviceExchangeEnvelope>()
+                while (true) {
+                    val env = poll(control)
+                    seen += env
+                    if (env.type == DeviceExchangeEnvelope.TYPE_BYE) break
+                }
+                assertFalse(seen.any { it.type == DeviceExchangeEnvelope.TYPE_UNPUBLISH })
+                val bye = seen.last()
+                assertEquals(SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT, bye.string("offlineReason"))
             } finally {
                 manager.endBroadcast()
             }

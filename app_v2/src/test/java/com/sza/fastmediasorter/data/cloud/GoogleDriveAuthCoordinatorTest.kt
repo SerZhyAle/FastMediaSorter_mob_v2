@@ -33,12 +33,14 @@ class GoogleDriveAuthCoordinatorTest {
         identity: GoogleIdentityRepository = mockk<GoogleIdentityRepository>(relaxed = true) {
             every { state } returns stateFlow
         },
+        boundAccount: String? = null,
     ): Pair<GoogleDriveAuthCoordinator, GoogleIdentityRepository> =
         GoogleDriveAuthCoordinator(
             context = context,
             httpClient = httpClient,
             identityRepository = identity,
             browserAuthManager = browserAuth,
+            boundAccount = boundAccount,
             nowMs = nowMs,
         ) to identity
 
@@ -137,6 +139,64 @@ class GoogleDriveAuthCoordinatorTest {
 
         coordinator.setGmsOnlyMode(true)
         assertFalse(coordinator.isSilentSignInBackedOff())
+    }
+
+    @Test
+    fun `bound coordinator ignores a browser session of another account`() = runTest {
+        val browser = mockk<GoogleDriveBrowserAuthManager>(relaxed = true) {
+            every { hasActiveSession() } returns true
+            every { peekStoredAccountEmail() } returns "other@example.com"
+            every { hasStoredCredentials(any()) } returns false
+            coEvery { ensureActiveFromStored(any()) } returns false
+            coEvery { getFreshAccessToken() } returns "other-token"
+        }
+        val state = MutableStateFlow<PrimaryGoogleAccountState>(PrimaryGoogleAccountState.Unbound)
+        val (coordinator, _) = buildCoordinator(state, browserAuth = browser, boundAccount = "wanted@example.com")
+
+        assertFalse(coordinator.isAuthenticated())
+        assertEquals(null, coordinator.accountEmail)
+        assertEquals(null, coordinator.fetchAccessToken())
+        coVerify(exactly = 0) { browser.getFreshAccessToken() }
+    }
+
+    @Test
+    fun `bound coordinator ignores a primary account of another e-mail`() = runTest {
+        val state = MutableStateFlow<PrimaryGoogleAccountState>(boundState("primary@example.com"))
+        val (coordinator, identity) = buildCoordinator(state, boundAccount = "wanted@example.com")
+
+        assertFalse(coordinator.isAuthenticated())
+        assertEquals(null, coordinator.fetchAccessToken())
+        coVerify(exactly = 0) { identity.getAccessToken(any()) }
+    }
+
+    @Test
+    fun `bound coordinator serves the primary account when the e-mail matches`() = runTest {
+        val state = MutableStateFlow<PrimaryGoogleAccountState>(boundState("Wanted@Example.com"))
+        val (coordinator, identity) = buildCoordinator(state, boundAccount = "wanted@example.com")
+        coEvery { identity.getAccessToken(any()) } returns GoogleAccessToken(
+            token = "tok-primary",
+            scopes = setOf(GoogleScope.DRIVE),
+            expiresAt = Instant.ofEpochMilli(TOKEN_EXPIRY_MS),
+        )
+
+        assertTrue(coordinator.isAuthenticated())
+        assertEquals("wanted@example.com", coordinator.accountEmail)
+        assertEquals("tok-primary", coordinator.fetchAccessToken())
+    }
+
+    @Test
+    fun `bound coordinator uses its own stored browser credential`() = runTest {
+        val browser = mockk<GoogleDriveBrowserAuthManager>(relaxed = true) {
+            every { hasActiveSession() } returns false
+            every { hasStoredCredentials("wanted@example.com") } returns true
+            coEvery { ensureActiveFromStored("wanted@example.com") } returns true
+            coEvery { getFreshAccessToken() } returns "wanted-token"
+        }
+        val state = MutableStateFlow<PrimaryGoogleAccountState>(PrimaryGoogleAccountState.Unbound)
+        val (coordinator, _) = buildCoordinator(state, browserAuth = browser, boundAccount = "wanted@example.com")
+
+        assertTrue(coordinator.isAuthenticated())
+        assertEquals("wanted-token", coordinator.fetchAccessToken())
     }
 
     private fun boundState(email: String) = PrimaryGoogleAccountState.Bound(

@@ -147,6 +147,13 @@ class DropboxClientImpl @Inject constructor(
             return if (path.startsWith("/")) path else "/$path"
         }
 
+        /**
+         * The Dropbox path of a `cloud://dropbox..` location, with or without an account (FMSAND-5674:
+         * the account suffix of the provider label is not part of the path), keeping the leading slash.
+         */
+        private fun pathAfterDropboxProvider(location: String): String =
+            CloudLocations.parse(location)?.let { "/" + it.rest } ?: location.substringAfter("cloud://dropbox")
+
         // Dropbox addresses an item by a rooted path or by one of these tagged forms.
         private val ADDRESS_PREFIXES = listOf("/", "id:", "rev:", "ns:")
 
@@ -648,7 +655,7 @@ class DropboxClientImpl @Inject constructor(
                 // Normalize fileId to remove leading slash first (fixes issue where fileId comes as /cloud://...)
                 val normalizedFileId = fileId.removePrefix("/")
                 val rawPath = if (normalizedFileId.startsWith("cloud://dropbox")) {
-                    normalizedFileId.substringAfter("cloud://dropbox")
+                    pathAfterDropboxProvider(normalizedFileId)
                 } else {
                     normalizedFileId
                 }
@@ -813,7 +820,7 @@ class DropboxClientImpl @Inject constructor(
 
                 // Parse cloud:// path to extract Dropbox-relative path
                 val rawPath = if (fileId.startsWith("cloud://dropbox")) {
-                    fileId.substringAfter("cloud://dropbox")
+                    pathAfterDropboxProvider(fileId)
                 } else {
                     fileId
                 }
@@ -848,7 +855,7 @@ class DropboxClientImpl @Inject constructor(
 
                 // Parse cloud:// path to extract Dropbox-relative path
                 val rawPath = if (fileId.startsWith("cloud://dropbox")) {
-                    fileId.substringAfter("cloud://dropbox")
+                    pathAfterDropboxProvider(fileId)
                 } else {
                     fileId
                 }
@@ -975,7 +982,7 @@ class DropboxClientImpl @Inject constructor(
                     // Parse cloud:// path to extract Dropbox-relative path
                     val normalizedFileId = fileId.removePrefix("/")
                     val rawPath = if (normalizedFileId.startsWith("cloud://dropbox")) {
-                        normalizedFileId.substringAfter("cloud://dropbox")
+                        pathAfterDropboxProvider(normalizedFileId)
                     } else {
                         normalizedFileId
                     }

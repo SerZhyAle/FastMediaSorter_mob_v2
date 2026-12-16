@@ -46,12 +46,13 @@ class PlaceLauncherShortcutTilesUseCase @Inject constructor(
 
             val state = desktop.state()
             val orientations = listOf(
-                LauncherOrientation.PORTRAIT to state.columnsPortrait,
-                LauncherOrientation.LANDSCAPE to state.columnsLandscape,
+                Triple(LauncherOrientation.PORTRAIT, state.columnsPortrait, state.seededPortrait),
+                Triple(LauncherOrientation.LANDSCAPE, state.columnsLandscape, state.seededLandscape),
             )
             val now = System.currentTimeMillis()
 
-            for ((orientation, storedColumns) in orientations) {
+            for ((orientation, storedColumns, seeded) in orientations) {
+                if (!seeded) continue
                 val columns = resolveColumns(orientation, storedColumns)
                 val existingTargets = desktop.observeCells(orientation).first()
                     .mapTo(mutableSetOf()) { it.target }

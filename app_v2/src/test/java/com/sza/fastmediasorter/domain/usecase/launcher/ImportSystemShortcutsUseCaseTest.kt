@@ -28,7 +28,9 @@ import org.junit.Test
  */
 class ImportSystemShortcutsUseCaseTest {
 
-    private class FakeLauncherDesktopRepository : LauncherDesktopRepository {
+    private class FakeLauncherDesktopRepository(
+        private val landscapeSeeded: Boolean = true,
+    ) : LauncherDesktopRepository {
         val sectionPlacements = mutableListOf<Pair<LauncherCell, String>>()
         val freeSlotPlacements = mutableListOf<LauncherCell>()
         private val cellsMap = mutableMapOf<LauncherOrientation, List<LauncherCell>>()
@@ -80,7 +82,7 @@ class ImportSystemShortcutsUseCaseTest {
         override suspend fun clearAll(): List<String> = emptyList()
         override suspend fun state(): LauncherDesktopState = LauncherDesktopState(
             seededPortrait = true,
-            seededLandscape = true,
+            seededLandscape = landscapeSeeded,
             columnsPortrait = COLUMNS_PORTRAIT,
             columnsLandscape = COLUMNS_LANDSCAPE,
         )
@@ -235,6 +237,17 @@ class ImportSystemShortcutsUseCaseTest {
                     it.first.target == existing.target
             },
         )
+    }
+
+    @Test
+    fun `the orientation still awaiting its first seed receives nothing`() = runBlocking {
+        val desktop = FakeLauncherDesktopRepository(landscapeSeeded = false)
+
+        useCaseWith(desktop, listOf(app("com.a", "Alpha")))()
+
+        val written = desktop.sectionPlacements.map { it.first } + desktop.freeSlotPlacements
+        assertTrue(written.isNotEmpty())
+        assertTrue(written.all { it.orientation == LauncherOrientation.PORTRAIT })
     }
 
     @Test

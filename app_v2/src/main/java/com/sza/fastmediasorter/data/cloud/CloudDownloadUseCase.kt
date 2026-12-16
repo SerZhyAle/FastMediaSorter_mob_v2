@@ -202,7 +202,7 @@ class CloudDownloadUseCase @Inject constructor(
         val bareIdPattern = Regex("^[A-Za-z0-9_-]{20,}$")
         if (!bareIdPattern.matches(fileName)) return fileName
 
-        val metadataResult = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
+        val metadataResult = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
             client.getFileMetadata(pathInfo.fileId)
         }
         return when (metadataResult) {
@@ -217,8 +217,8 @@ class CloudDownloadUseCase @Inject constructor(
         tempFile: File,
         cloudProgressEmitter: ((TransferProgress) -> Unit)?
     ): Boolean {
-        val downloadResult = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
-            val resourceKey = "cloud://${pathInfo.provider}"
+        val downloadResult = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
+            val resourceKey = "cloud://" + CloudLocations.authorityOf(pathInfo.provider.name, pathInfo.accountKey)
             val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
 
             // Use BufferedOutputStream for performance

@@ -27,6 +27,8 @@ class NoOpOneDriveRestClient @Inject constructor() : OneDriveRestClient {
 
     override fun getAccountEmail(): String? = null
 
+    override suspend fun listCachedAccounts(): List<String> = emptyList()
+
     override suspend fun authenticate(): AuthResult = AuthResult.Error(UNAVAILABLE)
 
     override suspend fun initialize(credentialsJson: String): Boolean = false

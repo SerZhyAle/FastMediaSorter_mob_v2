@@ -1,16 +1,14 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.domain.launcher.ConfiguredWidgetInstanceCleaner
 import com.sza.fastmediasorter.domain.model.AppSettings
-import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
 import com.sza.fastmediasorter.domain.repository.InstalledAppsRepository
-import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
-import com.sza.fastmediasorter.domain.repository.LauncherPinsRepository
 import com.sza.fastmediasorter.domain.repository.LauncherShortcutSyncRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.ApplyProfilePresetUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -24,13 +22,15 @@ import javax.inject.Inject
  *
  * 1. Desktop cells of both orientations, plus the desktop-wide state row - the seeded flags go with it,
  *    which is what lets the launcher lay the starter set out again.
- * 2. Taskbar pins.
+ * 2. Taskbar pins: FMSAND-5683 keeps user-pinned taskbar icons across reset; when the user has none
+ *    yet, starter pins completed with recent-weeks most-launched apps are seeded using launch stats
+ *    captured before step 4 clears them.
  * 3. The launch journal that feeds the recent strip.
  * 4. The launch statistics that feed the "most used" order.
  * 5. The launcher-scoped fields of [AppSettings] - and only those.
  * 6. The private copy of a user-picked wallpaper image.
  * 7. S2217: the stored instances behind configurable widget cells, cleared through
- *    [ConfiguredWidgetInstanceCleaner] - the gadget codec lives in the launcher flavor source set,
+ *    [LauncherDesktopStores.configuredWidgetInstances] - the gadget codec lives in the launcher flavor source set,
  *    so the delete hands its removed rows' targets to a seam instead of reading them here.
  * 8. S2330: the shortcut-sync baseline - the set of routes the desktop has already accounted for.
  *    Cleared to absent rather than to empty, so the re-seeded desktop is adopted silently the way a
@@ -39,8 +39,11 @@ import javax.inject.Inject
  *    so the re-seeded desktop gets the tile again - a surviving flag would leave the fresh desktop
  *    without it, because the backfill reads the flag before it reads the grid.
  * 10. S5010: the dim-screen clock and status toggle. It sits in the launcher's "Screens and wallpaper"
- *    dialog but is a top-level [AppSettings] field, outside the nested [LauncherSettings] group, so the
- *    group replacement alone never reached it.
+ *    dialog but is a top-level [AppSettings] field, outside the nested [AppSettings.launcher] group, so
+ *    the group replacement alone never reached it.
+ * 11. FMSAND-5678: the fold state of the desktop sections, cleared through
+ *    [LauncherDesktopStores.sectionVisibility]. The re-seeded desktop reuses the same section targets,
+ *    so a fold that survived would close a section of the fresh desktop.
  *
  * A ticket that introduces a new launcher-owned store must extend this list, otherwise the reset goes
  * silently incomplete.
@@ -61,9 +64,9 @@ import javax.inject.Inject
  * after this reset, so releasing the pins here would delete the restore silently instead of failing
  * visibly. Clearing our own cells is the whole job; the pins are not ours to drop.
  *
- * S1886: `defaults` inside [restoreLauncherSettings] is not plain factory state - it is the state the reset
- * brings settings to, which is the factory value of every launcher field except the icon density, supplied
- * by the reset dialog.
+ * S1886, FMSAND-5678: the launcher group [restoreLauncherSettings] writes is not plain factory state - it is
+ * the group a fresh install holds once Welcome applied the current device profile's preset (the factory
+ * value only where the profile row is empty), except the icon density, which the reset dialog supplies.
  *
  * Re-seeding the starter desktop is NOT done here (strategic ADR-2, rewritten 2026-08-06). Only the
  * launcher knows the real grid geometry: the widths persisted in the desktop state cover just the
@@ -72,25 +75,39 @@ import javax.inject.Inject
  * geometry it resolves at draw time.
  */
 class ResetLauncherToDefaultsUseCase @Inject constructor(
-    private val desktop: LauncherDesktopRepository,
-    private val pins: LauncherPinsRepository,
+    private val desktopStores: LauncherDesktopStores,
+    private val seedStarterTaskbarPins: SeedStarterTaskbarPinsUseCase,
     private val journal: LauncherJournalRepository,
     private val installedApps: InstalledAppsRepository,
     private val settings: SettingsRepository,
     private val storeLauncherWallpaperUseCase: StoreLauncherWallpaperUseCase,
-    private val configuredWidgetInstances: ConfiguredWidgetInstanceCleaner,
     private val shortcutSyncBaseline: LauncherShortcutSyncRepository,
+    private val profilePreset: ApplyProfilePresetUseCase,
 ) {
 
     /** Returns whether the reset completed, so the caller can tell the user it did not happen. */
     suspend operator fun invoke(densityFactor: Float): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            // FMSAND-5678: resolved before anything is cleared, so a preset that cannot be read stops the
+            // reset while the launcher is still whole.
+            val freshInstall = profilePreset.freshInstallSettingsForCurrentProfile()
+            // FMSAND-5683: capture launch frequency before clearing stats so an unpinned user receives
+            // starter pins completed with their most-launched apps from recent weeks.
+            val launchStatsBeforeClear = installedApps.observeLaunchStats().first()
+            Timber.d("FMSAND-5683: launcher reset stats=%d", launchStatsBeforeClear.size)
+            // FMSAND-5678: ahead of the desktop delete - the delete is what sends the launcher into its
+            // re-seed, and a re-seeded header reads its fold state the moment it is drawn.
+            desktopStores.sectionVisibility.clearAll()
             // S2217: the deleted rows are the only record of which configured widget instances
             // existed - their targets come back from the delete and go straight through the seam,
-            // before the rest of the inventory clears anything else.
-            val clearedTargets = desktop.clearAll()
-            clearedTargets.forEach { configuredWidgetInstances.clearInstanceOf(it) }
-            pins.clearPins()
+            // before the rest of the inventory clears anything else. The fold store cleared above
+            // names sections only, never a widget instance.
+            val clearedTargets = desktopStores.desktop.clearAll()
+            clearedTargets.forEach { desktopStores.configuredWidgetInstances.clearInstanceOf(it) }
+            seedStarterTaskbarPins.seedIfEmpty(
+                launchStats = launchStatsBeforeClear,
+                includeFrequentApps = true,
+            )
             journal.clearJournal()
             installedApps.clearLaunchStats()
             shortcutSyncBaseline.clearSyncedRoutes()
@@ -100,7 +117,7 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
             // S2859: the Add-resource tile flag joins them, so the re-seeded desktop gets the tile.
             shortcutSyncBaseline.clearResourcesAddTileBackfilled()
 
-            restoreLauncherSettings(densityFactor)
+            restoreLauncherSettings(densityFactor, freshInstall)
             storeLauncherWallpaperUseCase.clear()
             true
         }.getOrElse { error ->
@@ -111,25 +128,25 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
     }
 
     /**
-     * Replaces the launcher group with its defaults and restores the launcher-hosted toggles that live
-     * outside it, leaving every other setting untouched.
+     * Replaces the launcher group with the one [freshInstall] holds and restores the launcher-hosted
+     * toggles that live outside it, leaving every other setting untouched.
      *
      * S2300: the group is one nested field, so the reset is a single assignment - it can no longer fall
      * behind by missing a launcher setting added later.
      */
-    private suspend fun restoreLauncherSettings(densityFactor: Float) {
-        val defaults = LauncherSettings(densityFactor = densityFactor)
+    private suspend fun restoreLauncherSettings(densityFactor: Float, freshInstall: AppSettings) {
         settings.updateSettings { current ->
             // S1401/S2213: the all-apps order and the remembered weather place survive a desktop reset -
             // the first is not desktop state, the second must outlive the cell that displays it.
             current.copy(
-                launcher = defaults.copy(
+                launcher = freshInstall.launcher.copy(
+                    densityFactor = densityFactor,
                     allAppsSortOrder = current.launcher.allAppsSortOrder,
                     allAppsSortDescending = current.launcher.allAppsSortDescending,
                     weatherLastLocation = current.launcher.weatherLastLocation,
                 ),
-                // S5010: read off a default instance so the reset follows the field's declared default.
-                dimClockOverlayEnabled = AppSettings().dimClockOverlayEnabled,
+                // S5010, FMSAND-5678: the profile row decides, and an empty row leaves the declared default.
+                dimClockOverlayEnabled = freshInstall.dimClockOverlayEnabled,
             )
         }
     }

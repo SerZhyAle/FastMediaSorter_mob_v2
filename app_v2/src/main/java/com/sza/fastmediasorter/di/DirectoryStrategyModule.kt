@@ -1,9 +1,8 @@
 package com.sza.fastmediasorter.di
 
 import android.content.Context
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
+import com.sza.fastmediasorter.data.cloud.CloudOwnerAccountResolver
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider
 import com.sza.fastmediasorter.data.network.SmbClient
@@ -135,18 +134,16 @@ object DirectoryStrategyModule {
     @StringKey("cloud")
     fun provideCloudDirectoryStrategy(
         @ApplicationContext context: Context,
-        googleDriveClient: GoogleDriveRestClient,
-        dropboxClient: DropboxClient,
-        oneDriveClient: OneDriveRestClient,
+        accountClients: CloudAccountClients,
+        ownerResolver: CloudOwnerAccountResolver,
         stagingDir: StagingDirectoryProvider,
         stagingRegistry: LocalStagingRegistry,
         destinationClassifier: LocalDestinationClassifier,
         destinationWriter: LocalDestinationWriter
     ): FileOperationStrategy = CloudOperationStrategy(
         context,
-        googleDriveClient,
-        dropboxClient,
-        oneDriveClient,
+        accountClients,
+        ownerResolver,
         stagingDir,
         stagingRegistry,
         destinationClassifier,

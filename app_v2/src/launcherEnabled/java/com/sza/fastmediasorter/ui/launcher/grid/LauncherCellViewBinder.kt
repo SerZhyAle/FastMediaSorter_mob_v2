@@ -20,12 +20,15 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ItemLauncherCellGadgetBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherCellShortcutBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherSectionHeaderBinding
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellUi
 import com.sza.fastmediasorter.domain.model.launcher.LauncherContactAction
 import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleMarker
+import com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView
 import com.sza.fastmediasorter.ui.icon.RecyclableIconTint
+import timber.log.Timber
 import kotlin.math.roundToInt
 
 /**
@@ -47,6 +50,13 @@ import kotlin.math.roundToInt
  * delete or move a row by `cell.id`, and a rotation swaps the whole id set, so a root left with its
  * previous listeners would edit the orientation the user just left.
  */
+/** FMSAND-5684: desktop cell presentation flags driven by launcher look settings. */
+data class LauncherCellLook(
+    val captionSize: String = AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE,
+    val singleLineCaptions: Boolean = false,
+    val strongFocusFrame: Boolean = false,
+)
+
 class LauncherCellViewBinder(
     private val onCellClick: (LauncherCellUi) -> Unit,
     private val onEmptySlotClick: (row: Int, col: Int) -> Unit = { _, _ -> },
@@ -83,6 +93,9 @@ class LauncherCellViewBinder(
     /** S5193: whether edit-mode controls take the dense grid's compact floor; set by the host before [bind]. */
     var compactEditTargets: Boolean = false
 
+    /** FMSAND-5684: caption size, line limit and strong focus frame; set by the host before [bind]. */
+    var cellLook: LauncherCellLook = LauncherCellLook()
+
     /**
      * S1428: everything the rendered tree is a pure function of, in one named type.
      *
@@ -99,6 +112,7 @@ class LauncherCellViewBinder(
         val collapsedSections: Set<String>,
         val gadgetBackdropAlpha: Float,
         val compactEditTargets: Boolean,
+        val cellLook: LauncherCellLook,
     )
 
     private var lastKey: RenderKey? = null
@@ -149,7 +163,16 @@ class LauncherCellViewBinder(
         // The row count joins the guard rather than [viewportRows] itself: a viewport that changed
         // without changing how many rows are drawn - a few pixels of inset, a rotation on a square
         // screen - must not tear down every gadget for an identical render.
-        val key = RenderKey(cells, columns, editMode, rows, foldedSections, gadgetBackdropAlpha, compactEditTargets)
+        val key = RenderKey(
+            cells = cells,
+            columns = columns,
+            editMode = editMode,
+            rows = rows,
+            collapsedSections = foldedSections,
+            gadgetBackdropAlpha = gadgetBackdropAlpha,
+            compactEditTargets = compactEditTargets,
+            cellLook = cellLook,
+        )
         if (lastKey == key) return
         // S2686: read before [lastKey] is overwritten - the pool is only safe between two resting
         // renders, and it is the OUTGOING render's mode that says whether its roots carry edit-mode
@@ -157,6 +180,7 @@ class LauncherCellViewBinder(
         // removes none of them, so a root that passed through it twice would carry two of each.
         val pooledFromRest = lastKey?.editMode == false && !editMode
         lastKey = key
+        Timber.d("FMSAND-5684: bind cap=${cellLook.captionSize} 1L=${cellLook.singleLineCaptions}")
         harvestRoots(container, pooledFromRest)
         container.removeAllViews()
         container.columns = columns
@@ -292,6 +316,9 @@ class LauncherCellViewBinder(
         gadgetBackdropAlpha: Float,
     ) {
         val card = view as? MaterialCardView ?: return
+        if (card is FocusMaterialCardView) {
+            card.setStrongFocusFrame(cellLook.strongFocusFrame)
+        }
         if (!editMode) {
             card.strokeWidth = 0
             if (item.cell.kind == LauncherCellKind.GADGET) applyGadgetBackdrop(card, gadgetBackdropAlpha)
@@ -539,8 +566,10 @@ class LauncherCellViewBinder(
         val cellSizePx = container.currentCellSize()
         val cellSizeDp = if (cellSizePx > 0) cellSizePx / density else LauncherGridGeometry.BASE_CELL_DP
         val spec = LauncherGridGeometry.shortcutLayoutSpec(
-            cellSizeDp,
-            binding.root.resources.configuration.fontScale,
+            cellSizeDp = cellSizeDp,
+            fontScale = binding.root.resources.configuration.fontScale,
+            captionSize = cellLook.captionSize,
+            singleLineCaptions = cellLook.singleLineCaptions,
         )
 
         val iconPx = (spec.iconSizeDp * density).toInt()
@@ -667,6 +696,11 @@ class LauncherCellViewBinder(
         backdropAlpha: Float,
     ): android.view.View {
         val binding = ItemLauncherSectionHeaderBinding.bind(root)
+        binding.root.foreground = if (cellLook.strongFocusFrame) {
+            ContextCompat.getDrawable(binding.root.context, R.drawable.focus_frame_strong_background)
+        } else {
+            null
+        }
         applySectionHeaderScaling(binding, container)
         val title = item.visual?.label
             ?: container.context.getString(R.string.launcher_home_cell_unavailable)
@@ -861,7 +895,7 @@ class LauncherCellViewBinder(
         private const val TITLE_AUTOSIZE_STEP_SP = 1
 
         /** S1904: mirrors `AppSettings.launcherWidgetBackdropAlpha`, the value the desktop actually renders. */
-        private const val DEFAULT_GADGET_BACKDROP_ALPHA = 0.85f
+        private const val DEFAULT_GADGET_BACKDROP_ALPHA = AppSettings.DEFAULT_LAUNCHER_WIDGET_BACKDROP_ALPHA
 
         /** S1904: a fully opaque alpha channel, the scale [applyGadgetBackdrop] maps the setting onto. */
         private const val OPAQUE_ALPHA = 255

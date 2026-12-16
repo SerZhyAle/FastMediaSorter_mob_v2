@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSlotOption
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSystemItem
+import com.sza.fastmediasorter.wear.domain.model.WearHikingReading
 import com.sza.fastmediasorter.wear.domain.model.destinationFor
 import com.sza.fastmediasorter.wear.tile.tileShortcutIconFor
 
@@ -46,6 +47,9 @@ sealed interface WearFaceSlotPlan {
 
     /** S5266: day/month date text with no glyph; the tap opens the watch's calendar when one answers. */
     data object Date : WearFaceSlotPlan
+
+    /** FMSAND-5669: a passive hiking reading; the tap opens Tourist on that reading. */
+    data class Hiking(val reading: WearHikingReading) : WearFaceSlotPlan
 }
 
 /**
@@ -59,6 +63,7 @@ object WearFaceSlotContentResolver {
         is WearFaceSlotOption.Destination -> WearFaceSlotPlan.Shortcut(tileShortcutIconFor(option.id), option.id)
         is WearFaceSlotOption.AppData -> WearFaceSlotPlan.AppData(complicationIconFor(option.kind), option.kind)
         is WearFaceSlotOption.System -> systemPlanFor(option.item)
+        is WearFaceSlotOption.Hiking -> WearFaceSlotPlan.Hiking(option.reading)
     }
 
     /** The glyph each app data complication wears, on its own provider and in a face slot alike. */

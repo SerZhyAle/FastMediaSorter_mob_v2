@@ -3,7 +3,7 @@ layout: doc
 title: "Wear OS Development Status"
 permalink: /docs/WEAR_OS_STATUS.html
 ---
-<sub class="doc-stamp">26.11.29 12:32</sub>
+<sub class="doc-stamp">26.12.15 20:37</sub>
 
 # Wear OS Development Status
 
@@ -56,6 +56,8 @@ through a ticket that edits that file, never through a manifest edit alone.
 
 - **Health, body and motion data** - heart rate, blood pressure and the motion monitor with their
   histories, and the Tourist dashboard gated with them (S3042).
+- **Hiking readings** - sunset or sunrise, barometer, altitude and trip distance as face buttons and as
+  four stand-alone complication sources; they open Tourist, so they share its gate (FMSAND-5669).
 - **Credential entry on the watch** - typing a username and password for a new network resource (WO-P6).
   Resources provisioned from the phone work in both variants.
 - **Screen takeover programs** - the water flashlight with its shade lock and the distress signal; both
@@ -703,6 +705,18 @@ The `:wear` module exposes three complication data sources to watch face slots, 
 3. `WearNowPlayingComplicationService` (Now Playing / Last Played track - `SHORT_TEXT`, `LONG_TEXT`)
 
 All complication services inherit from `BaseWearComplicationService` and load data locally via `LoadWearComplicationContentUseCase`. Tapping a complication launches `MainActivity` with a `WearLaunchTarget` intent. User-driven complication sources (`LAST_RESOURCE`, `FAVOURITES_COUNT`) receive event-driven update requests via `RequestWearComplicationRefreshUseCase`, while `NOW_PLAYING` uses platform polling (300s period).
+
+### Hiking readings (FMSAND-5669)
+
+The sideload edition adds four sources, declared only in the noLegal manifest and listed under the health category of `wear/config/store-boundary-policy.json`:
+1. `WearHikingSunComplicationService` (next sunset or sunrise - `SHORT_TEXT`)
+2. `WearHikingPressureComplicationService` (barometer with its trend - `SHORT_TEXT`)
+3. `WearHikingAltitudeComplicationService` (altitude - `SHORT_TEXT`)
+4. `WearHikingTripDistanceComplicationService` (trip distance - `SHORT_TEXT`)
+
+- Each source polls every 900 s; a tap opens Tourist focused on that reading (`WearLaunchTarget.TouristFocus`).
+- The same four readings form the `hike:` face-slot family (`hike:SUN`, `hike:PRESSURE`, `hike:ALTITUDE`, `hike:TRIP_DISTANCE`), drawn by the six face-slot providers; the store edition draws an empty slot for them.
+- The readings come from the hiking store (`WearHikingSnapshotTracker`): the open Tourist screen writes its last position at most every 5 minutes and on exit, then asks every hiking surface to redraw. Outside Tourist nothing asks for a position; the barometer alone is sampled, at most once per 15 minutes, while a source is drawn.
 
 ---
 

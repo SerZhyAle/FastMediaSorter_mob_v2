@@ -20,7 +20,6 @@ import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.signature.ObjectKey
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.HeifSupportUtils
-import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.glide.CloudThumbnailData
 import com.sza.fastmediasorter.data.network.glide.NetworkFileData
 import com.sza.fastmediasorter.data.network.glide.NetworkFileDataFetcher
@@ -400,22 +399,6 @@ class AdapterThumbnailLoader(
             .error(generatedPlaceholder)
     }
 
-    private fun detectCloudProvider(path: String): CloudProvider = when {
-        path.startsWith("cloud://googledrive", ignoreCase = true) ||
-            path.startsWith("cloud://google_drive", ignoreCase = true) -> CloudProvider.GOOGLE_DRIVE
-        path.startsWith("cloud://onedrive", ignoreCase = true) -> CloudProvider.ONEDRIVE
-        path.startsWith("cloud://dropbox", ignoreCase = true) -> CloudProvider.DROPBOX
-        else -> CloudProvider.GOOGLE_DRIVE
-    }
-
-    private fun extractCloudFileId(path: String, provider: CloudProvider): String = when (provider) {
-        CloudProvider.DROPBOX -> {
-            val dropboxPath = path.substringAfter("cloud://dropbox")
-            if (dropboxPath.startsWith("/")) dropboxPath else "/$dropboxPath"
-        }
-        else -> path.substringAfterLast("/")
-    }
-
     private fun loadEpub(
         imageView: ImageView,
         file: MediaFile,
@@ -653,17 +636,8 @@ class AdapterThumbnailLoader(
         }
         when {
             isCloudPath -> {
-                val provider = detectCloudProvider(file.path)
-                val fileId = extractCloudFileId(file.path, provider)
                 Glide.with(context)
-                    .load(
-                        CloudThumbnailData(
-                            thumbnailUrl = file.thumbnailUrl ?: "",
-                            fileId = fileId,
-                            loadFullImage = false,
-                            cloudProvider = provider
-                        )
-                    )
+                    .load(CloudThumbnailData.forLocation(file.path, file.thumbnailUrl, loadFullImage = false))
                     .format(decodeFormatResolver.decodeFormat())
                     .priority(Priority.HIGH)
                     .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
@@ -896,17 +870,8 @@ class AdapterThumbnailLoader(
     ) {
         when {
             isCloudPath -> {
-                val provider = detectCloudProvider(file.path)
-                val fileId = extractCloudFileId(file.path, provider)
                 Glide.with(context)
-                    .load(
-                        CloudThumbnailData(
-                            thumbnailUrl = file.thumbnailUrl ?: "",
-                            fileId = fileId,
-                            loadFullImage = false,
-                            cloudProvider = provider
-                        )
-                    )
+                    .load(CloudThumbnailData.forLocation(file.path, file.thumbnailUrl, loadFullImage = false))
                     .format(decodeFormatResolver.decodeFormat())
                     .priority(Priority.NORMAL)
                     .diskCacheStrategy(DiskCacheStrategy.RESOURCE)

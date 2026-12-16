@@ -18,4 +18,11 @@ interface LauncherSectionVisibilityRepository {
     fun reveal(orientation: LauncherOrientation, screenIndex: Int, sectionTarget: String)
 
     fun setExpanded(orientation: LauncherOrientation, screenIndex: Int, sectionTarget: String, expanded: Boolean)
+
+    /**
+     * FMSAND-5678: returns every desktop section of both orientations and every screen to its default
+     * fold state. Part of the launcher reset: the re-seeded desktop reuses the same section targets, so
+     * a fold that survived would close a section of the fresh desktop.
+     */
+    fun clearAll()
 }

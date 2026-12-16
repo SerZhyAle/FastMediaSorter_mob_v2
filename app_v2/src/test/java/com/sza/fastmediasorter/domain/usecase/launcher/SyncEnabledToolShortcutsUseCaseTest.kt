@@ -78,10 +78,11 @@ class SyncEnabledToolShortcutsUseCaseTest {
         override suspend fun seedIfEmpty(orientation: LauncherOrientation, cells: List<LauncherCell>): Boolean = true
         override suspend fun clearAll(): List<String> = emptyList()
         var storedLandscapeColumns = 6
+        var seededLandscape = true
 
         override suspend fun state(): LauncherDesktopState = LauncherDesktopState(
             seededPortrait = true,
-            seededLandscape = true,
+            seededLandscape = seededLandscape,
             columnsPortrait = 4,
             columnsLandscape = storedLandscapeColumns,
         )
@@ -488,6 +489,18 @@ class SyncEnabledToolShortcutsUseCaseTest {
             assertEquals(2, desktopRepo.removedIds.size)
             assertTrue(ticketKey !in baseline.routes.orEmpty())
         }
+
+    @Test
+    fun `unseeded landscape orientation is skipped when placing enabled shortcuts`() = runBlocking {
+        val desktopRepo = FakeLauncherDesktopRepository().apply { seededLandscape = false }
+
+        useCaseWith(desktopRepo, setOf(CALCULATOR_KEY))()
+
+        val orientations = desktopRepo.addedCells
+            .filter { it.first.target == CALCULATOR_TARGET }
+            .map { it.first.orientation }
+        assertEquals(listOf(LauncherOrientation.PORTRAIT), orientations)
+    }
 
     private companion object {
         const val CALCULATOR_KEY = "calculator"

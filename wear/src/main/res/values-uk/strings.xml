@@ -1286,4 +1286,24 @@
     <string name="wear_tourist_sun_turn_back_by">Назад до %1$s (рівний шлях)</string>
     <string name="wear_tourist_sun_turn_back_past">Час назад (%1$s, рівний шлях) - скоро темно</string>
     <string name="wear_settings_tourist_day_hike_preset">Турист: пресет «Денний похід»</string>
+    <string name="wear_server_clipboard_send_hint">Щоб надіслати фото, файл або запис на сервер, виберіть «Надіслати в..» для файла.</string>
+    <string name="wear_hiking_label_sun">Захід і схід сонця</string>
+    <string name="wear_hiking_label_pressure">Тиск</string>
+    <string name="wear_hiking_label_altitude">Висота</string>
+    <string name="wear_hiking_label_trip_distance">Дистанція походу</string>
+    <string name="wear_hiking_unavailable_short">н/д</string>
+    <string name="wear_hiking_polar_day_short">24г</string>
+    <string name="wear_hiking_polar_night_short">0г</string>
+    <string name="wear_hiking_sunset_a11y">Захід сонця о %1$s</string>
+    <string name="wear_hiking_sunrise_a11y">Схід сонця о %1$s</string>
+    <string name="wear_hiking_pressure_a11y">Тиск %1$s</string>
+    <string name="wear_hiking_pressure_rising_a11y">Тиск %1$s, зростає</string>
+    <string name="wear_hiking_pressure_steady_a11y">Тиск %1$s, не змінюється</string>
+    <string name="wear_hiking_pressure_falling_a11y">Тиск %1$s, падає</string>
+    <string name="wear_hiking_pressure_unavailable_a11y">На цьому годиннику немає барометра</string>
+    <string name="wear_hiking_altitude_a11y">Висота %1$s</string>
+    <string name="wear_hiking_altitude_approx_a11y">Приблизна висота %1$s</string>
+    <string name="wear_hiking_trip_distance_a11y">Дистанція походу %1$s</string>
+    <string name="wear_hiking_no_fix_a11y">%1$s: місце поки невідоме. Натисніть, щоб відкрити Турист.</string>
+    <string name="wear_hiking_no_reading_a11y">%1$s: даних поки немає. Натисніть, щоб відкрити Турист.</string>
 </resources>

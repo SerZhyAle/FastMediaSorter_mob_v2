@@ -167,14 +167,19 @@
     },
     {
       "category": "health body and motion data",
-      "$comment": "Heart rate, blood pressure and activity/motion readings, and the Tourist dashboard S3042 gated with them. Already confined by S2457, S2458 and S2995; the owner named blood pressure as the example of what stays sideload-only (S4029).",
+      "$comment": "Heart rate, blood pressure and activity/motion readings, and the Tourist dashboard S3042 gated with them. Already confined by S2457, S2458 and S2995; the owner named blood pressure as the example of what stays sideload-only (S4029). FMSAND-5669: the four hiking complication sources serve Tourist and ship with it.",
       "capability": "offersHealthFeatures",
       "permissions": [
         "android.permission.BODY_SENSORS",
         "android.permission.health.READ_HEART_RATE",
         "android.permission.ACTIVITY_RECOGNITION"
       ],
-      "components": [],
+      "components": [
+        ".complication.WearHikingSunComplicationService",
+        ".complication.WearHikingPressureComplicationService",
+        ".complication.WearHikingAltitudeComplicationService",
+        ".complication.WearHikingTripDistanceComplicationService"
+      ],
       "routes": [
         "motion_monitor",
         "motion_history",

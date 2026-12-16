@@ -3,6 +3,9 @@ package com.sza.fastmediasorter.domain.usecase
 import android.content.Context
 import android.content.res.AssetManager
 import com.sza.fastmediasorter.core.xr.VrProfileSettingsSync
+import com.sza.fastmediasorter.data.model.DetectionConfidence
+import com.sza.fastmediasorter.data.model.DeviceProfile
+import com.sza.fastmediasorter.data.model.DeviceProfileSource
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetApplier
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetCsvDataSource
@@ -18,6 +21,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -340,9 +344,85 @@ class ApplyProfilePresetUseCaseTest {
         }
 
         assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP, saved.launcherTaskbarPlacement)
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP, saved.launcherTaskbarPlacementLandscape)
         assertEquals(false, saved.launcherTrayShowBattery)
         assertEquals(0, saved.launcherScreenBlackoutTimeoutSeconds)
         assertEquals(0, saved.launcherScreenBlackoutTimeoutOnChargeSeconds)
+        assertEquals(AppSettings.LAUNCHER_WALLPAPER_STATIC_STRIPES, saved.launcherWallpaperMode)
+        assertEquals(AppSettings.LAUNCHER_CAPTION_SIZE_LARGE, saved.launcherCaptionSize)
+        assertTrue(saved.launcherSingleLineCaptions)
+        assertEquals(false, saved.launcherStrongFocusFrame)
+        assertEquals(0.5f, saved.launcherWidgetBackdropAlpha, 0.001f)
+    }
+
+    @Test
+    fun `FMSAND-5684 look presets match device types while keeping phone unchanged`() {
+        val assetManager = mockk<AssetManager> {
+            every { open(any<String>()) } answers { File(PRESET_ASSET).inputStream() }
+        }
+        val context = mockk<Context> { every { assets } returns assetManager }
+        val matrix = DeviceProfilePresetCsvDataSource(context).load()
+        fun applyProfile(type: DeviceProfileType): AppSettings =
+            matrix.getValue(type).entries.fold(AppSettings()) { acc, (field, raw) ->
+                applier.applyOverride(acc, field, raw)
+            }
+
+        val tv = applyProfile(DeviceProfileType.TV_MEDIA_BOX)
+        assertEquals(0.5f, tv.launcherWallpaperAnimationSpeed, 0.001f)
+        assertEquals(0.5f, tv.launcherWidgetBackdropAlpha, 0.001f)
+        assertEquals(AppSettings.LAUNCHER_CAPTION_SIZE_LARGE, tv.launcherCaptionSize)
+        assertTrue(tv.launcherSingleLineCaptions)
+        assertTrue(tv.launcherStrongFocusFrame)
+
+        val photoFrame = applyProfile(DeviceProfileType.PHOTO_FRAME)
+        assertEquals(AppSettings.LAUNCHER_WALLPAPER_NONE, photoFrame.launcherWallpaperMode)
+
+        val ebook = applyProfile(DeviceProfileType.EBOOK_READER)
+        assertEquals(AppSettings.LAUNCHER_WALLPAPER_NONE, ebook.launcherWallpaperMode)
+        assertEquals(0.0f, ebook.launcherWidgetBackdropAlpha, 0.001f)
+
+        val mediaPlayer = applyProfile(DeviceProfileType.MEDIA_PLAYER)
+        assertEquals(0.5f, mediaPlayer.launcherWallpaperAnimationSpeed, 0.001f)
+        assertEquals(0.39f, mediaPlayer.launcherWallpaperIntensity, 0.001f)
+
+        val phone = applyProfile(DeviceProfileType.PERSONAL_SMARTPHONE)
+        assertEquals(AppSettings.LAUNCHER_WALLPAPER_BRANDED, phone.launcherWallpaperMode)
+        assertEquals(AppSettings.DEFAULT_LAUNCHER_WIDGET_BACKDROP_ALPHA, phone.launcherWidgetBackdropAlpha, 0.001f)
+        assertEquals(AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE, phone.launcherCaptionSize)
+        assertEquals(false, phone.launcherSingleLineCaptions)
+        assertEquals(false, phone.launcherStrongFocusFrame)
+
+        val disabled = applierWithoutLauncher().applyOverride(AppSettings(), "launcherStrongFocusFrame", "TRUE")
+        assertEquals(false, disabled.launcherStrongFocusFrame)
+    }
+
+    // FMSAND-5678: the launcher reset reads this to land where Welcome lands - the current profile folded
+    // onto factory values, never onto what the user holds now, and nothing written on the way.
+    @Test
+    fun `fresh install settings fold the current profile onto factory values without writing`() = runTest {
+        every { profileRepository.getCurrentProfile() } returns flowOf(
+            DeviceProfile(
+                type = DeviceProfileType.CAR_HEAD_UNIT,
+                source = DeviceProfileSource.MANUAL_SELECTION,
+                confidence = DetectionConfidence.HIGH,
+                presetVersion = 1,
+                appliedAtInstallTime = true,
+                lastModified = 0L,
+            )
+        )
+        every { dataSource.load() } returns mapOf(
+            DeviceProfileType.CAR_HEAD_UNIT to linkedMapOf(
+                "launcherTaskbarPlacement" to AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP,
+                "launcherDesktopLocked" to "TRUE",
+            )
+        )
+
+        val fresh = useCase.freshInstallSettingsForCurrentProfile()
+
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP, fresh.launcherTaskbarPlacement)
+        assertTrue(fresh.launcherDesktopLocked)
+        assertEquals(AppSettings().launcherTaskbarShowRecents, fresh.launcherTaskbarShowRecents)
+        coVerify(exactly = 0) { settingsRepository.updateSettings(any<suspend (AppSettings) -> AppSettings>()) }
     }
 
     private companion object {

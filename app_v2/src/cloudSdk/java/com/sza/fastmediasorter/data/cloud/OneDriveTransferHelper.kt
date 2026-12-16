@@ -344,7 +344,8 @@ internal class OneDriveTransferHelper(
             size <= THUMBNAIL_MEDIUM_MAX_PX -> "medium"
             else -> "large"
         }
-        val url = URL("$graphApiBase/me/drive/items/$fileId/thumbnails/0/$thumbnailSize/content")
+        val normalizedId = OneDriveRestClientUtils.normalizeCloudItemReference(fileId)
+        val url = URL("$graphApiBase/me/drive/items/$normalizedId/thumbnails/0/$thumbnailSize/content")
         val connection = url.openConnection() as HttpURLConnection
         connection.applyTimeouts()
         connection.requestMethod = "GET"

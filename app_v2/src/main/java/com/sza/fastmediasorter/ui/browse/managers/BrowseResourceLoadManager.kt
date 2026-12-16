@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.ScanFilter
 import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
+import com.sza.fastmediasorter.domain.usecase.VerifyCloudAccountAuthUseCase
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
@@ -33,7 +34,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.LazyThreadSafetyMode
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -54,9 +54,7 @@ class BrowseResourceLoadManager(
     private val context: Context,
     private val updateResourceUseCase: UpdateResourceUseCase,
     private val cachedFileListRepository: CachedFileListRepository,
-    private val googleDriveClient: Lazy<com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient>,
-    private val dropboxClient: Lazy<com.sza.fastmediasorter.data.cloud.DropboxClient>,
-    private val oneDriveClient: Lazy<com.sza.fastmediasorter.data.cloud.OneDriveRestClient>,
+    private val verifyCloudAccountAuthUseCase: Lazy<VerifyCloudAccountAuthUseCase>,
     private val favoritesUseCase: FavoritesUseCase,
     private val audioMetadataLoader: com.sza.fastmediasorter.core.util.AudioMetadataLoader,
     private val cleanupOrphanedTempFilesUseCase: CleanupOrphanedTempFilesUseCase,
@@ -99,9 +97,6 @@ class BrowseResourceLoadManager(
 ) {
     private var currentScanJob: Job? = null
     private var tempCleanupJob: Job? = null
-    private val resolvedGoogleDriveClient by lazy(LazyThreadSafetyMode.NONE) { googleDriveClient.get() }
-    private val resolvedDropboxClient by lazy(LazyThreadSafetyMode.NONE) { dropboxClient.get() }
-    private val resolvedOneDriveClient by lazy(LazyThreadSafetyMode.NONE) { oneDriveClient.get() }
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -581,59 +576,27 @@ class BrowseResourceLoadManager(
      * Returns true if scan may proceed; false if an auth event was emitted and scan must be aborted.
      */
     private suspend fun checkCloudAuthBeforeScan(resource: MediaResource): Boolean {
-        if (resource.type != ResourceType.CLOUD) return true
-        return when (val provider = resource.cloudProvider) {
-            CloudProvider.GOOGLE_DRIVE -> checkGoogleDriveAuth(resource, provider)
-            CloudProvider.DROPBOX      -> checkDropboxAuth(resource, provider)
-            CloudProvider.ONEDRIVE     -> checkOneDriveAuth(resource, provider)
-            null -> {
+        val provider = resource.cloudProvider
+        return when {
+            resource.type != ResourceType.CLOUD -> true
+            provider == null -> {
                 sendEvent(BrowseEvent.ShowError(context.getString(R.string.error_cloud_provider_not_configured)))
                 false
             }
+            else -> checkAccountAuth(resource, provider)
         }
     }
 
-    private suspend fun checkGoogleDriveAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        if (!resolvedGoogleDriveClient.isAuthenticated()) {
-            val restored = resolvedGoogleDriveClient.tryRestoreFromStorage()
-            Timber.d("BrowseResourceLoadManager: GDrive auth restore=$restored")
-        }
-        val probe = resolvedGoogleDriveClient.listFiles(resource.cloudFolderId ?: "root")
-        if (probe is com.sza.fastmediasorter.data.cloud.CloudResult.Error && isAuthError(probe.message)) {
-            sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
-            return false
-        }
-        return true
-    }
-
-    private suspend fun checkDropboxAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        val credId = resource.credentialsId
-        if (credId != null && resolvedDropboxClient.tryRestoreForAccount(credId)) return true
-        if (resolvedDropboxClient.isAuthenticated()) return true
-        Timber.w("BrowseResourceLoadManager: Dropbox not authenticated - emitting auth required")
-        sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
-        return false
-    }
-
-    private suspend fun checkOneDriveAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        val credId = resource.credentialsId
-        val authenticated = resolvedOneDriveClient.isAuthenticated() || if (credId != null) {
-            resolvedOneDriveClient.tryRestoreForAccount(credId)
-        } else {
-            resolvedOneDriveClient.tryRestoreFromStorage()
-        }
-        if (!authenticated) {
-            Timber.w("BrowseResourceLoadManager: OneDrive not authenticated - emitting auth required")
+    /** FMSAND-5674: the resource's own account, never whichever account of the provider is live. */
+    private suspend fun checkAccountAuth(resource: MediaResource, provider: CloudProvider): Boolean {
+        Timber.d("FMSAND-5674: browse auth provider=$provider named=${resource.credentialsId != null}")
+        val allowed = verifyCloudAccountAuthUseCase.get().invoke(resource, provider)
+        if (!allowed) {
+            Timber.w("BrowseResourceLoadManager: $provider account has no session - emitting auth required")
             sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
         }
-        return authenticated
+        return allowed
     }
-
-    private fun isAuthError(message: String) =
-        message.contains("401", ignoreCase = true) ||
-        message.contains("unauthorized", ignoreCase = true) ||
-        message.contains("authentication", ignoreCase = true) ||
-        message.contains("not authenticated", ignoreCase = true)
 
     private suspend fun loadMediaFilesStandard(
         resource: MediaResource,

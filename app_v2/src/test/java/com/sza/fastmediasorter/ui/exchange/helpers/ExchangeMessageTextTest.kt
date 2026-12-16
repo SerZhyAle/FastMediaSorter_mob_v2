@@ -3,6 +3,9 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.ExchangeAdminReplyCode
 import com.sza.fastmediasorter.domain.model.ExchangeCheckStep
+import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
+import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringCodec
+import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringResult
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,6 +129,32 @@ class ExchangeMessageTextTest {
     }
 
     @Test
+    fun `intake typed one character at a time never fills a cut port, the same string pasted whole fills`() {
+        val text = LAB_STRING
+        val prefixes = text.indices.map { text.take(it + 1) }
+        val firstValidPrefix = prefixes.firstNotNullOf(::decoded)
+        assertEquals(2, firstValidPrefix.endpoint.port)
+
+        assertEquals(emptyList<ExchangeConnectionString>(), prefixes.mapNotNull { intakeFill(it, 0, 1) })
+        assertEquals(
+            emptyList<ExchangeConnectionString>(),
+            prefixes.mapNotNull { intakeFill(it, before = it.length - 1, count = it.length) },
+        )
+
+        val pasted = intakeFill(text, before = 0, count = text.length)
+        assertEquals(24_443, pasted?.endpoint?.port)
+        assertEquals("SHA256:++++////NA+xR01JbXXB5CJm2pgMG7SRVTB8msjcGFw", pasted?.fingerprint)
+        assertEquals(pasted, intakeFill(text, before = 5, count = text.length))
+    }
+
+    @Test
+    fun `intake deletions and clearing the field are not insertions`() {
+        assertFalse(ExchangeSignInIntakeManager.isBulkInsertion(before = 1, count = 0))
+        assertFalse(ExchangeSignInIntakeManager.isBulkInsertion(before = LAB_STRING.length, count = 0))
+        assertFalse(ExchangeSignInIntakeManager.isBulkInsertion(before = 7, count = 6))
+    }
+
+    @Test
     fun `outside touch guard detects any non-empty form field`() {
         assertFalse(MyDevicesDialogManager.hasTypedText(listOf(null, "", "")))
         assertTrue(MyDevicesDialogManager.hasTypedText(listOf("", "secret", null)))
@@ -180,5 +209,17 @@ class ExchangeMessageTextTest {
         )
         assertNull(MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.UNAVAILABLE))
         assertNull(MyDevicesDialogManager.devicesSignInActionLabel(ExchangeMessage.UNREACHABLE_SERVER))
+    }
+
+    private fun decoded(text: String): ExchangeConnectionString? =
+        (ExchangeConnectionStringCodec.decode(text) as? ExchangeConnectionStringResult.Read)?.value
+
+    // What the intake watcher fills after an edit that replaced `before` characters with `count` new ones.
+    private fun intakeFill(text: String, before: Int, count: Int): ExchangeConnectionString? =
+        if (ExchangeSignInIntakeManager.isBulkInsertion(before, count)) decoded(text) else null
+
+    private companion object {
+        const val LAB_STRING = "FMSEXCH1:x=lab-spare.localtest.me%3A24443" +
+            "&fp=SHA256%3A%2B%2B%2B%2B%2F%2F%2F%2FNA%2BxR01JbXXB5CJm2pgMG7SRVTB8msjcGFw"
     }
 }

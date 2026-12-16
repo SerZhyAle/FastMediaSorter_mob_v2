@@ -40,9 +40,12 @@ import com.sza.fastmediasorter.wear.domain.model.VoiceNote
 import com.sza.fastmediasorter.wear.domain.model.VoiceNoteDeliveryState
 import com.sza.fastmediasorter.wear.domain.model.VoiceNoteSendResult
 import com.sza.fastmediasorter.wear.domain.model.WearFileOperationKind
+import com.sza.fastmediasorter.wear.ui.browse.OperationRunDialog
+import com.sza.fastmediasorter.wear.ui.browse.WearFileOperationRunState
 import com.sza.fastmediasorter.wear.ui.common.LocalWearDateTimeFormatter
 import com.sza.fastmediasorter.wear.ui.common.LocalWearUnitSystem
 import com.sza.fastmediasorter.wear.ui.common.LongPressChip
+import com.sza.fastmediasorter.wear.ui.common.ReceiverListDialog
 import com.sza.fastmediasorter.wear.ui.common.StandardWearAlertDialog
 import com.sza.fastmediasorter.wear.ui.common.WearFileActionsDialog
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
@@ -73,8 +76,8 @@ fun VoiceNoteListScreen(
     viewModel: VoiceNoteListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val operationRun by viewModel.operationRun.collectAsStateWithLifecycle()
     val listState = rememberWearListState(positionKey = WearRoutes.VOICE_NOTES)
-    var deleteFor by remember { mutableStateOf<VoiceNote?>(null) }
 
     WearScreenScaffold(
         contentPadding = PaddingValues(0.dp),
@@ -89,6 +92,20 @@ fun VoiceNoteListScreen(
         )
     }
 
+    VoiceNoteDialogsHost(
+        uiState = uiState,
+        operationRun = operationRun,
+        viewModel = viewModel
+    )
+}
+
+@Composable
+private fun VoiceNoteDialogsHost(
+    uiState: VoiceNoteListUiState,
+    operationRun: WearFileOperationRunState,
+    viewModel: VoiceNoteListViewModel
+) {
+    var deleteFor by remember { mutableStateOf<VoiceNote?>(null) }
     // S2495: remembered outside the dialog, because the dialog is dismissed the moment Rename is
     // picked and the watch's text entry outlives it by a whole screen. Saveable, and an id rather than
     // the note, because the host activity can be recreated behind that text entry.
@@ -103,19 +120,45 @@ fun VoiceNoteListScreen(
             file = actions.file,
             allowed = actions.allowed,
             onPick = { kind ->
-                viewModel.dismissActions()
                 when (kind) {
-                    WearFileOperationKind.SEND_TO_PHONE -> viewModel.send(actions.note.id)
-                    WearFileOperationKind.DELETE -> deleteFor = actions.note
+                    WearFileOperationKind.SEND_TO_RECEIVER -> viewModel.openSendTo(actions)
+                    WearFileOperationKind.SEND_TO_PHONE -> {
+                        viewModel.dismissActions()
+                        viewModel.send(actions.note.id)
+                    }
+                    WearFileOperationKind.DELETE -> {
+                        viewModel.dismissActions()
+                        deleteFor = actions.note
+                    }
                     WearFileOperationKind.RENAME -> {
+                        viewModel.dismissActions()
                         renameForId = actions.note.id
                         launchRenameInput(actions.note.fileName)
                     }
                     // Everything else is withheld by the ViewModel and never reaches this menu.
-                    else -> Timber.w("Voice note action %s is not served by the note list", kind)
+                    else -> {
+                        viewModel.dismissActions()
+                        Timber.w("Voice note action %s is not served by the note list", kind)
+                    }
                 }
             },
             onDismiss = viewModel::dismissActions
+        )
+    }
+
+    uiState.sendTo?.let { sendTo ->
+        ReceiverListDialog(
+            receivers = sendTo.receivers,
+            onPick = { entry -> viewModel.sendToReceiver(sendTo.file, entry.id) },
+            onDismiss = viewModel::dismissSendTo
+        )
+    }
+
+    if (!operationRun.isIdle) {
+        OperationRunDialog(
+            run = operationRun,
+            onCancel = viewModel::cancelOperation,
+            onDismiss = viewModel::dismissOperationResults
         )
     }
 

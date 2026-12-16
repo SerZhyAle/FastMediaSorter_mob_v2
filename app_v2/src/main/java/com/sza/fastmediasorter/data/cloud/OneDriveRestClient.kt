@@ -27,4 +27,7 @@ interface OneDriveRestClient : CloudStorageClient {
 
     /** Account label for the active session, or `null` when unauthenticated. */
     fun getAccountEmail(): String?
+
+    /** Returns account emails currently cached in MSAL storage (and syncs them into DB). */
+    suspend fun listCachedAccounts(): List<String>
 }

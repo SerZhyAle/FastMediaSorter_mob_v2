@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.lifecycle.LifecycleOwner
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.transfer.CloudFileHandle
+import com.sza.fastmediasorter.domain.cloud.operationPath
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaFile
@@ -528,7 +529,7 @@ class BrowseFileOperationsManager(
                 if (selectedFiles.isNotEmpty()) {
                     val operation = FileOperation.Move(
                         sources = selectedFiles,
-                        destination = File(pending.destinationResource.path),
+                        destination = File(pending.destinationResource.operationPath()),
                         overwrite = pending.settings.overwriteOnMove,
                         sourceCredentialsId = pending.sourceResource.credentialsId
                     )
@@ -558,7 +559,7 @@ class BrowseFileOperationsManager(
                     }
                 }
                 if (dirItems.isNotEmpty() && dirOperationHandler != null) {
-                    val destPath = pending.destinationResource.path
+                    val destPath = pending.destinationResource.operationPath()
                     for (dir in dirItems) {
                         dirOperationHandler.executeMoveDirectory(dir.path, destPath)
                     }
@@ -758,7 +759,7 @@ class BrowseFileOperationsManager(
             sourceResourceName = resource.name,
             sourceCredentialsId = resource.credentialsId,
             currentBrowsePath = currentBrowsePath,
-            destinationPath = destination.path,
+            destinationPath = destination.operationPath(),
             destinationName = destination.name,
             destinationResourceId = destination.id,
             overwriteFiles = overwriteFiles,

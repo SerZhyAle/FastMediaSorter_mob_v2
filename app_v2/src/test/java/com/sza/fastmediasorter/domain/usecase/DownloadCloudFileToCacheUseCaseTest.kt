@@ -62,7 +62,7 @@ class DownloadCloudFileToCacheUseCaseTest {
         val result = useCase.execute(path, SAMPLE_SIZE, "song.mp3")
 
         assertEquals(cached, result)
-        coVerify(exactly = 0) { authHelper.executeWithAutoReauth<Boolean>(any(), any()) }
+        coVerify(exactly = 0) { authHelper.executeWithAutoReauth<Boolean>(any<CloudPathParser.CloudPathInfo>(), any()) }
     }
 
     @Test
@@ -124,7 +124,7 @@ class DownloadCloudFileToCacheUseCaseTest {
 
         assertNull(useCase.execute("smb://host/share/song.mp3", SAMPLE_SIZE))
         assertNull(useCase.execute("cloud://dropbox", SAMPLE_SIZE))
-        coVerify(exactly = 0) { authHelper.executeWithAutoReauth<Boolean>(any(), any()) }
+        coVerify(exactly = 0) { authHelper.executeWithAutoReauth<Boolean>(any<CloudPathParser.CloudPathInfo>(), any()) }
     }
 
     @Test
@@ -148,7 +148,9 @@ class DownloadCloudFileToCacheUseCaseTest {
         val path = "cloud://onedrive/auth_expired"
         val dest = File(tempFolder.root, "partial_auth.mp3")
         stubCacheMiss(path, SAMPLE_SIZE, dest)
-        coEvery { authHelper.executeWithAutoReauth<Boolean>(CloudProvider.ONEDRIVE, any()) } returns null
+        coEvery {
+            authHelper.executeWithAutoReauth<Boolean>(infoOf(CloudProvider.ONEDRIVE), any())
+        } returns null
 
         val result = useCase.execute(path, SAMPLE_SIZE, "song.mp3")
 
@@ -177,6 +179,10 @@ class DownloadCloudFileToCacheUseCaseTest {
         assertFalse(dest.exists())
     }
 
+    /** Matches the account-aware overload for every location of [provider], whatever its account. */
+    private fun io.mockk.MockKMatcherScope.infoOf(provider: CloudProvider): CloudPathParser.CloudPathInfo =
+        match { it.provider == provider }
+
     private fun stubCacheMiss(path: String, size: Long, dest: File) {
         every { fileCache.getCachedFile(path, size) } returns null
         every { fileCache.getCacheFile(path, size) } returns dest
@@ -187,7 +193,7 @@ class DownloadCloudFileToCacheUseCaseTest {
         expectedFileId: String,
         action: (OutputStream) -> CloudResult<Boolean>,
     ) {
-        coEvery { authHelper.executeWithAutoReauth<Boolean>(provider, any()) } coAnswers {
+        coEvery { authHelper.executeWithAutoReauth<Boolean>(infoOf(provider), any()) } coAnswers {
             val op = secondArg<suspend (CloudStorageClient) -> CloudResult<Boolean>>()
             op(cloudClient)
         }

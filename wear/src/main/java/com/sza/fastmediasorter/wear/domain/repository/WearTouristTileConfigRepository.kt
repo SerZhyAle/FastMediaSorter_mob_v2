@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.repository
 
+import com.sza.fastmediasorter.wear.domain.capability.WearGeometryDefaults
+import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.model.WearTouristTilesPayload
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTileConfig
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTilePreset
@@ -34,4 +36,14 @@ class WearTouristDashboardFeeds @Inject constructor(
     val observeCounter: ObserveWearTouristCounterUseCase,
     val observeWaypoint: ObserveWearTouristWaypointUseCase,
     val tileConfigRepository: WearTouristTileConfigRepository,
+)
+
+/**
+ * FMSAND-5668: bundles Wear capability flags and Tourist tile configuration for `SettingsViewModel`
+ * without exceeding its constructor parameter limit.
+ */
+class WearSettingsCapabilities @Inject constructor(
+    val geometryDefaults: WearGeometryDefaults,
+    val restricted: WearRestrictedCapabilities,
+    val touristTileConfig: WearTouristTileConfigRepository,
 )

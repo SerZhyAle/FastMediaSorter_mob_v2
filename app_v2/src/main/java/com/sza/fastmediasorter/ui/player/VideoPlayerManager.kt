@@ -25,9 +25,6 @@ import com.sza.fastmediasorter.core.memory.MemoryProfileCoordinator
 import com.sza.fastmediasorter.core.memory.MemoryScenario
 import com.sza.fastmediasorter.core.playback.RecentDecoderFailureTracker
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
@@ -47,6 +44,7 @@ import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.stats.ViewKind
 import com.sza.fastmediasorter.domain.streams.StreamFrameIngestor
+import com.sza.fastmediasorter.domain.usecase.PrepareCloudPlaybackStreamUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
 import com.sza.fastmediasorter.ui.player.helpers.PanelStereoSingleEyeNotifier
 import com.sza.fastmediasorter.ui.player.helpers.VideoSurfaceRotationApplier
@@ -116,9 +114,8 @@ class VideoPlayerManager(
     internal val sftpClient: SftpClient get() = networkDependencies.sftpClient.get()
     internal val endpointResolver: SftpEndpointResolver = networkDependencies.endpointResolver
     internal val ftpClient: FtpClient get() = networkDependencies.ftpClient.get()
-    internal val googleDriveClient: GoogleDriveRestClient get() = networkDependencies.googleDriveClient.get()
-    internal val oneDriveClient: OneDriveRestClient get() = networkDependencies.oneDriveClient.get()
-    internal val dropboxClient: DropboxClient get() = networkDependencies.dropboxClient.get()
+    internal val prepareCloudPlaybackStream: PrepareCloudPlaybackStreamUseCase
+        get() = networkDependencies.prepareCloudPlaybackStream.get()
 
     internal val playbackPositionRepository: PlaybackPositionRepository =
         storeDependencies.playbackPositionRepository

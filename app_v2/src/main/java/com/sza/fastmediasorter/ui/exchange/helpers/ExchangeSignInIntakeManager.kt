@@ -3,12 +3,13 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Rect
+import android.text.TextWatcher
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
+import androidx.core.widget.addTextChangedListener
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogExchangeSignInBinding
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
@@ -39,6 +40,8 @@ class ExchangeSignInIntakeManager(
 
     private var filled: ExchangeConnectionString? = null
 
+    private var intakeWatcher: TextWatcher? = null
+
     /** The one-time invitation of the filled invitation string, null for any other string. */
     val invitation: String? get() = filled?.invitation
 
@@ -67,13 +70,7 @@ class ExchangeSignInIntakeManager(
         binding.btnExchangePortalSignIn.setOnClickListener {
             MediaExchangePortalLinks.open(activity, MediaExchangePortalLinks.Page.MY_DEVICES)
         }
-        binding.etExchangeSignInIntake.doAfterTextChanged { editable ->
-            val raw = editable?.toString()
-            if (!raw.isNullOrBlank()) {
-                val outcome = viewModel.intakeText(raw)
-                if (outcome is ExchangeIntakeOutcome.Filled) fill(outcome.value)
-            }
-        }
+        watchIntakePaste()
         binding.etExchangeSignInIntake.setOnEditorActionListener { view, actionId, event ->
             val isSubmitAction = actionId == EditorInfo.IME_ACTION_GO ||
                 actionId == EditorInfo.IME_ACTION_DONE ||
@@ -91,12 +88,35 @@ class ExchangeSignInIntakeManager(
         }
     }
 
+    fun unbind() {
+        intakeWatcher?.let(binding.etExchangeSignInIntake::removeTextChangedListener)
+        intakeWatcher = null
+    }
+
     fun applyText(text: String) = show(viewModel.intakeText(text))
 
     fun applyFile(result: ExchangeConnectionStringResult) = show(viewModel.intakeFile(result))
 
     /** The pin the filled string carries for [endpoint]; null once the user edited the address to another one. */
     fun pinFor(endpoint: ExchangeEndpoint): String? = filled?.takeIf { it.endpoint == endpoint }?.fingerprint
+
+    /**
+     * A string pasted whole fills the form at once, without Go. The decision is taken in onTextChanged, where the
+     * size of the edit is known, and acted on in afterTextChanged, the only callback allowed to clear the field.
+     */
+    private fun watchIntakePaste() {
+        var bulk = false
+        intakeWatcher = binding.etExchangeSignInIntake.addTextChangedListener(
+            onTextChanged = { _, _, before, count -> bulk = isBulkInsertion(before, count) },
+            afterTextChanged = { editable ->
+                val raw = editable?.toString()
+                if (bulk && !raw.isNullOrBlank()) {
+                    val outcome = viewModel.intakeText(raw)
+                    if (outcome is ExchangeIntakeOutcome.Filled) fill(outcome.value)
+                }
+            },
+        )
+    }
 
     private fun show(outcome: ExchangeIntakeOutcome) {
         when (outcome) {
@@ -180,6 +200,15 @@ class ExchangeSignInIntakeManager(
     }
 
     companion object {
+        private const val BULK_INSERTION_MIN_CHARS = 2
+
+        /**
+         * True when one edit grew the text by a run of characters: a paste, the keyboard's clipboard chip, autofill.
+         * Typing grows it by one character per edit, composing or not, and a half-typed string is often already
+         * valid with its port cut (`host:2` of `host:24443`), so typing must wait for Go.
+         */
+        internal fun isBulkInsertion(before: Int, count: Int): Boolean = count - before >= BULK_INSERTION_MIN_CHARS
+
         @StringRes
         internal fun refuseTitle(@StringRes text: Int): Int? =
             if (text == R.string.exchange_signin_refused) R.string.exchange_failure_input_title else null

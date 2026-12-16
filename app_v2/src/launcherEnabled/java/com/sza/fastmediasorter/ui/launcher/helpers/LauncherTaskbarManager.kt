@@ -31,18 +31,25 @@ class LauncherTaskbarManager(
 ) : DefaultLifecycleObserver {
 
     /** One recents cell: the icon plus the padding the item layout puts on each side of it. */
-    private val recentsItemWidth = with(binding.root.resources) {
+    private var recentsItemWidth = with(binding.root.resources) {
         getDimensionPixelSize(R.dimen.launcher_taskbar_icon_size) +
             2 * getDimensionPixelSize(R.dimen.launcher_taskbar_item_spacing)
     }
 
     /** S3131: the height of one taskbar row, and the unit the whole bar's height is a multiple of. */
-    private val rowHeight = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_height)
+    private var rowHeight = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_height)
 
-    private val itemSpacing = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_item_spacing)
+    private var itemSpacing = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_item_spacing)
 
     /** S3412: dimensions for Start & All Apps actions container. */
-    private val allAppsWidth = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_all_apps_width)
+    private var allAppsWidth = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_all_apps_width)
+    private var appliedChrome: LauncherTaskbarChromePx = LauncherTaskbarChromePx(
+        iconSizePx = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_icon_size),
+        actionIconSizePx = binding.root.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_action_icon_size),
+        itemSpacingPx = itemSpacing,
+        rowHeightPx = rowHeight,
+        allAppsWidthPx = allAppsWidth,
+    )
     private val marginSmall = binding.root.resources.getDimensionPixelSize(R.dimen.margin_small)
 
     /** Reported capacities are deduplicated here so a layout pass that changed nothing re-queries nothing. */
@@ -186,6 +193,49 @@ class LauncherTaskbarManager(
     /** Keep the taskbar surface in the same wallpaper-visible layer as desktop cell backdrops. */
     fun applyBackdropAlpha(alpha: Float) {
         binding.root.background.mutate().alpha = (alpha.coerceIn(0f, 1f) * OPAQUE_ALPHA).toInt()
+    }
+
+    /** FMSAND-5684: scales taskbar icons, spacing, bar thickness and action buttons proportionally. */
+    fun applyChromeMetrics(metrics: LauncherTaskbarChromePx) {
+        if (metrics == appliedChrome) {
+            return
+        }
+        appliedChrome = metrics
+        itemSpacing = metrics.itemSpacingPx
+        rowHeight = metrics.rowHeightPx
+        allAppsWidth = metrics.allAppsWidthPx
+        recentsItemWidth = metrics.iconSizePx + 2 * metrics.itemSpacingPx
+        recentsAdapter.setItemMetrics(metrics.iconSizePx, metrics.itemSpacingPx)
+        pinnedAdapter.setItemMetrics(metrics.iconSizePx, metrics.itemSpacingPx)
+        binding.btnStart.iconSize = metrics.actionIconSizePx
+        binding.btnAllApps.iconSize = metrics.actionIconSizePx
+        if (appliedRows > 0) {
+            val thickness = rowHeight * appliedRows
+            binding.root.updateLayoutParams {
+                width = if (vertical) thickness else 0
+                height = if (vertical) 0 else thickness
+            }
+            if (vertical) applyColumnActions(appliedRows) else applyRowActions(appliedRows)
+            applyTrayPadding()
+            reportRecentsCapacity(binding.taskbarRecents)
+        }
+    }
+
+    /** FMSAND-5684: switches taskbar action buttons and strips between standard and TV focus rings. */
+    fun setStrongFocusFrame(enabled: Boolean) {
+        recentsAdapter.setStrongFocusFrame(enabled)
+        pinnedAdapter.setStrongFocusFrame(enabled)
+        val fgRes = if (enabled) R.drawable.focus_frame_strong_background else R.drawable.focus_button_background
+        binding.btnStart.foreground = ContextCompat.getDrawable(binding.root.context, fgRes)
+        binding.btnAllApps.foreground = ContextCompat.getDrawable(binding.root.context, fgRes)
+    }
+
+    private fun applyTrayPadding() {
+        if (vertical) {
+            binding.trayContainer.updatePaddingRelative(start = 0, top = itemSpacing, end = 0, bottom = itemSpacing)
+        } else {
+            binding.trayContainer.updatePaddingRelative(start = itemSpacing, top = 0, end = itemSpacing, bottom = 0)
+        }
     }
 
     private fun apply(newComposition: LauncherTaskbarComposition) {
@@ -336,11 +386,7 @@ class LauncherTaskbarManager(
         binding.taskbarRecents.isVerticalFadingEdgeEnabled = vertical
         binding.trayContainer.gravity = crossCenter
         alongBar(binding.trayContainer, fill = false)
-        if (vertical) {
-            binding.trayContainer.updatePaddingRelative(start = 0, top = itemSpacing, end = 0, bottom = itemSpacing)
-        } else {
-            binding.trayContainer.updatePaddingRelative(start = itemSpacing, top = 0, end = itemSpacing, bottom = 0)
-        }
+        applyTrayPadding()
         binding.trayIndicators.root.orientation = axis
         binding.trayIndicators.root.gravity = crossCenter
         alongBar(binding.launcherAddCell, fill = false)
@@ -430,6 +476,15 @@ class LauncherTaskbarCallbacks(
     val onAddPin: () -> Unit = {},
     val onRemovePin: (position: Int) -> Unit = {},
     val onRecentsCapacity: (Int) -> Unit = {},
+)
+
+/** FMSAND-5684: pixel dimensions applied to taskbar icons, buttons and bar thickness at runtime. */
+data class LauncherTaskbarChromePx(
+    val iconSizePx: Int,
+    val actionIconSizePx: Int,
+    val itemSpacingPx: Int,
+    val rowHeightPx: Int,
+    val allAppsWidthPx: Int,
 )
 
 /** Which taskbar blocks the user kept (settings-driven, strategic §3.3). */

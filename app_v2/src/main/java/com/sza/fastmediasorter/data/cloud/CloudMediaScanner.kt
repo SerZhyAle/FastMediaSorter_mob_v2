@@ -4,6 +4,7 @@ import android.content.Context
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.MediaFilePage
@@ -23,11 +24,10 @@ import javax.inject.Singleton
 @Singleton
 class CloudMediaScanner @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val googleDriveClient: GoogleDriveRestClient,
-    private val dropboxClient: DropboxClient,
-    private val oneDriveRestClient: OneDriveRestClient,
+    private val accountClients: CloudAccountClients,
     private val resourceRepository: ResourceRepository,
-    private val cloudPathParser: CloudPathParser
+    private val cloudPathParser: CloudPathParser,
+    private val ownerResolver: CloudOwnerAccountResolver
 ) : MediaScanner {
 
     private val listingCache = CloudListingPageCache()
@@ -53,11 +53,13 @@ class CloudMediaScanner @Inject constructor(
         )
     }
 
+    // Size and parameter count predate FMSAND-5674; the account lookup it added already lives in findResource.
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
     private suspend fun scanFolderInternal(
         path: String,
         supportedTypes: Set<MediaType>,
         sizeFilter: SizeFilter?,
-        @Suppress("UNUSED_PARAMETER") credentialsId: String?,
+        credentialsId: String?,
         scanSubdirectories: Boolean,
         showHiddenFiles: Boolean,
         @Suppress("UNUSED_PARAMETER") onProgress: com.sza.fastmediasorter.domain.usecase.ScanProgressCallback?,
@@ -69,54 +71,42 @@ class CloudMediaScanner @Inject constructor(
             // identically to the canonical double-slash form. Without this, the legacy form falls
             // into the `else` branch below, the entire path becomes the folderId, and the resource
             // lookup never matches → empty browse screen.
-            val normalizedPath = cloudPathParser.normalizePath(path)
+            val schemeNormalized = cloudPathParser.normalizePath(path)
+
+            // FMSAND-5674: an account-form path names its account; resource paths hold the account-less
+            // form, so the account is cut off for matching and used to tell apart two resources of
+            // different accounts that share a path.
+            val parsedLocation = CloudLocations.parse(schemeNormalized)
+            val pathAccount = parsedLocation?.accountKey
+            val normalizedPath = if (pathAccount != null) {
+                CloudLocations.stripAccount(schemeNormalized)
+            } else {
+                schemeNormalized
+            }
+            val wantedAccount = pathAccount ?: credentialsId?.takeIf { it.isNotBlank() }
 
             // For cloud resources, path can be either:
             // 1. Full path like "cloud://google_drive/FOLDER_ID"
             // 2. Just the FOLDER_ID (for backward compatibility)
-            val isFullCloudPath = normalizedPath.startsWith("cloud://")
-            val folderId = if (isFullCloudPath) {
-                // Extract folder ID from full path: cloud://provider/FOLDER_ID
-                normalizedPath.substringAfterLast("/")
-            } else {
-                normalizedPath
+            val folderId = when {
+                parsedLocation != null -> folderIdFromLocation(parsedLocation)
+                normalizedPath.startsWith("cloud://") -> normalizedPath.substringAfterLast("/")
+                else -> normalizedPath
             }
 
-            // Find resource - use path matching for full cloud paths, or cloudFolderId for legacy
-            val resources = resourceRepository.getAllResourcesSync()
-            val resource = if (isFullCloudPath) {
-                // Match by path first (handles Dropbox /path vs path mismatch).
-                // Also try the original (un-normalized) path so resources stored with the legacy
-                // cloud:/ format still match before the Room migration runs.
-                resources.find { it.path == normalizedPath }
-                    ?: resources.find { it.path == path }
-                    ?: resources.find { it.cloudFolderId == folderId }
-                    ?: resources.find { it.cloudFolderId == "/$folderId" } // Dropbox uses leading slash
-            } else {
-                resources.find { it.cloudFolderId == folderId }
-            }
+            val resolved = resolveTarget(path, normalizedPath, folderId, parsedLocation, wantedAccount)
+                ?: return@withContext emptyList()
+            val (cloudProvider, accountKey, actualFolderId) = resolved
 
-            if (resource == null) {
-                Timber.w("CloudMediaScanner: No resource found for path=$normalizedPath, folderId=$folderId")
-                return@withContext emptyList()
-            }
+            // The account of the resource (credentialsId: e-mail, or the account id for Dropbox).
+            val client = acquireClient(cloudProvider, accountKey)
 
-            Timber.d(
-                "CloudMediaScanner: Found resource id=${resource.id}, name=${resource.name}, " +
-                    "cloudFolderId=${resource.cloudFolderId}"
-            )
-
-            val client = getClient(resource.cloudProvider) ?: return@withContext emptyList()
-
-            // Ensure authenticated with the correct account (credentialsId = account email for cloud resources)
-            ensureAuthenticated(client, resource.cloudProvider, resource.credentialsId)
-
-            // Use cloudFolderId from resource for API calls (important for Dropbox which uses /path format)
-            val actualFolderId = resource.cloudFolderId ?: folderId
             Timber.d("CloudMediaScanner: Scanning folder actualFolderId=$actualFolderId")
 
             // Scan folder (throttled to avoid network overload)
-            val resourceKey = "cloud://${resource.cloudProvider}/$actualFolderId"
+            // The account is part of the key, so two accounts of one provider do not share a semaphore.
+            val resourceKey = "cloud://" +
+                CloudLocations.authorityOf(cloudProvider.name, accountKey) + "/$actualFolderId"
 
             val allCloudFiles = if (scanSubdirectories) {
                 // Recursive scan: collect files from all subfolders
@@ -129,7 +119,9 @@ class CloudMediaScanner @Inject constructor(
             // Filter and convert to MediaFile
             // When all 7 media types are supported (allFiles mode), treat unknown files as TEXT
             val isAllFilesMode = supportedTypes.size >= 7
-            val provider = resource.cloudProvider?.name?.lowercase() ?: "unknown"
+            // FMSAND-5674: every location carries the account of its resource, so an operation, a
+            // thumbnail or a playback started from it runs in that account.
+            val authority = CloudLocations.authorityOf(cloudProvider.name.lowercase(), accountKey)
 
             allCloudFiles.mapNotNull { cloudFile ->
                 if (cloudFile.isFolder) {
@@ -137,7 +129,7 @@ class CloudMediaScanner @Inject constructor(
                         // Add subdirectory to results
                         MediaFile(
                             name = cloudFile.name,
-                            path = "cloud://$provider/${cloudFile.id}",
+                            path = "cloud://$authority/${cloudFile.id}",
                             type = MediaType.IMAGE, // Placeholder type for folders
                             size = 0L,
                             createdDate = cloudFile.modifiedDate,
@@ -173,7 +165,7 @@ class CloudMediaScanner @Inject constructor(
 
                         MediaFile(
                             name = cloudFile.name,
-                            path = "cloud://$provider/${cloudFile.id}",
+                            path = "cloud://$authority/${cloudFile.id}",
                             type = mediaType,
                             size = cloudFile.size,
                             createdDate = cloudFile.modifiedDate,
@@ -241,15 +233,11 @@ class CloudMediaScanner @Inject constructor(
         reuseMaxAgeMs: Long?
     ): MediaFilePage = withContext(Dispatchers.IO) {
         try {
-            val resourceId = path.toLongOrNull() ?: return@withContext MediaFilePage(emptyList(), false)
-            val resource = resourceRepository.getResourceById(resourceId) ?: return@withContext MediaFilePage(emptyList(), false)
-
-            val client = getClient(resource.cloudProvider) ?: return@withContext MediaFilePage(emptyList(), false)
-
-            ensureAuthenticated(client, resource.cloudProvider, resource.credentialsId)
-
+            // Callers pass the resource location, never a resource id; scanFolderInternal resolves the
+            // resource and its account's client. Resource paths are account-less, so the key binds the
+            // account: two accounts holding the same folder path must not share a cached listing.
             val listingKey = CloudListingPageCache.Key(
-                path,
+                CloudLocations.withAccount(path, CloudLocations.accountOf(path) ?: credentialsId),
                 supportedTypes,
                 sizeFilter,
                 scanSubdirectories,
@@ -339,98 +327,106 @@ class CloudMediaScanner @Inject constructor(
         return true
     }
 
-    private fun getClient(provider: CloudProvider?): CloudStorageClient? {
-        return when (provider) {
-            CloudProvider.GOOGLE_DRIVE -> googleDriveClient
-            CloudProvider.DROPBOX -> dropboxClient
-            CloudProvider.ONEDRIVE -> oneDriveRestClient
-            null -> null
+    /**
+     * Resolve (provider, accountKey, folderId) for either a stored resource root or a subfolder
+     * below it. Subfolders use [parsedLocation] and resolve their account from the URI, the caller's
+     * credentialsId, or [ownerResolver].
+     */
+    private suspend fun resolveTarget(
+        path: String,
+        normalizedPath: String,
+        folderId: String,
+        parsedLocation: CloudLocation?,
+        wantedAccount: String?
+    ): Triple<CloudProvider, String?, String>? {
+        val resource = findResource(path, normalizedPath, folderId, parsedLocation?.provider, wantedAccount)
+        return when {
+            resource != null -> {
+                Timber.d(
+                    "CloudMediaScanner: Found resource id=${resource.id}, name=${resource.name}, " +
+                        "cloudFolderId=${resource.cloudFolderId}"
+                )
+                resource.cloudProvider?.let { provider ->
+                    Triple(provider, resource.credentialsId, resource.cloudFolderId ?: folderId)
+                }
+            }
+            parsedLocation == null -> {
+                Timber.w("CloudMediaScanner: No resource found for path=$normalizedPath, folderId=$folderId")
+                null
+            }
+            else -> {
+                val accountKey = wantedAccount ?: resolveSubfolderAccount(parsedLocation)
+                Timber.d(
+                    "CloudMediaScanner: Resolved subfolder provider=${parsedLocation.provider}, " +
+                        "named=${accountKey != null}, folderId=$folderId"
+                )
+                Triple(parsedLocation.provider, accountKey, folderId)
+            }
         }
     }
 
-    private suspend fun ensureAuthenticated(
-        client: CloudStorageClient,
+    private suspend fun resolveSubfolderAccount(location: CloudLocation): String? =
+        when (val owner = ownerResolver.accountFor(location.provider, location.rest)) {
+            is OwnerAccount.Account -> owner.key
+            OwnerAccount.None -> null
+            OwnerAccount.Ambiguous -> {
+                Timber.w("CloudMediaScanner: ambiguous account for ${location.provider} subfolder")
+                error("Not authenticated with ${location.provider}. Sign in to the account of this resource.")
+            }
+        }
+
+    private fun folderIdFromLocation(location: CloudLocation): String = when (location.provider) {
+        CloudProvider.DROPBOX -> location.rest.trim('/').let { if (it.isEmpty()) "" else "/$it" }
+        CloudProvider.GOOGLE_DRIVE, CloudProvider.ONEDRIVE -> location.rest.trim('/').ifEmpty { ROOT_FOLDER_ID }
+    }
+
+    /**
+     * Find resource - use path matching for full cloud paths, or cloudFolderId for legacy. Only the
+     * resources of [provider] and [wantedAccount] are candidates (all of them when null), so two
+     * accounts or providers that hold the same folder path each find their own resource.
+     */
+    private suspend fun findResource(
+        path: String,
+        normalizedPath: String,
+        folderId: String,
         provider: CloudProvider?,
-        credentialsId: String? = null
-    ) {
-        when (provider) {
-            CloudProvider.GOOGLE_DRIVE -> {
-                // For Google Drive: restore for the specific account linked to this resource
-                if (credentialsId != null) {
-                    if (googleDriveClient.tryRestoreForAccount(credentialsId)) {
-                        Timber.d("CloudMediaScanner: Google Drive restored for account $credentialsId")
-                        return
-                    }
-                    Timber.w("CloudMediaScanner: Could not restore Google Drive account $credentialsId, falling back")
-                }
-                // Try to authenticate (will use cached account or fail)
-                when (val result = client.authenticate()) {
-                    is AuthResult.Success -> {
-                        Timber.d("Cloud client authenticated: ${result.accountName}")
-                    }
-                    is AuthResult.Error -> {
-                        Timber.e("Cloud authentication failed: ${result.message}")
-                        // User-friendly message for re-authentication requirement
-                        val message = if (result.message.contains("Interactive sign-in required")) {
-                            "Authorization required. Please delete and re-add this cloud resource to update permissions."
-                        } else {
-                            "Not authenticated with $provider: ${result.message}"
-                        }
-                        throw IllegalStateException(message)
-                    }
-                    AuthResult.Cancelled -> {
-                        Timber.w("Cloud authentication cancelled")
-                        throw IllegalStateException("Authentication cancelled for $provider")
-                    }
-                }
-            }
-            CloudProvider.DROPBOX, CloudProvider.ONEDRIVE -> {
-                if (!tryRestoreCloudSession(provider, credentialsId)) {
-                    when (val result = client.authenticate()) {
-                        is AuthResult.Success -> {
-                            Timber.d("Cloud client authenticated: ${result.accountName}")
-                        }
-                        is AuthResult.Error -> {
-                            // Propagate with "Not authenticated" prefix so catch block re-throws to ViewModel
-                            throw IllegalStateException("Not authenticated with $provider. ${result.message}")
-                        }
-                        AuthResult.Cancelled -> {
-                            throw IllegalStateException("Authentication cancelled for $provider")
-                        }
-                    }
-                }
-            }
-            null -> throw IllegalStateException("Cloud provider not specified")
+        wantedAccount: String?
+    ): MediaResource? {
+        val resources = resourceRepository.getAllResourcesSync().filter { candidate ->
+            (provider == null || candidate.cloudProvider == provider) &&
+                (wantedAccount == null || candidate.credentialsId.equals(wantedAccount, ignoreCase = true))
+        }
+        val isFullCloudPath = normalizedPath.startsWith("cloud://")
+        val alternateFolderId = if (folderId.startsWith("/")) folderId.removePrefix("/") else "/$folderId"
+        return if (isFullCloudPath) {
+            // Match by path first (handles Dropbox /path vs path mismatch).
+            // Also try the original (un-normalized) path so resources stored with the legacy
+            // cloud:/ format still match before the Room migration runs.
+            resources.find { it.path == normalizedPath }
+                ?: resources.find { it.path == path }
+                ?: resources.find { it.cloudFolderId == folderId }
+                ?: resources.find { it.cloudFolderId == alternateFolderId }
+        } else {
+            resources.find { it.cloudFolderId == folderId }
         }
     }
 
-    private suspend fun tryRestoreCloudSession(provider: CloudProvider, credentialsId: String?): Boolean {
-        return when (provider) {
-            CloudProvider.DROPBOX -> {
-                if (credentialsId != null && dropboxClient.tryRestoreForAccount(credentialsId)) {
-                    Timber.d("CloudMediaScanner: Dropbox restored for account $credentialsId")
-                    true
-                } else {
-                    if (credentialsId != null) {
-                        Timber.w("CloudMediaScanner: Could not restore Dropbox account $credentialsId, falling back")
-                    }
-                    false
-                }
+    /**
+     * The client of the resource's account, with a live session. FMSAND-5674: it replaces the old
+     * per-provider restore that fell back to the client's own sign-in call, which returned whichever
+     * account was live and let a scan proceed in the wrong one. The same client serves every page of one scan,
+     * so a second scan switching the provider's session cannot move this one to another account.
+     *
+     * The "Not authenticated with" prefix is how the catch block of the scan re-throws to the ViewModel.
+     */
+    private suspend fun acquireClient(provider: CloudProvider, credentialsId: String?): CloudStorageClient {
+        Timber.d("FMSAND-5674: scan acquire provider=$provider named=${credentialsId != null}")
+        return when (val acquired = accountClients.acquire(provider, credentialsId)) {
+            is CloudAccountClient.Ready -> acquired.client
+            is CloudAccountClient.AuthRequired -> {
+                Timber.w("CloudMediaScanner: account of the resource has no session ($provider)")
+                error("Not authenticated with $provider. Sign in to the account of this resource.")
             }
-            CloudProvider.ONEDRIVE -> {
-                val restored = if (credentialsId != null) {
-                    oneDriveRestClient.tryRestoreForAccount(credentialsId)
-                } else {
-                    oneDriveRestClient.tryRestoreFromStorage()
-                }
-                if (restored) {
-                    Timber.d("CloudMediaScanner: OneDrive restored from MSAL cache")
-                } else {
-                    Timber.w("CloudMediaScanner: Could not restore OneDrive session, falling back")
-                }
-                restored
-            }
-            CloudProvider.GOOGLE_DRIVE -> false
         }
     }
 
@@ -494,6 +490,7 @@ class CloudMediaScanner @Inject constructor(
         AUTH_ERROR_MARKERS.any { marker -> message.contains(marker, ignoreCase = true) }
 
     private companion object {
+        const val ROOT_FOLDER_ID = "root"
         const val PAGE_REUSE_MAX_AGE_MS = 5L * 60L * 1000L
         const val COUNT_REUSE_MAX_AGE_MS = 30L * 1000L
         const val COUNT_LIMIT = 1000

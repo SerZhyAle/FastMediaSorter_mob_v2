@@ -216,7 +216,10 @@ class BackupMapperRoundTripTest {
                     allAppsSwipeLeftPayload = "com.example.allapps",
                     screenCount = 5,
                     weatherLastLocation = "50.45,30.52",
-                    widgetBackdropAlpha = 1.0f
+                    widgetBackdropAlpha = 1.0f,
+                    captionSize = AppSettings.LAUNCHER_CAPTION_SIZE_EXTRA_LARGE,
+                    singleLineCaptions = true,
+                    strongFocusFrame = true
                 )
             )
         }

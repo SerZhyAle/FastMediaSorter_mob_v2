@@ -129,8 +129,9 @@ class BrowseFileOperationsManager @Inject constructor(
         _allowedOperations = combine(
             displayedFiles,
             _selectedFileIds,
-            preferences.fileDoOperationsEnabled
-        ) { files, ids, fileDoEnabled ->
+            preferences.fileDoOperationsEnabled,
+            sendToReceiversRepository.observe()
+        ) { files, ids, fileDoEnabled, _ ->
             allowedFor(files, ids, fileDoEnabled)
         }.stateIn(scope, SharingStarted.WhileSubscribed(RECEIVER_SUBSCRIPTION_MS), emptySet())
 

@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.wear.domain.model.UnitSystem
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristDashboardFeeds
 import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristFocusRequests
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristHike
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTileConfig
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 private const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
@@ -79,6 +81,7 @@ class TouristViewModel @Inject constructor(
     private val publishTouristHealthUseCase: PublishTouristHealthUseCase,
     private val saveSpotUseCase: SaveWearTouristSpotUseCase,
     private val saveHikeUseCase: SaveWearTouristHikeUseCase,
+    private val focusRequests: WearTouristFocusRequests,
 ) : ViewModel() {
 
     private val selectedMetric = MutableStateFlow(TouristMetricType.SPEED)
@@ -119,6 +122,14 @@ class TouristViewModel @Inject constructor(
                 .filterNotNull()
                 .sample(HEALTH_PUBLISH_INTERVAL_MS)
                 .collect { publishTouristHealthUseCase(it.heartRateBpm, it.bodyTemperatureCelsius) }
+        }
+        // FMSAND-5669: a hiking face-slot tap opens on its metric, including while this screen is already open.
+        viewModelScope.launch {
+            focusRequests.requests.filterNotNull().collect { metric ->
+                Timber.d("FMSAND-5669: Tourist opened on $metric from a hiking reading")
+                selectMetric(metric)
+                focusRequests.consume(metric)
+            }
         }
     }
 

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../help.css">
 </head>
 <body class="help">
-<div class="doc-stamp">26.12.15 15:11</div>
+<div class="doc-stamp">26.12.16 12:42</div>
 <main class="container">
 <nav class="help-crumbs" aria-label="Help index">
 <a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>Tourist</span>
@@ -56,9 +56,9 @@
 <details class="el" id="main-reset">
 <summary><span class="mk">4</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Reset</span><span class="one">Starts the trip, or the step count, again from zero.</span></span></summary>
 <div class="full">
-<p>The key is shown only on the tiles that accumulate: Speed, Steps, Trip distance, Ascent, Time on trip, Moving time and Average speed. On Steps it resets only the steps without asking; on the others it resets the whole trip (distance, top speed, ascent, times and average speed together). If the trip already has recorded distance, climb or time, it asks whether to save the walk to the Hike log first, reset without saving, or cancel; an empty trip is left as it is with a short notice.</p>
+<p>The key is shown only on the tiles that accumulate: Speed, Steps, Trip distance, Ascent, Time on trip, Moving time and Average speed. On Steps it resets only the steps; on the others it resets the whole trip (distance, top speed, ascent, times and average speed together). There is no question first.</p>
 <dl class="facts">
-<dt>Undo</dt><dd>If you choose Reset without saving, the current trip returns to zero at once and cannot be restored.</dd>
+<dt>Undo</dt><dd>The trip, or the steps, return to zero at once and cannot be restored.</dd>
 </dl>
 </div>
 </details>
@@ -143,9 +143,9 @@
 <details class="el" id="reset-trip">
 <summary><span class="mk">17</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Reset Trip</span><span class="one">Starts the trip again from zero.</span></span></summary>
 <div class="full">
-<p>It clears the trip distance, top speed, ascent, time on trip, moving time and average speed together. When the large tile is Steps, it resets the step count instead. On a non-empty trip it opens a confirmation dialog with a short summary, an optional name pre-filled with today's date, and three choices: Save and reset, Reset without saving, or Cancel. An already empty trip stays unchanged and shows a short notice.</p>
+<p>It clears the trip distance, top speed, ascent, time on trip, moving time and average speed together. When the large tile is Steps, it resets the step count instead. It works from any tile and does not ask first.</p>
 <dl class="facts">
-<dt>Undo</dt><dd>Choosing Reset without saving clears the trip at once; choosing Save and reset writes the walk to the Hike log before clearing the dashboard.</dd>
+<dt>Undo</dt><dd>The trip returns to zero at once and the values cannot be restored.</dd>
 </dl>
 </div>
 </details>
@@ -156,16 +156,6 @@
 </div>
 </details>
 </div>
-<h2 id="saved-spots">Saved spots</h2>
-<p>Save spot remembers where you stand - the car, the camp, the start of a trail - in one tap, and the Saved spot tile then shows an arrow, the straight-line distance and the height difference back to it. Everything works without internet.</p>
-<p>The line under the arrow says what turns it: the compass, or your walking direction when the compass is disturbed. If it asks you to calibrate, step away from metal and wave the phone in a figure eight. When neither is available, walk a few steps.</p>
-<p>My spots lists every saved place. Tap a row to point the arrow at it; the buttons in the row open it in a map, share it, rename it or delete it.</p>
-<p>A spot is saved only from a precise location; with approximate location the message offers to allow precise location. Up to 50 spots are kept - delete one to save another. Saved spots stay on this phone and are left out of backups and transfers to a new phone.</p>
-<h2 id="hike-log">Hike log</h2>
-<p>When you save a trip on reset, it is added to the Hike log. Open the Hike log from the Hike log button beside Reset Trip or by tapping the Trip distance large tile.</p>
-<p>Walks appear newest first with the date, name, distance, climb and descent, and duration in the current measurement units; switching between Metric and US re-renders saved hikes automatically. Clear log removes all entries after a confirmation.</p>
-<p>Tap any walk to open its full summary: distance, elevation gain and loss, elapsed time, moving time, average speed and pace, max speed, steps when recorded by the trip, and start/end dates (missing sensors are omitted rather than shown as zeros). From the summary you can rename the walk, delete it after confirmation, share it as plain text, or save a dated text file into Documents (or Downloads if Documents is unavailable).</p>
-<p>On the watch edition that includes Tourist, resetting a non-empty trip also asks before clearing, keeps a short Recent hikes list on the watch, and forwards saved hikes to the phone's Hike log once paired. Saved hikes hold no coordinates and stay out of cloud backups and device transfers.</p>
 <h2>Related</h2>
 <ul class="related">
 <li><a href="tourist-counter.html"><b>Counter</b><span class="pill">Screen</span></a></li>

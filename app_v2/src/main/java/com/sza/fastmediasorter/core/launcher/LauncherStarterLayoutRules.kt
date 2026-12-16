@@ -90,9 +90,8 @@ object LauncherStarterLayoutRules {
 
     // Nine groups on screen 0 - through GOOGLE_APPS - which is the set the desktop carried before S2309
     // on the medium-wide class every adjustment below is stated relative to. S2321 raised it from six
-    // with the CORE_RESOURCES split: the cut counts entries of sectionOrder, so a new entry ahead of
-    // GOOGLE_APPS would otherwise push that group off screen 0 and turn a capacity fix into a redesign.
-    // S2735 raised it from seven for the same reason, by the two entries of the settings section.
+    // with the CORE_RESOURCES split, S2735 raised it by the two entries of the settings section, and
+    // FMSAND-5683 moved pinned shortcuts into the unsectioned top row.
     private const val DEFAULT_FIRST_SCREEN_SECTIONS = 9
 
     // Budgets of the base rule. Named because a bare number in a map literal says nothing about which
@@ -129,6 +128,15 @@ object LauncherStarterLayoutRules {
     private const val MEDIUM_BUDGET_PERCENT = 100
     private const val EXPANDED_BUDGET_PERCENT = 140
     private const val PERCENT_BASE = 100
+
+    // FMSAND-5682 / FMSAND-5683: real-grid capacity scaling against a 6x9 (54-cell) reference screen.
+    // First 7 groups cover Screen 0 (Widgets, Resources, App Functions, Settings); the remaining
+    // 5 groups stay on Screen 1 with Utilities ordered ahead of App Grids.
+    private const val FITTED_FIRST_SCREEN_SECTIONS = 7
+    private const val REFERENCE_VISIBLE_CELLS = 54
+    private const val MIN_GRID_CAPACITY_PERCENT = 50
+    private const val MAX_GRID_CAPACITY_PERCENT = 150
+    private const val MAX_ANDROID_APPS_BUDGET = 25
 
     private val SIZE_ADJUSTMENTS: Map<LauncherScreenClass.Size, SizeAdjustment> = mapOf(
         LauncherScreenClass.Size.COMPACT to SizeAdjustment(COMPACT_BUDGET_PERCENT, firstScreenSectionsDelta = -1),
@@ -178,6 +186,33 @@ object LauncherStarterLayoutRules {
      * it rather than an unmeasured redesign.
      */
     fun ruleFor(screenClass: LauncherScreenClass): Rule = adjust(baseRule(), screenClass)
+
+    /**
+     * FMSAND-5682: capacity rule computed from the real measured grid dimensions ([grid]) rather
+     * than the three rough screen-size buckets. Unbounded groups stay unbounded, Screen 0 holds
+     * Widgets, Resources, App Functions and Settings, and Screen 1 holds Utilities, Apps, Google,
+     * Media Windows and Streams.
+     */
+    fun ruleFor(grid: LauncherMeasuredGrid): Rule {
+        val base = baseRule()
+        val sectionOrder = utilitiesAheadOfAppGrids(base.sectionOrder)
+        val capacityPercent = (grid.visibleCells * PERCENT_BASE / REFERENCE_VISIBLE_CELLS)
+            .coerceIn(MIN_GRID_CAPACITY_PERCENT, MAX_GRID_CAPACITY_PERCENT)
+        val scaledBudget = base.itemBudget.mapValues { (group, budget) ->
+            val scaled = scaleBudget(budget, capacityPercent)
+            if (group == StarterSectionGroup.ANDROID_APPS) {
+                scaled.coerceAtMost(MAX_ANDROID_APPS_BUDGET)
+            } else {
+                scaled
+            }
+        }
+        return base.copy(
+            sectionOrder = sectionOrder,
+            itemBudget = scaledBudget,
+            firstScreenSections = keepSameKeyGroupsTogether(sectionOrder, FITTED_FIRST_SCREEN_SECTIONS),
+            screenCount = DEFAULT_SCREEN_COUNT,
+        )
+    }
 
     private fun adjust(base: Rule, screenClass: LauncherScreenClass): Rule {
         val size = SIZE_ADJUSTMENTS.getValue(screenClass.size)

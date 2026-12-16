@@ -3,7 +3,7 @@ layout: doc
 title: "Use the App as Your Home Screen - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode.html
 ---
-<sub class="doc-stamp">26.12.01 20:17</sub>
+<sub class="doc-stamp">26.12.16 10:58</sub>
 
 <a id="️-use-the-app-as-your-home-screen"></a>
 
@@ -54,7 +54,7 @@ The desktop is not an empty grid on day one. It arrives holding about a dozen us
 
 The taskbar sits along the bottom edge. It holds the Start button, the apps you used recently, the ones you pinned, and a small tray with the clock, battery, network and SIM signal.
 
-- **Prefer it along the top?** **Settings → General → System launcher settings → Taskbar → Taskbar position** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
+- **Prefer it along the top?** **Settings → General → System launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
 - **The Start button** opens the menu: open Fast Media Sorter & Organizer, your resources, add a resource, Android settings, app settings, launcher settings, edit desktop contents, and at the end restart, power off and **Exit launcher mode**.
 - **Your apps** are grouped into sections with small headers. Tap a header to collapse a section you rarely open. A fresh desktop puts your Google apps in a **Google** section and your own installed apps - messengers, games and the rest - in an **Apps** section, so the same icon never shows up twice. Long-press any app for **Put on desktop** and **Pin to taskbar**.
 

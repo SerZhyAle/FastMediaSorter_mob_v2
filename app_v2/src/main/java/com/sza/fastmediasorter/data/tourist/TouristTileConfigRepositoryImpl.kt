@@ -58,6 +58,7 @@ class TouristTileConfigRepositoryImpl @Inject constructor(
         ensureLoaded()
         return mutex.withLock {
             val updated = transform(state.value)
+            Timber.d("FMSAND-5668: phone tile config saved hidden=${updated.hiddenNames.size}")
             state.value = updated
             withContext(Dispatchers.IO) { persist(updated) }
             updated

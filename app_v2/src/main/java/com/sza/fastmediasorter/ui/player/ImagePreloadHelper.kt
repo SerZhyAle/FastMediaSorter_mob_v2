@@ -7,7 +7,6 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.signature.ObjectKey
 import com.sza.fastmediasorter.core.util.MemoryTier
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.glide.CloudThumbnailData
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.glide.NetworkFileData
@@ -184,21 +183,7 @@ class ImagePreloadHelper(
     }
 
     private suspend fun preloadCloudFile(file: MediaFile) {
-        val provider = when {
-            file.path.startsWith("cloud://googledrive", ignoreCase = true) ||
-                file.path.startsWith("cloud://google_drive", ignoreCase = true) -> CloudProvider.GOOGLE_DRIVE
-            file.path.startsWith("cloud://onedrive", ignoreCase = true) -> CloudProvider.ONEDRIVE
-            file.path.startsWith("cloud://dropbox", ignoreCase = true) -> CloudProvider.DROPBOX
-            else -> CloudProvider.GOOGLE_DRIVE
-        }
-        val fileId = when (provider) {
-            CloudProvider.DROPBOX -> "/" + file.path.substringAfter("cloud://dropbox").trimStart('/')
-            else -> file.path.substringAfterLast('/')
-        }
-        val cloudData = CloudThumbnailData(
-            thumbnailUrl = file.thumbnailUrl ?: "", fileId = fileId,
-            loadFullImage = true, cloudProvider = provider
-        )
+        val cloudData = CloudThumbnailData.forLocation(file.path, file.thumbnailUrl, loadFullImage = true)
         val cacheKey = "${file.path}_${file.size}"
         val preloadMaxDimension = if (memoryTier == MemoryTier.LOW) 1280 else 1920
         try {

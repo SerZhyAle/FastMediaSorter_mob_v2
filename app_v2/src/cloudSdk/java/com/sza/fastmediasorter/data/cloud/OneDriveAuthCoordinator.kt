@@ -2,236 +2,130 @@ package com.sza.fastmediasorter.data.cloud
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.util.Base64
-import com.microsoft.identity.client.AuthenticationCallback
 import com.microsoft.identity.client.IAccount
 import com.microsoft.identity.client.IAuthenticationResult
-import com.microsoft.identity.client.IPublicClientApplication
-import com.microsoft.identity.client.ISingleAccountPublicClientApplication
-import com.microsoft.identity.client.PublicClientApplication
-import com.microsoft.identity.client.SilentAuthenticationCallback
-import com.microsoft.identity.client.exception.MsalDeclinedScopeException
-import com.microsoft.identity.client.exception.MsalException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.network.applyTimeouts
 import com.sza.fastmediasorter.core.security.SecretMasker
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
-import com.sza.fastmediasorter.util.getPackageInfoCompat
-import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import timber.log.Timber
-import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
-import kotlin.coroutines.resume
 
 /**
- * Owns the MSAL authentication state and Graph HTTP plumbing for OneDriveRestClient.
+ * Owns the per-account MSAL authentication state and Graph HTTP plumbing for [OneDriveRestClientImpl].
  *
- * State held here (was previously in OneDriveRestClient):
- *   - msalApp (ISingleAccountPublicClientApplication)
- *   - accessToken, accountEmail, tokenTimestamp
- *
- * Responsibilities:
- *   - MSAL application initialization
- *   - silent + interactive sign-in with MsalDeclinedScopeException recovery
- *   - silent token refresh (proactive + 401-driven)
- *   - authenticated Graph requests with bounded retry on 401
- *   - registering the signed-in account in NetworkCredentialsEntity
- *
- * The client delegates every auth/HTTP concern here and stays focused on Graph endpoint
- * shaping, JSON parsing, and the CloudStorageClient surface.
- *
- * Extracted to keep OneDriveRestClient below the 1000-line cap.
+ * FMSAND-5680: Delegates MSAL lifecycle to the process-wide [OneDriveMsalSessionStore] while holding
+ * an isolated [TokenState] for [boundAccount] (or whichever account the default client selects when
+ * [boundAccount] is null).
  */
-class OneDriveAuthCoordinator(
+internal class OneDriveAuthCoordinator(
     private val context: Context,
     private val networkCredentialsRepository: NetworkCredentialsRepository,
-    private val applicationScope: CoroutineScope
+    private val applicationScope: CoroutineScope,
+    private val msalStore: OneDriveMsalSessionStore,
+    private val boundAccount: String? = null
 ) {
 
-    // S3814: MSAL callbacks on Main and IO workers write token, email and timestamp together,
-    // so they live in one immutable value swapped atomically.
+    // S3814: MSAL callbacks on Main and IO workers write token, email, generation and timestamp
+    // together, so they live in one immutable value swapped atomically.
     private data class TokenState(
         val accessToken: String? = null,
         val accountEmail: String? = null,
-        val timestamp: Long = 0L
+        val timestamp: Long = 0L,
+        val generation: Long = 0L
     )
 
     // A lock, not AtomicReference.updateAndGet (API 24): the legacy flavor (minSdk 23) mounts this file.
     @Volatile
     private var tokenState = TokenState()
     private val tokenLock = Any()
-
-    @Volatile
-    private var msalApp: ISingleAccountPublicClientApplication? = null
-    private val msalInitMutex = Mutex()
     private val restoreMutex = Mutex()
 
-    val accessToken: String? get() = tokenState.accessToken
+    val accessToken: String? get() = currentValidState()?.accessToken
     var accountEmail: String?
         get() = tokenState.accountEmail
         internal set(value) = updateTokenState { it.copy(accountEmail = value) }
-    private val tokenTimestamp: Long get() = tokenState.timestamp
 
-    fun isAuthenticated(): Boolean = accessToken != null
+    fun isAuthenticated(): Boolean = currentValidState() != null
+
+    private fun currentValidState(): TokenState? {
+        val state = tokenState
+        val email = state.accountEmail
+        val valid = state.accessToken != null &&
+            (email == null || state.generation == msalStore.generationFor(email))
+        return if (valid) state else null
+    }
 
     private fun updateTokenState(transform: (TokenState) -> TokenState) = synchronized(tokenLock) {
         tokenState = transform(tokenState)
     }
 
     private fun storeToken(result: IAuthenticationResult, includeEmail: Boolean = true) = updateTokenState {
+        val email = if (includeEmail) result.account.username else (it.accountEmail ?: result.account.username)
         it.copy(
             accessToken = result.accessToken,
             timestamp = System.currentTimeMillis(),
-            accountEmail = if (includeEmail) result.account.username else it.accountEmail
+            accountEmail = email,
+            generation = msalStore.generationFor(email)
         )
     }
 
     /** Drop in-memory token + email. Used by signOut after server revocation is queued. */
-    fun clearAuth() = updateTokenState { it.copy(accessToken = null, accountEmail = null) }
+    fun clearAuth() = updateTokenState { TokenState() }
 
     /** Returns the captured access token (for revocation queueing). */
     fun captureToken(): String? = accessToken
 
-    /** Reset the local MSAL session and clear in-memory state on Main thread. */
+    /**
+     * Remove only this coordinator's account from MSAL and clear in-memory state.
+     * Leaves every other cached OneDrive account signed in.
+     */
     suspend fun signOutLocal(onError: (Exception) -> Unit) {
-        val app = obtainMsalApp()
-        withContext(Dispatchers.Main) {
-            try {
-                app?.signOut(object : ISingleAccountPublicClientApplication.SignOutCallback {
-                    override fun onSignOut() {
-                        Timber.d("OneDrive sign-out successful")
+        val targetEmail = boundAccount ?: accountEmail
+        try {
+            if (!targetEmail.isNullOrBlank()) {
+                val account = msalStore.findAccount(targetEmail)
+                if (account != null) {
+                    val removed = msalStore.removeAccount(account)
+                    if (!removed) {
+                        Timber.w("OneDrive removeAccount returned false for ${SecretMasker.mask(targetEmail)}")
                     }
-                    override fun onError(exception: MsalException) {
-                        Timber.e(exception, "Sign-out error")
-                    }
-                })
-                clearAuth()
-            } catch (e: Exception) {
-                e.rethrowIfCancellation()
-                Timber.e(e, "Failed to sign out")
-                onError(e)
+                }
             }
+            clearAuth()
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Failed to sign out")
+            onError(e)
         }
     }
-
-    /** Returns the one MSAL application, creating it once even when several callers race here. */
-    private suspend fun obtainMsalApp(): ISingleAccountPublicClientApplication? =
-        msalApp ?: msalInitMutex.withLock { msalApp ?: createMsalApp()?.also { msalApp = it } }
-
-    private suspend fun createMsalApp(): ISingleAccountPublicClientApplication? {
-        val runtimeConfigFile = withContext(Dispatchers.IO) {
-            resolveRuntimeMsalConfigFile()
-        }
-        return suspendCancellableCoroutine { continuation ->
-            val listener = object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
-                override fun onCreated(application: ISingleAccountPublicClientApplication) {
-                    Timber.d("MSAL app initialized successfully")
-                    continuation.resume(application)
-                }
-
-                override fun onError(exception: MsalException) {
-                    Timber.e(exception, "MSAL initialization failed")
-                    continuation.resume(null)
-                }
-            }
-            if (runtimeConfigFile != null) {
-                PublicClientApplication.createSingleAccountPublicClientApplication(
-                    context,
-                    runtimeConfigFile,
-                    listener
-                )
-            } else {
-                PublicClientApplication.createSingleAccountPublicClientApplication(
-                    context,
-                    R.raw.msal_config,
-                    listener
-                )
-            }
-        }
-    }
-
-    @Suppress("DEPRECATION", "PackageManagerGetSignatures")
-    private fun resolveRuntimeMsalConfigFile(): File? = runCatching {
-        val pm = context.packageManager
-        val pkg = context.packageName
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-                .signingInfo
-                ?.apkContentsSigners
-        } else {
-            pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNATURES).signatures
-        }
-        val firstCert = signatures?.firstOrNull()
-        val signatureHash = firstCert?.let { cert ->
-            val digest = MessageDigest.getInstance(MSAL_SIGNATURE_DIGEST).digest(cert.toByteArray())
-            Base64.encodeToString(digest, Base64.NO_WRAP)
-        }
-        val candidateUri = signatureHash?.let { hash ->
-            Uri.Builder()
-                .scheme(MSAL_REDIRECT_SCHEME)
-                .authority(MSAL_REDIRECT_HOST)
-                .appendPath(hash)
-                .build()
-        }
-        val hasManifestFilter = candidateUri?.let { uri ->
-            pm.queryIntentActivitiesCompat(
-                Intent(Intent.ACTION_VIEW, uri).apply {
-                    addCategory(Intent.CATEGORY_DEFAULT)
-                    addCategory(Intent.CATEGORY_BROWSABLE)
-                }
-            ).any { it.activityInfo?.packageName == pkg }
-        } == true
-        if (hasManifestFilter && candidateUri != null) {
-            val rawJson = context.resources.openRawResource(R.raw.msal_config)
-                .bufferedReader()
-                .use { it.readText() }
-            val json = JSONObject(rawJson)
-            val targetRedirectUri = candidateUri.toString()
-            if (!json.optString(KEY_REDIRECT_URI).equals(targetRedirectUri, ignoreCase = true)) {
-                json.put(KEY_REDIRECT_URI, targetRedirectUri)
-                File(context.cacheDir, RUNTIME_MSAL_CONFIG_FILE).apply {
-                    writeText(json.toString())
-                }
-            } else {
-                null
-            }
-        } else {
-            null
-        }
-    }.onFailure { error ->
-        Timber.w(error, "Failed to resolve runtime MSAL config; using raw resource")
-    }.getOrNull()
 
     suspend fun authenticate(): AuthResult = withContext(Dispatchers.IO) {
         try {
-            val app = obtainMsalApp() ?: return@withContext AuthResult.Error("Failed to initialize MSAL")
+            if (!msalStore.ensureInitialized()) {
+                return@withContext AuthResult.Error("Failed to initialize MSAL")
+            }
 
-            val account = app.currentAccount.currentAccount
-            Timber.d("OneDrive authenticate: cachedAccount=${account?.username ?: "none"}")
+            val account = resolveTargetAccount(expectedEmail = boundAccount)
+            Timber.d("OneDrive authenticate: cachedAccount=${SecretMasker.mask(account?.username)}")
             if (account != null) {
-                val result = acquireTokenSilently(account)
+                val result = msalStore.acquireTokenSilently(account, SCOPES)
                 if (result != null) {
                     storeToken(result)
-                    Timber.i("OneDrive silent auth success: $accountEmail")
+                    accountEmail?.let { ensureAccountRegistered(it) }
+                    Timber.i("OneDrive silent auth success: ${SecretMasker.mask(accountEmail)}")
                     return@withContext AuthResult.Success(
                         accountName = accountEmail ?: "Unknown",
                         credentialsJson = OneDriveRestClientUtils.serializeAccount(
@@ -243,10 +137,9 @@ class OneDriveAuthCoordinator(
                 }
                 Timber.w("OneDrive silent auth failed, interactive sign-in required")
             } else {
-                Timber.d("OneDrive: no cached account, interactive sign-in required")
+                Timber.d("OneDrive: no matching cached account, interactive sign-in required")
             }
 
-            // Interactive flow must be initiated from an Activity via signIn(..)
             AuthResult.Error("Interactive sign-in required")
         } catch (e: Exception) {
             e.rethrowIfCancellation()
@@ -255,212 +148,129 @@ class OneDriveAuthCoordinator(
         }
     }
 
-    /** Initialize MSAL on demand (sync), then dispatch to interactive sign-in. */
+    /** Discover cached MSAL accounts and sync them into the app credentials repository. */
+    suspend fun listCachedAccounts(): List<String> = withContext(Dispatchers.IO) {
+        try {
+            val emails = msalStore.listAccountEmails()
+            emails.forEach { ensureAccountRegistered(it) }
+            emails
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.w(e, "Failed to list cached OneDrive accounts")
+            emptyList()
+        }
+    }
+
+    /** Initialize MSAL on demand, then launch interactive sign-in without removing existing accounts. */
     fun signIn(activity: Activity, callback: (AuthResult) -> Unit) {
-        val ready = msalApp
-        if (ready != null) {
-            signInWithApp(activity, ready, callback)
-            return
-        }
-        Timber.d("MSAL not yet initialized, initializing before signIn..")
-        applicationScope.launch(Dispatchers.Main) {
-            val app = obtainMsalApp()
-            if (app == null) {
-                callback(AuthResult.Error("MSAL initialization failed"))
-            } else {
-                signInWithApp(activity, app, callback)
+        applicationScope.launch(Dispatchers.IO) {
+            val ready = msalStore.ensureInitialized()
+            if (!ready) {
+                withContext(Dispatchers.Main) {
+                    callback(AuthResult.Error("MSAL initialization failed"))
+                }
+                return@launch
             }
-        }
-    }
-
-    /** If an account is cached, sign it out first (so MSAL prompts fresh), then sign in interactively. */
-    private fun signInWithApp(
-        activity: Activity,
-        app: ISingleAccountPublicClientApplication,
-        callback: (AuthResult) -> Unit
-    ) {
-        // S3527: `currentAccount` is a blocking call MSAL refuses on the main thread; swallowing that
-        // refusal as "no account" sent a cached account straight into signIn, which MSAL rejects.
-        app.getCurrentAccountAsync(object : ISingleAccountPublicClientApplication.CurrentAccountCallback {
-            override fun onAccountLoaded(activeAccount: IAccount?) {
-                if (activeAccount == null) {
-                    signInInternal(activity, app, callback)
-                } else {
-                    signOutThenSignIn(activity, app, callback)
+            val beforeIds = msalStore.loadAccounts().map { it.id }.toSet()
+            withContext(Dispatchers.Main) {
+                msalStore.acquireTokenInteractive(activity, SCOPES, boundAccount) { outcome ->
+                    handleInteractiveOutcome(outcome, beforeIds, callback)
                 }
             }
-
-            override fun onAccountChanged(priorAccount: IAccount?, currentAccount: IAccount?) = Unit
-
-            override fun onError(exception: MsalException) {
-                Timber.w(exception, "Cached OneDrive account lookup failed, trying interactive sign-in")
-                signInInternal(activity, app, callback)
-            }
-        })
+        }
     }
 
-    private fun signOutThenSignIn(
-        activity: Activity,
-        app: ISingleAccountPublicClientApplication,
+    private fun handleInteractiveOutcome(
+        outcome: OneDriveInteractiveOutcome,
+        beforeIds: Set<String>,
         callback: (AuthResult) -> Unit
     ) {
-        Timber.d("Account already exists, signing out before interactive sign-in")
-        app.signOut(object : ISingleAccountPublicClientApplication.SignOutCallback {
-            override fun onSignOut() = signInInternal(activity, app, callback)
-            override fun onError(exception: MsalException) {
-                Timber.e(exception, "Sign-out failed during re-login attempt")
-                callback(AuthResult.Error("Re-login failed during sign-out: ${exception.message}"))
-            }
-        })
-    }
-
-    private fun signInInternal(
-        activity: Activity,
-        app: ISingleAccountPublicClientApplication,
-        callback: (AuthResult) -> Unit
-    ) {
-        Timber.d("OneDrive signInInternal: starting interactive login, scopes=${SCOPES.toList()}")
-        val signInCallback = object : AuthenticationCallback {
-            override fun onSuccess(authenticationResult: IAuthenticationResult) {
+        when (outcome) {
+            is OneDriveInteractiveOutcome.Success -> {
                 applicationScope.launch(Dispatchers.Main) {
-                    callback(handleAuthenticationResult(authenticationResult))
+                    callback(handleAuthenticationResult(outcome.result))
                 }
             }
-
-            override fun onError(exception: MsalException) {
-                if (exception is MsalDeclinedScopeException) {
-                    val grantedScopes = exception.grantedScopes
-                    if (grantedScopes.contains(SCOPE_FILES_READ_WRITE_ALL)) {
-                        // Interactive login partially succeeded - try silent auth with whatever was granted
-                        Timber.w("Interactive declined scopes, proceeding with granted: $grantedScopes")
-                        applicationScope.launch(Dispatchers.IO) {
-                            // The UI waits on this callback; an escaped exception would leave it spinning.
-                            try {
-                                completeDeclinedScopeSignIn(app, grantedScopes, callback)
-                            } catch (e: MsalException) {
-                                failDeclinedScopeSignIn(e, callback)
-                            } catch (e: InterruptedException) {
-                                failDeclinedScopeSignIn(e, callback)
-                            }
-                        }
-                        return
-                    }
+            is OneDriveInteractiveOutcome.DeclinedScopes -> {
+                applicationScope.launch(Dispatchers.IO) {
+                    completeDeclinedScopeSignIn(
+                        grantedScopes = outcome.grantedScopes,
+                        exceptionAccount = outcome.account,
+                        beforeIds = beforeIds,
+                        callback = callback
+                    )
                 }
-
-                Timber.e(exception, "Interactive sign-in failed")
-                callback(AuthResult.Error("Sign-in failed: ${exception.message}"))
             }
-
-            override fun onCancel() {
-                Timber.d("Interactive sign-in cancelled")
-                callback(AuthResult.Cancelled)
+            is OneDriveInteractiveOutcome.Error -> {
+                applicationScope.launch(Dispatchers.Main) {
+                    callback(AuthResult.Error(outcome.message))
+                }
+            }
+            OneDriveInteractiveOutcome.Cancelled -> {
+                applicationScope.launch(Dispatchers.Main) {
+                    callback(AuthResult.Cancelled)
+                }
             }
         }
-        @Suppress("DEPRECATION")
-        app.signIn(activity, null, SCOPES, signInCallback)
-    }
-
-    private suspend fun failDeclinedScopeSignIn(e: Exception, callback: (AuthResult) -> Unit) {
-        Timber.e(e, "Silent sign-in with granted scopes failed")
-        withContext(Dispatchers.Main) { callback(AuthResult.Error("Sign-in failed: ${e.message}")) }
     }
 
     private suspend fun completeDeclinedScopeSignIn(
-        app: ISingleAccountPublicClientApplication,
         grantedScopes: List<String>,
+        exceptionAccount: IAccount?,
+        beforeIds: Set<String>,
         callback: (AuthResult) -> Unit
     ) {
-        val currentAccount = app.currentAccount.currentAccount
-        if (currentAccount == null) {
-            withContext(Dispatchers.Main) { callback(AuthResult.Error("Partial success but no account")) }
-            return
-        }
-        val result = acquireTokenSilently(currentAccount, grantedScopes.toTypedArray())
-        val authResult = if (result != null) {
-            handleAuthenticationResult(result)
-        } else {
-            AuthResult.Error("Failed to acquire token with granted scopes after interactive login")
-        }
-        withContext(Dispatchers.Main) {
-            callback(authResult)
+        try {
+            val accounts = msalStore.loadAccounts()
+            val targetAccount = exceptionAccount
+                ?: boundAccount?.let { target ->
+                    accounts.firstOrNull { it.username.equals(target, ignoreCase = true) }
+                }
+                ?: accounts.firstOrNull { it.id !in beforeIds }
+                ?: accounts.lastOrNull()
+            if (targetAccount == null) {
+                withContext(Dispatchers.Main) { callback(AuthResult.Error("Partial success but no account")) }
+                return
+            }
+            val result = msalStore.acquireTokenSilently(targetAccount, grantedScopes.toTypedArray())
+            val authResult = if (result != null) {
+                msalStore.bumpGeneration(result.account.username)
+                handleAuthenticationResult(result)
+            } else {
+                AuthResult.Error("Failed to acquire token with granted scopes after interactive login")
+            }
+            withContext(Dispatchers.Main) {
+                callback(authResult)
+            }
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Silent sign-in with granted scopes failed")
+            withContext(Dispatchers.Main) { callback(AuthResult.Error("Sign-in failed: ${e.message}")) }
         }
     }
 
-    /** Silent token acquisition with MsalDeclinedScopeException retry on a reduced scope set. */
-    private suspend fun acquireTokenSilently(
-        account: IAccount,
-        scopes: Array<String> = SCOPES
-    ): IAuthenticationResult? = suspendCancellableCoroutine { continuation ->
-        val app = msalApp ?: run {
-            continuation.resume(null)
-            return@suspendCancellableCoroutine
+    /** Persist newly signed-in account in DB; store token locally when unbound or matching [boundAccount]. */
+    suspend fun handleAuthenticationResult(result: IAuthenticationResult?): AuthResult {
+        if (result == null) return AuthResult.Error("Authentication failed or cancelled")
+
+        val username = result.account.username
+        ensureAccountRegistered(username)
+        if (boundAccount == null || username.equals(boundAccount, ignoreCase = true)) {
+            storeToken(result)
         }
 
-        val scopesToUse = scopes.ifEmpty { SCOPES }
-
-        @Suppress("DEPRECATION")
-        app.acquireTokenSilentAsync(
-            scopesToUse,
-            account.authority,
-            object : SilentAuthenticationCallback {
-                override fun onSuccess(authenticationResult: IAuthenticationResult) {
-                    Timber.d("Silent token acquisition successful")
-                    continuation.resume(authenticationResult)
-                }
-
-                override fun onError(exception: MsalException) {
-                    if (exception is MsalDeclinedScopeException) {
-                        val grantedScopes = exception.grantedScopes
-                        if (grantedScopes.contains(SCOPE_FILES_READ_WRITE_ALL)) {
-                            Timber.w(
-                                "MsalDeclinedScopeException caught. Retrying with granted scopes: $grantedScopes"
-                            )
-                            app.acquireTokenSilentAsync(
-                                grantedScopes.toTypedArray(),
-                                account.authority,
-                                object : SilentAuthenticationCallback {
-                                    override fun onSuccess(res: IAuthenticationResult) {
-                                        Timber.d("Retry silent auth with granted scopes successful")
-                                        continuation.resume(res)
-                                    }
-                                    override fun onError(e: MsalException) {
-                                        Timber.e(e, "Retry silent auth failed")
-                                        continuation.resume(null)
-                                    }
-                                }
-                            )
-                            return
-                        }
-                    }
-                    Timber.w(exception, "Silent token acquisition failed")
-                    continuation.resume(null)
-                }
-            }
+        return AuthResult.Success(
+            accountName = username,
+            credentialsJson = OneDriveRestClientUtils.serializeAccount(
+                username,
+                result.account.id,
+                result.account.authority
+            )
         )
     }
 
-    /** Call from Activity after the user completes the OAuth flow. Persists account row in DB. */
-    suspend fun handleAuthenticationResult(result: IAuthenticationResult?): AuthResult {
-        return if (result != null) {
-            storeToken(result)
-
-            // Mirror sign-in into NetworkCredentialsEntity for the multi-account picker.
-            accountEmail?.let { ensureAccountRegistered(it) }
-
-            AuthResult.Success(
-                accountName = accountEmail ?: "Unknown",
-                credentialsJson = OneDriveRestClientUtils.serializeAccount(
-                    result.account.username,
-                    result.account.id,
-                    result.account.authority
-                )
-            )
-        } else {
-            AuthResult.Error("Authentication failed or cancelled")
-        }
-    }
-
     private suspend fun ensureAccountRegistered(email: String) {
+        if (email.isBlank()) return
         try {
             val existing = networkCredentialsRepository.getByTypeAndAccountId(CloudProvider.ONEDRIVE.name, email)
             if (existing == null) {
@@ -470,29 +280,40 @@ class OneDriveAuthCoordinator(
                     server = "",
                     port = 0,
                     username = email,
-                    plaintextPassword = "", // MSAL owns its own token cache
+                    plaintextPassword = "",
                     accountId = email
                 )
                 networkCredentialsRepository.insert(entity)
-                Timber.d("Registered OneDrive account in database: $email")
+                Timber.d("Registered OneDrive account in database: ${SecretMasker.mask(email)}")
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
-            Timber.w(e, "Failed to register OneDrive account in database: $email")
+            Timber.w(e, "Failed to register OneDrive account in database: ${SecretMasker.mask(email)}")
         }
     }
 
-    /** Restore whichever MSAL session is cached. Returns true if an access token is ready. */
-    suspend fun tryRestoreFromStorage(): Boolean = tryRestoreInternal(expectedEmail = null)
+    /** Restore this coordinator's account (or first cached account when unbound). */
+    suspend fun tryRestoreFromStorage(): Boolean = tryRestoreInternal(expectedEmail = boundAccount)
 
-    /** Restore the cached MSAL session for [email] (falls back to the single cached account). */
-    suspend fun tryRestoreForAccount(email: String): Boolean = tryRestoreInternal(expectedEmail = email)
+    /** Restore the cached MSAL session for [email]; fails closed when [boundAccount] differs. */
+    suspend fun tryRestoreForAccount(email: String): Boolean {
+        Timber.d("FMSAND-5680: onedrive restore account=%s bound=%s", SecretMasker.mask(email), boundAccount != null)
+        if (boundAccount != null && !boundAccount.equals(email, ignoreCase = true)) {
+            Timber.w(
+                "OneDrive restore: bound=${SecretMasker.mask(boundAccount)} refused request for " +
+                    SecretMasker.mask(email)
+            )
+            return false
+        }
+        return tryRestoreInternal(expectedEmail = email)
+    }
 
     private fun matchesCurrentSession(expectedEmail: String?): Boolean {
-        if (!isAuthenticated()) return false
-        return expectedEmail.isNullOrBlank() ||
-            accountEmail.isNullOrBlank() ||
-            accountEmail.equals(expectedEmail, ignoreCase = true)
+        val state = currentValidState() ?: return false
+        val email = state.accountEmail
+        val matchesBound = boundAccount == null || email.equals(boundAccount, ignoreCase = true)
+        val matchesExpected = expectedEmail.isNullOrBlank() || email.equals(expectedEmail, ignoreCase = true)
+        return matchesBound && matchesExpected
     }
 
     private suspend fun tryRestoreInternal(expectedEmail: String?): Boolean {
@@ -508,19 +329,20 @@ class OneDriveAuthCoordinator(
 
     private suspend fun restoreFromMsalLocked(expectedEmail: String?): Boolean = withContext(Dispatchers.IO) {
         try {
-            val app = obtainMsalApp() ?: return@withContext false
-            val account = app.currentAccount.currentAccount
+            if (!msalStore.ensureInitialized()) return@withContext false
+            val account = resolveTargetAccount(expectedEmail)
             if (account == null) {
-                Timber.d("OneDrive restore: no cached MSAL account")
+                Timber.d("OneDrive restore: no matching cached MSAL account")
                 return@withContext false
             }
             if (!expectedEmail.isNullOrBlank() && !account.username.equals(expectedEmail, ignoreCase = true)) {
                 Timber.w(
                     "OneDrive restore: expected=${SecretMasker.mask(expectedEmail)}, " +
-                        "cached=${SecretMasker.mask(account.username)}; restoring active account"
+                        "cached=${SecretMasker.mask(account.username)}; not restoring another account"
                 )
+                return@withContext false
             }
-            val result = acquireTokenSilently(account)
+            val result = msalStore.acquireTokenSilently(account, SCOPES)
             if (result != null) {
                 storeToken(result)
                 accountEmail?.let { ensureAccountRegistered(it) }
@@ -537,29 +359,50 @@ class OneDriveAuthCoordinator(
         }
     }
 
+    private suspend fun resolveTargetAccount(expectedEmail: String?): IAccount? {
+        val accounts = msalStore.loadAccounts()
+        if (accounts.isEmpty()) return null
+        return if (expectedEmail.isNullOrBlank()) {
+            // Mirror all cached accounts into DB so an upgraded single-account user sees them in the picker.
+            accounts.forEach { acc -> acc.username.takeIf(String::isNotBlank)?.let { ensureAccountRegistered(it) } }
+            val current = accountEmail
+            accounts.firstOrNull { current != null && it.username.equals(current, ignoreCase = true) }
+                ?: accounts.firstOrNull()
+        } else {
+            accounts.firstOrNull { it.username.equals(expectedEmail, ignoreCase = true) }
+                ?: accounts.firstOrNull { it.id.equals(expectedEmail, ignoreCase = true) }
+        }
+    }
+
     /** Initialize from a stored credentials JSON. Returns true if a fresh token was acquired. */
     suspend fun initializeFromStored(credentialsJson: String): Boolean = withContext(Dispatchers.IO) {
         restoreMutex.withLock {
             try {
-                val app = obtainMsalApp() ?: return@withLock false
-                val account = app.currentAccount.currentAccount
-
-                if (account == null) {
-                    Timber.w("No account signed in")
-                    return@withLock false
-                }
-
+                if (!msalStore.ensureInitialized()) return@withLock false
                 val username = OneDriveRestClientUtils.deserializeAccount(credentialsJson)
-                if (username.isNotEmpty() && !account.username.equals(username, ignoreCase = true)) {
-                    Timber.w("Stored account ($username) doesn't match current account (${account.username})")
+                val boundMismatch = boundAccount != null &&
+                    username.isNotEmpty() &&
+                    !boundAccount.equals(username, ignoreCase = true)
+                if (boundMismatch) {
+                    Timber.w("Stored account does not match bound account")
+                    return@withLock false
+                }
+                val targetKey = username.ifEmpty { boundAccount.orEmpty() }
+                val account = if (targetKey.isNotEmpty()) {
+                    msalStore.findAccount(targetKey)
+                } else {
+                    msalStore.loadAccounts().firstOrNull()
+                }
+                if (account == null) {
+                    Timber.w("No matching MSAL account signed in")
                     return@withLock false
                 }
 
-                val result = acquireTokenSilently(account)
+                val result = msalStore.acquireTokenSilently(account, SCOPES)
                 if (result != null) {
                     storeToken(result)
                     accountEmail?.let { ensureAccountRegistered(it) }
-                    Timber.d("OneDrive initialized successfully with account: ${result.account.username}")
+                    Timber.d("OneDrive initialized successfully with account: ${SecretMasker.mask(accountEmail)}")
                     true
                 } else {
                     Timber.w("Failed to acquire token silently")
@@ -574,21 +417,17 @@ class OneDriveAuthCoordinator(
     }
 
     private fun shouldRefreshToken(): Boolean {
-        if (tokenTimestamp == 0L) return false
-        return System.currentTimeMillis() - tokenTimestamp > TOKEN_REFRESH_THRESHOLD_MS
+        val state = currentValidState() ?: return true
+        return state.timestamp != 0L && System.currentTimeMillis() - state.timestamp > TOKEN_REFRESH_THRESHOLD_MS
     }
 
     /** Pre-emptively refresh the token if it is near expiry, to avoid 401 mid-operation. */
     suspend fun ensureTokenFresh() {
         if (!shouldRefreshToken()) return
-        Timber.d("Token is old (>50 min), proactively refreshing..")
-        val app = msalApp ?: return
-        val account = try { app.currentAccount.currentAccount } catch (e: Exception) {
-            Timber.w(e, "Failed to get current account for token refresh")
-            return
-        } ?: return
-
-        val result = acquireTokenSilently(account)
+        val targetEmail = boundAccount ?: accountEmail ?: return
+        Timber.d("Token is old or invalidated, proactively refreshing..")
+        val account = msalStore.findAccount(targetEmail) ?: return
+        val result = msalStore.acquireTokenSilently(account, SCOPES)
         if (result != null) {
             storeToken(result)
             Timber.i("Token proactively refreshed successfully")
@@ -661,10 +500,12 @@ class OneDriveAuthCoordinator(
                 "Attempting silent token refresh.."
         )
         if (retryCount > 0) delay(TOKEN_RETRY_DELAY_MS)
-        val app = obtainMsalApp()
-        val account = app?.currentAccount?.currentAccount
-        val refreshedToken = if (app != null && account != null) {
-            acquireTokenSilently(account)?.also { storeToken(it, includeEmail = false) }?.accessToken
+        val targetEmail = boundAccount ?: accountEmail
+        val account = targetEmail?.let { msalStore.findAccount(it) }
+        val refreshedToken = if (account != null) {
+            msalStore.acquireTokenSilently(account, SCOPES, forceRefresh = true)
+                ?.also { storeToken(it, includeEmail = false) }
+                ?.accessToken
         } else {
             null
         }
@@ -691,7 +532,7 @@ class OneDriveAuthCoordinator(
         responseCode: Int,
         locationHeader: String?,
         retryAfterSeconds: Long?
-    ): OneDriveRestClientUtils.ApiResponse = if (responseCode in 200..299) {
+    ): OneDriveRestClientUtils.ApiResponse = if (responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
         val data = if (responseCode == HttpURLConnection.HTTP_NO_CONTENT) {
             ""
         } else {
@@ -735,14 +576,11 @@ class OneDriveAuthCoordinator(
         private const val BACKOFF_BASE_MS = 1000L
         private const val MAX_RETRY_DELAY_MS = 30_000L
         private const val MS_PER_SECOND = 1000L
+        private const val HTTP_SUCCESS_MIN = 200
+        private const val HTTP_SUCCESS_MAX = 299
         private const val HTTP_UNAUTHORIZED = 401
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private const val HTTP_SERVER_MIN = 500
         private const val HTTP_SERVER_MAX = 599
-        private const val MSAL_SIGNATURE_DIGEST = "SHA"
-        private const val MSAL_REDIRECT_SCHEME = "msauth"
-        private const val MSAL_REDIRECT_HOST = "com.sza.fastmediasorter"
-        private const val KEY_REDIRECT_URI = "redirect_uri"
-        private const val RUNTIME_MSAL_CONFIG_FILE = "msal_config_runtime.json"
     }
 }

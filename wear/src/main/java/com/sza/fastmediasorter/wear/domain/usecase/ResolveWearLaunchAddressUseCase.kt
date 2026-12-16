@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.domain.usecase
 
 import com.sza.fastmediasorter.wear.domain.capability.WearDebugToolsGate
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
+import com.sza.fastmediasorter.wear.domain.capability.offersTouristProgram
 import com.sza.fastmediasorter.wear.domain.model.MediaType
 import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFileOpenRequest
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearMediaRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamChannelRepository
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristFocusRequests
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,6 +40,9 @@ import javax.inject.Inject
  * player picker are presentation, and reaching for them from here was the inverted dependency this ticket
  * removed; the navigation branch maps the address it gets back.
  */
+// Each collaborator serves one target kind of the sealed WearLaunchTarget; grouping them would name a
+// service the watch does not have, and every target kind added since S1955 has brought its own reader.
+@Suppress("LongParameterList")
 class ResolveWearLaunchAddressUseCase @Inject constructor(
     // S3368: Lazy, so the network-source repository (the SMB/FTP/SFTP stacks and the encrypted-prefs
     // store behind it) is not constructed during this use case's own construction - which happens on
@@ -52,6 +57,7 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
     private val prepareWearNetworkFilePlayback: PrepareWearNetworkFilePlaybackUseCase,
     private val wearMediaRepository: Lazy<WearMediaRepository>,
     private val selectedMediaManager: SelectedMediaManager,
+    private val focusRequests: WearTouristFocusRequests,
 ) {
 
     suspend operator fun invoke(target: WearLaunchTarget): WearLaunchAddress? {
@@ -71,6 +77,10 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
         is WearLaunchTarget.LocalFile ->
             if (capabilities.offersMediaAccess) resolveLocalFile(target) else null
         is WearLaunchTarget.Destination -> screenFor(target.id)
+
+        // FMSAND-5669: a refused Tourist records no focus, so a later open of Tourist is not steered by it.
+        is WearLaunchTarget.TouristFocus ->
+            screenFor(WearDestinationId.TOURIST)?.also { focusRequests.request(target.metric) }
     }
 
     /**
@@ -110,8 +120,7 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
 
         // S4147: the same pair the Apps catalog asks for - the dashboard reports activity as well as
         // the device, and the store policy files its route under health.
-        WearDestinationId.TOURIST ->
-            capabilities.offersHealthFeatures && capabilities.offersDeviceDiagnostics
+        WearDestinationId.TOURIST -> capabilities.offersTouristProgram()
 
         WearDestinationId.VOICE_RECORDER,
         WearDestinationId.BROADCAST -> capabilities.offersVoiceRecording

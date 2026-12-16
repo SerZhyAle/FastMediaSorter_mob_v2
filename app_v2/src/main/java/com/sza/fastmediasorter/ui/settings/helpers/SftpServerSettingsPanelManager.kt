@@ -98,6 +98,11 @@ class SftpServerSettingsPanelManager(
         return true
     }
 
+    /** A search result can point at a control inside the "For other apps" fold, which no section header opens. */
+    fun revealForSearch(ancestorIds: List<Int>) {
+        if (R.id.containerSftpServerOtherApps in ancestorIds) showOtherApps(true)
+    }
+
     /** The system folder picker, asking for a grant that survives a restart. */
     fun buildRootPickerIntent(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
         Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -154,10 +159,7 @@ class SftpServerSettingsPanelManager(
             launchInView { manageSftpServer.regeneratePassword() }
             notifyApplyIfRunning()
         }
-        binding.btnSftpServerOtherAppsToggle.setOnClickListener {
-            otherAppsExpanded = !otherAppsExpanded
-            binding.containerSftpServerOtherApps.isVisible = otherAppsExpanded
-        }
+        binding.btnSftpServerOtherAppsToggle.setOnClickListener { showOtherApps(!otherAppsExpanded) }
         binding.btnSftpServerTogglePassword.setOnClickListener {
             passwordVisible = !passwordVisible
             renderCredentialsText()
@@ -221,22 +223,29 @@ class SftpServerSettingsPanelManager(
         SftpServerFailure.START_FAILED -> context.getString(R.string.settings_sftp_server_failure_generic)
     }
 
+    private fun showOtherApps(expanded: Boolean) {
+        otherAppsExpanded = expanded
+        binding.containerSftpServerOtherApps.isVisible = expanded
+    }
+
+    /** These two failure texts tell the person to change the port or the key, and both sit inside the fold. */
+    private fun SftpServerState.namesFoldedControl(): Boolean =
+        this is SftpServerState.Failed &&
+            (reason == SftpServerFailure.PORT_IN_USE || reason == SftpServerFailure.NO_CREDENTIAL)
+
     private fun renderCredentials(state: SftpServerState) {
         val running = state is SftpServerState.Running
-        binding.btnSftpServerOtherAppsToggle.isVisible = running
+        if (state.namesFoldedControl()) showOtherApps(true)
         credentialsJob?.cancel()
         if (!running) {
-            otherAppsExpanded = false
             passwordVisible = false
             lastUsername = null
             lastPassword = null
-            binding.containerSftpServerOtherApps.isVisible = false
             binding.textSftpServerAddress.isVisible = false
             binding.textSftpServerCredentials.isVisible = false
             binding.btnSftpServerTogglePassword.isVisible = false
             return
         }
-        binding.containerSftpServerOtherApps.isVisible = otherAppsExpanded
         val address = state.addresses.firstOrNull()?.let { "$it:${state.port}" }
         binding.textSftpServerAddress.isVisible = address != null
         if (address != null) {

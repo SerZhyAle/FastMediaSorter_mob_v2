@@ -1,11 +1,10 @@
 package com.sza.fastmediasorter.data.hash
 
-import com.sza.fastmediasorter.data.cloud.CloudProvider
+import com.sza.fastmediasorter.data.cloud.CloudAccountAuthRequiredException
+import com.sza.fastmediasorter.data.cloud.CloudAccountClient
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.CloudStorageClient
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.domain.hash.FileHasher
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -15,9 +14,7 @@ import timber.log.Timber
 import javax.inject.Inject
 
 class CloudFileHasher @Inject constructor(
-    private val googleDriveClient: GoogleDriveRestClient,
-    private val dropboxClient: DropboxClient,
-    private val oneDriveClient: OneDriveRestClient
+    private val accountClients: CloudAccountClients
 ) : FileHasher {
 
     override suspend fun computeHash(
@@ -28,8 +25,7 @@ class CloudFileHasher @Inject constructor(
         val fileId = file.cloudItemId
             ?: throw IllegalArgumentException("CloudFileHasher: cloudItemId is null for ${file.path}")
 
-        val client = getClient(resource.cloudProvider)
-            ?: throw IllegalArgumentException("CloudFileHasher: unknown cloud provider ${resource.cloudProvider}")
+        val client = clientOf(resource)
 
         val length = if (maxBytes < 0) -1L else maxBytes
         val result = client.getFileInputStream(fileId = fileId, position = 0L, length = length)
@@ -44,10 +40,14 @@ class CloudFileHasher @Inject constructor(
         }
     }
 
-    private fun getClient(provider: CloudProvider?): CloudStorageClient? = when (provider) {
-        CloudProvider.GOOGLE_DRIVE -> googleDriveClient
-        CloudProvider.DROPBOX -> dropboxClient
-        CloudProvider.ONEDRIVE -> oneDriveClient
-        null -> null
+    /** FMSAND-5674: the client of the resource's own account - hashing another account's file by id would be wrong. */
+    private suspend fun clientOf(resource: MediaResource): CloudStorageClient {
+        val provider = resource.cloudProvider
+            ?: throw IllegalArgumentException("CloudFileHasher: unknown cloud provider ${resource.cloudProvider}")
+        return when (val acquired = accountClients.acquire(provider, resource.credentialsId)) {
+            is CloudAccountClient.Ready -> acquired.client
+            is CloudAccountClient.AuthRequired ->
+                throw CloudAccountAuthRequiredException(provider, resource.credentialsId)
+        }
     }
 }

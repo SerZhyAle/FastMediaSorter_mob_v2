@@ -744,22 +744,22 @@ class LauncherStarterSetsTest {
     }
 
     @Test
-    fun `imported shortcuts sit in the content section, never the app-functions section`() {
+    fun `imported shortcuts sit in the unsectioned top row before the first section`() {
         val imported = importedPins()
-        val targets = LauncherStarterSets.itemsFor(
+        val items = LauncherStarterSets.itemsFor(
             DeviceProfileType.PERSONAL_SMARTPHONE,
             StarterResources(recentId = 1),
             allPaddingLaunchable,
             emptySet(),
             importedShortcuts = imported,
             screenClass = mediumWide,
-        ).map { it.target }
-        val contentHeaderIndex = targets.indexOf(sectionTarget(LauncherCellCommand.SECTION_RESOURCES))
-        val actionsHeaderIndex = targets.indexOf(sectionTarget(LauncherCellCommand.SECTION_APP_FUNCTIONS))
+        )
+        val firstSectionIndex = items.indexOfFirst { it.kind == LauncherCellKind.SECTION }
+        assertTrue("expected a section header", firstSectionIndex > 0)
         imported.forEach { item ->
-            val index = targets.indexOf(item.target)
-            assertTrue("imported target absent: ${item.target}", index > contentHeaderIndex)
-            assertTrue("imported target under the app-functions header: ${item.target}", index < actionsHeaderIndex)
+            val index = items.indexOfFirst { it.target == item.target }
+            assertTrue("imported target absent: ${item.target}", index >= 0)
+            assertTrue("imported target not in unsectioned top row: ${item.target}", index < firstSectionIndex)
         }
     }
 
@@ -1339,6 +1339,28 @@ class LauncherStarterSetsTest {
     }
 
     @Test
+    fun `every pinned shortcut survives a compact screen whose user folders exhaust the budget`() {
+        // FMSAND-5681: the pins sat behind the user's folders in the budgeted resources group, so four
+        // folders on any phone cut every pinned shortcut the re-seed exists to restore.
+        val imported = importedPins()
+        val userIds = (USER_RESOURCE_FIRST_ID until USER_RESOURCE_FIRST_ID + USER_RESOURCE_COUNT).toList()
+        for (shape in LauncherScreenClass.Shape.entries) {
+            val targets = LauncherStarterSets.itemsFor(
+                DeviceProfileType.PERSONAL_SMARTPHONE,
+                fullResources().copy(userResourceIds = userIds),
+                allPaddingLaunchable,
+                emptySet(),
+                importedShortcuts = imported,
+                screenClass = LauncherScreenClass(LauncherScreenClass.Size.COMPACT, shape),
+            ).map { it.target }
+
+            imported.forEach { item ->
+                assertTrue("compact/$shape dropped the pinned ${item.target}", item.target in targets)
+            }
+        }
+    }
+
+    @Test
     fun `the predefined all files resource is seeded exactly once`() {
         val targets = LauncherStarterSets.itemsFor(
             DeviceProfileType.PERSONAL_SMARTPHONE,
@@ -1369,6 +1391,66 @@ class LauncherStarterSetsTest {
             "the google section left screen 0",
             sectionTarget(LauncherCellCommand.SECTION_GOOGLE) in screenZero,
         )
+    }
+
+    // -- FMSAND-5682 composeForGrid --------------------------------------------------------------
+
+    @Test
+    fun `composeForGrid packs without overlap across all profiles and measured grids`() {
+        val grids = listOf(
+            LauncherMeasuredGrid(columns = PHONE_COLUMNS, visibleRows = FITTED_ROWS_TALL),
+            LauncherMeasuredGrid(columns = DENSE_FIVE_COLS, visibleRows = FITTED_ROWS_PHONE),
+            LauncherMeasuredGrid(columns = DENSE_SIX_COLS, visibleRows = FITTED_ROWS_TEN),
+            LauncherMeasuredGrid(columns = TABLET_NINE_COLS, visibleRows = FITTED_ROWS_TABLET),
+            LauncherMeasuredGrid(columns = MAX_GRID_COLS, visibleRows = FITTED_ROWS_LANDSCAPE),
+        )
+        for (profile in DeviceProfileType.entries) {
+            for (grid in grids) {
+                val plan = LauncherStarterSets.composeForGrid(
+                    profile = profile,
+                    resources = fullResources(),
+                    routeLaunchable = allPaddingLaunchable,
+                    installedPackages = LauncherStarterSets.candidatePackages,
+                    googleServicesAvailable = true,
+                    importedShortcuts = importedPins(),
+                    thirdPartyApps = listOf("com.whatsapp", "org.telegram.messenger"),
+                    grid = grid,
+                )
+                val placed = LauncherStarterSets.place(plan.items, grid.columns)
+                assertNoOverlap(placed)
+                placed.forEach { cell ->
+                    assertTrue(
+                        "$profile on $grid exceeded right edge",
+                        cell.colIndex + cell.spanW <= grid.columns,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `composeForGrid wraps 5 pinned shortcuts on narrow 4-col grid above first section`() {
+        val fivePins = (1..FIVE_PINNED_COUNT).map { idx ->
+            LauncherStarterSets.StarterItem(
+                LauncherCellKind.SHORTCUT,
+                LauncherCellCommand.PinnedShortcut("com.google.android.apps.maps", "id_$idx", "Person $idx")
+                    .encode(),
+            )
+        }
+        val plan = LauncherStarterSets.composeForGrid(
+            profile = DeviceProfileType.PERSONAL_SMARTPHONE,
+            resources = fullResources(),
+            routeLaunchable = allPaddingLaunchable,
+            installedPackages = emptySet(),
+            importedShortcuts = fivePins,
+            grid = LauncherMeasuredGrid(columns = PHONE_COLUMNS, visibleRows = FITTED_ROWS_PHONE),
+        )
+        val placed = LauncherStarterSets.place(plan.items, PHONE_COLUMNS)
+        assertNoOverlap(placed)
+        val firstSectionRow = placed.first { it.item.kind == LauncherCellKind.SECTION }.rowIndex
+        val placedPins = placed.filter { it.item.target.startsWith(LauncherCellCommand.PREFIX_PIN) }
+        assertEquals(FIVE_PINNED_COUNT, placedPins.size)
+        assertTrue(placedPins.all { it.rowIndex < firstSectionRow && it.screenIndex == 0 })
     }
 
     /** A device with something in every media bucket, so a budget has something to cut. */
@@ -1418,6 +1500,17 @@ class LauncherStarterSetsTest {
 
         /** Cell rows that fit above the fold on that phone - research `02__first-screen-order.md`. */
         const val FIRST_SCREEN_ROWS = 7
+
+        const val DENSE_FIVE_COLS = 5
+        const val DENSE_SIX_COLS = 6
+        const val TABLET_NINE_COLS = 9
+        const val MAX_GRID_COLS = 12
+        const val FITTED_ROWS_LANDSCAPE = 4
+        const val FITTED_ROWS_TABLET = 5
+        const val FITTED_ROWS_PHONE = 8
+        const val FITTED_ROWS_TEN = 10
+        const val FITTED_ROWS_TALL = 11
+        const val FIVE_PINNED_COUNT = 5
 
         val BLACK_SCREEN_PROFILES = setOf(
             DeviceProfileType.CAR_HEAD_UNIT,

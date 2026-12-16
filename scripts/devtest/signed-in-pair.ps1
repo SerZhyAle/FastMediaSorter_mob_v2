@@ -16,7 +16,8 @@
       -Verb Save    saves the snapshot on both, then restarts the pair from it and checks the sign-in and
                     the link; a snapshot that does not come back is saved again, up to three times, and
                     removed if none does. Refused unless the phone is signed in and linked.
-      -Verb Stop    shuts both emulators down, a hung one included, and releases the leases.
+      -Verb Stop    shuts both emulators down and releases the leases. A guest that ignores the console
+                    kill for 60 s, as one with a dead system server does, has its processes stopped.
 
 .PARAMETER BootTimeoutSec
     How long Start waits for each emulator to finish booting.
@@ -26,7 +27,8 @@
       0 - the verb succeeded; for Status, both are booted, signed in and linked.
       1 - Status or Save: the pair is not ready (the printed lines say what is missing).
       2 - could not verify: SDK tool or system image absent, AVD missing, boot timed out,
-          an adb command failed, or no saved snapshot could be restored.
+          an adb command failed, no saved snapshot could be restored, or an emulator outlived
+          a forced stop.
       3 - Start: another session holds one of the device leases.
 #>
 [CmdletBinding()]
@@ -96,7 +98,15 @@ function Test-Running($Avd) {
 
 function Test-Booted($Avd) {
     if (-not (Test-Running $Avd)) { return $false }
-    (Invoke-GuestShell $Avd 'getprop', 'sys.boot_completed').Trim() -eq '1'
+    # sys.boot_completed stays 1 after the system server dies, so a guest that can no longer run an app
+    # passed as booted; only a registered activity service proves it is usable.
+    $state = Invoke-GuestShell $Avd 'getprop sys.boot_completed; service check activity'
+    ($state -match '(?m)^1\s*$') -and ($state -match 'activity: found')
+}
+
+# One AVD's processes whose image name matches $NameLike: the qemu guest or the emulator.exe above it.
+function Get-AvdProcess($Avd, [string]$NameLike) {
+    Get-CimInstance Win32_Process -Filter "Name like '$NameLike'" | Where-Object CommandLine -Match "-avd $($Avd.Name)\b"
 }
 
 function Stop-Pair {
@@ -106,9 +116,24 @@ function Stop-Pair {
         if (Test-Booted $avd) { $null = Invoke-GuestShell $avd 'sync' }
         & $adb -s (Get-Serial $avd) emu kill | Out-Null
         $deadline = (Get-Date).AddSeconds(60)
+        $forced = $false
         # The process outlives its console; a start before it exits hits the AVD lock.
-        while (Get-CimInstance Win32_Process -Filter "Name like 'qemu-system%'" | Where-Object CommandLine -Match "-avd $($avd.Name)\b") {
-            if ((Get-Date) -gt $deadline) { Stop-Unverified "$($avd.Name) did not exit in 60 s" }
+        while ($true) {
+            $guest = @(Get-AvdProcess $avd 'qemu-system%')
+            if ($guest.Count -eq 0) { break }
+            if ((Get-Date) -gt $deadline) {
+                if ($forced) { Stop-Unverified "$($avd.Name) did not exit in 60 s, nor after a forced stop" }
+                # A guest whose system server died acknowledges the console kill and never exits
+                # (FMSAND-5675, both AVDs). The pair's lease holder owns these processes.
+                $launcher = @(Get-AvdProcess $avd 'emulator%')
+                foreach ($process in $launcher + $guest) {
+                    # Already gone between the listing and the stop is the outcome wanted.
+                    Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+                }
+                Write-Host "forced stop of $($avd.Name) after 60 s"
+                $forced = $true
+                $deadline = (Get-Date).AddSeconds(15)
+            }
             Start-Sleep -Seconds 1
         }
         Write-Host "stopped $($avd.Name)"

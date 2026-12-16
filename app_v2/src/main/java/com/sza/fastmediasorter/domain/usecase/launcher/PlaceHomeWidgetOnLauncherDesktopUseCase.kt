@@ -34,14 +34,12 @@ class PlaceHomeWidgetOnLauncherDesktopUseCase @Inject constructor(
         screenIndex: Int = 0,
     ): Long? {
         val state = desktopRepository.state()
-        val columns = when (orientation) {
-            LauncherOrientation.PORTRAIT -> state.columnsPortrait
-            LauncherOrientation.LANDSCAPE -> state.columnsLandscape
-        }
+        val target = state.placementOrientation(orientation)
+        val columns = state.columnsFor(target)
         if (columns < 1) return null
         val cell = LauncherCell(
             id = 0,
-            orientation = orientation,
+            orientation = target,
             screenIndex = screenIndex,
             // Ignored: addCellInFirstFreeSlot scans for the anchor and overwrites both.
             rowIndex = 0,
@@ -58,7 +56,7 @@ class PlaceHomeWidgetOnLauncherDesktopUseCase @Inject constructor(
         if (placedId != null) {
             // "the cell landed" and "a section had to be opened" are separate facts
             // and the caller reports only the first.
-            revealLauncherSection(placedId, orientation)
+            revealLauncherSection(placedId, target)
         }
         return placedId
     }

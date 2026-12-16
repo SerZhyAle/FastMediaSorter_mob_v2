@@ -951,6 +951,7 @@
 
     <!-- In-place D-pad/TV focus outline (S0943): bold, rounded per owner. -->
     <dimen name="focus_decoration_stroke_width">3dp</dimen>
+    <dimen name="launcher_focus_frame_strong_stroke_width">5dp</dimen>
     <dimen name="focus_decoration_corner_radius">12dp</dimen>
 
     <!-- Fixed width of the streams search field when the control group sits in the toolbar

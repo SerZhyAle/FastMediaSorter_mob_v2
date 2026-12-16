@@ -37,6 +37,9 @@ data class LauncherSettings(
     // because an update must not move an existing user's bar before the user asks for it (ADR-2);
     // the car head unit profile overrides it to the top edge through the preset CSV.
     val taskbarPlacement: String = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM,
+    // FMSAND-5683: independent landscape taskbar edge; defaults to the right side on fresh installs
+    // while existing upgrades carry over [taskbarPlacement] until the user picks a different edge.
+    val taskbarPlacementLandscape: String = AppSettings.DEFAULT_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE,
     // S3131: how many rows tall the taskbar is drawn, within
     // [AppSettings.MIN_LAUNCHER_TASKBAR_ROWS]..[AppSettings.MAX_LAUNCHER_TASKBAR_ROWS]. One row is the
     // pre-S3131 bar, so an install that never touches the row keeps the layout it had. A taller bar
@@ -150,4 +153,9 @@ data class LauncherSettings(
     val stepsResetTimestamp: Long = 0L,
     // S2223: animation color palette for procedural waves/particles (DYNAMIC, GREEN, PINK, BLUE).
     val animationPalette: String = AppSettings.ANIMATION_PALETTE_DYNAMIC,
+    // FMSAND-5684: desktop tile caption size, line clamp and prominent focus frame, all user-editable
+    // and seeded per device profile on fresh install or reset.
+    val captionSize: String = AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE,
+    val singleLineCaptions: Boolean = false,
+    val strongFocusFrame: Boolean = false,
 )

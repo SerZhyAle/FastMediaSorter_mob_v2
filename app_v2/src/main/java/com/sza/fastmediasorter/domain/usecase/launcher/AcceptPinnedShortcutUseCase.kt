@@ -43,14 +43,12 @@ class AcceptPinnedShortcutUseCase @Inject constructor(
     ): Boolean = withContext(Dispatchers.IO) {
         val shortcut = dataSource.acceptPinRequest(request) ?: return@withContext false
         val state = desktopRepository.state()
-        val columns = when (orientation) {
-            LauncherOrientation.PORTRAIT -> state.columnsPortrait
-            LauncherOrientation.LANDSCAPE -> state.columnsLandscape
-        }
+        val target = state.placementOrientation(orientation)
+        val columns = state.columnsFor(target)
         if (columns < 1) return@withContext false
         val cell = LauncherCell(
             id = 0,
-            orientation = orientation,
+            orientation = target,
             screenIndex = screenIndex,
             // Ignored: the placement scans for the anchor and overwrites both.
             rowIndex = 0,
@@ -69,7 +67,7 @@ class AcceptPinnedShortcutUseCase @Inject constructor(
         )
         val placedId = desktopRepository.addCellOutsideSections(cell, columns)
         if (placedId != null) {
-            revealLauncherSection(placedId, orientation)
+            revealLauncherSection(placedId, target)
         }
         placedId != null
     }

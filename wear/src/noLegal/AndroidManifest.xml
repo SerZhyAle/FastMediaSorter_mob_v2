@@ -64,4 +64,81 @@
       foreground services and every entry-point component - returned to wear/src/main/AndroidManifest.xml.
       What stays is the set wear/config/store-boundary-policy.json keeps noLegal-only.
     -->
+
+    <application>
+        <!--
+          FMSAND-5669: the four hiking readings as stand-alone complication sources for any face. They serve
+          the Tourist program, which store-boundary-policy.json keeps under "health body and motion data", so
+          they live here rather than in wear/src/main. No permission: the readings use the stored Tourist fix,
+          the trip store and the public barometer, never a location request. The 15-minute period matches the
+          barometer refresh of LoadWearHikingReadingUseCase.
+        -->
+        <service
+            android:name=".complication.WearHikingSunComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_complication_sunset"
+            android:label="@string/wear_hiking_label_sun"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="900" />
+        </service>
+
+        <service
+            android:name=".complication.WearHikingPressureComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_complication_pressure"
+            android:label="@string/wear_hiking_label_pressure"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="900" />
+        </service>
+
+        <service
+            android:name=".complication.WearHikingAltitudeComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_complication_altitude"
+            android:label="@string/wear_hiking_label_altitude"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="900" />
+        </service>
+
+        <service
+            android:name=".complication.WearHikingTripDistanceComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_complication_trip_distance"
+            android:label="@string/wear_hiking_label_trip_distance"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="900" />
+        </service>
+    </application>
 </manifest>

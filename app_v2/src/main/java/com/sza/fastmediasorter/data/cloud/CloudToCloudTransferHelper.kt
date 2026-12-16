@@ -29,7 +29,7 @@ class CloudToCloudTransferHelper(
             return false
         }
 
-        val result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
+        val result = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
             client.deleteFile(pathInfo.fileId)
         }
 
@@ -58,10 +58,11 @@ class CloudToCloudTransferHelper(
         Timber.d("copyCloudToCloud: $sourcePath -> $destPath (overwrite=$overwrite)")
         val sourceInfo = cloudPathParser.parseCloudPath(sourcePath)
         val destInfo = cloudPathParser.parseCloudPath(destPath)
-        return if (sourceInfo == null || destInfo == null || isSameCloudTarget(sourceInfo, destInfo)) {
+        val sameAccount = sourceInfo != null && destInfo != null && sameProviderAndAccount(sourceInfo, destInfo)
+        return if (sourceInfo == null || destInfo == null || isSameCloudTarget(sourceInfo, destInfo, sameAccount)) {
             Timber.w("copyCloudToCloud: invalid or same-folder target ($sourcePath -> $destPath)")
             null
-        } else if (sourceInfo.provider == destInfo.provider) {
+        } else if (sameAccount) {
             copySameProvider(sourceInfo, destInfo, overwrite)
         } else {
             copyCrossProvider(sourcePath, sourceInfo, destInfo, overwrite)
@@ -73,7 +74,7 @@ class CloudToCloudTransferHelper(
         destInfo: CloudPathParser.CloudPathInfo,
         overwrite: Boolean
     ): String? {
-        val result = cloudAuthHelper.executeWithAutoReauth(sourceInfo.provider) { client ->
+        val result = cloudAuthHelper.executeWithAutoReauth(sourceInfo) { client ->
             val sourceName = sourceDisplayNameOrNull(client, sourceInfo)
             val destFolderId = destInfo.folderId ?: "root"
             val refusal = if (overwrite) null else targetNameRefusal(client, sourceName, sourceInfo, destFolderId)
@@ -82,7 +83,7 @@ class CloudToCloudTransferHelper(
         return when (result) {
             is CloudResult.Success -> {
                 Timber.i("copyCloudToCloud: SUCCESS - native copy")
-                "cloud://${destInfo.provider}/${result.data.path}"
+                CloudLocations.format(destInfo.provider, destInfo.accountKey, result.data.path)
             }
             is CloudResult.Error -> {
                 Timber.e("copyCloudToCloud: Native copy FAILED - ${result.message}")
@@ -101,9 +102,9 @@ class CloudToCloudTransferHelper(
         destInfo: CloudPathParser.CloudPathInfo,
         overwrite: Boolean
     ): String? {
-        Timber.d("copyCloudToCloud: Cross-provider copy via temp file")
-        val sourceClient = cloudAuthHelper.getCloudClient(sourceInfo.provider)
-        val destClient = cloudAuthHelper.getCloudClient(destInfo.provider)
+        Timber.d("copyCloudToCloud: Cross-provider or cross-account copy via temp file")
+        val sourceClient = cloudAuthHelper.getCloudClient(sourceInfo)
+        val destClient = cloudAuthHelper.getCloudClient(destInfo)
         if (sourceClient == null || destClient == null) return null
 
         val fileName = sourceDisplayNameOrNull(sourceClient, sourceInfo)
@@ -148,7 +149,7 @@ class CloudToCloudTransferHelper(
             when (uploadResult) {
                 is CloudResult.Success -> {
                     Timber.i("copyCloudToCloud: SUCCESS - ${tempFile.length()} bytes copied between providers")
-                    "cloud://${destInfo.provider}/${uploadResult.data.path}"
+                    CloudLocations.format(destInfo.provider, destInfo.accountKey, uploadResult.data.path)
                 }
                 is CloudResult.Error -> {
                     Timber.e("copyCloudToCloud: Upload FAILED - ${uploadResult.message}")
@@ -207,13 +208,14 @@ class CloudToCloudTransferHelper(
         Timber.d("moveCloudToCloud: $sourcePath -> $destPath (overwrite=$overwrite)")
         val sourceInfo = cloudPathParser.parseCloudPath(sourcePath)
         val destInfo = cloudPathParser.parseCloudPath(destPath)
+        val sameAccount = sourceInfo != null && destInfo != null && sameProviderAndAccount(sourceInfo, destInfo)
         return when {
-            sourceInfo == null || destInfo == null || isSameCloudTarget(sourceInfo, destInfo) -> {
+            sourceInfo == null || destInfo == null || isSameCloudTarget(sourceInfo, destInfo, sameAccount) -> {
                 Timber.w("moveCloudToCloud: invalid or same-folder target ($sourcePath -> $destPath)")
                 null
             }
-            sourceInfo.provider != destInfo.provider -> {
-                Timber.w("moveCloudToCloud: Cross-provider move not supported, fallback to copy+delete")
+            !sameAccount -> {
+                Timber.w("moveCloudToCloud: cross-provider or cross-account, fallback to copy+delete")
                 val copied = copyCloudToCloud(sourcePath, destPath, overwrite)
                 if (copied != null && deleteFromCloud(sourcePath)) copied else null
             }
@@ -228,7 +230,7 @@ class CloudToCloudTransferHelper(
         destInfo: CloudPathParser.CloudPathInfo,
         overwrite: Boolean
     ): String? {
-        val result = cloudAuthHelper.executeWithAutoReauth(sourceInfo.provider) { client ->
+        val result = cloudAuthHelper.executeWithAutoReauth(sourceInfo) { client ->
             val destFolderId = destInfo.folderId ?: "root"
             val refusal = if (overwrite) {
                 null
@@ -240,7 +242,7 @@ class CloudToCloudTransferHelper(
         return when (result) {
             is CloudResult.Success -> {
                 Timber.i("moveCloudToCloud: SUCCESS - native move")
-                "cloud://${destInfo.provider}/${result.data.path}"
+                CloudLocations.format(destInfo.provider, destInfo.accountKey, result.data.path)
             }
             is CloudResult.Error -> {
                 Timber.w("moveCloudToCloud: Native move failed (${result.message}), fallback to copy+delete")
@@ -254,11 +256,19 @@ class CloudToCloudTransferHelper(
         }
     }
 
-    private fun isSameCloudTarget(
+    private suspend fun sameProviderAndAccount(
         sourceInfo: CloudPathParser.CloudPathInfo,
         destInfo: CloudPathParser.CloudPathInfo
+    ): Boolean = sourceInfo.provider == destInfo.provider &&
+        cloudAuthHelper.ownerAccount(sourceInfo).isSameAccountAs(cloudAuthHelper.ownerAccount(destInfo))
+
+    /** Equal paths name one folder only inside one account; two accounts' equal paths are different folders. */
+    private fun isSameCloudTarget(
+        sourceInfo: CloudPathParser.CloudPathInfo,
+        destInfo: CloudPathParser.CloudPathInfo,
+        sameAccount: Boolean
     ): Boolean = when {
-        sourceInfo.provider != destInfo.provider -> false
+        sourceInfo.provider != destInfo.provider || !sameAccount -> false
         sourceInfo.fileId == destInfo.fileId -> true
         sourceInfo.provider == CloudProvider.DROPBOX -> {
             val srcParent = sourceInfo.fileId.substringBeforeLast('/', "")

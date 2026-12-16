@@ -114,5 +114,9 @@ class SystemInfoExpansionStateTest {
         override fun setExpanded(key: String, expanded: Boolean) {
             values[key] = expanded
         }
+
+        override fun clearKeysWithPrefix(prefix: String) {
+            values.keys.removeAll { it.startsWith(prefix) }
+        }
     }
 }

@@ -442,6 +442,7 @@ data class AppSettings(
     val launcherScreenCount: Int get() = launcher.screenCount
     val launcherShowScreenNumber: Boolean get() = launcher.showScreenNumber
     val launcherTaskbarPlacement: String get() = launcher.taskbarPlacement
+    val launcherTaskbarPlacementLandscape: String get() = launcher.taskbarPlacementLandscape
     val launcherTaskbarRows: Int get() = launcher.taskbarRows
     val launcherTaskbarShowRecents: Boolean get() = launcher.taskbarShowRecents
     val launcherTaskbarShowPinned: Boolean get() = launcher.taskbarShowPinned
@@ -494,6 +495,9 @@ data class AppSettings(
     val launcherStepsResetCount: Long get() = launcher.stepsResetCount
     val launcherStepsResetTimestamp: Long get() = launcher.stepsResetTimestamp
     val launcherAnimationPalette: String get() = launcher.animationPalette
+    val launcherCaptionSize: String get() = launcher.captionSize
+    val launcherSingleLineCaptions: Boolean get() = launcher.singleLineCaptions
+    val launcherStrongFocusFrame: Boolean get() = launcher.strongFocusFrame
 
     // S4547: the program group moved into [programs] for the same ceiling as [launcher]; these keep
     // every `settings.<name>` read valid, and a write goes through [withPrograms].
@@ -597,6 +601,18 @@ data class AppSettings(
          * desktop without being asked.
          */
         const val DEFAULT_LAUNCHER_SHOW_SCREEN_NUMBER: Boolean = false
+
+        /** FMSAND-5684: selectable launcher shortcut caption size tokens in settings-row order. */
+        const val LAUNCHER_CAPTION_SIZE_DEFAULT = "DEFAULT"
+        const val LAUNCHER_CAPTION_SIZE_LARGE = "LARGE"
+        const val LAUNCHER_CAPTION_SIZE_EXTRA_LARGE = "EXTRA_LARGE"
+        const val DEFAULT_LAUNCHER_CAPTION_SIZE = LAUNCHER_CAPTION_SIZE_DEFAULT
+
+        val LAUNCHER_CAPTION_SIZE_OPTIONS = listOf(
+            LAUNCHER_CAPTION_SIZE_DEFAULT,
+            LAUNCHER_CAPTION_SIZE_LARGE,
+            LAUNCHER_CAPTION_SIZE_EXTRA_LARGE,
+        )
 
         /**
          * S2730: the intensity a slider may write.
@@ -704,6 +720,9 @@ data class AppSettings(
             LAUNCHER_TASKBAR_PLACEMENT_LEFT,
             LAUNCHER_TASKBAR_PLACEMENT_RIGHT,
         )
+
+        /** FMSAND-5683: default landscape taskbar edge moves the bar to the side on fresh installs. */
+        const val DEFAULT_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE = LAUNCHER_TASKBAR_PLACEMENT_RIGHT
 
         /**
          * S3131: one row - the pre-S3131 taskbar, so an update moves nobody's bar until they ask.

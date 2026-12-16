@@ -79,12 +79,17 @@ class DeviceExchangeDirectoryWatcher @Inject constructor(
                     ExchangeBroadcastDiagnostics.logDirectory(fresh.directory)
                     state = fresh
                     out.send(fresh.directory)
+                    receivers.onLentEnvelope(entry, envelope)
                 }
                 DeviceExchangeEnvelope.TYPE_CHANGED -> state = onChanged(session, state, envelope, out)
-                DeviceExchangeEnvelope.TYPE_REFUSED -> throw DeviceExchangeRefusedException(
-                    envelope.string(DeviceExchangeEnvelope.KEY_REASON) ?: DeviceExchangeAccountClient.REASON_UNKNOWN
-                )
-                else -> receivers.deliver(entry, envelope)
+                DeviceExchangeEnvelope.TYPE_REFUSED -> if (!receivers.onLentEnvelope(entry, envelope)) {
+                    throw DeviceExchangeRefusedException(
+                        envelope.string(DeviceExchangeEnvelope.KEY_REASON) ?: DeviceExchangeAccountClient.REASON_UNKNOWN
+                    )
+                }
+                else -> if (!receivers.onLentEnvelope(entry, envelope)) {
+                    receivers.deliver(entry, envelope)
+                }
             }
             envelope = session.receive()
         }

@@ -98,4 +98,12 @@ class WearMiniAppPreferencesImpl @Inject constructor(
     override suspend fun setTouristTrip(value: String?) {
         writeNullableString(WearPreferenceKeys.TOURIST_TRIP, value)
     }
+
+    override val hikingSnapshot: Flow<String?> = store.data.map { prefs ->
+        prefs[WearPreferenceKeys.HIKING_SNAPSHOT]
+    }
+
+    override suspend fun setHikingSnapshot(value: String?) {
+        writeNullableString(WearPreferenceKeys.HIKING_SNAPSHOT, value)
+    }
 }

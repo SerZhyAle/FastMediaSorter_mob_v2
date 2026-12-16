@@ -25,6 +25,7 @@ class PlaceLauncherShortcutTilesUseCaseTest {
 
     private class FakeLauncherDesktopRepository(
         private val sectionExists: Boolean = true,
+        private val seededLandscape: Boolean = true,
     ) : LauncherDesktopRepository {
         val sectionPlacements = mutableListOf<LauncherCell>()
         val freeSlotPlacements = mutableListOf<LauncherCell>()
@@ -83,7 +84,7 @@ class PlaceLauncherShortcutTilesUseCaseTest {
         override suspend fun clearAll(): List<String> = emptyList()
         override suspend fun state(): LauncherDesktopState = LauncherDesktopState(
             seededPortrait = true,
-            seededLandscape = true,
+            seededLandscape = seededLandscape,
             columnsPortrait = 4,
             columnsLandscape = 6,
         )
@@ -188,6 +189,16 @@ class PlaceLauncherShortcutTilesUseCaseTest {
         assertTrue(placed)
         assertTrue(desktop.sectionPlacements.isEmpty())
         assertTrue(desktop.freeSlotPlacements.isEmpty())
+    }
+
+    @Test
+    fun `unseeded orientation is skipped so deferred measured seed stays eligible`() = runBlocking {
+        val desktop = FakeLauncherDesktopRepository(seededLandscape = false)
+
+        val placed = useCaseWith(desktop)(listOf(TARGET_ADD_RESOURCE))
+
+        assertTrue(placed)
+        assertEquals(listOf(LauncherOrientation.PORTRAIT), desktop.sectionPlacements.map { it.orientation })
     }
 
     private fun useCaseWith(desktop: LauncherDesktopRepository) =

@@ -18,10 +18,12 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledExc
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeSession
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeBroadcastPublication
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeControlRequestGate
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeGrantAudiences
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeKeepalivePacer
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeLocalFailureClassifier
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeNotesEnvelopes
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
 import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeCheckLadder
@@ -142,6 +144,12 @@ class SftpServerTunnelManager internal constructor(
     @Volatile
     private var receiving = false
 
+    @Volatile
+    private var managedIdentity: String? = null
+
+    @Volatile
+    private var pendingOfflineReason: String? = null
+
     private val mutableControlEvents = MutableSharedFlow<DeviceExchangeEnvelope>(extraBufferCapacity = EVENT_BUFFER)
 
     private val mutableGranted = MutableStateFlow<Set<String>>(emptySet())
@@ -185,11 +193,28 @@ class SftpServerTunnelManager internal constructor(
     @Synchronized
     fun start(localPort: Int, hosts: List<String>) {
         share = ShareTarget(localPort, hosts)
+        pendingOfflineReason = null
         syncActiveProducerLocked()
         // No farewell on a restart: the new control stream replaces the old one on the server (7.3) and sends
         // the same records again, which a late unpublish on the old stream could undo.
         detachLocked(farewell = false)
         job = appScope.launch(ioDispatcher) { run() }
+    }
+
+    /** Returns the live control stream or connecting state for [identity]. */
+    fun lookupControl(identity: String): LiveControlLookup {
+        val control = live.get()
+        if (control != null && control.entry?.identity == identity) {
+            return LiveControlLookup.Live(control.requestGate)
+        }
+        val active = synchronized(this) {
+            (share != null || broadcast != null || receiving) && job?.isActive == true
+        }
+        return if (active && managedIdentity == identity) {
+            LiveControlLookup.Connecting
+        } else {
+            LiveControlLookup.None
+        }
     }
 
     /** The entry of the welcomed control stream; null while none is. */
@@ -217,14 +242,18 @@ class SftpServerTunnelManager internal constructor(
         val moved = on && idle && live.get()?.entry?.let { it.identity != outgoingIdentity } == true
         if (receiving == on && !moved) return
         receiving = on
+        if (on) managedIdentity = outgoingIdentity
         when {
             moved -> {
                 detachLocked(farewell = false)
                 job = appScope.launch(ioDispatcher) { run() }
             }
             on && job?.isActive != true -> job = appScope.launch(ioDispatcher) { run() }
-            !on && idle ->
-                detachLocked(farewell = true)?.let { left -> appScope.launch(ioDispatcher) { farewell(left) } }
+            !on && idle -> {
+                val reason = pendingOfflineReason
+                pendingOfflineReason = null
+                detachLocked(farewell = true)?.let { left -> appScope.launch(ioDispatcher) { farewell(left, reason) } }
+            }
         }
     }
 
@@ -268,16 +297,22 @@ class SftpServerTunnelManager internal constructor(
      */
     @Synchronized
     fun stop(offlineReason: String? = null) {
+        val hadShare = share != null
         share = null
         syncActiveProducerLocked()
         if (broadcast == null && !receiving) {
+            val reason = offlineReason ?: pendingOfflineReason
+            pendingOfflineReason = null
             detachLocked(farewell = true)?.let { left ->
-                appScope.launch(ioDispatcher) { farewell(left, offlineReason) }
+                appScope.launch(ioDispatcher) { farewell(left, reason) }
             }
             return
         }
         mutableState.value = SftpTunnelState.Off
-        if (offlineReason == null) {
+        if (offlineReason != null) {
+            pendingOfflineReason = offlineReason
+        } else if (hadShare) {
+            pendingOfflineReason = null
             live.get()?.let { control -> appScope.launch(ioDispatcher) { unpublish(control) } }
         }
     }
@@ -291,6 +326,7 @@ class SftpServerTunnelManager internal constructor(
         val left = synchronized(this) {
             share = null
             broadcast = null
+            pendingOfflineReason = null
             syncActiveProducerLocked()
             mutableWire.value = BroadcastWire.None
             detachLocked(farewell = true)
@@ -308,6 +344,7 @@ class SftpServerTunnelManager internal constructor(
         var left: Detached? = null
         val control = synchronized(this) {
             share = null
+            pendingOfflineReason = null
             syncActiveProducerLocked()
             if (broadcast == null && !receiving) {
                 left = detachLocked(farewell = true)
@@ -391,7 +428,10 @@ class SftpServerTunnelManager internal constructor(
         job?.cancel()
         job = null
         mutableLiveDirectory.value = null
-        val control = live.getAndSet(null)?.takeIf { farewell }
+        val activeControl = live.getAndSet(null)
+        activeControl?.requestGate?.close()
+        if (share == null && broadcast == null && !receiving) managedIdentity = null
+        val control = activeControl?.takeIf { farewell }
         val left = if (control == null) {
             closeAll()
             null
@@ -430,7 +470,13 @@ class SftpServerTunnelManager internal constructor(
                     if (outcome.wasWelcomed && outcome.stableSession) {
                         backoffMs = INITIAL_BACKOFF_MS
                         Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
-                        val woken = awaitBackoffOrWake(backoffMs, wakeToken())
+                        val woken = awaitTunnelBackoffOrWake(
+                            backoffMs,
+                            wakeToken(),
+                            internetAvailable,
+                            manualWake,
+                            networkReconnectSignal,
+                        )
                         backoffMs = if (woken) INITIAL_BACKOFF_MS else (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
                     } else if (!outcome.wasWelcomed && wakeToken() != wakeBefore) {
                         backoffMs = INITIAL_BACKOFF_MS
@@ -438,7 +484,13 @@ class SftpServerTunnelManager internal constructor(
                     } else {
                         val sinceToken = if (outcome.wasWelcomed) wakeToken() else wakeBefore
                         Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
-                        val woken = awaitBackoffOrWake(backoffMs, sinceToken)
+                        val woken = awaitTunnelBackoffOrWake(
+                            backoffMs,
+                            sinceToken,
+                            internetAvailable,
+                            manualWake,
+                            networkReconnectSignal,
+                        )
                         backoffMs = if (woken) INITIAL_BACKOFF_MS else (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
                     }
                 }
@@ -449,23 +501,6 @@ class SftpServerTunnelManager internal constructor(
 
     private fun wakeToken(): Long = manualWake.value + networkReconnectSignal.value
 
-    // End backoff early if connectivity drops (so the outer loop pauses until online) or if a foreground/network
-    // wake arrives (so backoff resets and the stream reopens immediately).
-    private suspend fun awaitBackoffOrWake(backoffMs: Long, sinceToken: Long): Boolean {
-        val woken = withTimeoutOrNull(backoffMs) {
-            merge(
-                internetAvailable.filter { !it }.map { false },
-                manualWake.combine(networkReconnectSignal) { manual, net -> manual + net }
-                    .filter { it != sinceToken }
-                    .map { true },
-            ).first()
-        }
-        if (woken == true) {
-            Timber.i("SftpServerTunnelManager: backoff interrupted by foreground/network wake, reopening now")
-        }
-        return woken == true
-    }
-
     private suspend fun attempt(tunnels: CoroutineScope): SessionOutcome {
         val target = share
         val producer = target?.let { source.producer() }
@@ -474,16 +509,24 @@ class SftpServerTunnelManager internal constructor(
         val nothingToSend = record == null && broadcast == null && !receiving
         return when {
             entry == null -> {
+                managedIdentity = null
                 mutableStreamHealth.value = null
                 SessionOutcome(terminalState = SftpTunnelState.Off)
             }
             // Publishing off with no broadcast is final; a share whose host key is not ready yet is retried.
             nothingToSend && producer == null -> {
+                managedIdentity = null
                 mutableStreamHealth.value = null
                 SessionOutcome(terminalState = SftpTunnelState.Off)
             }
-            nothingToSend -> SessionOutcome()
-            else -> session(tunnels, entry, record, target?.localPort)
+            nothingToSend -> {
+                managedIdentity = null
+                SessionOutcome()
+            }
+            else -> {
+                managedIdentity = entry.identity
+                session(tunnels, entry, record, target?.localPort)
+            }
         }
     }
 
@@ -496,12 +539,21 @@ class SftpServerTunnelManager internal constructor(
         if (record != null) mutableState.value = SftpTunnelState.Connecting
         var failure: IOException? = null
         val session = openOrNull(entry) { failure = it }
-            ?: return openFailure(failure, record != null, entry.identity)
+            ?: return classifyOpenFailure(
+                failure = failure,
+                sharing = record != null,
+                identity = entry.identity,
+                hasBroadcast = broadcast != null,
+                mutableWire = mutableWire,
+                mutableState = mutableState,
+                mutableStreamHealth = mutableStreamHealth,
+            )
         track(session.connection)
         val control = LiveControl(session)
         return try {
             serve(tunnels, control, entry, record, sharePort)
         } finally {
+            control.requestGate.close()
             if (live.compareAndSet(control, null)) mutableLiveDirectory.value = null
             close(session.connection)
         }
@@ -517,51 +569,14 @@ class SftpServerTunnelManager internal constructor(
         null
     }
 
-    private fun openFailure(failure: IOException?, sharing: Boolean, identity: String): SessionOutcome {
-        // A refusal reports its own row in refusal(); every other failure is one of the local rows of item CZ.
-        if (broadcast != null && failure !is DeviceExchangeRefusedException) {
-            mutableWire.value = BroadcastWire.Failed(
-                if (failure is DeviceExchangeNotEnrolledException) {
-                    ExchangeMessage.ofWire(ExchangeMessage.REASON_NOT_ENROLLED)
-                } else {
-                    ExchangeLocalFailureClassifier.of(failure).message
-                },
-            )
-        }
-        return when (failure) {
-            is DeviceExchangeNotEnrolledException -> {
-                val refused = ExchangeStreamHealth.Refused(ExchangeMessage.REASON_NOT_ENROLLED)
-                mutableStreamHealth.value = identity to refused
-                SessionOutcome(terminalState = SftpTunnelState.Off)
-            }
-            is DeviceExchangeRefusedException -> refusal(failure.reason, identity)
-            is ExchangeCertificateUntrustedException, is ExchangeCertificateChangedException -> {
-                Timber.w(failure, "SftpServerTunnelManager: exchange certificate refused")
-                mutableStreamHealth.value = identity to ExchangeStreamHealth.CertificateChanged
-                SessionOutcome(terminalState = SftpTunnelState.CertificateChanged)
-            }
-            else -> {
-                logUnreachableFailure(failure)
-                mutableStreamHealth.value = identity to ExchangeStreamHealth.Unreachable(
-                    ExchangeLocalFailureClassifier.of(failure)
-                )
-                if (sharing) mutableState.value = SftpTunnelState.Unreachable
-                SessionOutcome()
-            }
-        }
-    }
-
-    // Item DU: every refusal ends the session and with it the announcement, so a live broadcast shows its row
-    // until the next welcome announces it again.
-    private fun refusal(reason: String?, identity: String): SessionOutcome {
-        val refused = SftpTunnelState.Refused(reason ?: DeviceExchangeAccountClient.REASON_UNKNOWN)
-        Timber.w("SftpServerTunnelManager: exchange server refused (%s)", refused.reason)
-        if (broadcast != null) mutableWire.value = BroadcastWire.Failed(ExchangeMessage.ofWire(refused.reason))
-        mutableState.value = refused
-        mutableStreamHealth.value = identity to ExchangeStreamHealth.Refused(refused.reason)
-        // A dead token or a foreign id stays wrong on every retry; the other reasons are transient.
-        return SessionOutcome(terminalState = refused.takeIf { it.reason in PERMANENT_REFUSALS })
-    }
+    private fun refusal(reason: String?, identity: String): SessionOutcome = recordRefusal(
+        reason = reason,
+        identity = identity,
+        hasBroadcast = broadcast != null,
+        mutableWire = mutableWire,
+        mutableState = mutableState,
+        mutableStreamHealth = mutableStreamHealth,
+    )
 
     private suspend fun serve(
         tunnels: CoroutineScope,
@@ -598,9 +613,6 @@ class SftpServerTunnelManager internal constructor(
             live.set(control)
             mutableStreamHealth.value = entry.identity to ExchangeStreamHealth.Connected
             if (control.serverSeals) mutableLiveDirectory.value = TunnelDirectory(entry.identity, null)
-            // DEVICE-EXCHANGE 1.13 item FM: a connected entry is a moment the notes sync runs; the welcome marker
-            // is how the flow's collectors learn of it, as no envelope of the stream says so.
-            mutableControlEvents.tryEmit(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
             // 27 item DI: the box follows the account's devices, so the stream watches them like a directory surface.
             if (control.serverSeals) {
                 sendQuietly(session, LIST)
@@ -615,6 +627,9 @@ class SftpServerTunnelManager internal constructor(
             if (record == null && !control.serverSeals && !started) {
                 sendQuietly(session, KEEPALIVE)
             }
+            // DEVICE-EXCHANGE 1.13 item FM: emit welcome marker after initial control writes so downstream
+            // coordinators reuse this stream without racing initial LIST/PUBLISH frames.
+            mutableControlEvents.tryEmit(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_WELCOME))
             var envelope = session.receive()
             var refusedHere = false
             while (envelope != null) {
@@ -677,7 +692,10 @@ class SftpServerTunnelManager internal constructor(
             DeviceExchangeEnvelope.TYPE_CHANGED -> follow(tunnels, control, entry, envelope)
             in FORWARDED_TYPES -> {
                 mutableControlEvents.tryEmit(envelope)
-                if (envelope.type == DeviceExchangeEnvelope.TYPE_DIRECTORY) follow(tunnels, control, entry, envelope)
+                if (envelope.type == DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+                    control.requestGate.onEnvelope(envelope)
+                    follow(tunnels, control, entry, envelope)
+                }
             }
             DeviceExchangeEnvelope.TYPE_OPEN -> envelope.string(DeviceExchangeAccountClient.KEY_TUNNEL_ID)?.let { id ->
                 val port = tunnelPort(envelope, sharePort)
@@ -693,6 +711,9 @@ class SftpServerTunnelManager internal constructor(
                     }
                 }
             }
+            else -> {
+                control.requestGate.onEnvelope(envelope)
+            }
         }
         return null
     }
@@ -701,17 +722,21 @@ class SftpServerTunnelManager internal constructor(
     // the oldest one; ending the session for it would reconnect and be refused again in a loop.
     private fun refusedOn(control: LiveControl, envelope: DeviceExchangeEnvelope, identity: String): SessionOutcome? {
         val reason = envelope.string(DeviceExchangeEnvelope.KEY_REASON)
+        if (reason in ExchangeControlRequestGate.SESSION_FATAL_REFUSALS) {
+            return refusal(reason, identity)
+        }
         // The stream stays up and the announcer starts again under a new id; enroll and publish keep the
         // permanent handling of PERMANENT_REFUSALS.
         val collided = reason == DeviceExchangeEnvelope.REASON_ID_COLLISION && control.dropCollidedStart(mutableWire)
         val grant = control.takeIf { !collided && reason in GRANT_REFUSALS }?.oldestUnanswered()
         return when {
             collided -> null.also { Timber.w("SftpServerTunnelManager: broadcast id held by another device") }
-            grant == null -> refusal(reason, identity)
-            else -> null.also {
+            grant != null -> null.also {
                 if (grant.broadcast) broadcastGrants.markRefusedPending()
                 Timber.w("SftpServerTunnelManager: grant refused (%s)", reason)
             }
+            control.requestGate.onEnvelope(envelope) -> null
+            else -> refusal(reason, identity)
         }
     }
 
@@ -818,6 +843,95 @@ class SftpServerTunnelManager internal constructor(
 
 private val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
 private val NO_SIGNAL: StateFlow<Long> = MutableStateFlow(0L)
+
+// End backoff early if connectivity drops or a foreground/network wake arrives.
+private suspend fun awaitTunnelBackoffOrWake(
+    backoffMs: Long,
+    sinceToken: Long,
+    internetAvailable: StateFlow<Boolean>,
+    manualWake: MutableStateFlow<Long>,
+    networkReconnectSignal: StateFlow<Long>,
+): Boolean {
+    val woken = withTimeoutOrNull(backoffMs) {
+        merge(
+            internetAvailable.filter { !it }.map { false },
+            manualWake.combine(networkReconnectSignal) { manual, net -> manual + net }
+                .filter { it != sinceToken }
+                .map { true },
+        ).first()
+    }
+    if (woken == true) {
+        Timber.i("SftpServerTunnelManager: backoff interrupted by foreground/network wake, reopening now")
+    }
+    return woken == true
+}
+
+@Suppress("LongParameterList")
+private fun classifyOpenFailure(
+    failure: IOException?,
+    sharing: Boolean,
+    identity: String,
+    hasBroadcast: Boolean,
+    mutableWire: MutableStateFlow<SftpServerTunnelManager.BroadcastWire>,
+    mutableState: MutableStateFlow<SftpTunnelState>,
+    mutableStreamHealth: MutableStateFlow<Pair<String, ExchangeStreamHealth>?>,
+): SessionOutcome {
+    if (hasBroadcast && failure !is DeviceExchangeRefusedException) {
+        mutableWire.value = SftpServerTunnelManager.BroadcastWire.Failed(
+            if (failure is DeviceExchangeNotEnrolledException) {
+                ExchangeMessage.ofWire(ExchangeMessage.REASON_NOT_ENROLLED)
+            } else {
+                ExchangeLocalFailureClassifier.of(failure).message
+            },
+        )
+    }
+    return when (failure) {
+        is DeviceExchangeNotEnrolledException -> {
+            mutableStreamHealth.value = identity to ExchangeStreamHealth.Refused(ExchangeMessage.REASON_NOT_ENROLLED)
+            SessionOutcome(terminalState = SftpTunnelState.Off)
+        }
+        is DeviceExchangeRefusedException -> recordRefusal(
+            failure.reason,
+            identity,
+            hasBroadcast,
+            mutableWire,
+            mutableState,
+            mutableStreamHealth,
+        )
+        is ExchangeCertificateUntrustedException, is ExchangeCertificateChangedException -> {
+            Timber.w(failure, "SftpServerTunnelManager: exchange certificate refused")
+            mutableStreamHealth.value = identity to ExchangeStreamHealth.CertificateChanged
+            SessionOutcome(terminalState = SftpTunnelState.CertificateChanged)
+        }
+        else -> {
+            logUnreachableFailure(failure)
+            mutableStreamHealth.value = identity to ExchangeStreamHealth.Unreachable(
+                ExchangeLocalFailureClassifier.of(failure)
+            )
+            if (sharing) mutableState.value = SftpTunnelState.Unreachable
+            SessionOutcome()
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun recordRefusal(
+    reason: String?,
+    identity: String,
+    hasBroadcast: Boolean,
+    mutableWire: MutableStateFlow<SftpServerTunnelManager.BroadcastWire>,
+    mutableState: MutableStateFlow<SftpTunnelState>,
+    mutableStreamHealth: MutableStateFlow<Pair<String, ExchangeStreamHealth>?>,
+): SessionOutcome {
+    val refused = SftpTunnelState.Refused(reason ?: DeviceExchangeAccountClient.REASON_UNKNOWN)
+    Timber.w("SftpServerTunnelManager: exchange server refused (%s)", refused.reason)
+    if (hasBroadcast) {
+        mutableWire.value = SftpServerTunnelManager.BroadcastWire.Failed(ExchangeMessage.ofWire(refused.reason))
+    }
+    mutableState.value = refused
+    mutableStreamHealth.value = identity to ExchangeStreamHealth.Refused(refused.reason)
+    return SessionOutcome(terminalState = refused.takeIf { it.reason in PERMANENT_REFUSALS })
+}
 
 // Closes a blocked internet-routed socket immediately when all internet transports vanish; LAN routes stay open.
 private fun launchInternetLossWatch(
@@ -1126,6 +1240,8 @@ private class LiveControl(
     val session: DeviceExchangeSession,
     val connectedSinceMillis: Long = System.currentTimeMillis(),
 ) {
+    val requestGate = ExchangeControlRequestGate(session)
+
     @Volatile
     var resourceId: String? = null
 

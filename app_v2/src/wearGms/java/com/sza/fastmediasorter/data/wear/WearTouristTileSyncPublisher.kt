@@ -34,6 +34,7 @@ class WearTouristTileSyncPublisher @Inject constructor(
                 sentAt = now,
                 data = gson.toJson(payload).toByteArray(Charsets.UTF_8),
             )
+            Timber.d("FMSAND-5668: phone publishing tile config hidden=${config.hiddenNames.size}")
             wearableRepository.putEnvelopeDataItem(WearDataLayerPaths.TOURIST_TILES_FROM_PHONE, envelope)
         }.onFailure { e ->
             e.rethrowIfCancellation()

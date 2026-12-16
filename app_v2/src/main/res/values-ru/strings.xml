@@ -2744,7 +2744,7 @@
     <string name="launcher_edit_resize_hint_drag">Потяните за этот угол, чтобы изменить размер гаджета.</string>
     <string name="launcher_edit_kind_action">Действие лаунчера</string>
     <string name="launcher_settings_reset_title">Сброс настроек лаунчера</string>
-    <string name="launcher_settings_reset_message">Настройки системного лаунчера будут сброшены до значений по умолчанию. Рабочий стол, закреплённые значки и обои вернутся к тому виду, который был сразу после установки. Остальные данные приложения не затрагиваются.</string>
+    <string name="launcher_settings_reset_message">Настройки системного лаунчера будут сброшены до значений по умолчанию. Рабочий стол и обои вернутся к виду после установки, а закреплённые на панели задач значки сохранятся. Остальные данные приложения не затрагиваются.</string>
     <string name="launcher_settings_reset_success">Настройки лаунчера сброшены до умолчаний</string>
     <string name="launcher_settings_reset_failed">Не удалось сбросить настройки лаунчера. Ничего не изменилось - попробуйте ещё раз.</string>
     <string name="launcher_add_cell">Добавить</string>
@@ -3173,7 +3173,7 @@
     <string name="cast_cropping_stereo">Готовим копию для одного глаза..</string>
     <string name="cast_crop_skipped_long">Видео слишком длинное для обрезки. Транслируем весь кадр.</string>
     <string name="dialog_slideshow_settings_tvIntervalValue_text">5s</string>
-    <string name="launcher_settings_taskbar_placement_title">Расположение панели задач</string>
+    <string name="launcher_settings_taskbar_placement_title">Расположение панели задач (портрет)</string>
     <string name="launcher_settings_taskbar_placement_bottom">Снизу</string>
     <string name="launcher_settings_taskbar_placement_top">Сверху</string>
     <string name="camera_aspect_full_screen">На весь экран</string>
@@ -5309,4 +5309,19 @@
         <item quantity="many">Скрыто %1$d плиток - Настроить</item>
         <item quantity="other">Скрыто %1$d плиток - Настроить</item>
     </plurals>
+    <string name="wear_face_slot_section_hiking_readings">Туристические показания</string>
+    <string name="wear_face_slot_opt_hike_sun">Закат / восход</string>
+    <string name="wear_face_slot_opt_hike_pressure">Давление</string>
+    <string name="wear_face_slot_opt_hike_altitude">Высота</string>
+    <string name="wear_face_slot_behavior_hiking">Показывает значок и текущее показание - нажатие открывает «Турист» на нём</string>
+    <string name="wear_face_slot_opt_hike_trip_distance">Пройдено</string>
+    <string name="launcher_settings_taskbar_placement_landscape_title">Расположение панели задач (альбом)</string>
+    <string name="launcher_settings_caption_size_title">Размер подписей плиток</string>
+    <string name="launcher_settings_caption_size_default">Обычный</string>
+    <string name="launcher_settings_caption_size_large">Крупный</string>
+    <string name="launcher_settings_caption_size_extra_large">Очень крупный</string>
+    <string name="launcher_settings_single_line_captions_title">Подписи плиток в одну строку</string>
+    <string name="launcher_settings_single_line_captions_subtitle">Сокращать длинные названия плиток до одной строки</string>
+    <string name="launcher_settings_strong_focus_frame_title">Яркая рамка фокуса</string>
+    <string name="launcher_settings_strong_focus_frame_subtitle">Рисовать более толстую контрастную рамку вокруг выбранной плитки</string>
 </resources>

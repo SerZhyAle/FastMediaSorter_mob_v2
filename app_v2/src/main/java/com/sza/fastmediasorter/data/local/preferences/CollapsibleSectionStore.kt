@@ -16,6 +16,13 @@ interface CollapsibleSectionStore {
 
     fun setExpanded(key: String, expanded: Boolean)
 
+    /**
+     * Drops the stored state of every key starting with [prefix], so each of those sections reads its
+     * caller's default again. The namespace is shared by every screen, which is why the clear is scoped
+     * by prefix and never wipes the whole file.
+     */
+    fun clearKeysWithPrefix(prefix: String)
+
     companion object {
         /** One consolidated SharedPreferences namespace replacing the legacy per-screen files. */
         const val NAMESPACE = "collapsible_sections_state"
@@ -40,5 +47,15 @@ class SharedPreferencesCollapsibleSectionStore(context: Context) : CollapsibleSe
 
     override fun setExpanded(key: String, expanded: Boolean) {
         StrictModeHelper.allowDiskWrites { prefs.edit().putBoolean(key, expanded).apply() }
+    }
+
+    override fun clearKeysWithPrefix(prefix: String) {
+        val stale = StrictModeHelper.allowDiskReads { prefs.all.keys.filter { it.startsWith(prefix) } }
+        if (stale.isEmpty()) return
+        StrictModeHelper.allowDiskWrites {
+            val editor = prefs.edit()
+            stale.forEach { editor.remove(it) }
+            editor.apply()
+        }
     }
 }

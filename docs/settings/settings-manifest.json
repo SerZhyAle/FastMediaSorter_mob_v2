@@ -721,6 +721,16 @@
       "titleUk": "Керування та клавіші"
     },
     {
+      "key": "rowCustomizeTouristTiles",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Customize tiles",
+      "titleRu": "Настроить плитки",
+      "titleUk": "Налаштувати плитки"
+    },
+    {
       "key": "rowDefaultRememberFileList",
       "sectionId": "destinations",
       "destination": "OPERATIONS",
@@ -3466,9 +3476,19 @@
       "destination": "GENERAL",
       "layout": "dialog_launcher_settings",
       "kind": "DROPDOWN_ROW",
-      "titleEn": "Taskbar position",
-      "titleRu": "Расположение панели задач",
-      "titleUk": "Розташування панелі задач"
+      "titleEn": "Taskbar position (portrait)",
+      "titleRu": "Расположение панели задач (портрет)",
+      "titleUk": "Розташування панелі задач (портрет)"
+    },
+    {
+      "key": "rowLauncherTaskbarPlacementLandscape",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_settings",
+      "kind": "DROPDOWN_ROW",
+      "titleEn": "Taskbar position (landscape)",
+      "titleRu": "Расположение панели задач (альбом)",
+      "titleUk": "Розташування панелі задач (альбом)"
     },
     {
       "key": "rowLauncherTaskbarRows",
@@ -4609,6 +4629,16 @@
       "titleEn": "Streams",
       "titleRu": "Трансляции",
       "titleUk": "Трансляції"
+    },
+    {
+      "key": "wearTouristDayHikePreset",
+      "sectionId": "wear",
+      "destination": "MEDIA",
+      "layout": "wear_other_settings",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Tourist: Day hike preset",
+      "titleRu": "Турист: пресет «Дневной поход»",
+      "titleUk": "Турист: пресет «Денний похід»"
     },
     {
       "key": "wearViewMode",

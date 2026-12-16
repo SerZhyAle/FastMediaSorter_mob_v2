@@ -103,9 +103,7 @@ class CloudFileOperationHandlerTest {
         }
         return CloudFileOperationHandler(
             context = mockk(relaxed = true),
-            googleDriveClient = mockk(),
-            dropboxClient = mockk(),
-            oneDriveClient = mockk(),
+            cloudOperationStrategy = mockk(),
             smbClient = mockk(),
             sftpClient = mockk(),
             ftpClient = mockk(),

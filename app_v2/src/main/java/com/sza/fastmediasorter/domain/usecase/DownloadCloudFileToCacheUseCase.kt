@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.data.cloud.CloudAuthenticationHelper
+import com.sza.fastmediasorter.data.cloud.CloudLocations
 import com.sza.fastmediasorter.data.cloud.CloudPathParser
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
@@ -51,9 +52,9 @@ class DownloadCloudFileToCacheUseCase @Inject constructor(
         val destFile = fileCache.getCacheFile(cloudPath, fileSize)
         var completed = false
         try {
-            val resourceKey = "cloud://${pathInfo.provider}"
+            val resourceKey = "cloud://" + CloudLocations.authorityOf(pathInfo.provider.name, pathInfo.accountKey)
             val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
-            val result = cloudAuthHelper.get().executeWithAutoReauth(pathInfo.provider) { client ->
+            val result = cloudAuthHelper.get().executeWithAutoReauth(pathInfo) { client ->
                 BufferedOutputStream(destFile.outputStream(), bufferSize).use { out ->
                     client.downloadFile(pathInfo.fileId, out, null)
                 }

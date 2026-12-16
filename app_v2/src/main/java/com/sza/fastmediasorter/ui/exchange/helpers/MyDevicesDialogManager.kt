@@ -130,6 +130,7 @@ class MyDevicesDialogManager(
             .setOnDismissListener {
                 signInDialog = null
                 signInPanel = null
+                intake?.unbind()
                 intake = null
                 lastSignInState = null
                 if (!suppressSignInDismiss) {

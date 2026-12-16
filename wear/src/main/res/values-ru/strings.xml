@@ -1286,4 +1286,24 @@
     <string name="wear_tourist_sun_turn_back_by">Назад до %1$s (равный путь)</string>
     <string name="wear_tourist_sun_turn_back_past">Пора назад (%1$s, равный путь) - сумерки</string>
     <string name="wear_settings_tourist_day_hike_preset">Турист: пресет «Дневной поход»</string>
+    <string name="wear_server_clipboard_send_hint">Чтобы отправить фото, файл или запись на сервер, выберите «Отправить в..» у файла.</string>
+    <string name="wear_hiking_label_sun">Закат и восход</string>
+    <string name="wear_hiking_label_pressure">Давление</string>
+    <string name="wear_hiking_label_altitude">Высота</string>
+    <string name="wear_hiking_label_trip_distance">Дистанция похода</string>
+    <string name="wear_hiking_unavailable_short">н/д</string>
+    <string name="wear_hiking_polar_day_short">24ч</string>
+    <string name="wear_hiking_polar_night_short">0ч</string>
+    <string name="wear_hiking_sunset_a11y">Закат в %1$s</string>
+    <string name="wear_hiking_sunrise_a11y">Восход в %1$s</string>
+    <string name="wear_hiking_pressure_a11y">Давление %1$s</string>
+    <string name="wear_hiking_pressure_rising_a11y">Давление %1$s, растёт</string>
+    <string name="wear_hiking_pressure_steady_a11y">Давление %1$s, не меняется</string>
+    <string name="wear_hiking_pressure_falling_a11y">Давление %1$s, падает</string>
+    <string name="wear_hiking_pressure_unavailable_a11y">На этих часах нет барометра</string>
+    <string name="wear_hiking_altitude_a11y">Высота %1$s</string>
+    <string name="wear_hiking_altitude_approx_a11y">Примерная высота %1$s</string>
+    <string name="wear_hiking_trip_distance_a11y">Дистанция похода %1$s</string>
+    <string name="wear_hiking_no_fix_a11y">%1$s: место пока неизвестно. Нажмите, чтобы открыть Турист.</string>
+    <string name="wear_hiking_no_reading_a11y">%1$s: данных пока нет. Нажмите, чтобы открыть Турист.</string>
 </resources>

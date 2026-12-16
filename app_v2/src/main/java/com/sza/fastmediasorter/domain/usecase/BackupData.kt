@@ -389,7 +389,13 @@ data class BackupSettings(
         // default would switch off a charging hold the user had turned on.
         val keepScreenOnWhileCharging: Boolean? = null,
         // S5572: nullable for the same reason - a backup predating the opt-in toggle preserves the device's choice.
-        val offerIncomingLinksOnDesktop: Boolean? = null
+        val offerIncomingLinksOnDesktop: Boolean? = null,
+        // FMSAND-5683: nullable so pre-FMSAND-5683 backups keep the device's landscape taskbar edge.
+        val taskbarPlacementLandscape: String? = null,
+        // FMSAND-5684: nullable so pre-FMSAND-5684 backups keep the device's look choices.
+        val captionSize: String? = null,
+        val singleLineCaptions: Boolean? = null,
+        val strongFocusFrame: Boolean? = null,
     )
 
     /**

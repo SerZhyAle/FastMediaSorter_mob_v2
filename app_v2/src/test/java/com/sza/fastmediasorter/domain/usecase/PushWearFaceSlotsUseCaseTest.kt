@@ -138,6 +138,7 @@ class PushWearFaceSlotsUseCaseTest {
             "dest:VOICE_RECORDER", "dest:SYSTEM_INFO", "dest:WATER_FLASHLIGHT", "dest:MOTION_MONITOR",
             "dest:BODY_SENSOR", "dest:BLOOD_PRESSURE", "dest:BROADCAST", "dest:STOPWATCH", "dest:TOURIST",
             "dest:CLIPBOARD", "dest:SOS", "data:FAVOURITES_COUNT", "data:LAST_RESOURCE", "data:NOW_PLAYING",
+            "hike:SUN", "hike:PRESSURE", "hike:ALTITUDE", "hike:TRIP_DISTANCE",
             "sys:BATTERY", "sys:DATE", "sys:NEXT_ALARM", "sys:ALARMS", "sys:TIMER", "sys:SCREEN_OFF", "none",
         )
 

@@ -22,6 +22,8 @@ import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearMediaRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamChannelRepository
+import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristFocusRequests
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -79,7 +81,24 @@ private fun useCaseWith(
     debugToolsGate = debugToolsGate,
     prepareWearNetworkFilePlayback = prepareWearNetworkFilePlayback,
     wearMediaRepository = dagger.Lazy { wearMediaRepository },
-    selectedMediaManager = selectedMediaManager
+    selectedMediaManager = selectedMediaManager,
+    focusRequests = WearTouristFocusRequests(),
+)
+
+/** FMSAND-5669: a resolver whose focus holder the test reads back; no other collaborator is reached. */
+private fun touristResolver(
+    capabilities: WearRestrictedCapabilities,
+    focusRequests: WearTouristFocusRequests,
+) = ResolveWearLaunchAddressUseCase(
+    networkSourceRepository = dagger.Lazy { mockk<NetworkSourceRepository>() },
+    streamChannelRepository = mockk<WearStreamChannelRepository>(),
+    prepareWearStreamPlayback = mockk<PrepareWearStreamPlaybackUseCase>(),
+    prepareWearFilePlayback = mockk<PrepareWearFilePlaybackUseCase>(),
+    capabilities = capabilities,
+    prepareWearNetworkFilePlayback = mockk<PrepareWearNetworkFilePlaybackUseCase>(),
+    wearMediaRepository = dagger.Lazy { mockk<WearMediaRepository>() },
+    selectedMediaManager = mockk<SelectedMediaManager>(relaxed = true),
+    focusRequests = focusRequests,
 )
 
 class ResolveWearLaunchAddressUseCaseTest {
@@ -95,6 +114,28 @@ class ResolveWearLaunchAddressUseCaseTest {
                 useCase(WearLaunchTarget.Destination(id))
             )
         }
+    }
+
+    @Test
+    fun `a tourist focus opens Tourist and records the metric`() = runTest {
+        val focusRequests = WearTouristFocusRequests()
+        val resolver = touristResolver(FakeCapabilities(), focusRequests)
+
+        val resolved = resolver(WearLaunchTarget.TouristFocus(TouristMetricType.SUN_TIME))
+
+        assertEquals(WearLaunchAddress.Screen(WearDestinationId.TOURIST), resolved)
+        assertEquals(TouristMetricType.SUN_TIME, focusRequests.requests.value)
+    }
+
+    @Test
+    fun `a tourist focus in the store edition resolves to nothing and records nothing`() = runTest {
+        val focusRequests = WearTouristFocusRequests()
+        val resolver = touristResolver(FakeCapabilities(offersHealthFeatures = false), focusRequests)
+
+        val resolved = resolver(WearLaunchTarget.TouristFocus(TouristMetricType.SUN_TIME))
+
+        assertNull(resolved)
+        assertNull(focusRequests.requests.value)
     }
 
     @Test
@@ -171,7 +212,8 @@ class ResolveWearLaunchAddressUseCaseTest {
             debugToolsGate = WearDebugToolsGate.Enabled,
             prepareWearNetworkFilePlayback = mockk<PrepareWearNetworkFilePlaybackUseCase>(),
             wearMediaRepository = dagger.Lazy { mockk<WearMediaRepository>() },
-            selectedMediaManager = mockk<SelectedMediaManager>(relaxed = true)
+            selectedMediaManager = mockk<SelectedMediaManager>(relaxed = true),
+            focusRequests = WearTouristFocusRequests(),
         )
 
         val resolved = resolver(WearLaunchTarget.Open(WearTileTargetRef.Stream("https://radio.example/live")))
@@ -196,7 +238,8 @@ class ResolveWearLaunchAddressUseCaseTest {
             debugToolsGate = WearDebugToolsGate.Enabled,
             prepareWearNetworkFilePlayback = mockk<PrepareWearNetworkFilePlaybackUseCase>(),
             wearMediaRepository = dagger.Lazy { mockk<WearMediaRepository>() },
-            selectedMediaManager = mockk<SelectedMediaManager>(relaxed = true)
+            selectedMediaManager = mockk<SelectedMediaManager>(relaxed = true),
+            focusRequests = WearTouristFocusRequests(),
         )
 
         val resolved = resolver(WearLaunchTarget.Open(WearTileTargetRef.Stream("https://deleted.example/live")))

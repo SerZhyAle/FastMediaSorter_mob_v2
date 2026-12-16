@@ -193,6 +193,7 @@ class LauncherStarterLayoutRulesTest {
         // would have pushed that group to screen 1 unless DEFAULT_FIRST_SCREEN_SECTIONS rose with it.
         // This pins the resulting membership, which is what the S2309 behavioural assertions compose
         // against - a bump left out or overdone is a silent redesign of what a fresh desktop shows.
+        // FMSAND-5681 added PINNED_SHORTCUTS under the same constraint.
         val rule = LauncherStarterLayoutRules.ruleFor(
             LauncherScreenClass(LauncherScreenClass.Size.MEDIUM, LauncherScreenClass.Shape.WIDE),
         )
@@ -263,5 +264,50 @@ class LauncherStarterLayoutRulesTest {
         assertTrue(rule.sectionOrder.isNotEmpty())
         assertTrue(rule.firstScreenSections >= 1)
         assertTrue(rule.screenCount >= LauncherStarterLayoutRules.MIN_SCREEN_COUNT)
+    }
+
+    // -- FMSAND-5682 measured grid capacity ------------------------------------------------------
+
+    @Test
+    fun `measured grid rule scales budgets between 5-col and 6-col phones and between tablets`() {
+        val phone5Col = LauncherStarterLayoutRules.ruleFor(LauncherMeasuredGrid(columns = 5, visibleRows = 8))
+        val phone6Col = LauncherStarterLayoutRules.ruleFor(LauncherMeasuredGrid(columns = 6, visibleRows = 10))
+        val smallTablet = LauncherStarterLayoutRules.ruleFor(LauncherMeasuredGrid(columns = 4, visibleRows = 5))
+        val largeTablet = LauncherStarterLayoutRules.ruleFor(LauncherMeasuredGrid(columns = 9, visibleRows = 9))
+
+        assertTrue(
+            "5-col phone budget should be below 6-col phone budget",
+            phone5Col.itemBudget.getValue(StarterSectionGroup.ANDROID_APPS) <
+                phone6Col.itemBudget.getValue(StarterSectionGroup.ANDROID_APPS),
+        )
+        assertTrue(
+            "small tablet budget should be below large tablet budget",
+            smallTablet.itemBudget.getValue(StarterSectionGroup.ANDROID_APPS) <
+                largeTablet.itemBudget.getValue(StarterSectionGroup.ANDROID_APPS),
+        )
+        assertTrue(
+            "large tablet android apps budget capped at 25",
+            largeTablet.itemBudget.getValue(StarterSectionGroup.ANDROID_APPS) <= MAX_ANDROID_APPS_CAP,
+        )
+    }
+
+    @Test
+    fun `measured grid rule keeps essential groups unbounded and Screen 0 to 4 sections`() {
+        val grid = LauncherMeasuredGrid(columns = 6, visibleRows = 10)
+        val rule = LauncherStarterLayoutRules.ruleFor(grid)
+
+        assertTrue(StarterSectionGroup.CORE_RESOURCES !in rule.itemBudget)
+        assertTrue(StarterSectionGroup.APP_FUNCTIONS !in rule.itemBudget)
+        assertTrue(StarterSectionGroup.LAUNCHER_ACTIONS !in rule.itemBudget)
+        assertTrue(StarterSectionGroup.SETTINGS_ENTRIES !in rule.itemBudget)
+        assertTrue(StarterSectionGroup.GOOGLE_APPS !in rule.itemBudget)
+        assertEquals(FITTED_SCREEN_ZERO_GROUPS, rule.firstScreenSections)
+        assertEquals(FITTED_SCREEN_COUNT, rule.screenCount)
+    }
+
+    private companion object {
+        const val MAX_ANDROID_APPS_CAP = 25
+        const val FITTED_SCREEN_ZERO_GROUPS = 7
+        const val FITTED_SCREEN_COUNT = 2
     }
 }

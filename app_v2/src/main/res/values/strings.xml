@@ -2799,7 +2799,7 @@
     <string name="launcher_edit_resize_hint_drag">Drag this corner to resize the gadget.</string>
     <string name="launcher_edit_kind_action">Launcher action</string>
     <string name="launcher_settings_reset_title">Reset launcher settings</string>
-    <string name="launcher_settings_reset_message">System launcher settings will be reset to their defaults. The desktop layout, the pinned icons and the wallpaper return to the state they had right after installation. Nothing outside the launcher is affected.</string>
+    <string name="launcher_settings_reset_message">System launcher settings will be reset to their defaults. The desktop layout and wallpaper return to the state they had right after installation; your pinned taskbar icons are kept. Nothing outside the launcher is affected.</string>
     <string name="launcher_settings_reset_success">Launcher settings reset to defaults</string>
     <string name="launcher_settings_reset_failed">Could not reset the launcher settings. Nothing was changed - try again.</string>
     <string name="launcher_add_cell">Add</string>
@@ -3227,7 +3227,7 @@
     <string name="network_monitor_permission_open_settings">Permission is blocked. Tap to open app settings.</string>
     <string name="cast_cropping_stereo">Preparing the single-eye copy..</string>
     <string name="cast_crop_skipped_long">Video is too long to crop. Casting the full frame.</string>
-    <string name="launcher_settings_taskbar_placement_title">Taskbar position</string>
+    <string name="launcher_settings_taskbar_placement_title">Taskbar position (portrait)</string>
     <string name="launcher_settings_taskbar_placement_bottom">Bottom</string>
     <string name="launcher_settings_taskbar_placement_top">Top</string>
     <string name="camera_aspect_full_screen">Full screen</string>
@@ -5368,4 +5368,19 @@
         <item quantity="one">%1$d tile hidden - Customize</item>
         <item quantity="other">%1$d tiles hidden - Customize</item>
     </plurals>
+    <string name="wear_face_slot_section_hiking_readings">Hiking readings</string>
+    <string name="wear_face_slot_opt_hike_sun">Sunset / Sunrise</string>
+    <string name="wear_face_slot_opt_hike_pressure">Air pressure</string>
+    <string name="wear_face_slot_opt_hike_altitude">Altitude</string>
+    <string name="wear_face_slot_behavior_hiking">Shows icon and live reading - tap opens Tourist on that reading</string>
+    <string name="wear_face_slot_opt_hike_trip_distance">Trip distance</string>
+    <string name="launcher_settings_taskbar_placement_landscape_title">Taskbar position (landscape)</string>
+    <string name="launcher_settings_caption_size_title">Tile caption size</string>
+    <string name="launcher_settings_caption_size_default">Normal</string>
+    <string name="launcher_settings_caption_size_large">Large</string>
+    <string name="launcher_settings_caption_size_extra_large">Extra large</string>
+    <string name="launcher_settings_single_line_captions_title">One-line tile captions</string>
+    <string name="launcher_settings_single_line_captions_subtitle">Shorten long tile names to a single line</string>
+    <string name="launcher_settings_strong_focus_frame_title">Prominent focus frame</string>
+    <string name="launcher_settings_strong_focus_frame_subtitle">Draw a thicker high-contrast frame around the focused tile</string>
 </resources>

@@ -1,10 +1,14 @@
 package com.sza.fastmediasorter.data.transfer.strategy
 
+import com.sza.fastmediasorter.data.cloud.CloudAccountClientFactory
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
 import com.sza.fastmediasorter.data.cloud.CloudFile
+import com.sza.fastmediasorter.data.cloud.CloudOwnerAccountResolver
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.DropboxClient
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
+import com.sza.fastmediasorter.data.cloud.OwnerAccount
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -24,11 +28,20 @@ class CloudOperationStrategyCreateDirectoryTest {
     private val drive = mockk<GoogleDriveRestClient>(relaxed = true)
     private val dropbox = mockk<DropboxClient>(relaxed = true)
     private val oneDrive = mockk<OneDriveRestClient>(relaxed = true)
+    private val noAccountFactory = object : CloudAccountClientFactory {
+        override fun createDropbox(): DropboxClient? = null
+
+        override fun createGoogleDrive(boundAccount: String): GoogleDriveRestClient? = null
+
+        override fun createOneDrive(boundAccount: String): OneDriveRestClient? = null
+    }
+    private val ownerResolver = mockk<CloudOwnerAccountResolver> {
+        coEvery { accountFor(any(), any()) } returns OwnerAccount.None
+    }
     private val strategy = CloudOperationStrategy(
         context = mockk(relaxed = true),
-        googleDriveClient = drive,
-        dropboxClient = dropbox,
-        oneDriveClient = oneDrive,
+        accountClients = CloudAccountClients(drive, dropbox, oneDrive, noAccountFactory),
+        ownerResolver = ownerResolver,
         stagingDir = mockk(relaxed = true),
         stagingRegistry = mockk(relaxed = true),
         destinationClassifier = mockk(relaxed = true),

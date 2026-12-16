@@ -28,6 +28,18 @@ class LauncherScreenPagingManager(
     var activeScreenIndex: Int = 0
         private set
 
+    private var dotSizePxOverride: Int = 0
+    private var dotMarginPxOverride: Int = 0
+
+    /** FMSAND-5684: updates page-dot diameter and spacing and redraws visible indicators. */
+    fun setDotMetrics(dotSizePx: Int, dotMarginPx: Int) {
+        if (dotSizePx <= 0 || dotMarginPx <= 0) return
+        if (dotSizePxOverride == dotSizePx && dotMarginPxOverride == dotMarginPx) return
+        dotSizePxOverride = dotSizePx
+        dotMarginPxOverride = dotMarginPx
+        if (screenCount() > SINGLE_SCREEN) renderIndicators()
+    }
+
     /** Draws the next screen, stopping at the last one. */
     fun next() = step(FORWARD)
 
@@ -78,8 +90,8 @@ class LauncherScreenPagingManager(
         indicatorContainer.visibility = View.VISIBLE
         indicatorContainer.removeAllViews()
         val density = context.resources.displayMetrics.density
-        val dotSizePx = (PAGE_INDICATOR_DOT_SIZE_DP * density).toInt()
-        val dotMarginPx = (PAGE_INDICATOR_DOT_MARGIN_DP * density).toInt()
+        val dotSizePx = dotSizePxOverride.takeIf { it > 0 } ?: (PAGE_INDICATOR_DOT_SIZE_DP * density).toInt()
+        val dotMarginPx = dotMarginPxOverride.takeIf { it > 0 } ?: (PAGE_INDICATOR_DOT_MARGIN_DP * density).toInt()
         val activeColor = ContextCompat.getColor(context, R.color.teal_700)
         val inactiveColor = ContextCompat.getColor(context, R.color.m3_surface_variant)
 

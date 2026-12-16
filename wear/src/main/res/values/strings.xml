@@ -1284,4 +1284,24 @@
     <string name="wear_tourist_sun_turn_back_by">Turn back by %1$s (equal return)</string>
     <string name="wear_tourist_sun_turn_back_past">Past turn-back (%1$s, equal return) - dusk ahead</string>
     <string name="wear_settings_tourist_day_hike_preset">Tourist: Day hike preset</string>
+    <string name="wear_server_clipboard_send_hint">To send a photo, file or recording to the server, use \"Send to..\" on it.</string>
+    <string name="wear_hiking_label_sun">Sunset and sunrise</string>
+    <string name="wear_hiking_label_pressure">Air pressure</string>
+    <string name="wear_hiking_label_altitude">Altitude</string>
+    <string name="wear_hiking_label_trip_distance">Trip distance</string>
+    <string name="wear_hiking_unavailable_short">N/A</string>
+    <string name="wear_hiking_polar_day_short">24h</string>
+    <string name="wear_hiking_polar_night_short">0h</string>
+    <string name="wear_hiking_sunset_a11y">Sunset at %1$s</string>
+    <string name="wear_hiking_sunrise_a11y">Sunrise at %1$s</string>
+    <string name="wear_hiking_pressure_a11y">Air pressure %1$s</string>
+    <string name="wear_hiking_pressure_rising_a11y">Air pressure %1$s, rising</string>
+    <string name="wear_hiking_pressure_steady_a11y">Air pressure %1$s, steady</string>
+    <string name="wear_hiking_pressure_falling_a11y">Air pressure %1$s, falling</string>
+    <string name="wear_hiking_pressure_unavailable_a11y">No barometer on this watch</string>
+    <string name="wear_hiking_altitude_a11y">Altitude %1$s</string>
+    <string name="wear_hiking_altitude_approx_a11y">Approximate altitude %1$s</string>
+    <string name="wear_hiking_trip_distance_a11y">Trip distance %1$s</string>
+    <string name="wear_hiking_no_fix_a11y">%1$s: no position yet. Tap to open Tourist.</string>
+    <string name="wear_hiking_no_reading_a11y">%1$s: no reading yet. Tap to open Tourist.</string>
 </resources>

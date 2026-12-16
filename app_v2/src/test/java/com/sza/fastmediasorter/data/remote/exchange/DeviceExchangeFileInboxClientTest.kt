@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.data.security.e2e.E2eSegmentStream
 import com.sza.fastmediasorter.data.security.e2e.E2eSelf
 import com.sza.fastmediasorter.data.transfer.IncomingTransferFileStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.port.IncomingBatchResult
 import com.sza.fastmediasorter.domain.port.IncomingFileResult
 import com.sza.fastmediasorter.domain.port.IncomingTransferFileSink
@@ -27,6 +28,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.ServerSocket
@@ -169,6 +171,141 @@ class DeviceExchangeFileInboxClientTest {
 
         serveScript(welcome(listOf("files"))) { _, _, _ -> error("unexpected request") }
         assertEquals(ExchangeFileInboxOutcome.NotSealed, client.listPending(entry, keys).result)
+    }
+
+    @Test
+    fun `listPending and ack reuse live control stream without opening new connections`() = runBlocking {
+        val connections = AtomicInteger()
+        val countingConnector = object : ExchangeConnector {
+            override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                connections.incrementAndGet()
+                return ExchangeConnection(Socket(host, port), "SHA256:fake")
+            }
+        }
+        val countingAccounts = DeviceExchangeAccountClient(
+            countingConnector,
+            tokens,
+            InMemoryE2eKeyStore(),
+            RecordingPinRecorder(),
+        )
+        val liveRequests = mutableListOf<String>()
+        val fakeLive = object : LiveControlStream {
+            override val welcome = DeviceExchangeWelcome(
+                account = "alice",
+                features = listOf("files", "sealed"),
+                accountKind = "member",
+            )
+
+            override suspend fun request(
+                envelope: DeviceExchangeEnvelope,
+                expectedTypes: Set<String>,
+                timeoutMs: Long,
+            ): DeviceExchangeEnvelope {
+                liveRequests += envelope.type
+                return when (envelope.type) {
+                    DeviceExchangeEnvelope.TYPE_LIST -> directoryEnvelope()
+                    DeviceExchangeEnvelope.TYPE_FILE_LIST -> queueEnvelope(listOf(recordStub(TRANSFER_1)), more = false)
+                    DeviceExchangeEnvelope.TYPE_FILE_ACK -> fileOkEnvelope(TRANSFER_1)
+                    else -> error("unexpected request ${envelope.type}")
+                }
+            }
+        }
+        val reusedClient = DeviceExchangeFileInboxClient(
+            countingAccounts,
+            ExchangeLiveControlAccess { LiveControlLookup.Live(fakeLive) },
+        )
+
+        val listed = reusedClient.listPending(entry, keys).result as ExchangeFileInboxOutcome.Done
+        val queue = listed.value as ExchangeFileListResult.Queue
+        assertEquals(listOf(TRANSFER_1), queue.records.map { it.transferId })
+
+        val acked = reusedClient.ack(entry, TRANSFER_1).result as ExchangeFileInboxOutcome.Done
+        assertTrue(acked.value is ExchangeFileAckResult.Acknowledged)
+        assertEquals(0, connections.get())
+        assertEquals(
+            listOf(
+                DeviceExchangeEnvelope.TYPE_LIST,
+                DeviceExchangeEnvelope.TYPE_FILE_LIST,
+                DeviceExchangeEnvelope.TYPE_FILE_ACK,
+            ),
+            liveRequests,
+        )
+    }
+
+    @Test
+    fun `fetchAndPlace reuses live control stream for directory and opens only one data stream for file-get`() =
+        runBlocking {
+            val connections = AtomicInteger()
+            val countingConnector = object : ExchangeConnector {
+                override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                    connections.incrementAndGet()
+                    return ExchangeConnection(Socket(host, port), "SHA256:fake")
+                }
+            }
+            val countingAccounts = DeviceExchangeAccountClient(
+                countingConnector,
+                tokens,
+                InMemoryE2eKeyStore(),
+                RecordingPinRecorder(),
+            )
+            val sink = TempIncomingSink(folder.newFolder("incoming-reused"))
+            val sealed = sealTransfer(TRANSFER_1, listOf("note.txt" to "hi".toByteArray()))
+            val streamTypes = mutableListOf<String>()
+            serveStreams(welcome(listOf("files", "sealed")), streamTypes) { request, _, output ->
+                if (request.type == DeviceExchangeEnvelope.TYPE_FILE_GET) {
+                    write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box))
+                    output.write(sealed.bytes)
+                    output.flush()
+                }
+            }
+            val fakeLive = object : LiveControlStream {
+                override val welcome = DeviceExchangeWelcome(
+                    account = "alice",
+                    features = listOf("files", "sealed"),
+                    accountKind = "member",
+                )
+
+                override suspend fun request(
+                    envelope: DeviceExchangeEnvelope,
+                    expectedTypes: Set<String>,
+                    timeoutMs: Long,
+                ): DeviceExchangeEnvelope = directoryEnvelope()
+            }
+            val reusedClient = DeviceExchangeFileInboxClient(
+                countingAccounts,
+                ExchangeLiveControlAccess { LiveControlLookup.Live(fakeLive) },
+            )
+
+            val received = reusedClient.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink).result
+            val value = (received as ExchangeFileInboxOutcome.Done).value as ExchangeFileReceiveResult.Received
+            assertEquals(listOf("note.txt"), value.fileNames)
+            assertEquals(1, connections.get())
+            assertEquals(listOf(DeviceExchangeEnvelope.TYPE_FILE_GET), streamTypes)
+        }
+
+    @Test
+    fun `control stream connecting state defers without opening competing connection`() = runBlocking {
+        val connections = AtomicInteger()
+        val countingConnector = object : ExchangeConnector {
+            override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                connections.incrementAndGet()
+                return ExchangeConnection(Socket(host, port), "SHA256:fake")
+            }
+        }
+        val countingAccounts = DeviceExchangeAccountClient(
+            countingConnector,
+            tokens,
+            InMemoryE2eKeyStore(),
+            RecordingPinRecorder(),
+        )
+        val connectingClient = DeviceExchangeFileInboxClient(
+            countingAccounts,
+            ExchangeLiveControlAccess { LiveControlLookup.Connecting },
+        )
+
+        val failed = runCatching { connectingClient.listPending(entry, keys) }.exceptionOrNull()
+        assertTrue(failed is IOException)
+        assertEquals(0, connections.get())
     }
 
     private fun serveScript(

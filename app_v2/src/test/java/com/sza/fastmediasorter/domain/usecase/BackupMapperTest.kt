@@ -493,6 +493,7 @@ class BackupMapperTest {
             copy(
                 densityFactor = 1.25f,
                 taskbarPlacement = "TOP",
+                taskbarPlacementLandscape = "LEFT",
                 taskbarShowRecents = false,
                 wallpaperMode = "STATIC_STRIPES",
                 wallpaperImagePath = "/path/to/custom_wallpaper.png",
@@ -509,6 +510,7 @@ class BackupMapperTest {
 
         assertEquals(1.25f, restored.launcherDensityFactor)
         assertEquals("TOP", restored.launcherTaskbarPlacement)
+        assertEquals("LEFT", restored.launcherTaskbarPlacementLandscape)
         assertEquals(false, restored.launcherTaskbarShowRecents)
         assertEquals("STATIC_STRIPES", restored.launcherWallpaperMode)
         assertEquals("/path/to/custom_wallpaper.png", restored.launcherWallpaperImagePath)
@@ -666,5 +668,18 @@ class BackupMapperTest {
 
         assertEquals("carol", restored.defaultUser)
         assertEquals("on-device", restored.defaultPassword)
+    }
+
+    @Test
+    fun `older backup without landscape taskbar placement preserves current setting`() {
+        val current = createAppSettings().withLauncher {
+            copy(taskbarPlacementLandscape = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT)
+        }
+        val full = BackupMapper.toBackupSettings(current)
+        val backup = full.copy(launcherExtra = full.launcherExtra?.copy(taskbarPlacementLandscape = null))
+
+        val restored = BackupMapper.toAppSettings(backup, current, BackupPayload.CURRENT_VERSION)
+
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT, restored.launcherTaskbarPlacementLandscape)
     }
 }
