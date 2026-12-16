@@ -107,6 +107,8 @@ steps:
     title: Find one file fast with live search
     text: |
       Tap the search icon and a search box drops into the top bar. Type a few letters of the name and the list narrows as you type, filtered right there in memory with no rescan to wait on. Tap the close button on the search box to see everything again.
+
+      Not sure which folder it is in? **Search files** in the resource list looks through your local, network and cloud sources at once, with quick chips for photos, videos, audio, documents, favorites, large and recent files. Network and cloud results come from saved lists first; **Refresh online sources** updates them and can be canceled, and a banner names any source skipped because it is locked or offline. Open a result or its folder, and use **Save search** for the ones you repeat.
     image_bookmark:
       shot_id: browsing.live-search-box
       device_profile: phone
@@ -140,6 +142,6 @@ next_recipes:
     description: How Fast Media Sorter & Organizer keeps thumbnails and large folders fast to browse.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.16 15:29</sub>
 
 Put a [resource](term:resource) in the order that suits it, narrow it down with a filter that stays with that resource, or jump straight to one file with live search - all from the same toolbar in the [file browser](term:file-browser).

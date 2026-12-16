@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FMSAND-5665: one saved spot; the check icon marks the active one, so it is not shown by colour alone. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/tourist_saved_spot_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/margin_large"
+    android:paddingEnd="@dimen/margin_small">
+
+    <ImageView
+        android:id="@+id/ivSpotActive"
+        android:layout_width="@dimen/icon_tier_24"
+        android:layout_height="@dimen/icon_tier_24"
+        android:layout_marginEnd="@dimen/margin_small"
+        android:contentDescription="@string/tourist_spot_active"
+        android:src="@drawable/ic_check_circle"
+        android:visibility="gone"
+        app:tint="?attr/colorPrimary" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvSpotLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurface"
+            tools:text="Car" />
+
+        <TextView
+            android:id="@+id/tvSpotDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="320 m" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnSpotOpenMap"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_spot_action_open_map"
+        android:focusable="true"
+        android:src="@drawable/ic_map"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/btnSpotShare"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_spot_action_share"
+        android:focusable="true"
+        android:src="@drawable/ic_share"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/btnSpotRename"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_spot_action_rename"
+        android:focusable="true"
+        android:src="@drawable/ic_rename"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/btnSpotDelete"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_spot_action_delete"
+        android:focusable="true"
+        android:src="@drawable/ic_delete"
+        app:tint="?attr/colorOnSurfaceVariant" />
+</LinearLayout>

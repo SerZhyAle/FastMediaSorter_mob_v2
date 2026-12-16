@@ -117,6 +117,7 @@
            `.\a.ps1 ul -Force` drops the lot without asking anything.
     adb  - adb swiss-army passthrough (scripts\devtest\adb.ps1); verb + options ride in via $Rest
     adb-devices / adb-shot / adb-log / adb-current / adb-launch / adb-logcat-clear - fixed-verb shortcuts
+    android-device - shared portfolio Android testing tool forwarder (scripts\devtest\android-device.ps1)
 .EXAMPLE
     .\a.ps1 d
     .\a d
@@ -472,6 +473,8 @@ $scripts = @{
     # Kept, and kept pointing at the removed verb on purpose: it now refuses and names both replacements,
     # which is the whole remedy. Repointing it at either one silently would rebuild the S1572 trap.
     'adb-clear' = @{ Path = 'scripts\devtest\adb.ps1'; Args = @{ Verb = 'clear' } }
+    # Shared portfolio Android device testing tool (CANONR-0428 / FMSAND-5619).
+    'android-device' = @{ Path = 'scripts\devtest\android-device.ps1'; Args = @{} }
 }
 
 # Validate command
@@ -553,6 +556,7 @@ if (-not $scripts.ContainsKey($Command)) {
     Write-Host "  ul   - Unlock leases: drop ticket leases a killed flow left behind (-Force = all)" -ForegroundColor Cyan
     Write-Host "  adb  - adb swiss-army passthrough, e.g. 'adb log -Tail 400 -Grep S0035'" -ForegroundColor Cyan
     Write-Host "  adb-devices / adb-shot / adb-log / adb-current / adb-launch / adb-logcat-clear" -ForegroundColor Cyan
+    Write-Host "  android-device - shared portfolio Android testing tool (step-instead-of-pause, state restore)" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "Usage: .\a.ps1 <command>" -ForegroundColor Gray
     Write-Host "Example: .\a.ps1 d" -ForegroundColor Gray

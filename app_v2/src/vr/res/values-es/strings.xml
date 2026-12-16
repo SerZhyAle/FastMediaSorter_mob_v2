@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">OCULTAR / SALIR en el panel</string>
     <string name="vr_legend_action_panel_buttons">Las mismas dos acciones que los botones</string>
     <string name="vr_legend_footer">Aprieta el gatillo para continuar. El botón AYUDA del panel lo muestra de nuevo.</string>
+    <string name="vr_browse_grid">CUADRÍCULA</string>
+    <string name="vr_browse_open_failed">No se pudo abrir este archivo en VR. Elige otra casilla o ábrelo en el reproductor plano.</string>
 </resources>

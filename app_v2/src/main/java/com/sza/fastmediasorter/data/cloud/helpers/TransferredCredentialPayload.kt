@@ -12,6 +12,12 @@ internal object TransferredCredentialPayload {
     /** Account the credential belongs to; empty when the writing route never learned it. */
     const val EMAIL: String = "email"
 
+    /**
+     * The provider's stable account id where it has one apart from the e-mail (Dropbox `account_id`,
+     * FMSAND-5673); absent from entries written before it, and empty when unknown.
+     */
+    const val ACCOUNT_ID: String = "account_id"
+
     /** The provider's own serialized credential blob, carrying its refresh token. */
     const val CREDENTIALS: String = "credentials"
 }

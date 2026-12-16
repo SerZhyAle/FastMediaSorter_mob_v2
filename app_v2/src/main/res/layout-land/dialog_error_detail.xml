@@ -40,6 +40,7 @@
             style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/error_dialog_share"
             android:focusable="true"
             android:clickable="true"
             android:foreground="@drawable/focus_button_background"
@@ -51,10 +52,11 @@
             style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/error_dialog_save_to_file"
             android:focusable="true"
             android:clickable="true"
             android:foreground="@drawable/focus_button_background"
-            app:icon="@drawable/ic_create_text_file" />
+            app:icon="@drawable/ic_save" />
 
         <!-- Optional extra action (e.g. clear log), wired in ScrollableTextDialog -->
         <com.google.android.material.button.MaterialButton
@@ -73,6 +75,7 @@
             style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/error_dialog_report_to_author"
             android:focusable="true"
             android:clickable="true"
             android:foreground="@drawable/focus_button_background"
@@ -85,6 +88,7 @@
             style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/copy_to_clipboard"
             android:focusable="true"
             android:clickable="true"
             android:foreground="@drawable/focus_button_background"
@@ -96,6 +100,7 @@
             style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/close"
             android:focusable="true"
             android:clickable="true"
             android:foreground="@drawable/focus_button_background"

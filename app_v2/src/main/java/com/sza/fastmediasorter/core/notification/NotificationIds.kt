@@ -109,6 +109,9 @@ object NotificationIds {
     /** S4701: a consent question for a request from another device of the account, one slot per request. */
     val REMOTE_COMMAND_CONSENT: IntRange = IntRange(start = 8000, endInclusive = 8099)
 
+    /** FMSAND-5621: received files delivered through the exchange server, one slot per transfer id. */
+    val EXCHANGE_FILE_INBOX: IntRange = IntRange(start = 8100, endInclusive = 8199)
+
     /** MediaProjection screenshot capture service. */
     const val SCREEN_CAPTURE = 0x4053
 

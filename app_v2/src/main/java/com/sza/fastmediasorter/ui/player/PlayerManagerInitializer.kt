@@ -480,7 +480,9 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             bigButtonsMode = bigButtonsMode,
             allowVrLaunch = { activity.playerVrLaunchManager?.isOverflowEntryVisible() == true },
             isTvMode = { activity.isTvExperience() },
-        )
+        ).apply {
+            isAnimatedContentProvider = { activity.isCurrentAnimatedContent() }
+        }
         activity.commandPanelController.updateOrientation(activity.resources.configuration)
     }
 

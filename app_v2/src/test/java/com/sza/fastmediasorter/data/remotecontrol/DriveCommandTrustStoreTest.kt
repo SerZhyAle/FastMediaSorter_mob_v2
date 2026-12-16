@@ -72,6 +72,7 @@ class DriveCommandTrustStoreTest {
         assertEquals(DriveCommandTrustState.KEY_CHANGED, store.state(OWN_DEVICE, TARGET, OTHER_KEM))
         // The mark survives the record returning to the first key: only removing the device clears it.
         assertEquals(DriveCommandTrustState.KEY_CHANGED, store.state(OWN_DEVICE, TARGET, FIRST_KEM))
+        assertFalse(store.trusted(OWN_DEVICE).containsKey(TARGET))
         assertFalse(store.trusted(OWN_DEVICE).containsValue(OTHER_KEM))
 
         store.drop(OWN_DEVICE, TARGET)

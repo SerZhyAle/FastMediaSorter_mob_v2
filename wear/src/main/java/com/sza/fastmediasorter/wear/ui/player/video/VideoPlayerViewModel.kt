@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
 import com.sza.fastmediasorter.wear.domain.model.WearPlaybackCommand
 import com.sza.fastmediasorter.wear.domain.model.WearPlaybackMode
 import com.sza.fastmediasorter.wear.domain.model.displayName
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_MS
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallWatchdog
@@ -43,6 +44,7 @@ import com.sza.fastmediasorter.wear.domain.usecase.EndPhoneCameraSessionOnStream
 import com.sza.fastmediasorter.wear.domain.usecase.PublishPlaybackStateUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ToggleFavoriteUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
+import com.sza.fastmediasorter.wear.ui.player.common.NOW_PLAYING_VIDEO_MIME
 import com.sza.fastmediasorter.wear.ui.player.common.PlaybackProgressTicker
 import com.sza.fastmediasorter.wear.ui.player.common.PlayerCastManager
 import com.sza.fastmediasorter.wear.ui.player.common.PlayerVolumeController
@@ -52,6 +54,7 @@ import com.sza.fastmediasorter.wear.ui.player.common.forwardSeekTarget
 import com.sza.fastmediasorter.wear.ui.player.common.jumpToLive
 import com.sza.fastmediasorter.wear.ui.player.common.pauseForHostStop
 import com.sza.fastmediasorter.wear.ui.player.common.resolveFavoriteIdentity
+import com.sza.fastmediasorter.wear.ui.player.common.resolveNowPlayingFileTarget
 import com.sza.fastmediasorter.wear.ui.player.common.streamFailure
 import com.sza.fastmediasorter.wear.ui.player.common.togglePlayPause
 import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
@@ -554,7 +557,11 @@ class VideoPlayerViewModel @Inject constructor(
         if (selection != null) {
             // S3894: the paged-to file becomes the remembered selection, as in the audio player, so
             // the favourite mark read and written below addresses it and not the file first opened.
-            val paged = selection.copy(file = file, streamUri = file.uri.toString())
+            val paged = selection.copy(
+                file = file,
+                streamUri = file.uri.toString(),
+                streamChannelUrl = selection.streamChannelUrl?.let { normalizeWearStreamUrl(file.uri.toString()) }
+            )
             networkSelection = paged
             loadJob?.cancel()
             loadJob = viewModelScope.launch { loadNetworkVideo(paged) }
@@ -830,10 +837,13 @@ class VideoPlayerViewModel @Inject constructor(
             mediaType = "VIDEO"
         )
         val title = state.mediaFile?.name ?: ""
+        val streamUrl = networkSelection?.streamChannelUrl
+        val activeSelection = networkSelection ?: selectedMediaManager.getSelectedFileById(fileId)
+        val fileTarget = resolveNowPlayingFileTarget(state.mediaFile, activeSelection, NOW_PLAYING_VIDEO_MIME)
         viewModelScope.launch {
             publishPlaybackStateUseCase(payload)
             if (title.isNotBlank()) {
-                nowPlayingRepository.setNowPlaying(title, null)
+                nowPlayingRepository.setNowPlaying(title, null, streamUrl, fileTarget)
                 nowPlayingRepository.setPlaying(state.isPlaying)
             }
         }

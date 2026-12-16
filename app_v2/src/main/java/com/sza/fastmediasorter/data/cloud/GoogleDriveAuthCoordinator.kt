@@ -42,6 +42,9 @@ class GoogleDriveAuthCoordinator(
     private val httpClient: GoogleDriveHttpClient,
     private val identityRepository: GoogleIdentityRepository,
     private val browserAuthManager: GoogleDriveBrowserAuthManager,
+    // FMSAND-5674: non-null binds this coordinator to one account - a browser credential or the primary
+    // account of any other e-mail yields no token instead of being used in its place.
+    private val boundAccount: String? = null,
     private val nowMs: () -> Long = System::currentTimeMillis
 ) {
 
@@ -76,26 +79,45 @@ class GoogleDriveAuthCoordinator(
         return previous
     }
 
-    /** Email of the currently bound primary Google account, or null when unbound. */
+    /**
+     * Email of the account this coordinator answers for: the bound account when it is reachable,
+     * else the live browser or primary account of an unbound coordinator, else null.
+     */
     val accountEmail: String?
-        get() = when {
-            !gmsOnlyMode && browserAuthManager.hasActiveSession() -> browserAuthManager.peekStoredAccountEmail()
-            identityRepository.state.value is PrimaryGoogleAccountState.Bound -> {
-                (identityRepository.state.value as PrimaryGoogleAccountState.Bound).account.email
-            }
+        get() = if (boundAccount != null) {
+            boundAccount.takeIf { isAuthenticated() }
+        } else {
+            when {
+                !gmsOnlyMode && browserAuthManager.hasActiveSession() -> browserAuthManager.peekStoredAccountEmail()
+                identityRepository.state.value is PrimaryGoogleAccountState.Bound -> {
+                    (identityRepository.state.value as PrimaryGoogleAccountState.Bound).account.email
+                }
 
-            !gmsOnlyMode -> browserAuthManager.peekStoredAccountEmail()
-            else -> null
+                !gmsOnlyMode -> browserAuthManager.peekStoredAccountEmail()
+                else -> null
+            }
         }
 
     fun isAuthenticated(): Boolean =
         if (gmsOnlyMode) {
-            identityRepository.state.value is PrimaryGoogleAccountState.Bound
+            primaryUsable()
         } else {
-            browserAuthManager.hasActiveSession() ||
-                identityRepository.state.value is PrimaryGoogleAccountState.Bound ||
-                browserAuthManager.hasStoredCredentials()
+            browserSessionUsable() || primaryUsable() || browserAuthManager.hasStoredCredentials(boundAccount)
         }
+
+    private fun matchesBound(email: String?): Boolean =
+        boundAccount == null || (email != null && email.equals(boundAccount, ignoreCase = true))
+
+    /** A loaded browser credential that belongs to the bound account (any, when unbound). */
+    private fun browserSessionUsable(): Boolean =
+        !gmsOnlyMode && browserAuthManager.hasActiveSession() &&
+            (boundAccount == null || matchesBound(browserAuthManager.peekStoredAccountEmail()))
+
+    /** A primary Google account that belongs to the bound account (any, when unbound). */
+    private fun primaryUsable(): Boolean {
+        val bound = identityRepository.state.value as? PrimaryGoogleAccountState.Bound
+        return bound != null && (boundAccount == null || matchesBound(bound.account.email))
+    }
 
     fun captureToken(): String? = cachedAccessToken
 
@@ -216,8 +238,8 @@ class GoogleDriveAuthCoordinator(
 
     private fun authStateKey(): String {
         val boundEmail = (identityRepository.state.value as? PrimaryGoogleAccountState.Bound)?.account?.email
-        val browserActive = !gmsOnlyMode && browserAuthManager.hasActiveSession()
-        val browserStored = !gmsOnlyMode && browserAuthManager.hasStoredCredentials()
+        val browserActive = browserSessionUsable()
+        val browserStored = !gmsOnlyMode && browserAuthManager.hasStoredCredentials(boundAccount)
         return "$gmsOnlyMode|$boundEmail|$browserActive|$browserStored"
     }
 
@@ -349,12 +371,11 @@ class GoogleDriveAuthCoordinator(
     }
 
     private suspend fun resolveAccessToken(): String? {
-        if (!gmsOnlyMode && browserAuthManager.hasActiveSession()) {
+        if (browserSessionUsable()) {
             return browserAuthManager.getFreshAccessToken()
         }
 
-        val bound = identityRepository.state.value as? PrimaryGoogleAccountState.Bound
-        if (bound != null) {
+        if (primaryUsable()) {
             val token = identityRepository.getAccessToken(driveScopes)?.token
             if (token != null) {
                 return token
@@ -365,7 +386,9 @@ class GoogleDriveAuthCoordinator(
             // mints tokens via a refresh grant. Fall through to it instead.
         }
 
-        if (!gmsOnlyMode && browserAuthManager.ensureActiveFromStored()) {
+        // A bound coordinator loads only the credential stored for its own account: loading any other
+        // would answer with another account's token.
+        if (!gmsOnlyMode && browserAuthManager.ensureActiveFromStored(boundAccount)) {
             return browserAuthManager.getFreshAccessToken()
         }
 
@@ -373,11 +396,12 @@ class GoogleDriveAuthCoordinator(
     }
 
     private suspend fun refreshForRetry(): String? {
-        if (!gmsOnlyMode && browserAuthManager.hasActiveSession()) {
+        if (browserSessionUsable()) {
             return browserAuthManager.getFreshAccessToken()
         }
 
-        identityRepository.invalidateToken()
+        // Another account's cached primary token is not this coordinator's to invalidate.
+        if (boundAccount == null || primaryUsable()) identityRepository.invalidateToken()
         return resolveAccessToken()
     }
 

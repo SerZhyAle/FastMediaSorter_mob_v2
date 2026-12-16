@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.15 11:43</sub>
+<sub class="doc-stamp">26.12.12 19:00</sub>
 
 # Rules Digest (Свод правил)
 
@@ -86,7 +86,7 @@ result, not a preferred framework, script, or repository layout.
 ### Explicit non-candidates
 
 The following remain out of a canon proposal unless a receiving project chooses
-an equivalent for its own reasons: `Sxxxx` status names, the exact 2,000 LOC
+an equivalent for its own reasons: `FMSAND-####` status names, the exact 2,000 LOC
 and 500 LOC thresholds, Kotlin/Android naming examples, Timber, Hilt, Room,
 Media3, XML/ViewBinding, Wear/phone parity, Android resource qualifiers,
 Maestro, PowerShell, `a.ps1`, GitHub Actions workflow names, FastMediaSorter
@@ -197,7 +197,7 @@ variant in addition to debug checks.
 **Flaky test policy.** An intermittently failing test is quarantined with a
 ticket, never retried to green, and never silently deleted. The quarantine
 ledger is `docs/test-flaky-quarantine.jsonl`, one JSON object per line carrying
-the test id exactly as the JUnit report spells it, the symptom, a live `Sxxxx`
+the test id exactly as the JUnit report spells it, the symptom, a live `FMSAND-####`
 and the date it entered; a row whose ticket the spec catalog no longer carries
 is a stale row. Two mechanisms hold the policy up. The refusal is
 `scripts/quality/assert-no-test-retry.ps1`, a per-ticket gate that reads the test

@@ -115,6 +115,7 @@ if ($Help) {
 }
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # Every non-zero exit routes through here. Rule 7: under $ErrorActionPreference =
 # 'Stop' a bare Write-Error throws, which would swallow the exit code that follows
@@ -165,7 +166,7 @@ function Initialize-ArchiveDir {
         # writes, so prove writability rather than inferring it from the mkdir.
         $probe = Join-Path $releaseDir '.write-probe'
         Set-Content -LiteralPath $probe -Value 'probe' -NoNewline
-        Remove-Item -LiteralPath $probe -Force
+        Remove-FileDoItem -Path $probe -Permanent
     }
     catch {
         Exit-Retain -Message "archive root is not writable: $ArchiveRoot ($_)" -Code 2
@@ -314,7 +315,7 @@ function Complete-Retention {
     $payloadPresent = Test-Path -LiteralPath $payloadPath
 
     if ($stored -and $payloadPresent -and $stored.mappingSha256 -eq $MappingHash) {
-        Remove-Item -LiteralPath $StagingPath -Force
+        Remove-FileDoItem -Path $StagingPath -Permanent
         Write-Host "Already retained: $Variant at versionCode $VersionCode is identical, nothing rewritten." -ForegroundColor Green
         Write-FgsTypeSnapshot
         Write-RequiredFeaturesSnapshot
@@ -322,13 +323,13 @@ function Complete-Retention {
     }
 
     if ($stored -and $payloadPresent -and -not $Force) {
-        Remove-Item -LiteralPath $StagingPath -Force
+        Remove-FileDoItem -Path $StagingPath -Permanent
         Exit-Retain -Message ("$Variant at versionCode $VersionCode is already retained with a different mapping. " +
             "stored $($stored.mappingSha256), incoming $MappingHash. " +
             'Pass -Force only if the stored payload is known to be wrong.') -Code 1
     }
 
-    Move-Item -LiteralPath $StagingPath -Destination $payloadPath -Force
+    Move-FileDoItem -Source $StagingPath -Destination $payloadPath -Replace -Permanent
 
     $record = [ordered]@{
         variant       = $Variant
@@ -491,7 +492,7 @@ if ($Bundle) {
     # Build beside the target and move into place, so an interrupted run cannot
     # leave a truncated payload that later reads as a retained release.
     $stagingPath = "$payloadPath.tmp"
-    if (Test-Path -LiteralPath $stagingPath) { Remove-Item -LiteralPath $stagingPath -Force }
+    if (Test-Path -LiteralPath $stagingPath) { Remove-FileDoItem -Path $stagingPath -Permanent }
 
     $result = Copy-BundlePayload -BundlePath $Bundle -DestinationZip $stagingPath
 
@@ -571,7 +572,7 @@ Initialize-ArchiveDir
 Assert-NoSizeConflict -IncomingBytes $mappingInfo.Length
 
 $stagingPath = "$payloadPath.tmp"
-if (Test-Path -LiteralPath $stagingPath) { Remove-Item -LiteralPath $stagingPath -Force }
+if (Test-Path -LiteralPath $stagingPath) { Remove-FileDoItem -Path $stagingPath -Permanent }
 
 $dest = [System.IO.Compression.ZipFile]::Open($stagingPath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {

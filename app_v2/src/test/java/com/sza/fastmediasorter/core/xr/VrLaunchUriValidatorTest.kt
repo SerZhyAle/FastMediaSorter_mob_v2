@@ -53,4 +53,31 @@ class VrLaunchUriValidatorTest {
             validateVideoLaunchUri("file:///sdcard/Movies/a.mp4", VrLaunchSourceKind.NETWORK_STREAM),
         )
     }
+
+    @Test
+    fun `content uri is accepted for a local source`() {
+        assertNull(
+            validateVideoLaunchUri(
+                "content://com.android.externalstorage.documents/tree/primary%3AMovies/document/1",
+                VrLaunchSourceKind.LOCAL_FILE,
+            )
+        )
+    }
+
+    @Test
+    fun `smb sftp ftp and cloud uris are refused for a local source`() {
+        val unsupported = listOf(
+            "smb://nas/share/movie.mp4",
+            "sftp://host/media/movie.mp4",
+            "ftp://host/media/movie.mp4",
+            "cloud://gdrive/file123",
+        )
+        unsupported.forEach { uri ->
+            assertEquals(
+                "expected InvalidUri for $uri",
+                VrLaunchUnavailableReason.InvalidUri,
+                validateVideoLaunchUri(uri, VrLaunchSourceKind.LOCAL_FILE),
+            )
+        }
+    }
 }

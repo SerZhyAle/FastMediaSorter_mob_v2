@@ -15,8 +15,10 @@ import com.sza.fastmediasorter.wear.util.formatWearDuration
 data class AudioPlayerUiState(
     val isLoading: Boolean = true,
     /**
-     * S4471: a network track is being downloaded into the cache, so nothing can play yet. Narrower than
-     * [isLoading], which ExoPlayer buffering also raises; only this one puts the ring on the play button.
+     * S4471: a network track is on its way and cannot sound yet. Narrower than [isLoading], which ExoPlayer
+     * buffering also raises; only this one puts the ring on the play button.
+     *
+     * FMSAND-4490: it ends when the player has enough to start, not when the copy is whole.
      */
     val isFetchingFile: Boolean = false,
     val mediaFile: WearMediaFile? = null,

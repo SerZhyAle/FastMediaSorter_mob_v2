@@ -37,6 +37,7 @@ class ExchangeMessageTest {
             ExchangeMessage.UNANSWERED to "operator",
             ExchangeMessage.TLS_FAILED to "device-clock",
             ExchangeMessage.CERTIFICATE_CHANGED to "certificate",
+            ExchangeMessage.CERTIFICATE_NOT_NAMED to "invitation",
             ExchangeMessage.EMPTY_CREDENTIAL to null,
             ExchangeMessage.SERVER_OFFLINE to "pc-asleep",
             ExchangeMessage.RESOURCE_LOCKED to null,
@@ -61,6 +62,10 @@ class ExchangeMessageTest {
             ExchangeMessage.COMMAND_DECLINED to null,
             ExchangeMessage.COMMAND_EXPIRED to null,
             ExchangeMessage.COMMAND_TIMEOUT to null,
+            ExchangeMessage.NO_RECEIVER_FILE to null,
+            ExchangeMessage.LIMIT_REACHED_FILE to null,
+            ExchangeMessage.CAPACITY_FILE to null,
+            ExchangeMessage.NO_OTHER_DEVICE to null,
             ExchangeMessage.TOKEN_NOT_STORED to null,
         )
         assertEquals(ExchangeMessage.entries.toSet(), expected.keys)
@@ -142,6 +147,15 @@ class ExchangeMessageTest {
     }
 
     @Test
+    fun `a file reason maps to its own row and an unknown one falls back to wire`() {
+        assertEquals(ExchangeMessage.NO_RECEIVER_FILE, ExchangeMessage.ofFile("no-receiver"))
+        assertEquals(ExchangeMessage.LIMIT_REACHED_FILE, ExchangeMessage.ofFile("limit-reached"))
+        assertEquals(ExchangeMessage.CAPACITY_FILE, ExchangeMessage.ofFile("capacity"))
+        assertEquals(ExchangeMessage.NOT_PERMITTED, ExchangeMessage.ofFile("not-permitted"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofFile("something-new"))
+    }
+
+    @Test
     fun `only the three failures with no reason of their own on the wire are walked`() {
         val walked = ExchangeMessage.entries.filter { it.walked }
         assertEquals(
@@ -153,6 +167,8 @@ class ExchangeMessageTest {
             ),
             walked.toSet(),
         )
+        assertEquals(ExchangeMessage.Kind.LOCAL, ExchangeMessage.CERTIFICATE_NOT_NAMED.kind)
+        assertEquals(ExchangeMessage.Kind.STATE, ExchangeMessage.NO_OTHER_DEVICE.kind)
         assertTrue(ExchangeMessage.TLS_FAILED.walked)
         assertFalse(ExchangeMessage.SERVER_OFFLINE.walked)
     }

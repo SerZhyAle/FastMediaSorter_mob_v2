@@ -49,6 +49,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason "build-aab-release.ps1" -Domain Build.Phone
 
@@ -107,7 +108,7 @@ if (-not (Test-Path -Path $downloadsDir)) {
 }
 
 $destAabPath = Join-Path $downloadsDir "FastMediaSorter_standard_release.aab"
-Copy-Item -Path $aabPath.FullName -Destination $destAabPath -Force
+Copy-FileDoItem -Source $aabPath.FullName -Destination $destAabPath -Replace -Permanent
 Write-Host "AAB copied to $destAabPath" -ForegroundColor Green
 
 # Get AAB file size
@@ -123,7 +124,7 @@ if (-not $apkPath) {
 } else {
     Write-Host "APK location: $($apkPath.FullName)" -ForegroundColor Green
     $destApkPath = Join-Path $downloadsDir "FastMediaSorter_standard_release.apk"
-    Copy-Item -Path $apkPath.FullName -Destination $destApkPath -Force
+    Copy-FileDoItem -Source $apkPath.FullName -Destination $destApkPath -Replace -Permanent
     Write-Host "APK copied to $destApkPath" -ForegroundColor Green
     $apkSize = [math]::Round($apkPath.Length / 1MB, 2)
     Write-Host "APK size: $apkSize MB" -ForegroundColor Cyan

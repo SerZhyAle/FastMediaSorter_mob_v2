@@ -22,7 +22,9 @@ import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.security.SourcePinProofHost
 import com.sza.fastmediasorter.core.security.SourcePinProofs
+import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
@@ -40,6 +42,9 @@ import javax.inject.Inject
 class ResourceOpsMenuManager @Inject constructor(
     @ActivityContext private val context: Context
 ) {
+    internal var onEditMetadata: (() -> Unit)? = null
+    internal var onAutoSortRules: (() -> Unit)? = null
+
     fun showMenu(
         anchor: android.view.View,
         viewModel: BrowseViewModel,
@@ -113,9 +118,20 @@ class ResourceOpsMenuManager @Inject constructor(
             isVisible = isLocalResource && onArchive != null
             isEnabled = hasSelection
         }
+        val canCompare = ComparePhotoPolicy.selectBrowsePair(
+            viewModel.state.value.mediaFiles,
+            viewModel.state.value.selectedFiles,
+        ) != null
+        popup.menu.findItem(R.id.action_compare_photos)?.apply {
+            isVisible = hasSelection && callbacks != null
+            isEnabled = canCompare
+        }
+        configureEditMetadataItem(popup, viewModel, hasSelection)
 
         popup.menu.findItem(R.id.action_automate_resource)?.isVisible =
             isScheduleEnabled && onAutomateSource != null
+
+        configureAutoSortItem(popup, viewModel)
 
         // Show "Add to Sort List" only when:
         // 1. Resource accepts writes - S2594: via the shared policy resolver, the same question the
@@ -170,6 +186,14 @@ class ResourceOpsMenuManager @Inject constructor(
                     onArchive?.invoke()
                     true
                 }
+                R.id.action_compare_photos -> {
+                    callbacks?.onCompareClicked()
+                    true
+                }
+                R.id.action_edit_metadata -> {
+                    onEditMetadata?.invoke()
+                    true
+                }
                 R.id.action_create_folder -> {
                     showCreateFolderDialog(viewModel)
                     true
@@ -184,6 +208,10 @@ class ResourceOpsMenuManager @Inject constructor(
                 }
                 R.id.action_automate_resource -> {
                     onAutomateSource?.invoke()
+                    true
+                }
+                R.id.action_auto_sort_rules -> {
+                    onAutoSortRules?.invoke()
                     true
                 }
                 R.id.action_add_to_receivers -> {
@@ -476,5 +504,30 @@ class ResourceOpsMenuManager @Inject constructor(
         val capturedAtMillis = System.currentTimeMillis()
         val default = CaptureFileNamer.shared.allocate(CaptureFileNamer.CaptureKind.DRAWING, ".jpg", capturedAtMillis)
         viewModel.createDrawing(default, capturedAtMillis)
+    }
+
+    private fun configureEditMetadataItem(
+        popup: PopupMenu,
+        viewModel: BrowseViewModel,
+        hasSelection: Boolean
+    ) {
+        val selectedPaths = viewModel.state.value.selectedFiles
+        val hasEditableMetadata = hasSelection && viewModel.state.value.mediaFiles.any {
+            it.path in selectedPaths && (it.type == MediaType.IMAGE || it.type == MediaType.AUDIO)
+        }
+        popup.menu.findItem(R.id.action_edit_metadata)?.isVisible =
+            hasEditableMetadata && onEditMetadata != null
+    }
+
+    private fun configureAutoSortItem(
+        popup: PopupMenu,
+        viewModel: BrowseViewModel
+    ) {
+        val resource = viewModel.state.value.resource
+        val canAutoSort = resource != null &&
+            resource.allowsWriteOperations() &&
+            !VirtualPathUtils.isVirtualPath(resource.path) &&
+            onAutoSortRules != null
+        popup.menu.findItem(R.id.action_auto_sort_rules)?.isVisible = canAutoSort
     }
 }

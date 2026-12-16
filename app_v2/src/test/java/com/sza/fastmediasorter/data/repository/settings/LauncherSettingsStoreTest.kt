@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.repository.settings
 
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.LauncherDesktopSwipeAction
 import com.sza.fastmediasorter.domain.model.LauncherDesktopSwipeDirection
@@ -38,6 +39,8 @@ class LauncherSettingsStoreTest {
         // S2017 ADR-1: default flipped to ON, superseding S1465 ADR-4's off-by-default rationale.
         assertTrue(values.foreignNotificationsEnabled)
         assertFalse(values.desktopLocked)
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM, values.taskbarPlacement)
+        assertEquals(AppSettings.DEFAULT_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE, values.taskbarPlacementLandscape)
         assertTrue(values.desktopDoubleTapLockEnabled)
         assertFalse(values.allAppsSortDescending)
         assertEquals("", values.wallpaperImagePath)
@@ -49,6 +52,8 @@ class LauncherSettingsStoreTest {
         assertEquals(0, values.screenBlackoutTimeoutOnChargeSeconds)
         // S5000: the charging hold ships off, so an existing install keeps its current screen behaviour.
         assertFalse(values.keepScreenOnWhileCharging)
+        // S5572: offering incoming links for desktop ships off so sharing a link downloads directly.
+        assertFalse(values.offerIncomingLinksOnDesktop)
         // S2320: the shared launcher backdrop starts at 25% opacity, so a fresh install reads its
         // surfaces as plates over the wallpaper. Pinned as a literal - reading the constant the store
         // itself reads would compare it with itself and pin nothing.
@@ -232,38 +237,7 @@ class LauncherSettingsStoreTest {
 
     @Test
     fun `every persisted launcher field round-trips through write then read`() {
-        val settings = AppSettings(
-            launcher = LauncherSettings(
-                densityFactor = 1.5f,
-                taskbarShowRecents = false,
-                taskbarShowPinned = false,
-                taskbarShowTray = false,
-                trayShowClock = false,
-                trayShowBluetooth = false,
-                trayShowSim1 = false,
-                trayShowSim2 = false,
-                trayShowNetwork = false,
-                trayShowBattery = false,
-                replaceSystemStatusArea = true,
-                topStatusStripMode = true,
-                foreignNotificationsEnabled = true,
-                rotationHintShown = true,
-                desktopLocked = true,
-                desktopDoubleTapLockEnabled = false,
-                desktopSwipeUpPayload = "https://example.com",
-                desktopSwipeDownPayload = "com.example.app",
-                desktopSwipeLeftPayload = "https://example.org",
-                desktopSwipeRightPayload = "com.example.other",
-                wallpaperImagePath = "/storage/emulated/0/wall.png",
-                allAppsSortDescending = true,
-                screenBlackoutTimeoutSeconds = 45,
-                screenBlackoutTimeoutOnChargeSeconds = 120,
-                keepScreenOnWhileCharging = true,
-                widgetBackdropAlpha = 0.25f,
-                weatherLastLocation = "50.45,30.52,Kyiv",
-                animationPalette = AppSettings.ANIMATION_PALETTE_GREEN,
-            ),
-        )
+        val settings = fullLauncherRoundTripSettings()
 
         val prefs = mutablePreferencesOf()
         LauncherSettingsStore.write(prefs, settings)
@@ -303,12 +277,69 @@ class LauncherSettingsStoreTest {
             values.screenBlackoutTimeoutOnChargeSeconds,
         )
         assertEquals(settings.launcherKeepScreenOnWhileCharging, values.keepScreenOnWhileCharging)
+        assertEquals(settings.launcherOfferIncomingLinksOnDesktop, values.offerIncomingLinksOnDesktop)
         assertEquals(settings.launcherWidgetBackdropAlpha, values.widgetBackdropAlpha, 0.0f)
         assertEquals(settings.launcherTaskbarPlacement, values.taskbarPlacement)
+        assertEquals(settings.launcherTaskbarPlacementLandscape, values.taskbarPlacementLandscape)
         assertEquals(settings.launcherWallpaperMode, values.wallpaperMode)
         assertEquals(settings.allAppsSortOrder, values.allAppsSortOrder)
         assertEquals(settings.launcherWeatherLastLocation, values.weatherLastLocation)
         assertEquals(settings.launcherAnimationPalette, values.animationPalette)
+        assertEquals(settings.launcherCaptionSize, values.captionSize)
+        assertEquals(settings.launcherSingleLineCaptions, values.singleLineCaptions)
+        assertEquals(settings.launcherStrongFocusFrame, values.strongFocusFrame)
+    }
+
+    private fun fullLauncherRoundTripSettings(): AppSettings = AppSettings(
+        launcher = LauncherSettings(
+            densityFactor = 1.5f,
+            taskbarShowRecents = false,
+            taskbarShowPinned = false,
+            taskbarShowTray = false,
+            trayShowClock = false,
+            trayShowBluetooth = false,
+            trayShowSim1 = false,
+            trayShowSim2 = false,
+            trayShowNetwork = false,
+            trayShowBattery = false,
+            replaceSystemStatusArea = true,
+            topStatusStripMode = true,
+            foreignNotificationsEnabled = true,
+            rotationHintShown = true,
+            desktopLocked = true,
+            desktopDoubleTapLockEnabled = false,
+            desktopSwipeUpPayload = "https://example.com",
+            desktopSwipeDownPayload = "com.example.app",
+            desktopSwipeLeftPayload = "https://example.org",
+            desktopSwipeRightPayload = "com.example.other",
+            wallpaperImagePath = "/storage/emulated/0/wall.png",
+            allAppsSortDescending = true,
+            screenBlackoutTimeoutSeconds = 45,
+            screenBlackoutTimeoutOnChargeSeconds = 120,
+            keepScreenOnWhileCharging = true,
+            offerIncomingLinksOnDesktop = true,
+            widgetBackdropAlpha = 0.25f,
+            weatherLastLocation = "50.45,30.52,Kyiv",
+            animationPalette = AppSettings.ANIMATION_PALETTE_GREEN,
+            taskbarPlacement = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_TOP,
+            taskbarPlacementLandscape = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT,
+            captionSize = AppSettings.LAUNCHER_CAPTION_SIZE_LARGE,
+            singleLineCaptions = true,
+            strongFocusFrame = true,
+        ),
+    )
+
+    @Test
+    fun `an unknown caption size token falls back to DEFAULT`() {
+        val prefs = mutablePreferencesOf(
+            stringPreferencesKey("launcher_caption_size") to "GIANT",
+        )
+
+        val values = LauncherSettingsStore.read(prefs)
+
+        assertEquals(AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE, values.captionSize)
+        assertEquals(false, values.singleLineCaptions)
+        assertEquals(false, values.strongFocusFrame)
     }
 
     @Test
@@ -320,6 +351,18 @@ class LauncherSettingsStoreTest {
         )
 
         assertEquals(AppSettings.ANIMATION_PALETTE_DYNAMIC, LauncherSettingsStore.read(prefs).animationPalette)
+    }
+
+    @Test
+    fun `existing install without landscape placement key carries over portrait placement`() {
+        val prefs = mutablePreferencesOf(
+            stringPreferencesKey("launcher_taskbar_placement") to AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT,
+        )
+
+        val values = LauncherSettingsStore.read(prefs)
+
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT, values.taskbarPlacement)
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT, values.taskbarPlacementLandscape)
     }
 
     // S2300: `read` answers with the launcher group itself, so these mirror the production direction

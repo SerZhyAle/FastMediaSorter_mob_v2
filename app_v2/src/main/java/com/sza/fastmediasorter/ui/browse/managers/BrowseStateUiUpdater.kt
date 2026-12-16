@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.di.UnitSystemEntryPoint
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
+import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.domain.model.FileFilter
@@ -256,6 +257,8 @@ class BrowseStateUiUpdater(
         operations.setActionVisible(R.id.actionBrowseShare, hasSelection)
         val isLocalResource = resource?.type == ResourceType.LOCAL
         operations.setActionVisible(R.id.actionBrowseArchive, hasSelection && isLocalResource)
+        val canCompare = ComparePhotoPolicy.selectBrowsePair(state.mediaFiles, state.selectedFiles) != null
+        operations.setActionVisible(R.id.actionBrowseCompare, canCompare)
     }
 
     /**

@@ -95,7 +95,7 @@
                 android:focusable="true"
                 android:clickable="true"
                 android:nextFocusLeft="@id/btnAddResource"
-                android:nextFocusRight="@id/btnRefresh"
+                android:nextFocusRight="@id/btnUnifiedSearch"
                 android:contentDescription="@string/filter"
                 android:insetLeft="0dp"
                 android:insetTop="0dp"
@@ -118,6 +118,40 @@
                 android:layout_width="2dp"
                 android:layout_height="match_parent" />
 
+            <!-- Unified Search across all sources -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUnifiedSearch"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/control_button_size"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:foreground="@drawable/focus_button_background"
+                android:focusable="true"
+                android:clickable="true"
+                android:nextFocusLeft="@id/btnFilter"
+                android:nextFocusRight="@id/btnRefresh"
+                android:contentDescription="@string/unified_search_title"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="@dimen/main_cmd_padding_start"
+                android:paddingEnd="@dimen/main_cmd_padding_end"
+                android:text="@string/unified_search_title"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Bar.Command"
+                android:textColor="?attr/colorControlNormal"
+                app:icon="@drawable/ic_search"
+                app:iconGravity="textStart"
+                app:iconPadding="@dimen/main_cmd_icon_padding"
+                app:iconSize="@dimen/icon_size_normal"
+                app:iconTint="?attr/colorControlNormal" />
+
+            <Space
+                android:layout_width="@dimen/main_cmd_bar_separator_width"
+                android:layout_height="match_parent" />
+
             <!-- Refresh -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRefresh"
@@ -128,7 +162,7 @@
                 android:foreground="@drawable/focus_button_background"
                 android:focusable="true"
                 android:clickable="true"
-                android:nextFocusLeft="@id/btnFilter"
+                android:nextFocusLeft="@id/btnUnifiedSearch"
                 android:nextFocusRight="@id/btnMainDropdownMenu"
                 android:contentDescription="@string/refresh"
                 android:insetLeft="0dp"

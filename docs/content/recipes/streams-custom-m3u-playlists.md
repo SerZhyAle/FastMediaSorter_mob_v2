@@ -39,6 +39,8 @@ steps:
       To bring in a whole station list at once, open the overflow menu and tap **Import from URL**. Paste the playlist's address into **Playlist URL (.m3u, .m3u8)** and tap **OK**. Fast Media Sorter & Organizer downloads the file and adds every channel it finds in it as its own entry in your list.
 
       This is different from **Update catalog**, the toolbar button next to it - that one refreshes Fast Media Sorter & Organizer's own built-in channel list, not anything of yours. See [Browsing internet stream channels](page:streams.channel-catalog-browsing) for that side of Streams.
+
+      A playlist's group names (**group-title**) become the channels' category, and a badly written User-Agent or Referrer line is skipped without stopping the import.
     image_bookmark:
       shot_id: streams.import-playlist-dialog
       device_profile: phone
@@ -114,6 +116,6 @@ next_recipes:
     description: Why a channel shows a live frame, a logo, a flag or a plain icon, and what its status dot means.
 ---
 
-<sub class="doc-stamp">26.12.05 07:46</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Bring your own [channels](term:channel) into [Streams](term:streams-screen): type a web address for a single stream, or import a whole station list from a remote M3U playlist. This page covers adding, importing, editing and the duplicate-address check that keeps one address from ending up in your list twice.

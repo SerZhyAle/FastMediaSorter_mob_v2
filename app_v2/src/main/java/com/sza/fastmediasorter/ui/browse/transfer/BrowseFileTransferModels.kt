@@ -83,6 +83,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         val hostKeyActual: String? = null,
         val destinationName: String? = null,
         val softDeleteFallbackCount: Int = 0,
+        val pinRefused: Boolean = false,
+        val pinRefusedResourceId: Long? = null,
     ) : BrowseFileTransferTerminalEvent
 
     data class Failure(
@@ -94,6 +96,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         val hostKeyExpected: String? = null,
         val hostKeyActual: String? = null,
         val destinationName: String? = null,
+        val pinRefused: Boolean = false,
+        val pinRefusedResourceId: Long? = null,
     ) : BrowseFileTransferTerminalEvent
 
     data class AuthenticationRequired(
@@ -153,6 +157,8 @@ data class BrowseFileTransferTerminalPayload(
     @SerializedName("destinationName") val destinationName: String? = null,
     // A blob written before this key existed reads as 0 (JVM default under Unsafe allocation): no fallback.
     @SerializedName("softDeleteFallbackCount") val softDeleteFallbackCount: Int = 0,
+    @SerializedName("pinRefused") val pinRefused: Boolean = false,
+    @SerializedName("pinRefusedResourceId") val pinRefusedResourceId: Long? = null,
 )
 
 // S1638: none of these types has a no-arg constructor, so Gson allocates the instance directly and leaves
@@ -227,6 +233,8 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         hostKeyExpected = hostKeyExpected,
         hostKeyActual = hostKeyActual,
         softDeleteFallbackCount = softDeleteFallbackCount,
+        pinRefused = pinRefused,
+        pinRefusedResourceId = pinRefusedResourceId,
     )
     is BrowseFileTransferTerminalEvent.Failure -> BrowseFileTransferTerminalPayload(
         kind = KIND_FAILURE,
@@ -237,6 +245,8 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         hostKeyExpected = hostKeyExpected,
         hostKeyActual = hostKeyActual,
         destinationName = destinationName,
+        pinRefused = pinRefused,
+        pinRefusedResourceId = pinRefusedResourceId,
     )
     is BrowseFileTransferTerminalEvent.AuthenticationRequired -> BrowseFileTransferTerminalPayload(
         kind = KIND_AUTH,
@@ -285,6 +295,8 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             hostKeyActual = hostKeyActual,
             destinationName = destinationName,
             softDeleteFallbackCount = softDeleteFallbackCount,
+            pinRefused = pinRefused,
+            pinRefusedResourceId = pinRefusedResourceId,
         )
         KIND_FAILURE -> BrowseFileTransferTerminalEvent.Failure(
             workId = workId,
@@ -294,6 +306,8 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             hostKeyExpected = hostKeyExpected,
             hostKeyActual = hostKeyActual,
             destinationName = destinationName,
+            pinRefused = pinRefused,
+            pinRefusedResourceId = pinRefusedResourceId,
         )
         KIND_AUTH -> BrowseFileTransferTerminalEvent.AuthenticationRequired(
             workId = workId,

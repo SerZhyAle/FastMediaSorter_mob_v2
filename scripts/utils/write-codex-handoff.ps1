@@ -22,7 +22,7 @@
     and refusing there made the stage-boundary handoff impossible exactly where it is needed.
 
 .PARAMETER Id
-    Ticket id (Sxxxx).
+    Ticket id (FMSAND-####).
 
 .PARAMETER Facts
     Proven facts, comma-joined (S1184/S1340: `pwsh -File` binds only the first element of a
@@ -105,7 +105,7 @@ $templatePath = Join-Path $repoRoot '.claude/templates/codex-handoff.md'
 $content = Get-Content -LiteralPath $templatePath -Raw
 # Strip the leading authoring-guidance HTML comment before substituting: it is documentation
 # for a human editing the template, not a field, and a blind -replace below would otherwise
-# also rewrite its own placeholder tokens (e.g. "Substitute: <Sxxxx>" -> "Substitute: S3141"),
+# also rewrite its own placeholder tokens (e.g. "Substitute: <FMSAND-####>" -> "Substitute: S3141"),
 # turning the explanation into noise instead of leaving it as prose.
 # The template opens with TWO consecutive comments (a one-line attribution, then the longer
 # substitution note) - `(?:<!--.*?-->\s*)+` repeats the non-greedy match so both are stripped,
@@ -116,7 +116,7 @@ $factsBlock = ($FactsList | ForEach-Object { "- $_" }) -join "`n"
 $pathsBlock = ($ChangedPathsList | ForEach-Object { "- $_" }) -join "`n"
 $expectedActualBlock = ($ExpectedActualList | ForEach-Object { "- $_" }) -join "`n"
 
-$content = $content -replace '<Sxxxx>', $Id
+$content = $content -replace '<FMSAND-####>', $Id
 $content = $content -replace '<status>', $status
 $content = $content -replace '<FMS_AGENT_ID value>', $agentId
 $content = $content -replace '<LEASE-HANDOFF file path>', $leaseRelative

@@ -25,12 +25,16 @@ import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
 import com.sza.fastmediasorter.wear.domain.tourist.WearCadenceMeter
 import com.sza.fastmediasorter.wear.domain.tourist.WearCardinalPoint
 import com.sza.fastmediasorter.wear.domain.tourist.WearElevationSource
+import com.sza.fastmediasorter.wear.domain.tourist.WearHikingFix
+import com.sza.fastmediasorter.wear.domain.tourist.WearHikingReadingsRefresher
+import com.sza.fastmediasorter.wear.domain.tourist.WearHikingSnapshotTracker
 import com.sza.fastmediasorter.wear.domain.tourist.WearPressureSample
 import com.sza.fastmediasorter.wear.domain.tourist.WearSolarCalculator
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTripTracker
 import com.sza.fastmediasorter.wear.domain.tourist.WearTripMotionPolicy
 import com.sza.fastmediasorter.wear.domain.tourist.WearTripSnapshot
+import com.sza.fastmediasorter.wear.domain.tourist.from
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -42,6 +46,7 @@ import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -61,6 +66,7 @@ private const val TEMPERATURE_TOKEN = "temperature"
 private const val MIN_PLAUSIBLE_TEMPERATURE_C = -60f
 private const val MAX_PLAUSIBLE_TEMPERATURE_C = 100f
 private const val MIN_SATELLITES_FOR_FIX = 4
+private const val HIKING_FIX_INTERVAL_MS = 5 * 60_000L
 
 /** The last GPS altitude with what the barometer needs to judge it as an anchor. */
 private data class GpsAltitudeFix(
@@ -76,6 +82,9 @@ private data class GpsAltitudeFix(
  * S4146: the trip belongs to [WearTouristTripTracker]; this class only feeds it - GPS fixes with a
  * trusted accuracy for distance, the barometer (or GPS) for elevation - and copies its snapshot into
  * the state once a second.
+ *
+ * FMSAND-5669: it also hands the face's hiking readings the only position they ever use - the one this
+ * screen already holds - and redraws them when the screen closes; it registers nothing extra for them.
  */
 @Singleton
 class AndroidWearTouristRepository @Inject constructor(
@@ -83,6 +92,8 @@ class AndroidWearTouristRepository @Inject constructor(
     private val tripTracker: WearTouristTripTracker,
     private val environmentSensors: WearTouristEnvironmentSensors,
     @ApplicationScope private val appScope: CoroutineScope,
+    private val hikingTracker: WearHikingSnapshotTracker,
+    private val hikingRefresher: WearHikingReadingsRefresher,
 ) : WearTouristRepository {
 
     private val baseStepCount = AtomicLong(-1L)
@@ -97,6 +108,9 @@ class AndroidWearTouristRepository @Inject constructor(
 
     @Volatile
     private var lastPressureAtMillis = 0L
+
+    @Volatile
+    private var lastHikingFixAtMillis = 0L
 
     // The anchor is dropped with the trip: kept, the first fix after a reset would add the leg walked
     // before the reset to the new trip.
@@ -142,14 +156,19 @@ class AndroidWearTouristRepository @Inject constructor(
                 delay(AGE_TICK_INTERVAL_MS)
                 val trip = tripTracker.snapshot.value
                 val grade = tripTracker.slopePercent()
+                val nowMillis = System.currentTimeMillis()
                 updateAndEmit { prev ->
-                    withTrip(prev, trip, grade).copy(
-                        hasLocationPermission = hasLocationPermission(),
-                        hasPreciseLocationPermission = hasFineLocationPermission(),
-                        stepCount = sessionSteps.get(),
+                    withDaylight(
+                        withTrip(prev, trip, grade).copy(
+                            hasLocationPermission = hasLocationPermission(),
+                            hasPreciseLocationPermission = hasFineLocationPermission(),
+                            stepCount = sessionSteps.get(),
+                        ),
+                        nowMillis,
                     )
                 }
-                tripTracker.persistIfDue(System.currentTimeMillis())
+                tripTracker.persistIfDue(nowMillis)
+                recordHikingFixIfDue(currentState, nowMillis)
             }
         }
 
@@ -162,9 +181,35 @@ class AndroidWearTouristRepository @Inject constructor(
             runCatching { locationManager?.unregisterGnssStatusCallback(gnssCallback) }
                 .onFailure { Timber.w(it, "GNSS callback cleanup failed") }
             // The flow's own scope is already cancelled here, so the last write rides the process scope.
-            appScope.launch { tripTracker.persist() }
+            val lastState = currentState
+            appScope.launch {
+                tripTracker.persist()
+                refreshHikingOnExit(lastState)
+            }
         }
     }.sample(UPDATE_THROTTLE_MS)
+
+    private suspend fun recordHikingFixIfDue(state: WearTouristState, nowMillis: Long) {
+        if (nowMillis - lastHikingFixAtMillis < HIKING_FIX_INTERVAL_MS) return
+        val fix = WearHikingFix.from(state, nowMillis) ?: return
+        lastHikingFixAtMillis = nowMillis
+        try {
+            hikingTracker.recordFix(fix)
+        } catch (e: IOException) {
+            Timber.w(e, "Hiking fix not stored; the face keeps the previous one")
+        }
+    }
+
+    // Runs after the trip is persisted, so a failed hiking write can never cost the trip its last state.
+    private suspend fun refreshHikingOnExit(state: WearTouristState) {
+        try {
+            WearHikingFix.from(state, System.currentTimeMillis())?.let { hikingTracker.recordFix(it) }
+            hikingTracker.mergePressureSamples(tripTracker.snapshot.value.pressureSamples)
+            hikingRefresher.requestRefresh()
+        } catch (e: IOException) {
+            Timber.w(e, "Hiking readings not refreshed on Tourist exit")
+        }
+    }
 
     private fun initialState(sensorManager: SensorManager?): WearTouristState {
         val environment = environmentSensors.capabilities(sensorManager)
@@ -185,6 +230,27 @@ class AndroidWearTouristRepository @Inject constructor(
             hasMagneticSensor = environment.hasMagnetic,
             hasLevelSensor = environment.hasLevel,
         )
+    }
+
+    private fun withDaylight(state: WearTouristState, nowMillis: Long): WearTouristState {
+        val lat = state.latitude
+        val lon = state.longitude
+        return if (lat == null || lon == null) {
+            state
+        } else {
+            val daylight = WearSolarCalculator.calculateDaylight(
+                latitude = lat,
+                longitude = lon,
+                timestampMillis = nowMillis,
+                tripStartedAtMillis = state.tripStartedAtMillis,
+            )
+            state.copy(
+                sunriseMillis = daylight.sunriseMillis,
+                sunsetMillis = daylight.sunsetMillis,
+                isDaylight = daylight.isDaylight,
+                daylight = daylight,
+            )
+        }
     }
 
     /** Average speed is distance over moving time, not over clock time: a lunch stop does not slow it. */
@@ -216,20 +282,16 @@ class AndroidWearTouristRepository @Inject constructor(
                     onGpsFix(location, speed, accuracy, updateAndEmit)
                 }
 
-                val solar = WearSolarCalculator.calculateSunriseSunset(
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                )
-
+                val nowMillis = System.currentTimeMillis()
                 updateAndEmit { prev ->
-                    prev.copy(
-                        latitude = location.latitude,
-                        longitude = location.longitude,
-                        speedKmh = speed ?: prev.speedKmh,
-                        sunriseMillis = solar.sunriseMillis,
-                        sunsetMillis = solar.sunsetMillis,
-                        isDaylight = solar.isDaylight,
-                        hasGpsFix = true,
+                    withDaylight(
+                        prev.copy(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            speedKmh = speed ?: prev.speedKmh,
+                            hasGpsFix = true,
+                        ),
+                        nowMillis,
                     )
                 }
             }

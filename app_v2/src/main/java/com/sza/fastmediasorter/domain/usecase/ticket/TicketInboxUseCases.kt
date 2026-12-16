@@ -2,11 +2,13 @@ package com.sza.fastmediasorter.domain.usecase.ticket
 
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
+import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
+import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
@@ -20,7 +22,10 @@ class DeliverQueuedTicketsUseCase @Inject constructor(private val repository: Ti
     suspend operator fun invoke(): TicketDeliveryReport {
         val report = repository.deliverQueued()
         repository.syncStatuses()
-        return report
+        val awaitingVerdict = repository.outbox.value.count { entry ->
+            entry.state == TicketOutboxState.SENT || entry.state == TicketOutboxState.RECEIVED
+        }
+        return report.copy(awaitingVerdict = awaitingVerdict)
     }
 }
 
@@ -39,15 +44,47 @@ class GetTicketProjectsUseCase @Inject constructor(private val repository: Ticke
 class ObserveTicketOutboxUseCase @Inject constructor(private val repository: TicketInboxRepository) {
     operator fun invoke(): StateFlow<List<TicketOutboxEntry>> = repository.outbox
 
+    fun uploadProgress(): StateFlow<TicketUploadProgress?> = repository.uploadProgress
+
     /** Re-read the outbox and ask for a delivery pass, which also reads the PC's verdicts. */
     suspend fun refresh() {
         repository.refreshOutbox()
         repository.scheduleDelivery()
     }
 
+    /** S5555: checks active in-flight packets directly while the composer stays open on screen. */
+    suspend fun pollInFlight() {
+        val current = repository.outbox.value
+        val hasPendingUpload = current.any { entry ->
+            entry.state == TicketOutboxState.QUEUED ||
+                (entry.state == TicketOutboxState.WAITING && !entry.isUserBlocked)
+        }
+        if (hasPendingUpload) {
+            repository.deliverQueued()
+        }
+        val afterDelivery = repository.outbox.value
+        val hasAwaitingVerdict = afterDelivery.any { entry ->
+            entry.state == TicketOutboxState.SENT || entry.state == TicketOutboxState.RECEIVED
+        }
+        if (hasAwaitingVerdict) {
+            repository.syncStatuses()
+        }
+    }
+
+    suspend fun findDuplicate(draft: TicketDraft): TicketOutboxEntry? = repository.findDuplicate(draft)
+
+    /** S5601: upload queued/waiting packets immediately without waiting for any running status sync. */
+    suspend fun deliverQueued(): TicketDeliveryReport = repository.deliverQueued()
+
     suspend fun discard(packetId: String) = repository.discard(packetId)
 
     suspend fun resend(packetId: String): Result<String> = repository.resend(packetId)
 
     suspend fun restore(packetId: String): Result<RestoredTicketDraft> = repository.restore(packetId)
+
+    /** S5554: read the last composer destination saved on this device, or null if none. */
+    suspend fun lastDestination(): TicketDestination? = repository.lastDestination()
+
+    /** S5554: persist the composer destination selected or sent on this device. */
+    suspend fun saveLastDestination(destination: TicketDestination) = repository.saveLastDestination(destination)
 }

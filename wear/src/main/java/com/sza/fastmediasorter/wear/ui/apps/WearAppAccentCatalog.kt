@@ -65,5 +65,7 @@ object WearAppAccentCatalog {
         // the Voice Recorder's here and a repeat is two visible rows looking alike - so the value
         // diverges by necessity, like the stopwatch's brown above.
         WearAppId.SOS -> R.color.color_program_accent_scarlet
+        // FMSAND-5642: lime, the fifteenth name - distinct across the Apps grid.
+        WearAppId.TICKET_COMPOSER -> R.color.color_program_accent_lime
     }
 }

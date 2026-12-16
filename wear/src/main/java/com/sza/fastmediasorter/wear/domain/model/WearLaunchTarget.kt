@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.model
 
 import android.content.Intent
+import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
 
 /**
  * S1955: what an outside caller can ask the watch app to open.
@@ -22,6 +23,21 @@ sealed interface WearLaunchTarget {
     /** Open a file the phone has just delivered to this watch. */
     data class File(val path: String, val mimeType: String) : WearLaunchTarget
 
+    /** Open a file inside a configured network source from a watch-face tap. */
+    data class NetworkFile(
+        val sourceId: String,
+        val uri: String,
+        val name: String,
+        val mimeType: String
+    ) : WearLaunchTarget
+
+    /** Open a local watch file (MediaStore content URI or local file URI) from a watch-face tap. */
+    data class LocalFile(
+        val uri: String,
+        val name: String,
+        val mimeType: String
+    ) : WearLaunchTarget
+
     /** Open the app where a target for [kind] is chosen, because the tile has none yet. */
     data class Pick(val kind: WearTileKind) : WearLaunchTarget
 
@@ -32,6 +48,12 @@ sealed interface WearLaunchTarget {
      * and no target that can go missing, so the id alone is the whole address.
      */
     data class Destination(val id: WearDestinationId) : WearLaunchTarget
+
+    /**
+     * FMSAND-5669: open Tourist on one metric, from a hiking face-slot tap. A destination of its own rather
+     * than a [Destination] with an argument, so the edition check that refuses Tourist refuses this too.
+     */
+    data class TouristFocus(val metric: TouristMetricType) : WearLaunchTarget
 }
 
 /**
@@ -71,9 +93,26 @@ fun WearLaunchTarget.extras(): Map<String, WearLaunchExtra> = buildMap {
             put(EXTRA_FILE_PATH, WearLaunchExtra.Text(path))
             put(EXTRA_FILE_MIME_TYPE, WearLaunchExtra.Text(mimeType))
         }
+        is WearLaunchTarget.NetworkFile -> {
+            put(EXTRA_MODE, WearLaunchExtra.Text(MODE_NETWORK_FILE))
+            put(EXTRA_SOURCE_ID, WearLaunchExtra.Text(sourceId))
+            put(EXTRA_FILE_URI, WearLaunchExtra.Text(uri))
+            put(EXTRA_FILE_NAME, WearLaunchExtra.Text(name))
+            put(EXTRA_FILE_MIME_TYPE, WearLaunchExtra.Text(mimeType))
+        }
+        is WearLaunchTarget.LocalFile -> {
+            put(EXTRA_MODE, WearLaunchExtra.Text(MODE_LOCAL_FILE))
+            put(EXTRA_FILE_URI, WearLaunchExtra.Text(uri))
+            put(EXTRA_FILE_NAME, WearLaunchExtra.Text(name))
+            put(EXTRA_FILE_MIME_TYPE, WearLaunchExtra.Text(mimeType))
+        }
         is WearLaunchTarget.Destination -> {
             put(EXTRA_MODE, WearLaunchExtra.Text(MODE_DESTINATION))
             put(EXTRA_DESTINATION, WearLaunchExtra.Text(id.name))
+        }
+        is WearLaunchTarget.TouristFocus -> {
+            put(EXTRA_MODE, WearLaunchExtra.Text(MODE_TOURIST_FOCUS))
+            put(EXTRA_TOURIST_METRIC, WearLaunchExtra.Text(metric.name))
         }
     }
 }
@@ -99,7 +138,10 @@ fun readWearLaunchTarget(intent: Intent): WearLaunchTarget? {
     val mode = intent.getStringExtra(EXTRA_MODE)
     return when {
         mode == MODE_FILE -> intent.readFileTarget()
+        mode == MODE_NETWORK_FILE -> intent.readNetworkFileTarget()
+        mode == MODE_LOCAL_FILE -> intent.readLocalFileTarget()
         mode == MODE_DESTINATION -> intent.readDestinationTarget()
+        mode == MODE_TOURIST_FOCUS -> intent.readTouristFocusTarget()
         mode == null -> null
         else -> readTileTarget(mode, intent)
     }
@@ -110,6 +152,12 @@ private fun Intent.readDestinationTarget(): WearLaunchTarget.Destination? =
     getStringExtra(EXTRA_DESTINATION)
         ?.let { name -> WearDestinationId.entries.firstOrNull { it.name == name } }
         ?.let(WearLaunchTarget::Destination)
+
+/** An unknown metric name came from a later build, and reads as no target, as an unknown destination does. */
+private fun Intent.readTouristFocusTarget(): WearLaunchTarget.TouristFocus? =
+    getStringExtra(EXTRA_TOURIST_METRIC)
+        ?.let { name -> TouristMetricType.entries.firstOrNull { it.name == name } }
+        ?.let(WearLaunchTarget::TouristFocus)
 
 private fun readTileTarget(mode: String, intent: Intent): WearLaunchTarget? {
     val kind = intent.getStringExtra(EXTRA_KIND)?.let(::tileKindOrNull) ?: return null
@@ -124,6 +172,32 @@ private fun Intent.readFileTarget(): WearLaunchTarget.File? {
     val path = getStringExtra(EXTRA_FILE_PATH)
     val mimeType = getStringExtra(EXTRA_FILE_MIME_TYPE)
     return if (path.isNullOrBlank() || mimeType.isNullOrBlank()) null else WearLaunchTarget.File(path, mimeType)
+}
+
+private fun Intent.readNetworkFileTarget(): WearLaunchTarget.NetworkFile? {
+    val local = readLocalFileTarget()
+    val sourceId = getStringExtra(EXTRA_SOURCE_ID)?.takeIf { it.isNotBlank() }
+    return if (local == null || sourceId == null) {
+        null
+    } else {
+        WearLaunchTarget.NetworkFile(
+            sourceId = sourceId,
+            uri = local.uri,
+            name = local.name,
+            mimeType = local.mimeType
+        )
+    }
+}
+
+private fun Intent.readLocalFileTarget(): WearLaunchTarget.LocalFile? {
+    val uri = getStringExtra(EXTRA_FILE_URI)
+    val name = getStringExtra(EXTRA_FILE_NAME)
+    val mimeType = getStringExtra(EXTRA_FILE_MIME_TYPE)
+    return if (uri.isNullOrBlank() || name.isNullOrBlank() || mimeType.isNullOrBlank()) {
+        null
+    } else {
+        WearLaunchTarget.LocalFile(uri = uri, name = name, mimeType = mimeType)
+    }
 }
 
 private fun WearTileTargetRef.kind(): WearTileKind = when (this) {
@@ -188,9 +262,13 @@ private const val PREFIX = "com.sza.fastmediasorter.wear.launch."
 private const val EXTRA_MODE = PREFIX + "mode"
 private const val EXTRA_KIND = PREFIX + "kind"
 private const val EXTRA_DESTINATION = PREFIX + "destination"
+private const val EXTRA_TOURIST_METRIC = PREFIX + "tourist_metric"
 private const val EXTRA_STREAM_URL = PREFIX + "stream_url"
 private const val EXTRA_FILE_PATH = PREFIX + "file_path"
 private const val EXTRA_FILE_MIME_TYPE = PREFIX + "file_mime_type"
+private const val EXTRA_SOURCE_ID = PREFIX + "source_id"
+private const val EXTRA_FILE_URI = PREFIX + "file_uri"
+private const val EXTRA_FILE_NAME = PREFIX + "file_name"
 private const val EXTRA_RESOURCE_ID = PREFIX + "resource_id"
 private const val EXTRA_RESOURCE_TYPE = PREFIX + "resource_type"
 private const val EXTRA_RESOURCE_SERVER = PREFIX + "resource_server"
@@ -201,7 +279,10 @@ private const val EXTRA_RESOURCE_BASE_PATH = PREFIX + "resource_base_path"
 private const val MODE_OPEN = "open"
 private const val MODE_PICK = "pick"
 private const val MODE_FILE = "file"
+private const val MODE_NETWORK_FILE = "network_file"
+private const val MODE_LOCAL_FILE = "local_file"
 private const val MODE_DESTINATION = "destination"
+private const val MODE_TOURIST_FOCUS = "tourist_focus"
 
 /** No port is valid, so this stands for "the extra was never written". */
 private const val PORT_ABSENT = -1

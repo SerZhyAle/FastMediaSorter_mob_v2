@@ -276,9 +276,9 @@
     <string name="setting_mic_recording_destination_default_recordings">ڈیفالٹ: ریکارڈنگز فولڈر (Android 11 اور اس سے پرانے ورژن پر Music)</string>
     <string name="setting_screen_recording_destination_default_movies">ڈیفالٹ: Movies فولڈر</string>
     <string name="drive_channel_enabled_title">Google Drive کے ذریعے فائلیں</string>
-    <string name="drive_channel_enabled_subtitle">اپنے Google Drive کے ذریعے اپنے ہی آلات کے درمیان فائلیں بھیجیں اور وصول کریں اور انہیں اپنی نشریات کا اعلان کریں، تبادلہ سرور کے بغیر</string>
+    <string name="drive_channel_enabled_subtitle">تبادلہ سرور کے بغیر، اپنے Google Drive کے ذریعے فائلیں بھیجیں اور وصول کریں، نشریات کا اعلان کریں اور اپنے آلات کو کنٹرول کریں</string>
     <string name="drive_channel_background_title">پس منظر میں Google Drive کے ذریعے چیک کریں</string>
-    <string name="drive_channel_background_subtitle">ہر 15 منٹ پر، تاکہ آپ کے دوسرے آلات ایپ بند ہونے پر بھی اس فون کے شیئر کیے گئے فولڈرز کھول سکیں</string>
+    <string name="drive_channel_background_subtitle">ہر 15 منٹ بعد، تاکہ ایپ بند ہونے پر بھی آپ کے دوسرے آلات اس فون کے شیئر کیے گئے فولڈرز کھول سکیں یا کمانڈز بھیج سکیں</string>
     <string name="drive_channel_row_from">%1$s کی طرف سے</string>
     <string name="drive_channel_row_for_device">%1$s کے لیے</string>
     <string name="drive_channel_row_for_any">میرے کسی بھی آلے کے لیے</string>

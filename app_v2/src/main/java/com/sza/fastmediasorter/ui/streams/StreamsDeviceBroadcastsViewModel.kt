@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcast
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcasts
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveDeviceBroadcastsUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamBroadcastUseCase
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,13 +33,15 @@ data class DeviceBroadcastsSectionState(
 )
 
 /**
- * The streams list section of S4116 phase 07 (strategic 6.3): the account's live broadcasts, each imported as a
- * live channel on a tap (DEVICE-EXCHANGE 9.5). The directory is watched only while the section is expanded and
- * the screen is started, so a closed section holds no server stream.
+ * The streams list section of S4116 phase 07 (strategic 6.3): the account's live broadcasts, played directly
+ * on a tap (DEVICE-EXCHANGE item CI) with saving as a channel kept as an optional separate action. The directory
+ * is watched only while the section is expanded and the screen is started, so a closed section holds no server
+ * stream.
  */
 @HiltViewModel
 class StreamsDeviceBroadcastsViewModel @Inject constructor(
     private val observeBroadcasts: ObserveDeviceBroadcastsUseCase,
+    private val liveSources: ObserveLiveBroadcastSourcesUseCase,
     private val importBroadcast: ImportStreamBroadcastUseCase,
 ) : ViewModel() {
 
@@ -50,6 +53,10 @@ class StreamsDeviceBroadcastsViewModel @Inject constructor(
 
     private val _messages = Channel<Int>(Channel.BUFFERED)
     val messages: Flow<Int> = _messages.receiveAsFlow()
+
+    // The use case's own prepared result travels to the screen, so the persistence row type stays out of this layer.
+    private val _playRequests = Channel<ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready>(Channel.BUFFERED)
+    val playRequests: Flow<ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready> = _playRequests.receiveAsFlow()
 
     private var watch: Job? = null
     private var started = false
@@ -75,7 +82,26 @@ class StreamsDeviceBroadcastsViewModel @Inject constructor(
         syncWatch()
     }
 
+    /** Plays [item] directly in one tap without adding a saved channel to Room. */
     fun onBroadcastChosen(item: ExchangeDeviceBroadcast) {
+        if (!item.playable) {
+            val reason = item.sealNotice?.let(ExchangeMessageText::what)
+            _messages.trySend(reason ?: R.string.streams_device_broadcast_unsupported)
+            return
+        }
+        when (val prep = liveSources.preparePlayback(item)) {
+            is ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready -> _playRequests.trySend(prep)
+            ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.UnsupportedVersion -> {
+                Timber.i("LIVE-BROADCAST: device broadcast schema above supported, format-unsupported")
+                _messages.trySend(ExchangeMessageText.what(ExchangeMessage.FORMAT_UNSUPPORTED))
+            }
+            ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Malformed ->
+                _messages.trySend(R.string.broadcast_import_malformed)
+        }
+    }
+
+    /** Optional separate action: keeps [item] as a saved live channel in the Channels list. */
+    fun onBroadcastKeepAsChannel(item: ExchangeDeviceBroadcast) {
         if (!item.playable) {
             val reason = item.sealNotice?.let(ExchangeMessageText::what)
             _messages.trySend(reason ?: R.string.streams_device_broadcast_unsupported)
@@ -85,7 +111,8 @@ class StreamsDeviceBroadcastsViewModel @Inject constructor(
         val listing = ImportStreamBroadcastUseCase.ListingBinding(item.entryKey, item.broadcastId)
             .takeIf { item.entryKey.isNotEmpty() }
         viewModelScope.launch {
-            _messages.send(messageFor(importBroadcast(item.descriptorJson, listing = listing)))
+            val result = importBroadcast(item.descriptorJson, listing = listing, fallbackTitle = item.title)
+            _messages.send(messageFor(result))
         }
     }
 

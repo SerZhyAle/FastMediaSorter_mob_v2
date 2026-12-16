@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">تقديم تذكرة</string>
-    <string name="ticket_inbox_row_subtitle">أرسل لنفسك مهمة مع ملاحظة صوتية ولقطات شاشة وسجلات - تصل إلى جهاز الكمبيوتر عبر Google Drive الخاص بك</string>
+    <string name="ticket_inbox_row_subtitle">أرسل لنفسك مهمة مع ملاحظة صوتية ولقطات شاشة وسجلات - تصل إلى جهاز الكمبيوتر عبر حسابك أو مجلد مشترك أو Google Drive</string>
     <string name="ticket_inbox_text_hint">ما المطلوب إنجازه</string>
     <string name="ticket_inbox_project_label">المشروع</string>
     <string name="ticket_inbox_project_none">بلا مشروع - يُفرز على الكمبيوتر</string>
@@ -21,7 +21,7 @@
     <string name="ticket_inbox_state_queued">في قائمة الانتظار - سيُرسل فور عودة الشبكة</string>
     <string name="ticket_inbox_state_waiting">بانتظار الإرسال إلى Drive: %1$s</string>
     <string name="ticket_inbox_state_sent">على Drive - بانتظار الكمبيوتر</string>
-    <string name="ticket_inbox_state_processed">تمت المعالجة: %1$s</string>
+    <string name="ticket_inbox_state_processed">تم تسجيلها: %1$s</string>
     <string name="ticket_inbox_state_failed">رفضها الكمبيوتر: %1$s</string>
     <string name="ticket_inbox_empty_draft">اكتب نصًا أو أرفق شيئًا أولاً</string>
     <string name="ticket_inbox_queued_notice">أُضيفت التذكرة إلى قائمة الإرسال</string>
@@ -44,8 +44,8 @@
     <string name="ticket_inbox_refusal_version">البرنامج هناك قديم جدًا لهذا - حدّثه</string>
     <string name="ticket_inbox_refusal_filing">تعذّر تسجيلها هذه المرة - حاول لاحقًا</string>
     <string name="ticket_inbox_refusal_generic">تعذّرت قراءتها - أرسلها مجددًا</string>
-    <string name="ticket_inbox_refusal_incomplete">لم تصل كل الملفات إلى الكمبيوتر في الوقت المناسب - اضغط \"إعادة الإرسال\" أو افتحها للتعديل</string>
-    <string name="ticket_inbox_resend">إعادة محاولة إرسال التذكرة</string>
+    <string name="ticket_inbox_refusal_incomplete">لم تصل كل الملفات إلى الكمبيوتر في الوقت المناسب - اضغط «إعادة الإرسال» أو افتح للتعديل</string>
+    <string name="ticket_inbox_resend">إعادة الإرسال</string>
     <string name="ticket_inbox_restore">استعادة التذكرة إلى النموذج</string>
     <string name="ticket_inbox_resent_notice">أُضيفت التذكرة إلى قائمة إعادة الإرسال</string>
     <string name="ticket_inbox_resend_failed">تعذّرت إعادة إرسال التذكرة: %1$s</string>
@@ -57,7 +57,8 @@
     <string name="ticket_inbox_voice_caption">تسجيل</string>
     <string name="ticket_inbox_attach_caption">ملف</string>
     <string name="ticket_inbox_logs_caption">سجل</string>
-    <string name="ticket_inbox_destination_exchange_direct">هذا الكمبيوتر (حساب التبادل)</string>
+    <string name="ticket_inbox_destination_exchange_direct">الكمبيوتر الخاص بي (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">الكمبيوتر الخاص بي (%1$s، Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">على الخادم - بانتظار الكمبيوتر</string>
     <string name="ticket_inbox_state_direct_received">تم الاستلام على الكمبيوتر</string>
     <string name="ticket_inbox_state_direct_waiting">بانتظار الإرسال إلى الكمبيوتر: %1$s</string>
@@ -66,9 +67,24 @@
     <string name="ticket_inbox_direct_reason_capacity">الخادم مشغول الآن. تبقى التذكرة على هاتفك وسيُعاد إرسالها.</string>
     <string name="ticket_inbox_direct_reason_not_supported">لا يدعم خادم التبادل هذا التذاكر المباشرة بعد. حدّث الخادم أو اختر وجهة أخرى.</string>
     <string name="ticket_inbox_direct_reason_guest">لا يمكن لحساب الضيف إرسال تذاكر مباشرة. سجّل الدخول بحسابك أو اختر وجهة أخرى.</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">لم يقبل خادم التبادل التذكرة هذه المرة. تبقى التذكرة على هاتفك وسيُعاد إرسالها.</string>
     <string name="ticket_inbox_direct_reason_unavailable">تعذّر الوصول إلى خادم التبادل - تحقق من اتصالك وحاول لاحقًا.</string>
-    <string name="ticket_inbox_refusal_expired">انتهت صلاحية التذكرة قبل أن يفتحها الكمبيوتر - اضغط \"إعادة الإرسال\" لإرسال تذكرة جديدة</string>
+    <string name="ticket_inbox_refusal_expired">انتهت صلاحية التذكرة قبل أن يفتحها الكمبيوتر - اضغط «إعادة الإرسال» لإرسال تذكرة جديدة</string>
     <string name="ticket_inbox_intro">مهمة لنفسك: تُسلَّم إلى الكمبيوتر. للكتابة إلى شخص آخر، استخدم \"إرسال رأيك\".</string>
     <string name="ticket_inbox_account">حساب Google: %1$s</string>
     <string name="ticket_inbox_account_none">لم يتم تسجيل الدخول إلى أي حساب Google بعد. تنتظر التذكرة على هذا الهاتف إلى أن تسمح بالوصول إلى Google Drive.</string>
+    <string name="ticket_inbox_too_large">الملاحظة كبيرة جدًا (الحد %1$d ميغابايت) - أزل %2$d ميغابايت على الأقل من المرفقات</string>
+    <string name="ticket_inbox_too_many_files">ملفات كثيرة جدًا في هذه الملاحظة (الحد %1$d) - أزل %2$d على الأقل</string>
+    <string name="ticket_inbox_state_processed_triage">بانتظار الفرز على الكمبيوتر (%1$s)</string>
+    <string name="ticket_inbox_triage_label">الفرز على الكمبيوتر</string>
+    <string name="ticket_inbox_refusal_not_found">لم تُسجَّل - لم يعد الخادم يحتفظ بهذه الملاحظة. اضغط «إعادة الإرسال» لإرسالها مرة أخرى.</string>
+    <string name="ticket_inbox_refusal_already_filed">هذه الملاحظة مسجلة بالفعل على الكمبيوتر</string>
+    <string name="ticket_inbox_refusal_already_filed_as">هذه الملاحظة مسجلة بالفعل باسم %1$s</string>
+    <string name="ticket_inbox_duplicate_filed_title">مسجلة بالفعل</string>
+    <string name="ticket_inbox_duplicate_filed_message">هذه الملاحظة مسجلة بالفعل باسم %1$s. عدّل النص إذا أردت تسجيل ملاحظة منفصلة.</string>
+    <string name="ticket_inbox_duplicate_pending_title">موجودة بالفعل في القائمة</string>
+    <string name="ticket_inbox_duplicate_pending_message">يجري تسليم هذه الملاحظة بالفعل. إرسالها مرة أخرى سينشئ نسخة مكررة.</string>
+    <string name="ticket_inbox_duplicate_send_anyway">إرسال على أي حال</string>
+    <string name="ticket_inbox_state_sending">جارٍ الإرسال..</string>
+    <string name="ticket_inbox_state_sending_progress">جارٍ الإرسال: %1$s من %2$s</string>
 </resources>

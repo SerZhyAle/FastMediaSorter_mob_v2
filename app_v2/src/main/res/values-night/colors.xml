@@ -91,6 +91,9 @@
     <color name="item_pressed">#FF0D47A1</color>    <!-- Deep blue for pressed -->
     <color name="focus_indicator">#FF64B5F6</color>    <!-- Light blue for focus rings -->
     <color name="focus_button_stroke">#FF64B5F6</color>    <!-- S0289: button/tab focus ring (aliases focus_indicator) -->
+    <!-- FMSAND-5684: prominent focus frame for TV/D-pad launcher mode. -->
+    <color name="launcher_focus_frame_strong_stroke">#FFFFB300</color>
+    <color name="launcher_focus_frame_strong_fill">#40FFB300</color>
     <!-- S0512: translucent transient-state fills for item_interaction_overlay (android:foreground).
          Lighten on dark surfaces so hover/press read against the near-black row background. -->
     <color name="item_overlay_pressed">#33FFFFFF</color>

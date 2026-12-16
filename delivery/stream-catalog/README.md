@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.02 22:18</sub>
+<sub class="doc-stamp">26.12.14 06:25</sub>
 
 # FastMediaSorter curated stream catalog
 
@@ -113,10 +113,7 @@ here. What this page records is the state of the build:
 - Only VIDEO channels have a tile; audio/radio rows are skipped by the packer. A channel that did not
   answer during the capture pass also has no tile - 87 of 2917 in the 2026-08-20 build, and that is now
   the *only* reason a video channel lacks one.
-- Rebuild command: `pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithChannelPreviews -PublishPreviewAtlas`
-  (needs `ffmpeg` and `gh`; captured frames are cached under `temp/channel-preview-frames/`, so an
-  interrupted pass resumes instead of recapturing). Add `-PreviewFromCacheOnly` to repack from the cache
-  and open no stream at all - the way to rebuild the sheet without spending requests on broadcasters.
+- Rebuild command: `pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithTilePacks` (preview pack builds directly from cached frames without rebuilding the frozen sheet) and `-PublishTilePacks` to upload. The legacy sheet builder (`-WithChannelPreviews`) remains for compatibility, but published `v1`-`v3` sheets are frozen under `STREAM-BANK` item F and bounded by the 4,114-tile WebP dimension limit.
 
 The sidecar `channel-preview-coords.json` and its `url -> index` keying are `STREAM-BANK` as well. The
 one thing worth repeating in an operator's page: the geometry is a shared invariant between this offline
@@ -158,11 +155,10 @@ pins in `DeliverableDescriptorCatalog.streamLogoAtlas()`, never a silent re-uplo
 
 ## Tile packs - the same artwork, addressable one tile at a time
 
-Both sprite sheets above are also published cut into **tile packs**, and that is what the app itself
-downloads. A sheet is not randomly addressable: a WebP decoder walks the stream from the top to reach
-a given row, so cropping one tile out of the `8160 x 11340` preview sheet costs a share of a full
-61,7 Mpx decode (measured at 1,48 s on a desktop). A grid asking for one tile per cell filled in one
-cell at a time. Each pack entry is its own small image, so a tile costs one small decode.
+Both artwork tiers are published as **tile packs**, and that is what the app and StreamsPlayer (Windows)
+download. A sprite sheet is not randomly addressable: a WebP decoder walks the stream from the top to reach
+a given row, so cropping one tile out of a large preview sheet costs a share of a full decode (measured at
+1,48 s on a desktop). Each pack entry is its own small image, so a tile costs one small decode.
 
 ```
 https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/delivery-so-v1/channel-preview-tiles-v3.zip
@@ -170,14 +166,15 @@ https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/delivery-s
 ```
 
 The container - a ZIP of STORED entries named by decimal slot index - is `STREAM-BANK`, item G2 of the
-2026-08-20 amendment. State of the build: the 2026-08-07 packs hold 1949 preview entries (10,7 MiB) and
-2006 logo entries (6,0 MiB), cut from the published sheets in lossy WebP, with alpha on the logo tiles,
-so an index resolves to the same picture in either container.
+2026-08-20 amendment. `channel-preview-tiles.zip` and `channel-preview-coords.json` now build **directly
+from cached 240x135 frames** (`Build-ChannelPreviewTilePackFromFrames`, bypassing the 4,114-tile WebP
+sheet ceiling) and enforce the 48 MiB consumer read cap (`$MaxPreviewTilePackBytes = 50331648`, refuse and
+restore backup, never truncate). `stream-logo-tiles.zip` continues to pack from `stream-logo-atlas.webp`.
 
 - Rebuild command: `pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithTilePacks -PublishTilePacks`
-  (needs `ffmpeg` and `gh`; reads a finished sheet, so it costs seconds).
+  (needs `ffmpeg` and `gh`; preview tiles encode directly from `temp/channel-preview-frames/`, logo tiles cut from `stream-logo-atlas.webp`).
 
-The sheets stay published unchanged - a consumer that prefers cropping one sheet can keep doing so.
+The frozen `v1`-`v3` sheets stay published unchanged on the release for older clients.
 
 ### `artwork-manifest.json` - what is currently live (S1483)
 
@@ -222,24 +219,34 @@ the scripts that apply them: facet normalization (S2233) and name repair (S2645)
 
 ## Inclusion policy
 
-The catalog accepts a live TV stream only when it has both a playable signal and explicit source
-provenance. Liveness is necessary but not sufficient: a responsive restream is not promoted merely
-because it answers an HLS request.
+Owner ruling 2026-12-13: **a channel that plays belongs in the catalog, whoever transmits it; a channel that
+does not play does not.** Provenance is not a condition for a row to ship, and the licence note on a row
+blocks nothing.
 
-Allowed live TV sources are:
+"Plays" means the deep-signal probe below read real media from the build machine.
+
+Where live TV rows come from:
 
 - Direct public HLS feeds published by the broadcaster or public institution, including Red Bull TV,
-  Bloomberg TV, Euronews, DW, France 24, Al Jazeera, CGTN and RT India. NASA Live is admitted only
-  when its current official event feed passes the same segment-level signal check.
-- A deliberately small subset of [iptv-org](https://github.com/iptv-org/iptv), where both the stable
-  channel id and actual delivery host are in the collector's official-source allowlist. The index is
-  a discovery aid, not proof that every listed stream is authorised.
-- Other direct broadcaster sites after a maintainer verifies that the page and HLS delivery host
-  belong to the same broadcaster or its documented CDN.
+  Bloomberg TV, Euronews, DW, France 24, Al Jazeera, CGTN and RT India (axis `official`).
+- A small allowlisted subset of [iptv-org](https://github.com/iptv-org/iptv) (axes `livetv` and `geo`). The
+  allowlist keeps the routine run short; it does not decide what may ship.
+- The whole iptv-org index (axis `iptvindex`, opt-in), see below.
 
-The collector does not import grey-area IPTV restreams, anonymous IP-address streams, or an
-unreviewed iptv-org entry. Existing catalog rows are not retroactively deleted by discovery; review
-them separately before any future curated rebuild.
+### Whole iptv-org index (`iptvindex`)
+
+```
+pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis iptvindex -IptvIdPattern '^[t-z]' -Throttle 32
+```
+
+- Probes every address of every open channel in the index and keeps one playing address per channel. A channel
+  the catalog already carries, by address or by the channel id in its notes, is skipped, so a repeated run adds
+  only what is new.
+- `-IptvIdPattern` is a regular expression over the channel id; without it the run covers the whole index.
+- There is no row cap, on purpose. The index is in alphabetical order, so a cap is an alphabetical cut. The import
+  of 2026-06-22 was capped at 1500 channels per pass: the all-countries pass ended at E, the pass over 15
+  countries at S, and the catalog had no Live TV channel named T to Z until 2026-12-13.
+- `iptvindex` runs by default inside `-RefreshCatalog` (opt out with `-SkipIptvIndex` for a quick run). The 4,114-tile WebP sheet cap no longer blocks publishing preview artwork because `channel-preview-tiles.zip` builds directly from cached frames up to the 48 MiB pack ceiling.
 
 ### Community sources (S1476, opt-in axes)
 
@@ -268,32 +275,34 @@ The collector also drops entries that cannot actually play:
 - header-gated streams that require a `referrer` / `User-Agent` the app cannot supply,
 - confirmed-dead URLs - DNS failure, connection refused, HTTP 404/410, or an HLS playlist that
   serves no segment data (see the deep-signal probe below),
-- non-geo deep-signal failures on a full-catalog prune - timeout / SSL / `401` auth / `5xx`
-  (S1117; these are dropped, region-locked `403`/`451` are **kept** and tagged `access=geo`).
-
-Region-restricted channels (`access=geo`) are **kept**: they fail from the maintainer's network but
-may play for a user in their own country. They carry the `access=geo` tag so the app can surface a
-"may be region-locked" hint instead of a bare failure.
+- confirmed region-locked (`geo`, HTTP 403/451) rows during deep-signal pruning / `-RefreshCatalog`
+  (owner ruling 2026-08-19, confirmed 2026-12-14). `unknown` verdicts (timeout / TLS / `5xx`) are
+  retried once slower in the same run and are **never** prunable (`Assert-PrunableStatuses`, S1830).
 
 Sources: [radio-browser.info](https://www.radio-browser.info/) community radio,
 [SomaFM](https://somafm.com/) listener-supported radio, verified official broadcaster / government live
-feeds, vendor TEST/sample streams, and Creative-Commons / public-domain media. iptv-org is used only
-through the official-source allowlist described above.
+feeds, vendor TEST/sample streams, and Creative-Commons / public-domain media. The iptv-org index is
+read through the axes described above.
 
 ## Maintenance: unified collector
 
-`scripts/streams/collect-stream-candidates.ps1` is now the single entrypoint for both:
+`scripts/streams/collect-stream-candidates.ps1` is now the single entrypoint for:
 
-- discovering + validating direct official streams and approved iptv-org records, then appending
-  them to `streams.csv`
-- probing the current catalog and pruning confirmed-dead rows when requested
+- running the full refresh cycle in one command (`-RefreshCatalog`): discovery across the default axes plus `iptvindex`, deep-signal maintenance with automatic slower `unknown` retry, S1830-guarded `dead,geo` pruning, incremental favicon/logo/frame-direct preview tile pack generation, collections rebuild, and guarded publication + browser route + tile packs/manifest
+- discovering + validating direct official streams and approved iptv-org records, then appending them to `streams.csv` (comma-separated `-Axis a,b` works directly under `pwsh -File`)
+- probing the current catalog and pruning confirmed `dead,geo` rows when requested
 
 ```
+pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -RefreshCatalog -PerQuery 30 -Throttle 64
+pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -RefreshCatalog -DryRun -SkipIptvIndex -SkipArtwork
 pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1
+pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis genres,geo -PerQuery 30
 pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -PreviewOnly
 pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly
-pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -PruneDead
+pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -PruneDead
 ```
+
+Opt-out switches for `-RefreshCatalog`: `-DryRun` (report-only, no writes/publish), `-NoPublish`, `-NoPrune`, `-SkipIptvIndex`, `-SkipArtwork`, and `-SkipUnknownRetry` (`-UnknownRetryThrottle`, `-UnknownRetryTimeoutSec`).
 
 - http(s): HEAD/GET with `ResponseHeadersRead` (the endless radio body is never downloaded - reads
   headers only). `2xx/3xx` => alive; `404/410`, DNS failure, connection refused => dead;
@@ -334,6 +343,9 @@ KB of **real media body** to confirm the stream actually carries signal:
   endless live bodies are never fully downloaded. `-SignalBytes` (default 16384) caps the pull,
   `-SignalMinBytes` (default 2048) is the alive threshold, `-SignalTimeoutSec` (default 8) bounds each
   fetch, `-Limit N` probes only the first N rows (for a quick sample; cannot combine with `-PruneDead`).
+- Automatically runs one slower retry pass (`-UnknownRetryThrottle 8`, `-UnknownRetryTimeoutSec 18`;
+  opt out with `-SkipUnknownRetry`) for addresses classified `unknown` on the first pass before
+  emitting the report or evaluating pruning.
 
 ```
 # Deep-signal report over the whole catalog (no writes):
@@ -358,10 +370,11 @@ The unified script can also delete non-playable rows from the CSV. Pruning is **
 
 - **Header-only prune** stays conservative: only `dead` (DNS-fail / connection-refused / HTTP 404|410)
   is eligible; `unknown` (auth / geo / rate / timeout) is never removed.
-- **Deep-signal prune** (`-DeepSignal -PruneDead`, un-pinned) widens to `dead` + `unknown`: since the
-  deep-signal probe now separates region-locked channels into their own `geo` verdict, the surviving
-  `unknown` rows are non-geo failures (timeout / SSL / `401` / `5xx`) safe to drop. `geo` rows are
-  **kept** and tagged `access=geo` (S1117). Pin `-PruneStatuses dead` to force the conservative set.
+- **Deep-signal prune** (`-DeepSignal -PruneDead` or `-RefreshCatalog`, un-pinned) prunes `dead` +
+  `geo` (confirmed 403/451 region-locked rows) per the 2026-08-19 / 2026-12-14 owner rulings, after
+  retrying `unknown` rows slower. **`unknown`** is never prunable (`Assert-PrunableStatuses`, S1830)
+  and the S1830 provider-loss guard blocks any prune that removes an abnormal share of one provider.
+  Pin `-PruneStatuses dead` to keep `geo` rows.
 
 ```
 # 1. Dry-run first - lists what WOULD be removed, writes nothing:

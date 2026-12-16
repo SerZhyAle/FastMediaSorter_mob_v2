@@ -102,6 +102,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 function Stop-BadInvocation([string]$Reason) {
     Write-Host "capture-draft: $Reason"
@@ -242,7 +243,7 @@ foreach ($path in $attachments) {
     $destRel = "PLAN/${id}_$Slug/attachments/$name"
     $dest = Join-Path $RepoRoot $destRel
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-    Copy-Item -LiteralPath $path -Destination $dest
+    Copy-FileDoItem -Source $path -Destination $dest -Permanent
     $attachmentLines.Add("- $([System.IO.Path]::GetFileName($path)) - ``$destRel``")
 }
 
@@ -255,9 +256,9 @@ $nl = if ($body -match "`r`n") { "`r`n" } else { "`n" }
 $attachmentBlock = if ($attachmentLines.Count) { "$nl**Вложения:**$nl$nl" + ($attachmentLines -join $nl) + $nl } else { '' }
 
 if ($isBugfix) {
-    $body = $body.Replace('<Краткое название дефекта>', $Slug).Replace('<Sxxxx>', $id).Replace('<short-name>', $Slug)
+    $body = $body.Replace('<Краткое название дефекта>', $Slug).Replace('<FMSAND-####>', $id).Replace('<short-name>', $Slug)
     $body = $body.Replace('<0..100>', [string]$Priority).Replace('<YYYY-MM-DD>', $today).Replace('<метка>', $tierLabels[$Tier])
-    $body = $body.Replace('<Sxxxx-зависимости / связанные, либо «none»>', 'none')
+    $body = $body.Replace('<FMSAND-####-зависимости / связанные, либо «none»>', 'none')
     $body = [regex]::Replace($body, "\*\*Вложения:\*\* \(опустить если нет\)\r?\n- [^\r\n]*\r?\n", '')
     $body = $body.Replace('<вербатим-текст пользователя, без переписывания; или «нет текста»>', '{{TEXT}}')
     $body = $body.Replace("{{TEXT}}$nl", "{{TEXT}}$nl$attachmentBlock")

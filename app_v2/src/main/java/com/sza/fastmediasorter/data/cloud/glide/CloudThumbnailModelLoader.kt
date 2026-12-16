@@ -9,6 +9,12 @@ import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.ModelLoaderFactory
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
+import com.sza.fastmediasorter.data.cloud.CloudAccountClientsEntryPoint
+import com.sza.fastmediasorter.data.cloud.CloudLocations
+import com.sza.fastmediasorter.data.cloud.CloudProvider
+import com.sza.fastmediasorter.data.cloud.CloudResult
+import com.sza.fastmediasorter.data.cloud.DropboxClient
+import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import dagger.hilt.EntryPoint
@@ -16,10 +22,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
-import com.sza.fastmediasorter.data.cloud.CloudProvider
-import com.sza.fastmediasorter.data.cloud.CloudResult
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
+import org.json.JSONObject
 import timber.log.Timber
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
@@ -28,7 +31,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import org.json.JSONObject
 
 /**
  * Entry point for accessing cloud clients via Hilt
@@ -55,8 +57,10 @@ class CloudThumbnailModelLoader(
         height: Int,
         options: Options
     ): ModelLoader.LoadData<InputStream>? {
+        // The account is part of the memory key so two accounts' equal Dropbox paths never share an entry.
+        val account = model.accountKey?.let { "${it}_" }.orEmpty()
         return ModelLoader.LoadData(
-            ObjectKey("${model.cloudProvider.name}_${model.fileId}"),
+            ObjectKey("${model.cloudProvider.name}_$account${model.fileId}"),
             CloudThumbnailDataFetcher(context, model)
         )
     }
@@ -102,10 +106,11 @@ class CloudThumbnailDataFetcher(
         // Glide already calls loadData on its bounded source executor; a raw Thread per request
         // escaped that bound while a large cloud folder scrolled. cancel() still disconnects.
         try {
-            when (model.cloudProvider) {
-                CloudProvider.GOOGLE_DRIVE -> loadGoogleDriveImage(callback)
-                CloudProvider.ONEDRIVE -> loadOneDriveImage(callback)
-                CloudProvider.DROPBOX -> loadDropboxImage(callback)
+            when {
+                model.accountKey != null -> loadViaAccountClient(callback)
+                model.cloudProvider == CloudProvider.GOOGLE_DRIVE -> loadGoogleDriveImage(callback)
+                model.cloudProvider == CloudProvider.ONEDRIVE -> loadOneDriveImage(callback)
+                else -> loadDropboxImage(callback)
             }
         } catch (e: Exception) {
             if (isCancelled) {
@@ -156,7 +161,9 @@ class CloudThumbnailDataFetcher(
             )
             val oneDriveClient = entryPoint.oneDriveClient()
 
-            if (!oneDriveClient.isAuthenticated()) {
+            val authenticated = oneDriveClient.isAuthenticated() ||
+                runBlocking { oneDriveClient.tryRestoreFromStorage() }
+            if (!authenticated) {
                 callback.onLoadFailed(Exception("OneDrive not authenticated"))
                 return
             }
@@ -208,25 +215,12 @@ class CloudThumbnailDataFetcher(
                 return
             }
 
-            // Convert cloud:// path to Dropbox path format
-            // model.fileId can be either:
-            // 1. Just filename: "image1.jpg" 
-            // 2. Full cloud path: "cloud://dropbox/test_media/image1.jpg" or "cloud://dropbox//test_media/..."
-            val dropboxPath = if (model.fileId.startsWith("cloud://")) {
-                // Extract path after provider: cloud://dropbox/test_media/file.jpg -> /test_media/file.jpg
-                // Handle both single and double slashes after provider
-                val afterScheme = model.fileId.substringAfter("cloud://dropbox")
-                val cleanPath = afterScheme.trimStart { it == '/' } // Remove ALL leading slashes
-                "/$cleanPath" // Add single leading slash
-            } else if (model.fileId.startsWith("/")) {
-                // Already in correct format
-                model.fileId
-            } else {
-                // Just filename, assume root
-                "/${model.fileId}"
-            }
-            
-            Timber.d("CloudThumbnailDataFetcher: Dropbox downloading from path: $dropboxPath (original fileId: ${model.fileId})")
+            val dropboxPath = dropboxPathOf(model.fileId)
+
+            Timber.d(
+                "CloudThumbnailDataFetcher: Dropbox downloading from path: $dropboxPath " +
+                    "(original fileId: ${model.fileId})"
+            )
 
             // Use download method from DropboxClient
             val outputStream = ByteArrayOutputStream()
@@ -249,6 +243,59 @@ class CloudThumbnailDataFetcher(
         } catch (e: Exception) {
             Timber.e(e, "CloudThumbnailDataFetcher: Failed to load Dropbox image")
             callback.onLoadFailed(e)
+        }
+    }
+
+    /**
+     * Converts the file id to the Dropbox path format. It can be just a filename ("image1.jpg"), a rooted
+     * path, or a full cloud path ("cloud://dropbox/test_media/image1.jpg", with or without an account,
+     * with one or two slashes after the provider).
+     */
+    private fun dropboxPathOf(fileId: String): String = when {
+        fileId.startsWith("cloud://") -> "/" + CloudLocations.parse(fileId)?.rest.orEmpty().trimStart('/')
+        fileId.startsWith("/") -> fileId
+        else -> "/$fileId"
+    }
+
+    /**
+     * Loads through the client of the account the model names (FMSAND-5674). Only a client that is
+     * already signed in is used - Glide's executor must not restore a session, so a missing one fails
+     * this request and the next browse load of the account registers it again.
+     */
+    private fun loadViaAccountClient(callback: DataFetcher.DataCallback<in InputStream>) {
+        val accountClients = EntryPointAccessors.fromApplication(
+            context,
+            CloudAccountClientsEntryPoint::class.java
+        ).accountClients()
+        val client = accountClients.peek(model.cloudProvider, model.accountKey)
+        if (client == null) {
+            callback.onLoadFailed(Exception("${model.cloudProvider} account is not signed in"))
+            return
+        }
+        val fileId = when (model.cloudProvider) {
+            CloudProvider.DROPBOX -> dropboxPathOf(model.fileId)
+            else -> model.fileId
+        }
+        val output = ByteArrayOutputStream()
+        val loaded = runBlocking {
+            if (model.loadFullImage || model.cloudProvider != CloudProvider.GOOGLE_DRIVE) {
+                when (val result = client.downloadFile(fileId, output, null)) {
+                    is CloudResult.Success -> CloudResult.Success(output.toByteArray())
+                    is CloudResult.Error -> result
+                }
+            } else {
+                when (val result = client.getThumbnail(fileId, ACCOUNT_THUMBNAIL_SIZE_PX)) {
+                    is CloudResult.Success -> CloudResult.Success(result.data.use { it.readBytes() })
+                    is CloudResult.Error -> result
+                }
+            }
+        }
+        when (loaded) {
+            is CloudResult.Success -> {
+                resultStream = ByteArrayInputStream(loaded.data)
+                callback.onDataReady(resultStream)
+            }
+            is CloudResult.Error -> callback.onLoadFailed(Exception(loaded.message))
         }
     }
 
@@ -409,6 +456,7 @@ class CloudThumbnailDataFetcher(
         @Volatile private var googleTokenExpiryMs: Long = 0L
         private val tokenLock = Any()
         private const val TOKEN_TTL_MS = 55L * 60L * 1000L // 55 min; Drive tokens live 60 min
+        private const val ACCOUNT_THUMBNAIL_SIZE_PX = 512
 
         /** Call when Drive auth is revoked or user signs out. */
         fun invalidateGoogleTokenCache() {

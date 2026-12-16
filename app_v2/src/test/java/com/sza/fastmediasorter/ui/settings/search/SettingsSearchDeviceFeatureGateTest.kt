@@ -56,13 +56,26 @@ class SettingsSearchDeviceFeatureGateTest {
     }
 
     @Test
+    fun `suppresses Drive backup and restore rows when Play Services absent`() {
+        assertFalse(decide("btnBackup", hasPlayServices = false))
+        assertFalse(decide("btnRestore", hasPlayServices = false))
+    }
+
+    @Test
+    fun `keeps Drive backup and restore rows when Play Services present`() {
+        assertTrue(decide("btnBackup", hasPlayServices = true))
+        assertTrue(decide("btnRestore", hasPlayServices = true))
+    }
+
+    @Test
     fun `keeps unknown keys regardless of device signals`() {
         assertTrue(
             decide(
                 key = "rowSomethingUnrelated",
                 supportsPictureInPicture = false,
                 hasAccelerometer = false,
-                supportsOcr = false
+                supportsOcr = false,
+                hasPlayServices = false
             )
         )
     }
@@ -71,11 +84,13 @@ class SettingsSearchDeviceFeatureGateTest {
         key: String,
         supportsPictureInPicture: Boolean = true,
         hasAccelerometer: Boolean = true,
-        supportsOcr: Boolean = true
+        supportsOcr: Boolean = true,
+        hasPlayServices: Boolean = true
     ): Boolean = SettingsSearchDeviceFeatureGate.decide(
         key = key,
         supportsPictureInPicture = supportsPictureInPicture,
         hasAccelerometer = hasAccelerometer,
-        supportsOcr = supportsOcr
+        supportsOcr = supportsOcr,
+        hasPlayServices = hasPlayServices
     )
 }

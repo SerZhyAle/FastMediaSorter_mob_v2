@@ -25,9 +25,6 @@ import com.sza.fastmediasorter.core.memory.MemoryProfileCoordinator
 import com.sza.fastmediasorter.core.memory.MemoryScenario
 import com.sza.fastmediasorter.core.playback.RecentDecoderFailureTracker
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
@@ -47,6 +44,7 @@ import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.stats.ViewKind
 import com.sza.fastmediasorter.domain.streams.StreamFrameIngestor
+import com.sza.fastmediasorter.domain.usecase.PrepareCloudPlaybackStreamUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
 import com.sza.fastmediasorter.ui.player.helpers.PanelStereoSingleEyeNotifier
 import com.sza.fastmediasorter.ui.player.helpers.VideoSurfaceRotationApplier
@@ -116,9 +114,8 @@ class VideoPlayerManager(
     internal val sftpClient: SftpClient get() = networkDependencies.sftpClient.get()
     internal val endpointResolver: SftpEndpointResolver = networkDependencies.endpointResolver
     internal val ftpClient: FtpClient get() = networkDependencies.ftpClient.get()
-    internal val googleDriveClient: GoogleDriveRestClient get() = networkDependencies.googleDriveClient.get()
-    internal val oneDriveClient: OneDriveRestClient get() = networkDependencies.oneDriveClient.get()
-    internal val dropboxClient: DropboxClient get() = networkDependencies.dropboxClient.get()
+    internal val prepareCloudPlaybackStream: PrepareCloudPlaybackStreamUseCase
+        get() = networkDependencies.prepareCloudPlaybackStream.get()
 
     internal val playbackPositionRepository: PlaybackPositionRepository =
         storeDependencies.playbackPositionRepository
@@ -141,6 +138,9 @@ class VideoPlayerManager(
 
         /** S4444: a broadcast row's stream stopped with [signal]; the host decides between ended and reconnect. */
         fun onBroadcastStreamStopped(path: String, signal: BroadcastStopSignal) = Unit
+
+        /** A playing broadcast entered buffering; the host can act on a held directory removal at once. */
+        fun onBroadcastBuffering(path: String) = Unit
         fun onAudioFormatChanged(format: AudioFormat?)
         fun showError(message: String)
         fun showFileNotFound(fileName: String)
@@ -402,6 +402,11 @@ class VideoPlayerManager(
     // S1510: the periodic counterpart of the listener above. Held here for the same reason: it captures
     // the session's player and bandwidth meter, so teardown needs a reference to stop it on both paths.
     internal var activeStreamStatsSampler: com.sza.fastmediasorter.ui.player.helpers.StreamStatsSampler? = null
+
+    // Live-broadcast catch-up state and bounded polling job, torn down in releaseStreamDiagnostics.
+    internal var activeBroadcastCatchUpController:
+        com.sza.fastmediasorter.core.playback.BroadcastLiveEdgeCatchUpController? = null
+    internal var activeBroadcastCatchUpJob: Job? = null
 
     // S1128: the http(s) stream player's explicit track selector and the quality step-down policy, held so
     // the stream listener can cap the video ceiling on repeated stalls and teardown can null both. RTSP

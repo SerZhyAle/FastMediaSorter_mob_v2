@@ -43,7 +43,7 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
     private val chevronView: ImageView
     private val iconView: ImageView
     private val prefixView: TextView
-    private val titleView: TextView
+    internal val titleView: TextView
     private val summaryView: TextView
     private val trailingSlot: FrameLayout
 

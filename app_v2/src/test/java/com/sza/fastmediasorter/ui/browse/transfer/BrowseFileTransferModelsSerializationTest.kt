@@ -433,6 +433,47 @@ class BrowseFileTransferModelsSerializationTest {
         assertFalse(decoded.isStructurallyIntact())
     }
 
+    @Test
+    fun `pin refused flag and resource id survive persisted payload round trip`() {
+        val gson = Gson()
+        val failure = BrowseFileTransferTerminalEvent.Failure(
+            workId = "w-pin-1",
+            operationType = FileOperationType.COPY,
+            message = "pin refused",
+            pinRefused = true,
+            pinRefusedResourceId = 77L,
+        )
+        val partial = BrowseFileTransferTerminalEvent.PartialSuccess(
+            workId = "w-pin-2",
+            operationType = FileOperationType.MOVE,
+            processedCount = 1,
+            failedCount = 1,
+            details = null,
+            undoOperation = null,
+            pinRefused = true,
+            pinRefusedResourceId = 88L,
+        )
+
+        listOf(failure, partial).forEach { event ->
+            val replayed = gson.fromJson(gson.toJson(event.toPayload()), BrowseFileTransferTerminalPayload::class.java)
+                .toEvent()
+            assertEquals(event, replayed)
+        }
+    }
+
+    @Test
+    fun `legacy failure payload without pin refused keys defaults to false and null`() {
+        val legacyJson = """{"kind":"failure","workId":"w-1","operationType":"COPY","message":"m",
+            "undoSourceFiles":[],"undoCopiedFiles":[]}
+        """.trimIndent()
+
+        val failure = Gson().fromJson(legacyJson, BrowseFileTransferTerminalPayload::class.java)
+            .toEvent() as BrowseFileTransferTerminalEvent.Failure
+
+        assertFalse(failure.pinRefused)
+        assertEquals(null, failure.pinRefusedResourceId)
+    }
+
     private fun terminalPayloadOf(operation: FileOperationType) = BrowseFileTransferTerminalPayload(
         kind = "success",
         workId = "w-1",

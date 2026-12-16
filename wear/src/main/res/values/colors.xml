@@ -97,4 +97,7 @@
          Scarlet: hotter than the red beside it and pulled toward orange, which is the one row in this
          list that should read as an alarm at a glance. -->
     <color name="color_program_accent_scarlet">#FFFF5722</color>
+    <!-- FMSAND-5642: the fifteenth name, for the debug ticket composer. Vivid Material Lime 600,
+         distinct from green, emerald, teal and amber so every Apps row keeps its own hue. -->
+    <color name="color_program_accent_lime">#FFC0CA33</color>
 </resources>

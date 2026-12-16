@@ -341,6 +341,7 @@ class ExchangeBroadcastAnnouncer @Inject constructor(
         ),
         maxListeners = ExchangeBroadcastPublication.NO_LISTENER_CAP,
         localPorts = ExchangeBroadcastDescriptors.localPorts(descriptor),
+        keyframeHint = descriptor.mode != BroadcastMode.AUDIO_ONLY.name,
     )
 
     // The LAN server listens on every interface, so loopback reaches it whichever address the descriptor names.

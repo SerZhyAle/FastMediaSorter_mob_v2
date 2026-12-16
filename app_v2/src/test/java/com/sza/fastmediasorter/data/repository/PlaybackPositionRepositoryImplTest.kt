@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.repository
 
+import com.sza.fastmediasorter.data.cloud.CloudLegacyLocationPolicy
 import com.sza.fastmediasorter.data.local.db.PlaybackPositionDao
 import com.sza.fastmediasorter.data.local.db.PlaybackPositionEntity
 import io.mockk.coEvery
@@ -25,12 +26,44 @@ import org.junit.Test
 class PlaybackPositionRepositoryImplTest {
 
     private lateinit var dao: PlaybackPositionDao
+    private lateinit var legacy: CloudLegacyLocationPolicy
     private lateinit var repo: PlaybackPositionRepositoryImpl
 
     @Before
     fun setUp() {
         dao = mockk(relaxed = true)
-        repo = PlaybackPositionRepositoryImpl(dao)
+        legacy = mockk { coEvery { legacyFormOf(any()) } returns null }
+        repo = PlaybackPositionRepositoryImpl(dao, legacy)
+    }
+
+    @Test
+    fun `getPosition falls back to the account-less row when the policy allows it`() = runTest {
+        val accountForm = "cloud://dropbox~dbid%3AONE/Videos/a.mp4"
+        val legacyForm = "cloud://dropbox/Videos/a.mp4"
+        coEvery { dao.getPosition(accountForm) } returns null
+        coEvery { legacy.legacyFormOf(accountForm) } returns legacyForm
+        coEvery { dao.getPosition(legacyForm) } returns entity(position = 3_000, duration = 10_000, completed = false)
+
+        assertEquals(3_000L, repo.getPosition(accountForm))
+    }
+
+    @Test
+    fun `getPosition does not read the account-less row when the policy refuses`() = runTest {
+        val accountForm = "cloud://dropbox~dbid%3AONE/Videos/a.mp4"
+        coEvery { dao.getPosition(accountForm) } returns null
+        coEvery { legacy.legacyFormOf(accountForm) } returns null
+
+        assertNull(repo.getPosition(accountForm))
+        coVerify(exactly = 0) { dao.getPosition("cloud://dropbox/Videos/a.mp4") }
+    }
+
+    @Test
+    fun `getPosition prefers the account row over the account-less one`() = runTest {
+        val accountForm = "cloud://dropbox~dbid%3AONE/Videos/a.mp4"
+        coEvery { dao.getPosition(accountForm) } returns entity(position = 7_000, duration = 10_000, completed = false)
+
+        assertEquals(7_000L, repo.getPosition(accountForm))
+        coVerify(exactly = 0) { legacy.legacyFormOf(any()) }
     }
 
     @Test

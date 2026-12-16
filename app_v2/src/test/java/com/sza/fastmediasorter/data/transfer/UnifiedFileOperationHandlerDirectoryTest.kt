@@ -20,6 +20,7 @@ class UnifiedFileOperationHandlerDirectoryTest {
 
     private val localStrategy: FileOperationStrategy = mockk()
     private val smbStrategy: FileOperationStrategy = mockk()
+    private val cloudStrategy: FileOperationStrategy = mockk()
 
     private lateinit var handler: UnifiedFileOperationHandler
 
@@ -31,9 +32,15 @@ class UnifiedFileOperationHandlerDirectoryTest {
             Result.failure(UnsupportedOperationException("not measured in this test"))
         coEvery { smbStrategy.getDirectoryInfo(any()) } returns
             Result.failure(UnsupportedOperationException("not measured in this test"))
+        coEvery { cloudStrategy.getDirectoryInfo(any()) } returns
+            Result.failure(UnsupportedOperationException("not measured in this test"))
         handler = UnifiedFileOperationHandler(
             errorHandler = errorHandler,
-            operationStrategies = mapOf("local" to localStrategy, "smb" to smbStrategy),
+            operationStrategies = mapOf(
+                "local" to localStrategy,
+                "smb" to smbStrategy,
+                "cloud" to cloudStrategy,
+            ),
             // S0391: all sources enabled so existing local/smb directory-routing assertions still run.
             remoteSourceGate = mockk<RemoteSourceAvailabilityGate> {
                 every { isEnabled(any<RemoteSourceId>()) } returns true
@@ -128,6 +135,42 @@ class UnifiedFileOperationHandlerDirectoryTest {
     }
 
     // ---- protocol key resolution ----
+
+    @Test
+    fun `createDirectory routes both cloud double-slash and legacy single-slash to cloud strategy`() = runTest {
+        val canonical = "cloud://google_drive/folderId/test_media"
+        val legacy = "cloud:/google_drive/folderId/test_media"
+        coEvery { cloudStrategy.createDirectory(canonical) } returns Result.success(Unit)
+        coEvery { cloudStrategy.createDirectory(legacy) } returns Result.success(Unit)
+
+        assertTrue(handler.executeCreateDirectory(canonical).isSuccess)
+        assertTrue(handler.executeCreateDirectory(legacy).isSuccess)
+        coVerify(exactly = 1) { cloudStrategy.createDirectory(canonical) }
+        coVerify(exactly = 1) { cloudStrategy.createDirectory(legacy) }
+        coVerify(exactly = 0) { localStrategy.createDirectory(any()) }
+    }
+
+    @Test
+    fun `renameDirectory deleteDirectory and createTextFile route legacy cloud single-slash to cloud strategy`() =
+        runTest {
+            val legacyDir = "cloud:/onedrive/folderId"
+            val renamedDir = "cloud:/onedrive/NewName"
+            coEvery { cloudStrategy.renameDirectory(legacyDir, renamedDir) } returns Result.success(renamedDir)
+            coEvery { cloudStrategy.deleteDirectory(legacyDir, any()) } returns Result.success(2)
+            coEvery {
+                cloudStrategy.createTextFile("cloud:/dropbox/Notes", "note.txt", "", 1L)
+            } returns Result.success("/staging/1_note.txt")
+
+            assertEquals(renamedDir, handler.executeRenameDirectory(legacyDir, "NewName").getOrThrow())
+            assertEquals(2, handler.executeDeleteDirectory(legacyDir).getOrThrow())
+            assertEquals(
+                "/staging/1_note.txt",
+                handler.executeCreateTextFile("cloud:/dropbox/Notes", "note.txt", 1L).getOrThrow(),
+            )
+            coVerify(exactly = 0) { localStrategy.renameDirectory(any(), any()) }
+            coVerify(exactly = 0) { localStrategy.deleteDirectory(any(), any()) }
+            coVerify(exactly = 0) { localStrategy.createTextFile(any(), any(), any(), any()) }
+        }
 
     @Test
     fun `getStrategy throws for unregistered protocol`() = runTest {

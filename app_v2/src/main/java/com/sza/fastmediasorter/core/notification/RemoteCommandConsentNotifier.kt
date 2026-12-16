@@ -13,14 +13,18 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentOutcome
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentPrompter
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.ui.remotecontrol.RemoteCommandConsentActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -68,16 +72,42 @@ class RemoteCommandConsentNotifier @Inject constructor(
     private val visiblePrompt = MutableStateFlow<RemoteCommandConsentPrompt?>(null)
     val prompt = visiblePrompt.asStateFlow()
 
-    override suspend fun ask(controllerName: String, handler: RemoteVerbHandler, args: JsonObject): Boolean {
-        val entry = Pending(createPrompt(controllerName, handler, args))
+    override suspend fun ask(controllerName: String, handler: RemoteVerbHandler, args: JsonObject): Boolean =
+        askOutcome(controllerName, handler, args) == RemoteConsentOutcome.ACCEPTED
+
+    override suspend fun askOutcome(
+        controllerName: String,
+        handler: RemoteVerbHandler,
+        args: JsonObject,
+    ): RemoteConsentOutcome {
+        val prompt = createPrompt(controllerName, handler, args)
+        val deadlineWallMs = System.currentTimeMillis() + prompt.remainingMillis()
+        val entry = Pending(prompt)
         pending.set(entry)
         var accepted = false
         try {
-            if (post(entry.prompt)) {
-                visiblePrompt.value = entry.prompt
-                accepted = withTimeoutOrNull(entry.prompt.remainingMillis()) { entry.answer.await() } == true
+            val posted = post(entry.prompt, deadlineWallMs)
+            val inAppVisible = visiblePrompt.subscriptionCount.value > 0
+            if (!posted && !inAppVisible) {
+                Timber.i("RemoteCommandConsentNotifier: prompt not shown (notifications off and screen closed)")
+                return RemoteConsentOutcome.NOT_SHOWN
             }
-            return accepted
+            visiblePrompt.value = entry.prompt
+            accepted = withTimeoutOrNull(entry.prompt.remainingMillis()) {
+                coroutineScope {
+                    val ticker = if (posted) {
+                        launch { refreshNotificationCountdown(entry.prompt, deadlineWallMs) }
+                    } else {
+                        null
+                    }
+                    try {
+                        entry.answer.await()
+                    } finally {
+                        ticker?.cancel()
+                    }
+                }
+            } == true
+            return if (accepted) RemoteConsentOutcome.ACCEPTED else RemoteConsentOutcome.DECLINED
         } finally {
             visiblePrompt.value = null
             if (!accepted) {
@@ -98,7 +128,7 @@ class RemoteCommandConsentNotifier @Inject constructor(
         if (accepted) withTimeoutOrNull(RUN_WAIT_MS) { entry.ran.await() }
     }
 
-    private fun createPrompt(
+    private suspend fun createPrompt(
         controllerName: String,
         handler: RemoteVerbHandler,
         args: JsonObject,
@@ -109,7 +139,7 @@ class RemoteCommandConsentNotifier @Inject constructor(
             controllerName,
             context.getString(R.string.app_name)
         ),
-        description = handler.describe(context, args),
+        description = handler.describeForPrompt(context, args),
         kind = context.getString(
             R.string.external_control_prompt_kind,
             context.getString(handler.spec.riskClass.externalControlLabel()),
@@ -117,13 +147,29 @@ class RemoteCommandConsentNotifier @Inject constructor(
         deadlineElapsedMs = SystemClock.elapsedRealtime() + RemoteConsentPrompter.CONSENT_WINDOW_MS,
     )
 
-    @SuppressLint("MissingPermission")
-    private fun post(prompt: RemoteCommandConsentPrompt): Boolean {
-        val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled() || !channelEnabled()) return false
+    private suspend fun refreshNotificationCountdown(
+        prompt: RemoteCommandConsentPrompt,
+        deadlineWallMs: Long,
+    ) {
+        var remaining = prompt.remainingMillis()
+        var lastPostedSeconds = remainingSeconds(remaining)
+        while (remaining > 0L) {
+            val seconds = remainingSeconds(remaining)
+            if (seconds != lastPostedSeconds && seconds > 0L) {
+                if (!post(prompt, deadlineWallMs)) return
+                lastPostedSeconds = seconds
+            }
+            delay((remaining - (seconds - 1L) * MILLIS_PER_SECOND).coerceAtLeast(1L))
+            remaining = prompt.remainingMillis()
+        }
+    }
 
+    @SuppressLint("MissingPermission")
+    private fun post(prompt: RemoteCommandConsentPrompt, deadlineWallMs: Long): Boolean {
+        val manager = NotificationManagerCompat.from(context)
         val remainingMs = prompt.remainingMillis()
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(remainingMs + MILLIS_PER_SECOND - 1)
+        val seconds = remainingSeconds(remainingMs)
+        if (!manager.areNotificationsEnabled() || !channelEnabled() || seconds <= 0L) return false
         val text = listOf(
             prompt.description,
             prompt.kind,
@@ -136,8 +182,9 @@ class RemoteCommandConsentNotifier @Inject constructor(
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOnlyAlertOnce(true)
             .setShowWhen(true)
-            .setWhen(System.currentTimeMillis() + remainingMs)
+            .setWhen(deadlineWallMs)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setTimeoutAfter(remainingMs)
@@ -157,6 +204,9 @@ class RemoteCommandConsentNotifier @Inject constructor(
             .onFailure { Timber.i(it, "RemoteCommandConsentNotifier: notification suppressed") }
             .isSuccess
     }
+
+    private fun remainingSeconds(remainingMs: Long): Long =
+        TimeUnit.MILLISECONDS.toSeconds(remainingMs + MILLIS_PER_SECOND - 1L)
 
     private fun pendingIntent(key: Int, accept: Boolean): PendingIntent {
         val intent = RemoteCommandConsentActivity.intent(context, key, accept)

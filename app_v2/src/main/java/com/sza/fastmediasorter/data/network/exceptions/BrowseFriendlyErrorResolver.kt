@@ -45,6 +45,7 @@ object BrowseFriendlyErrorResolver {
      * ("EHOSTUNREACH (No route to host)"), which neither the timeout nor the "Connection" marker matches.
      */
     fun isConnectivityFailure(throwable: Throwable): Boolean {
+        if (isHostKeyChanged(throwable)) return false
         val msg = throwable.message.orEmpty()
         return throwable is ConnectException ||
             msg.contains("timeout", ignoreCase = true) ||
@@ -55,6 +56,11 @@ object BrowseFriendlyErrorResolver {
             msg.contains("No route to host", ignoreCase = true)
     }
 
+    /** True when another host answered with a different SSH key than the pinned one. */
+    fun isHostKeyChanged(throwable: Throwable): Boolean =
+        HostKeyMismatchFinder.find(throwable) != null ||
+            NetworkErrorClassifier.classifySilently(throwable) is NetworkHostKeyChangedException
+
     /**
      * True when an SFTP server answered that the path does not exist: the connection works, so connectivity
      * advice would be wrong. Read from the protocol status, because the server's own text is localized.
@@ -62,20 +68,28 @@ object BrowseFriendlyErrorResolver {
     fun isServerNotFound(throwable: Throwable): Boolean =
         SftpOperationFailure.fromThrowable(throwable).category == SftpFailureCategory.NOT_FOUND
 
+    /**
+     * True when the protected SFTP root refused its stored PIN.
+     */
+    fun isPinRefused(throwable: Throwable): Boolean =
+        PinRefusedFinder.isPinRefused(throwable)
+
     @StringRes
-    fun resolveRes(throwable: Throwable): Int {
-        val sftpCategory = SftpOperationFailure.fromThrowable(throwable).category
-        return when {
-            // Checked by type before the message-based heuristics: WifiRequiredException is a Wi-Fi
-            // gate rejection (not a generic outage); a scan-watchdog abort is a distinct timeout shape
-            // (a folder that never finished listing, not a per-request socket timeout); SFTP protocol
-            // status is locale-independent unlike the server's text (Windows OpenSSH sends "cannot
-            // find the file specified", which no message rule below matches).
-            throwable is WifiRequiredException -> R.string.error_wifi_required_smb
-            throwable is FolderUnavailableException -> R.string.error_folder_unavailable
-            throwable is ScanTimeoutException -> R.string.error_scan_timeout
-            sftpCategory == SftpFailureCategory.NOT_FOUND -> R.string.friendly_copy_error_not_found
-            sftpCategory == SftpFailureCategory.PERMISSION_DENIED -> R.string.friendly_copy_error_access_denied
+    fun resolveRes(throwable: Throwable): Int = when {
+        isHostKeyChanged(throwable) -> R.string.error_network_host_key_changed
+        PinRefusedFinder.isPinRefused(throwable) -> R.string.error_network_pin_refused
+        // Checked by type before the message-based heuristics: WifiRequiredException is a Wi-Fi
+        // gate rejection (not a generic outage); a scan-watchdog abort is a distinct timeout shape
+        // (a folder that never finished listing, not a per-request socket timeout); SFTP protocol
+        // status is locale-independent unlike the server's text (Windows OpenSSH sends "cannot
+        // find the file specified", which no message rule below matches).
+        throwable is WifiRequiredException -> R.string.error_wifi_required_smb
+        throwable is NetworkInvalidResourceException -> R.string.error_resource_invalid_record
+        throwable is FolderUnavailableException -> R.string.error_folder_unavailable
+        throwable is ScanTimeoutException -> R.string.error_scan_timeout
+        else -> when (SftpOperationFailure.fromThrowable(throwable).category) {
+            SftpFailureCategory.NOT_FOUND -> R.string.friendly_copy_error_not_found
+            SftpFailureCategory.PERMISSION_DENIED -> R.string.friendly_copy_error_access_denied
             else -> resolveFromMessage(throwable.message.orEmpty())
         }
     }

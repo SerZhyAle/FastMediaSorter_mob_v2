@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.remotecontrol
 
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 
 /** Risk classes of APP-COMMANDS rule 13; [wire] is the manifest token. */
 enum class RemoteRiskClass(val wire: String) {
@@ -28,6 +29,51 @@ enum class RemoteConsentMode(val wire: String) {
     }
 }
 
+/** Per-command access level stored per controller (REMOTE-CONTROL 0.19 rules 9 and 10). */
+enum class RemoteAccessLevel(val wire: String) {
+    NO_ACCESS("no-access"),
+    ASK("ask"),
+    ALWAYS("always"),
+    ;
+
+    fun toConsentMode(): RemoteConsentMode? = when (this) {
+        NO_ACCESS -> null
+        ASK -> RemoteConsentMode.ASK
+        ALWAYS -> RemoteConsentMode.ALWAYS
+    }
+
+    companion object {
+        /** Unreadable or missing level fails closed to no access (REMOTE-CONTROL rule 9). */
+        fun fromWire(value: String?): RemoteAccessLevel =
+            entries.firstOrNull { it.wire == value } ?: NO_ACCESS
+
+        fun fromConsentMode(mode: RemoteConsentMode?): RemoteAccessLevel = when (mode) {
+            null -> NO_ACCESS
+            RemoteConsentMode.ASK -> ASK
+            RemoteConsentMode.ALWAYS -> ALWAYS
+        }
+    }
+}
+
+/** Identifies one controller inside one carrier scope (REMOTE-CONTROL 0.18 rule 9). */
+data class RemoteControllerKey(
+    val deviceId: String,
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    /** Backward-compatible token for `offered_devices_v1`: bare id on server, prefixed on Drive. */
+    fun offerToken(): String = if (transport == RemoteTransport.SERVER) deviceId else "${transport.wire}:$deviceId"
+}
+
+/** Pending per-command level updates for one controller device in one carrier scope. */
+data class RemoteControllerVerbUpdate(
+    val deviceId: String,
+    val deviceName: String,
+    val changes: Map<String, RemoteAccessLevel>,
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+}
+
 /** `remote.confirm` of a manifest verb: `device` asks on the target whatever the class mode says. */
 enum class RemoteConfirm(val wire: String) {
     GRANT("grant"),
@@ -42,7 +88,10 @@ data class RemoteCommandRequest(
     val args: JsonObject,
     val issuedAtMillis: Long,
     val ttlSeconds: Int,
-)
+    val transport: RemoteTransport = RemoteTransport.SERVER,
+) {
+    val controllerKey: RemoteControllerKey get() = RemoteControllerKey(fromDeviceId, transport)
+}
 
 /** An answer in the shape of REMOTE-CONTROL section 2.2; statuses and exits follow APP-COMMANDS rules 11 and 12. */
 data class RemoteCommandAnswer(
@@ -104,20 +153,45 @@ data class RemoteCommandAnswer(
 }
 
 /**
- * What one controller may ask. A class absent from [classes] is not granted; a new grant carries
- * only [RemoteRiskClass.SAFE] with [RemoteConsentMode.ALWAYS] (REMOTE-CONTROL rules 9 and 10).
+ * What one controller may ask. Grants are stored and judged per command in [verbs]; [classes] holds the
+ * lowest-level class summary for backward-compatible older builds and legacy v1 decoding
+ * (REMOTE-CONTROL 0.19 rules 9 and 10).
  */
 data class RemoteControllerGrant(
     val deviceId: String,
     val deviceName: String,
     val classes: Map<RemoteRiskClass, RemoteConsentMode> = mapOf(RemoteRiskClass.SAFE to RemoteConsentMode.ALWAYS),
+    val verbs: Map<String, RemoteAccessLevel> = emptyMap(),
+    val transport: RemoteTransport = RemoteTransport.SERVER,
 ) {
-    fun modeFor(riskClass: RemoteRiskClass): RemoteConsentMode? = classes[riskClass]
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+
+    fun levelFor(spec: RemoteVerbSpec, allSpecs: Collection<RemoteVerbSpec>): RemoteAccessLevel =
+        RemoteCommandGrantTable.effectiveLevel(this, spec, allSpecs)
+
+    fun isAllowed(allSpecs: Collection<RemoteVerbSpec>): Boolean =
+        allSpecs.any { levelFor(it, allSpecs) != RemoteAccessLevel.NO_ACCESS }
 
     companion object {
         /** Default mode when a class is granted later: only `safe` defaults to `always`. */
         fun defaultMode(riskClass: RemoteRiskClass): RemoteConsentMode =
             if (riskClass == RemoteRiskClass.SAFE) RemoteConsentMode.ALWAYS else RemoteConsentMode.ASK
+
+        fun defaultFor(
+            deviceId: String,
+            deviceName: String,
+            allSpecs: Collection<RemoteVerbSpec>,
+            transport: RemoteTransport = RemoteTransport.SERVER,
+        ): RemoteControllerGrant {
+            val defaultVerbs = RemoteCommandGrantTable.defaultVerbsFor(allSpecs)
+            return RemoteControllerGrant(
+                deviceId = deviceId,
+                deviceName = deviceName,
+                classes = RemoteCommandGrantTable.legacyClassSummary(defaultVerbs, allSpecs),
+                verbs = defaultVerbs,
+                transport = transport,
+            )
+        }
     }
 }
 
@@ -134,5 +208,6 @@ data class RemoteCommandLogEntry(
 ) {
     companion object {
         const val STATUS_SEALED_FAILED = "sealed-failed"
+        const val REASON_PROMPT_NOT_SHOWN = "prompt-not-shown"
     }
 }

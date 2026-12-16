@@ -37,7 +37,9 @@ class CloudAuthenticationHelperTest {
             googleDriveClient = mockGoogleDriveClient,
             dropboxClient = mockDropboxClient,
             oneDriveClient = mockOneDriveClient,
-            authStateMachine = mockStateMachine
+            authStateMachine = mockStateMachine,
+            accountClients = mockk(relaxed = true),
+            ownerResolver = mockk(relaxed = true)
         )
     }
 

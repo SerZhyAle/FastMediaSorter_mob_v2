@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.transfer
 
 import com.sza.fastmediasorter.core.storage.writeSynced
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
@@ -115,9 +116,14 @@ class AtomicFileOperationStrategy(
             val copyResult = delegate.copyFile(source, tempDestination, overwrite = true, progressCallback)
 
             if (copyResult.isFailure) {
-                Timber.e("AtomicFileOperationStrategy: Copy to temp destination failed")
+                val copyErr = copyResult.exceptionOrNull()
+                if (PinRefusedFinder.isPinRefused(copyErr)) {
+                    Timber.w("AtomicFileOperationStrategy: Copy to temp destination refused (PIN)")
+                } else {
+                    Timber.e("AtomicFileOperationStrategy: Copy to temp destination failed")
+                }
                 AtomicCopyOutcome.Failed(
-                    copyResult.exceptionOrNull() ?: Exception("Copy to temp destination failed")
+                    copyErr ?: Exception("Copy to temp destination failed")
                 )
             } else {
                 finalizeSuccessfulCopy(source, tempDestination, destination, overwrite)

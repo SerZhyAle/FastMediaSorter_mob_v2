@@ -104,7 +104,7 @@ function Resolve-RepoPath {
 # --- Ticket-scope guard -----------------------------------------------------------------
 function Test-CrossTicketId {
     param([string]$TargetPath, [string]$ActiveId)
-    if ($TargetPath -match "PLAN[/\\](?:archive[/\\])?($script:ReadWindowTicketFragment)_") {
+    if ($TargetPath -match "PLAN[/\\](?:(?:DONE|archive)[/\\])?($script:ReadWindowTicketFragment)_") {
         $found = $Matches[1]
         if ($found -ne $ActiveId) { return $found }
     }
@@ -114,9 +114,9 @@ function Test-CrossTicketId {
 $scopeSource = if ($pathMode) { $Path } else { $SearchPath }
 $crossId = Test-CrossTicketId -TargetPath $scopeSource -ActiveId $Id
 if ($crossId -and -not $AllowCrossTicket) {
-    # PLAN/archive/ too, matching measure-codex-transcript.ps1: an archived active ticket still
+    # PLAN/DONE/ (legacy PLAN/archive/) too, matching measure-codex-transcript.ps1: an archived active ticket still
     # owns its links, and a PLAN/-only lookup refused every read of its own blocker.
-    $activeSpecCandidates = @(foreach ($dir in @('PLAN', 'PLAN/archive')) {
+    $activeSpecCandidates = @(foreach ($dir in @('PLAN', 'PLAN/DONE', 'PLAN/archive')) {
         Get-ChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
     })
     $linked = $false

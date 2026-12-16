@@ -36,6 +36,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.domain.model.isAllFilesPredefined
 import com.sza.fastmediasorter.domain.model.isFileCountUnknown
 import com.sza.fastmediasorter.ui.common.MediaColorCategory
@@ -125,7 +126,9 @@ class ResourceAdapter(
             // The callback being null is as good a reason to hide the row as the capability being
             // absent: without it the row would have nothing to call.
             isNewWindowAvailable = isOpenInNewWindowVisible && onOpenInNewWindowClick != null,
-            isVrCinemaAvailable = isOpenInVrCinemaVisible && onOpenInVrCinemaClick != null,
+            isVrCinemaAvailable = isOpenInVrCinemaVisible &&
+                onOpenInVrCinemaClick != null &&
+                resource.type == ResourceType.LOCAL,
             isDirectPathReconnectCandidate = isReconnectCandidate(context, resource),
         )
         return ResourceActionCatalog.actionsFor(MenuActionSurface.MAIN_WINDOW, facts).toSet()
@@ -243,6 +246,12 @@ class ResourceAdapter(
         private val IMAGE_TYPES = setOf(MediaType.IMAGE, MediaType.GIF)
 
         private const val FAVORITES_ENTRY_ID = -100L
+
+        internal fun shouldShowReadOnlyLock(resource: MediaResource): Boolean =
+            !resource.isDestination &&
+                !resource.allowsWriteOperations() &&
+                !VirtualPathUtils.isVirtualPath(resource.path) &&
+                resource.id != FAVORITES_ENTRY_ID
 
         // Badge order is the on-screen order of the letters; the letter carries the sub-type, which is
         // why sub-types of one family may share that family's colour (S2046).
@@ -709,11 +718,7 @@ class ResourceAdapter(
     }
 
     private fun bindWritableIndicator(view: View, resource: MediaResource) {
-        val showLock = !resource.isDestination &&
-            !resource.isWritable &&
-            !VirtualPathUtils.isVirtualPath(resource.path) &&
-            resource.id != FAVORITES_ENTRY_ID
-        if (showLock) {
+        if (shouldShowReadOnlyLock(resource)) {
             view.visibility = View.VISIBLE
             val label = view.context.getString(R.string.cd_resource_read_only)
             view.contentDescription = label

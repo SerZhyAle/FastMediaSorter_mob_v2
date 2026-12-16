@@ -514,14 +514,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Одразу після додавання мережевої папки застосунок тихо вимірює, наскільки швидко він може читати й писати в неї, і підбирає кількість паралельних потоків передавання й розмір буфера, що пасують саме цьому комп'ютеру - нічого спостерігати, нічого натискати. Швидкий NAS на доброму з'єднанні отримує більше паралельних потоків; повільний чи перевантажений - менше, щоб копіювання його не задушило. Кількість потоків усе ще можна встановити вручну в <strong>Налаштуваннях</strong>, але зазвичай потреби в цьому немає.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.smb-samba-shares-speed-tuning"
-                             data-device-profile="phone"
-                             data-screen-state="network-smb-samba-shares-speed-tuning"
-                             data-alt="Екран Fast Media Sorter & Organizer: Чому вам ніколи не треба підбирати швидкість передавання вручну"
-                             data-caption="Чому вам ніколи не треба підбирати швидкість передавання вручну."
-                             data-title="Знімок екрана: Чому вам ніколи не треба підбирати швидкість передавання вручну"
-                             data-desc="Інтерфейс застосунку для кроку: Чому вам ніколи не треба підбирати швидкість передавання вручну (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="network.smb-samba-shares-speed-tuning">
+                            <img src="../assets/images/network/smb-samba-shares-speed-tuning.png" alt="Екран Fast Media Sorter & Organizer: Чому вам ніколи не треба підбирати швидкість передавання вручну" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Чому вам ніколи не треба підбирати швидкість передавання вручну.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -534,14 +530,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Відкриття файлу з ресурсу, що зник з мережі, більше не зупиняє вас голою помилкою. Застосунок показує <strong>Ресурс недоступний</strong>: «<файл> лежить на ресурсі, який зараз не відповідає. Перевірте підключення та спробуйте ще раз.» з кнопками <strong>Повторити</strong> і <strong>Скасувати</strong> - комп'ютер, імовірно, заснув, або телефон покинув домашній Wi-Fi. Якщо сам сервер каже, що файлу більше немає, діалог натомість каже <strong>Файлу більше немає</strong>, з варіантом прибрати його з обраного - застосунок ніколи не пропонує видалити ресурс лише через тимчасову недосяжність.</p>
                         <p>Спільна папка з пробілом у назві, наприклад <code>My Photos</code>, теж відкривається і закривається чисто, так само як і без нього.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.smb-samba-shares-unreachable-dialog"
-                             data-device-profile="phone"
-                             data-screen-state="player-resource-unavailable-dialog"
-                             data-alt="Діалог Ресурс недоступний з кнопками Повторити і Скасувати, показаний після спроби відкрити файл, чий мережевий ресурс не відповідає"
-                             data-caption="Спокійне повідомлення, з кнопкою Повторити прямо тут."
-                             data-title="Скріншот: діалог «Ресурс недоступний»"
-                             data-desc="Екран плеера, спроба відкрити файл, поки ресурс SMB офлайн, показано діалог Ресурс недоступний."></div>
+                        <figure class="doc-figure" data-shot-id="network.smb-samba-shares-unreachable-dialog">
+                            <img src="../assets/images/network/smb-samba-shares-unreachable-dialog.png" alt="Діалог Ресурс недоступний з кнопками Повторити і Скасувати, показаний після спроби відкрити файл, чий мережевий ресурс не відповідає" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Спокійне повідомлення, з кнопкою Повторити прямо тут.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -554,14 +546,10 @@ layout: null
                     <div class="doc-step-body">
                         <p><span class="doc-link-term" data-term="smb">SMB</span> - це те, чим від природи говорять Windows і більшість NAS-пристроїв: ви відкриваєте папку, і будь-який комп'ютер чи телефон у тій самій мережі може її переглядати, не потребуючи пам'ятати адресу сервера, окрім імені чи IP комп'ютера. Проте він працює лише у вашій локальній мережі: спрямуйте його на сервер в інтернеті - і він не підключиться.</p>
                         <p><span class="doc-link-term" data-term="ftp">FTP</span> і <span class="doc-link-term" data-term="sftp">SFTP</span> досягають сервера за адресою замість назви спільної папки, і працюють так само добре через інтернет, як і в домашній мережі - корисно для сервера, що живе поза домом, або NAS з увімкненим FTP замість SMB. SFTP шифрує все, що надсилає; звичайний FTP - ні, тож використовуйте його лише там, де SFTP не пропонується. Повний огляд, включно зі входом за SSH-ключем, - у <a href="sftp-ftp-servers-uk.html" class="doc-link">Підключенні серверів SFTP та FTP</a>.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.smb-samba-shares-smb-vs-others"
-                             data-device-profile="phone"
-                             data-screen-state="network-smb-samba-shares-smb-vs-others"
-                             data-alt="Екран Fast Media Sorter & Organizer: Як SMB порівнюється з FTP і SFTP, простими словами"
-                             data-caption="Як SMB порівнюється з FTP і SFTP, простими словами."
-                             data-title="Знімок екрана: Як SMB порівнюється з FTP і SFTP, простими словами"
-                             data-desc="Інтерфейс застосунку для кроку: Як SMB порівнюється з FTP і SFTP, простими словами (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="network.smb-samba-shares-smb-vs-others">
+                            <img src="../assets/images/network/smb-samba-shares-smb-vs-others.png" alt="Екран Fast Media Sorter & Organizer: Як SMB порівнюється з FTP і SFTP, простими словами" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Як SMB порівнюється з FTP і SFTP, простими словами.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

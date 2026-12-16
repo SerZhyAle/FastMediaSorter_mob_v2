@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/clipTrimRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface"
+    tools:context=".ui.trim.ClipTrimActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/token_spacing_12"
+        android:paddingVertical="@dimen/token_spacing_4">
+
+        <ImageButton
+            android:id="@+id/btnTrimBack"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/back"
+            android:focusable="true"
+            android:clickable="true"
+            android:nextFocusRight="@id/btnPlaySelection"
+            android:nextFocusDown="@id/btnPlaySelection"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/tvTrimTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/token_spacing_8"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/clip_trim_title"
+            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPlaySelection"
+            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:clickable="true"
+            android:nextFocusLeft="@id/btnTrimBack"
+            android:nextFocusDown="@id/clipTimelineView"
+            android:text="@string/clip_trim_play_selection"
+            app:icon="@drawable/ic_play" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <androidx.media3.ui.PlayerView
+                android:id="@+id/clipPreviewPlayerView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/black"
+                android:focusable="false"
+                app:resize_mode="fit"
+                app:surface_type="texture_view"
+                app:use_controller="false" />
+
+            <LinearLayout
+                android:id="@+id/audioPreviewCard"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/colorSurfaceVariant"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/token_spacing_16"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="@dimen/token_icon_48"
+                    android:layout_height="@dimen/token_icon_48"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_audio"
+                    app:tint="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/tvAudioPreviewName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:ellipsize="middle"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+                    android:textColor="?attr/colorOnSurface" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/trimUnavailableContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/colorSurface"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/token_spacing_16"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvTrimUnavailableReason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTrimUnavailableClose"
+                    style="@style/Widget.FastMediaSorter.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_12"
+                    android:focusable="true"
+                    android:text="@string/close" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <ScrollView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:id="@+id/trimEditorControls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/token_spacing_12">
+
+                <com.sza.fastmediasorter.ui.trim.views.ClipTimelineView
+                    android:id="@+id/clipTimelineView"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/clip_trim_timeline_height"
+                    android:background="?attr/selectableItemBackground"
+                    android:contentDescription="@string/clip_trim_cd_timeline"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnPlaySelection"
+                    android:nextFocusDown="@id/etTrimFileName" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTrimRange"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/token_spacing_12"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/tvTrimSelectedDuration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/token_spacing_12"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorPrimary"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTrimTotalDuration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:hint="@string/clip_trim_filename_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etTrimFileName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:focusable="true"
+                        android:imeOptions="actionDone"
+                        android:inputType="textNoSuggestions"
+                        android:maxLines="1"
+                        android:nextFocusUp="@id/clipTimelineView"
+                        android:nextFocusDown="@id/btnPickDestination" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTrimDestinationValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPickDestination"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/etTrimFileName"
+                        android:nextFocusDown="@id/cbTrashOriginal"
+                        android:text="@string/clip_trim_change_destination" />
+                </LinearLayout>
+
+                <CheckBox
+                    android:id="@+id/cbTrashOriginal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_4"
+                    android:checked="false"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnPickDestination"
+                    android:nextFocusDown="@id/btnTrimSave"
+                    android:text="@string/clip_trim_trash_original" />
+
+                <TextView
+                    android:id="@+id/tvReencodeNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_4"
+                    android:text="@string/clip_trim_reencode_notice"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/trimProgressContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:id="@+id/trimProgressBar"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="100" />
+
+                    <TextView
+                        android:id="@+id/tvTrimProgressStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/token_spacing_4"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_12"
+                    android:baselineAligned="false"
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTrimCancel"
+                        style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/token_spacing_8"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/cbTrashOriginal"
+                        android:nextFocusRight="@id/btnTrimSave"
+                        android:text="@string/cancel" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTrimSave"
+                        style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/cbTrashOriginal"
+                        android:nextFocusLeft="@id/btnTrimCancel"
+                        android:text="@string/clip_trim_save_button" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</LinearLayout>

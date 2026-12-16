@@ -144,8 +144,11 @@ if ($ApkPath) {
     $resolvedApk = $ApkPath
 } else {
     if ($Build) {
-        $keystore = (Test-Path (Join-Path $repoRoot '.secrets/keystore.properties')) -or (Test-Path (Join-Path $repoRoot 'keystore.properties'))
-        if (-not $keystore) { Write-Verdict 'smoke' $false @('release keystore absent (.secrets/keystore.properties) - cannot build standardRelease') 2 }
+        $secretsRoot = if ($env:SZA_SECRETS_ROOT) { $env:SZA_SECRETS_ROOT } else { Join-Path $HOME '.sza/secrets' }
+        $keystore = (Test-Path (Join-Path $secretsRoot 'FastMediaSorter_mob_v2/keystore.properties')) -or
+            (Test-Path (Join-Path $repoRoot '.secrets/keystore.properties')) -or
+            (Test-Path (Join-Path $repoRoot 'keystore.properties'))
+        if (-not $keystore) { Write-Verdict 'smoke' $false @('release keystore absent ($HOME/.sza/secrets/FastMediaSorter_mob_v2/keystore.properties) - cannot build standardRelease') 2 }
         Enter-BuildLockOrExit -Reason 'standard-release-smoke.ps1 (assembleStandardRelease)' -Domain Build.Phone
         Push-Location $repoRoot
         try {

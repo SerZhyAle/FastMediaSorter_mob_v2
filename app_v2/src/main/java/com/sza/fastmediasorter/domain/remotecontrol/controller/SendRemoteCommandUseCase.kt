@@ -32,6 +32,7 @@ data class RemoteCommandOrder(
     val verbTimeoutMs: Long,
     val transport: RemoteTransport = RemoteTransport.SERVER,
     val riskClass: RemoteRiskClass? = null,
+    val recordInSentLog: Boolean = true,
 )
 
 /**
@@ -50,22 +51,26 @@ class SendRemoteCommandUseCase @Inject constructor(
     operator fun invoke(order: RemoteCommandOrder): Deferred<RemoteSendOutcome> = scope.async {
         val requestId = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
-        sent.add(
-            RemoteSentCommand(
-                requestId = requestId,
-                timeMillis = now,
-                targetDeviceId = order.targetDeviceId,
-                targetName = order.targetName,
-                verb = order.verb,
-                summary = order.summary,
-                status = RemoteSentCommand.STATUS_PENDING,
-                reason = null,
-                transport = order.transport,
-            ),
-        )
+        if (order.recordInSentLog) {
+            sent.add(
+                RemoteSentCommand(
+                    requestId = requestId,
+                    timeMillis = now,
+                    targetDeviceId = order.targetDeviceId,
+                    targetName = order.targetName,
+                    verb = order.verb,
+                    summary = order.summary,
+                    status = RemoteSentCommand.STATUS_PENDING,
+                    reason = null,
+                    transport = order.transport,
+                ),
+            )
+        }
         val outcome = exchange(requestId, order, now)
-        val (status, reason) = recordOf(outcome)
-        sent.resolve(requestId, status, reason)
+        if (order.recordInSentLog) {
+            val (status, reason) = recordOf(outcome)
+            sent.resolve(requestId, status, reason)
+        }
         outcome
     }
 
@@ -113,10 +118,15 @@ class SendRemoteCommandUseCase @Inject constructor(
 
     companion object {
         const val REASON_NOT_SENT = "not-sent"
+        private const val KEY_PROPOSAL = "proposal"
+        private const val PROPOSAL_QUEUED = "queued"
+        private const val PROPOSAL_DUPLICATE = "duplicate"
+        private const val PROPOSAL_ALREADY_SHARED = "already-shared"
+        private const val PROPOSAL_FULL = "full"
 
         /** The status and reason a sent line keeps; a clear `not-permitted` reads like the target's own refusal. */
         fun recordOf(outcome: RemoteSendOutcome): Pair<String, String?> = when (outcome) {
-            is RemoteSendOutcome.Answered -> outcome.status to outcome.reason
+            is RemoteSendOutcome.Answered -> outcome.status to (outcome.reason ?: proposalReason(outcome))
             is RemoteSendOutcome.ServerRefused -> if (outcome.reason == RemoteCommandAnswer.REASON_NOT_PERMITTED) {
                 RemoteCommandAnswer.STATUS_REFUSED to outcome.reason
             } else {
@@ -125,6 +135,22 @@ class SendRemoteCommandUseCase @Inject constructor(
             RemoteSendOutcome.TimedOut -> RemoteCommandAnswer.STATUS_FAILED to RemoteSentCommand.REASON_TIMEOUT
             RemoteSendOutcome.NotSent -> RemoteCommandAnswer.STATUS_FAILED to REASON_NOT_SENT
             RemoteSendOutcome.SealedFailed -> RemoteCommandLogEntry.STATUS_SEALED_FAILED to null
+        }
+
+        private fun proposalReason(outcome: RemoteSendOutcome.Answered): String? {
+            if (outcome.status != RemoteCommandAnswer.STATUS_ACCEPTED) return null
+            val proposal = outcome.data
+                ?.get(KEY_PROPOSAL)
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                ?.asString
+                ?.trim()
+            return when (proposal) {
+                PROPOSAL_QUEUED -> RemoteSentCommand.REASON_PROPOSAL_QUEUED
+                PROPOSAL_DUPLICATE -> RemoteSentCommand.REASON_PROPOSAL_DUPLICATE
+                PROPOSAL_ALREADY_SHARED -> RemoteSentCommand.REASON_PROPOSAL_ALREADY_SHARED
+                PROPOSAL_FULL -> RemoteSentCommand.REASON_PROPOSAL_FULL
+                else -> null
+            }
         }
     }
 }

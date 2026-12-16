@@ -11,21 +11,43 @@ import com.google.gson.JsonObject
 object RemoteVerbManifest {
     const val SCHEMA_VERSION = 1
     const val PRODUCT = "FastMediaSorter"
-    const val CLI_VERSION = "1.0"
+    const val CLI_VERSION = "1.2"
+    const val SINCE_EXCHANGE_VERBS = "1.1"
+    val LOCAL_ONLY_OPTIONS: Set<String> = setOf("json", "result", "developer", "output", "output-file")
 
-    fun render(specs: List<RemoteVerbSpec>): JsonObject = JsonObject().apply {
+    fun render(
+        specs: List<RemoteVerbSpec>,
+        lang: String? = null,
+        accessFor: ((RemoteVerbSpec) -> RemoteAccessLevel)? = null,
+        omitLocalOnlyOptions: Boolean = false,
+    ): JsonObject = JsonObject().apply {
         addProperty("schemaVersion", SCHEMA_VERSION)
         addProperty("product", PRODUCT)
         addProperty("cliVersion", CLI_VERSION)
-        add("commands", JsonArray().apply { specs.sortedBy { it.name }.forEach { add(entry(it)) } })
+        add(
+            "commands",
+            JsonArray().apply {
+                specs.sortedBy { it.name }.forEach { add(entry(it, lang, accessFor, omitLocalOnlyOptions)) }
+            },
+        )
     }
 
-    private fun entry(spec: RemoteVerbSpec): JsonObject = JsonObject().apply {
+    private fun entry(
+        spec: RemoteVerbSpec,
+        lang: String?,
+        accessFor: ((RemoteVerbSpec) -> RemoteAccessLevel)?,
+        omitLocalOnlyOptions: Boolean,
+    ): JsonObject = JsonObject().apply {
+        val visibleArgs = if (omitLocalOnlyOptions) {
+            spec.args.filterNot { it.name in LOCAL_ONLY_OPTIONS }
+        } else {
+            spec.args
+        }
         addProperty("name", spec.name)
         add("aliases", JsonArray())
         addProperty("summary", spec.summary)
-        addProperty("synopsis", synopsis(spec))
-        add("args", JsonArray().apply { spec.args.forEach { add(arg(it)) } })
+        addProperty("synopsis", synopsis(spec, visibleArgs))
+        add("args", JsonArray().apply { visibleArgs.forEach { add(arg(it, lang)) } })
         add("returns", JsonArray().apply { spec.returns.forEach { add(returned(it)) } })
         addProperty("risk", spec.riskClass.wire)
         addProperty("coldStart", spec.coldStart)
@@ -35,26 +57,29 @@ object RemoteVerbManifest {
         addProperty("idempotent", spec.idempotent)
         add("exitCodes", JsonArray().apply { spec.exitCodes.forEach { add(exit(it)) } })
         add("examples", JsonArray())
-        addProperty("since", CLI_VERSION)
+        addProperty("since", spec.since)
         add(
             "remote",
             JsonObject().apply {
                 addProperty("confirm", spec.confirm.wire)
-                addProperty("since", CLI_VERSION)
+                addProperty("since", spec.since)
+                RemoteVerbLocalization.verbTitle(spec, lang)?.let { addProperty("title", it) }
+                accessFor?.invoke(spec)?.let { addProperty("access", it.wire) }
             },
         )
     }
 
-    private fun synopsis(spec: RemoteVerbSpec): String =
-        (listOf(spec.name) + spec.args.map { if (it.required) "--${it.name} <${it.kind.wire}>" else "[--${it.name}]" })
+    private fun synopsis(spec: RemoteVerbSpec, args: List<RemoteVerbArg>): String =
+        (listOf(spec.name) + args.map { if (it.required) "--${it.name} <${it.kind.wire}>" else "[--${it.name}]" })
             .joinToString(" ")
 
-    private fun arg(arg: RemoteVerbArg): JsonObject = JsonObject().apply {
+    private fun arg(arg: RemoteVerbArg, lang: String?): JsonObject = JsonObject().apply {
         addProperty("name", arg.name)
         addProperty("kind", arg.kind.wire)
         addProperty("required", arg.required)
         if (arg.values.isNotEmpty()) add("values", JsonArray().apply { arg.values.forEach { add(it) } })
         addProperty("description", arg.description)
+        RemoteVerbLocalization.argTitle(arg, lang)?.let { addProperty("title", it) }
     }
 
     private fun returned(value: RemoteVerbReturn): JsonObject = JsonObject().apply {

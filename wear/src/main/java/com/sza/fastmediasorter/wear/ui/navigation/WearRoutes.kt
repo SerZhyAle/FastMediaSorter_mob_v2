@@ -148,6 +148,11 @@ object WearRoutes {
     const val TOURIST_COUNTER = "tourist_counter"
 
     /**
+     * FMSAND-5665: the Tourist saved-spot list, opened from the Waypoint hero on [TOURIST] and registered beside it.
+     */
+    const val TOURIST_SPOTS = "tourist_spots"
+
+    /**
      * S3109: the watch's text clipboard and its send action.
      *
      * S3216 recorded that it needs no permission and so shipped in both flavors. S3362 corrected the
@@ -166,6 +171,9 @@ object WearRoutes {
      * gesture WO-V3 asks for and strobes full-screen with the alarm stream at its maximum.
      */
     const val SOS = "sos"
+
+    /** FMSAND-5642: debug-only watch ticket composer sub-program, matching phone's `ticket_composer`. */
+    const val TICKET_COMPOSER = "ticket_composer"
 
     const val ARG_MEDIA_TYPE = "mediaType"
     const val ARG_SOURCE_ID = "sourceId"

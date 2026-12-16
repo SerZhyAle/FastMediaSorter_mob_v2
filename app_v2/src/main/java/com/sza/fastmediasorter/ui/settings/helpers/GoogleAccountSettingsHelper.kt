@@ -93,8 +93,9 @@ class GoogleAccountSettingsHelper(
             title = context.getString(R.string.s0234_error_dialog_title),
             message = message,
             details = details,
-            actionButtonText = context.getString(ctaRes),
-            onActionClick = { handleErrorAction(reason) }
+            actionButtonText = ctaRes?.let(context::getString),
+            onActionClick = ctaRes?.let { { handleErrorAction(reason) } },
+            showShare = ctaRes != null
         )
     }
 
@@ -113,12 +114,14 @@ class GoogleAccountSettingsHelper(
                 tvEmail.visibility = View.GONE
                 ivAvatar.visibility = View.GONE
                 progress.visibility = View.GONE
+                btnAction.visibility = View.VISIBLE
                 btnAction.setText(R.string.s0200_card_state_unbound_cta)
                 btnAction.isEnabled = true
             }
             PrimaryGoogleAccountState.Authenticating -> {
                 tvSummary.setText(R.string.s0200_card_authenticating)
                 progress.visibility = View.VISIBLE
+                btnAction.visibility = View.VISIBLE
                 btnAction.isEnabled = false
             }
             is PrimaryGoogleAccountState.Bound -> {
@@ -130,6 +133,7 @@ class GoogleAccountSettingsHelper(
                 tvEmail.visibility = View.VISIBLE
                 ivAvatar.visibility = if (state.account.photoUrl != null) View.VISIBLE else View.GONE
                 progress.visibility = View.GONE
+                btnAction.visibility = View.VISIBLE
                 btnAction.setText(R.string.s0200_card_state_bound_sign_out)
                 btnAction.isEnabled = true
             }
@@ -142,6 +146,7 @@ class GoogleAccountSettingsHelper(
                 tvEmail.visibility = View.VISIBLE
                 ivAvatar.visibility = View.GONE
                 progress.visibility = View.GONE
+                btnAction.visibility = View.VISIBLE
                 btnAction.setText(R.string.s0200_card_state_needs_resign_in_cta)
                 btnAction.isEnabled = true
             }
@@ -151,8 +156,13 @@ class GoogleAccountSettingsHelper(
                 tvEmail.visibility = View.GONE
                 ivAvatar.visibility = View.GONE
                 progress.visibility = View.GONE
-                btnAction.setText(ctaRes)
-                btnAction.isEnabled = true
+                if (ctaRes != null) {
+                    btnAction.visibility = View.VISIBLE
+                    btnAction.setText(ctaRes)
+                    btnAction.isEnabled = true
+                } else {
+                    btnAction.visibility = View.GONE
+                }
             }
         }
 
@@ -192,10 +202,11 @@ class GoogleAccountSettingsHelper(
     }
 
     // S0234: per-reason action click - PlayServicesOutdated routes to Play Store,
-    // everything else retries signInPrimary (Decision D1).
+    // PlayServicesUnavailable has no actionable retry, everything else retries signInPrimary.
     private fun handleErrorAction(reason: IdentityFailureReason) {
         when (reason) {
             IdentityFailureReason.PlayServicesOutdated -> openPlayServicesInPlayStore()
+            IdentityFailureReason.PlayServicesUnavailable -> Unit
             else -> viewModel.signInPrimary(fragment.requireActivity())
         }
     }
@@ -204,11 +215,13 @@ class GoogleAccountSettingsHelper(
         GmsAvailabilityChecker.openPlayServicesInStore(fragment.requireContext())
     }
 
-    // S0234: per-reason copy mapping for the card summary + CTA pair (Decision D1).
-    private fun errorReasonStrings(reason: IdentityFailureReason): Pair<Int, Int> = when (reason) {
+    // S0234: per-reason copy mapping for the card summary + optional CTA pair.
+    private fun errorReasonStrings(reason: IdentityFailureReason): Pair<Int, Int?> = when (reason) {
         IdentityFailureReason.PlayServicesOutdated ->
             R.string.s0234_card_state_error_play_services_outdated_summary to
                 R.string.s0234_card_state_error_play_services_outdated_cta
+        IdentityFailureReason.PlayServicesUnavailable ->
+            R.string.s5596_google_sign_in_unavailable_summary to null
         IdentityFailureReason.NetworkError ->
             R.string.s0234_card_state_error_network_summary to
                 R.string.s0234_card_state_error_network_cta

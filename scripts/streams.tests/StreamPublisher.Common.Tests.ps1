@@ -1,4 +1,4 @@
-$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1'
+﻿$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1'
 $Schema = @(
     'category', 'topic', 'name', 'url', 'media_kind', 'protocol', 'format', 'bitrate',
     'is_live', 'https', 'language', 'country', 'homepage', 'source_kind',
@@ -138,6 +138,19 @@ Describe 'StreamPublisher.Common' {
         $statuses[0] | Should Be 'dead'
         $statuses[1] | Should Be 'unknown'
         $statuses[2] | Should Be 'geo'
+    }
+
+    It 'normalizes and validates comma-separated stream axes' {
+        (@(Normalize-StreamAxes @('genres,geo')) -join ',') | Should Be 'genres,geo'
+        (@(Normalize-StreamAxes @('genres, geo', 'livetv', 'GEO', '')) -join ',') | Should Be 'genres,geo,livetv'
+
+        $badThrew = $false
+        try { Normalize-StreamAxes @('genres,unknown-axis') | Out-Null } catch { $badThrew = $true }
+        $badThrew | Should Be $true
+
+        $emptyThrew = $false
+        try { Normalize-StreamAxes @(' , ') | Out-Null } catch { $emptyThrew = $true }
+        $emptyThrew | Should Be $true
     }
 
     It 'decodes HTML entities in a catalog name, including the double-encoded form' {

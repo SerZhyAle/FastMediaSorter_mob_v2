@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
@@ -31,6 +32,7 @@ import androidx.media3.ui.PlayerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.storage.fillInsertedRow
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
@@ -172,6 +174,8 @@ class PhotoVideoStandaloneActivity :
     @Inject lateinit var standaloneHostFactory: StandaloneHostFactory
 
     @Inject lateinit var capabilityAvailability: CapabilityAvailability
+
+    @Inject lateinit var mediaCapabilities: MediaCapabilities
 
     // S0410: draw overlay collaborators (shared with the in-app player).
     @Inject lateinit var drawKeepExportHelper: com.sza.fastmediasorter.ui.player.helpers.DrawKeepExportHelper
@@ -434,6 +438,26 @@ class PhotoVideoStandaloneActivity :
     }.getOrElse { error ->
         Timber.e(error, "PhotoVideoStandaloneActivity: failed to stage bitmap for print")
         null
+    }
+
+    private fun openClipTrimmerForCurrentVideo() {
+        val file = viewModel.state.value.mediaFile ?: return
+        viewManager.getExoPlayer()?.pause()
+        val path = file.contentUri ?: file.path
+        startActivity(
+            com.sza.fastmediasorter.ui.trim.ClipTrimActivity.createIntent(
+                context = this,
+                source = com.sza.fastmediasorter.domain.model.ClipTrimSource(
+                    sourcePath = path,
+                    displayName = file.name,
+                    mediaKind = com.sza.fastmediasorter.domain.model.ClipMediaKind.VIDEO,
+                    fileSize = file.size,
+                    isLiveStream = false,
+                    resourceId = null,
+                    canTrashOriginal = false,
+                ),
+            )
+        )
     }
 
     // S0393 wave-C: capture the current video frame from the TextureView and save it to Pictures.
@@ -775,6 +799,7 @@ class PhotoVideoStandaloneActivity :
             val isVideo = viewModel.state.value.mediaType == MediaType.VIDEO
             popup.menu.findItem(R.id.menu_black_screen).isVisible = isVideo
             popup.menu.findItem(R.id.menu_save_frame).isVisible = isVideo
+            popup.menu.findItem(R.id.menu_trim_clip).isVisible = isVideo && mediaCapabilities.supportsVideo
             popup.menu.findItem(R.id.menu_sleep_timer).isVisible = isVideo
             // S0995: manual visual rotation applies to every surface this host renders (image/gif/video).
             val rotatable = viewModel.state.value.mediaType.let {
@@ -867,6 +892,10 @@ class PhotoVideoStandaloneActivity :
                     }
                     R.id.menu_save_frame -> {
                         saveCurrentFrame()
+                        true
+                    }
+                    R.id.menu_trim_clip -> {
+                        openClipTrimmerForCurrentVideo()
                         true
                     }
                     R.id.menu_sleep_timer -> {
@@ -1207,6 +1236,15 @@ class PhotoVideoStandaloneActivity :
         }
         pipManager?.onPictureInPictureModeChanged(isInPictureInPictureMode)
         if (!isInPictureInPictureMode) {
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                // Closing PiP with its X button can dispatch onStop while isInPictureInPictureMode is still true.
+                if (!videoReleasedOnStop) {
+                    videoReleasedOnStop = true
+                    viewManager.onStopVideo()
+                }
+                wasFullscreenBeforePip = false
+                return
+            }
             if (wasFullscreenBeforePip && fsManager != null) {
                 fsManager.enterFullscreenWithPanel(binding.topCommandPanel) {
                     updateFullscreenExitButtonVisibility()

@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.10.10 14:45</div>
+<div class="doc-stamp">26.12.16 13:00</div>
     <a class="doc-skip-link" href="#main-content">Перейти к содержимому</a>
 
     <!-- Header Chrome -->
@@ -456,14 +456,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Нажмите <strong>Добавить</strong>, затем <strong>SFTP / FTP</strong>. На экране <strong>Добавить ресурс S/FTP</strong> выберите протокол <strong>SFTP</strong> или <strong>FTP</strong> вверху; порт подставится автоматически (22 для SFTP, 21 для FTP). Введите <strong>Хост</strong>, <strong>Имя пользователя</strong> и путь к папке (например, <code>/home/user/media</code> или просто <code>/</code>).</p>
                         <p>Для SFTP поддерживается вход по <strong>Паролю</strong> или по <strong>SSH-ключу</strong>: вставьте текст ключа или нажмите <strong>Загрузить файл</strong> и укажите кодовую фразу ключа (если она есть). Нажмите <strong>Тест соединения</strong>, затем <strong>Добавить ресурс</strong>. Подробнее см. <a href="../network/sftp-ftp-servers-ru.html" class="doc-link">Подключение серверов SFTP и FTP</a>.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.network-and-cloud-sources-ftp-sftp"
-                             data-device-profile="phone"
-                             data-screen-state="storage-network-and-cloud-sources-ftp-sftp"
-                             data-alt="Экран Fast Media Sorter & Organizer: Подключение папки на сервере FTP или SFTP"
-                             data-caption="Подключение папки на сервере FTP или SFTP."
-                             data-title="Скриншот: Подключение папки на сервере FTP или SFTP"
-                             data-desc="Интерфейс приложения для шага: Подключение папки на сервере FTP или SFTP (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.network-and-cloud-sources-ftp-sftp">
+                            <img src="../assets/images/storage/network-and-cloud-sources-ftp-sftp.png" alt="Экран Fast Media Sorter & Organizer: Подключение папки на сервере FTP или SFTP" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Подключение папки на сервере FTP или SFTP.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -490,11 +486,11 @@ layout: null
                         <h2 class="doc-step-title">Временное скрытие целых групп источников</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Если вы не пользуетесь сетевыми или облачными папками либо хотите скрыть их на время поездки, их можно отключить целыми группами. Откройте <strong>Настройки</strong>, вкладку <strong>Общие</strong> и найдите блок <strong>Удалённые ресурсы (SMB/(S)FTP/Облако)</strong>. Там представлены три переключателя:</p>
+                        <p>Если вы не пользуетесь сетевыми или облачными папками либо хотите скрыть их на время поездки, их можно отключить целыми группами. Откройте <strong>Настройки</strong>, вкладку <strong>Общие</strong> и найдите блок <strong>Удалённые ресурсы</strong>. Там представлены три переключателя:</p>
                         <ul><li><strong>Локальная сеть (Ethernet) SMB</strong> - общие папки домашней сети или NAS.</li><li><strong>Компьютер в интернете (S)FTP</strong> - серверы по протоколам FTP и SFTP.</li><li><strong>В облачных ресурсах</strong> - Google Диск, OneDrive, Dropbox.</li></ul>
                         <p>Если отключить группу при наличии добавленных ресурсов этого типа, приложение спросит: «Скрыть эти папки?» и пояснит: ресурсы лишь временно скрываются, а не удаляются. Они моментально вернутся со всеми своими настройками, как только вы снова включите тумблер. При отключённой группе соответствующая карточка также скрывается из экрана добавления ресурсов.</p>
                         <figure class="doc-figure" data-shot-id="storage.remote-sources-toggles">
-                            <img src="../assets/images/storage/remote-sources-toggles.png" alt="Карточка «Удалённые ресурсы (SMB/(S)FTP/Облако)» в общих настройках с тремя переключателями для SMB, (S)FTP и облаков" class="doc-screenshot" loading="lazy" />
+                            <img src="../assets/images/storage/remote-sources-toggles.png" alt="Карточка «Удалённые ресурсы» в общих настройках с тремя переключателями для SMB, (S)FTP и облаков" class="doc-screenshot" loading="lazy" />
                             <figcaption>Включение и отключение целых категорий удалённых источников.</figcaption>
                         </figure>
                     </div>
@@ -509,14 +505,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Приложение реализует три встроенных механизма ускорения, благодаря которым удалённые папки открываются практически со скоростью локальной памяти:</p>
                         <ul><li><strong>Сохранение структуры файлов.</strong> При повторном открытии сетевой папки список файлов выводится моментально, пока приложение тихо проверяет изменения на сервере в фоновом потоке.</li><li><strong>Локальное кэширование миниатюр.</strong> Превью сетевых и облачных снимков сохраняются на телефоне, избавляя от повторной загрузки картинок. Для гигантских папок (более 10 000 файлов) генерация превью отключается автоматически; вы можете настроить это опцией <strong>Отключить миниатюры</strong> в параметрах ресурса.</li><li><strong>Потоковый кэш воспроизведения.</strong> Если сервер не поддерживает пофрагментную отдачу видео, приложение кэширует ролик в локальный поток, гарантируя плавный просмотр без задержек и возможность возобновления после обрыва связи.</li></ul>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.network-and-cloud-sources-speed"
-                             data-device-profile="phone"
-                             data-screen-state="storage-network-and-cloud-sources-speed"
-                             data-alt="Экран Fast Media Sorter & Organizer: Почему сетевые папки открываются мгновенно при повторном входе"
-                             data-caption="Почему сетевые папки открываются мгновенно при повторном входе."
-                             data-title="Скриншот: Почему сетевые папки открываются мгновенно при повторном входе"
-                             data-desc="Интерфейс приложения для шага: Почему сетевые папки открываются мгновенно при повторном входе (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.network-and-cloud-sources-speed">
+                            <img src="../assets/images/storage/network-and-cloud-sources-speed.png" alt="Экран Fast Media Sorter & Organizer: Почему сетевые папки открываются мгновенно при повторном входе" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Почему сетевые папки открываются мгновенно при повторном входе.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -529,14 +521,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Откройте <span class="doc-menu-path"><span class="doc-menu-path-item">Настройки</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Общие</span></span> и найдите блок <strong>Фоновая синхронизация, сеть и кэш</strong>:</p>
                         <ul><li><strong>Время жизни кэша стриминга (TTL)</strong> - сколько времени хранится закэшированный файл после последнего просмотра: <strong>Отключено</strong>, <strong>1 день</strong>, <strong>3 дня</strong>, <strong>7 дней</strong> или <strong>30 дней</strong>. Устаревшие копии удаляются автоматически.</li><li><strong>Очистка кэша стриминга</strong> - действие при выходе из плеера: <strong>Спрашивать каждый раз</strong>, <strong>Автоудаление</strong> или <strong>Автосохранение</strong>.</li><li><strong>Очистить кэш стриминга</strong> - немедленное удаление всех временных копий. Диалог подтверждения наглядно покажет, сколько памяти освободится. Если кэш пуст, приложение сообщит: «Кэш стриминга пуст. Ничего не закэшировано».</li></ul>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.network-and-cloud-sources-streaming-cache"
-                             data-device-profile="phone"
-                             data-screen-state="storage-network-and-cloud-sources-streaming-cache"
-                             data-alt="Экран Fast Media Sorter & Organizer: Управление сроком хранения потокового кэша"
-                             data-caption="Управление сроком хранения потокового кэша."
-                             data-title="Скриншот: Управление сроком хранения потокового кэша"
-                             data-desc="Интерфейс приложения для шага: Управление сроком хранения потокового кэша (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.network-and-cloud-sources-streaming-cache">
+                            <img src="../assets/images/storage/network-and-cloud-sources-streaming-cache.png" alt="Экран Fast Media Sorter & Organizer: Управление сроком хранения потокового кэша" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Управление сроком хранения потокового кэша.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

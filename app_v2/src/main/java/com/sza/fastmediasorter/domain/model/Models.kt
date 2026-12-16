@@ -308,10 +308,13 @@ data class MediaResource(
     val isPinMissing: Boolean get() = pinRequired && accessPin.isNullOrBlank()
 
     /**
-     * Whether this resource came from a companion PC config or an exchange attach, so companion wording
-     * describes it. A hand-added share carries none of the three fields; the type alone cannot tell them apart.
+     * Whether this resource came from a companion PC config or an exchange attach, so shared-device
+     * wording describes it. A hand-added share carries none of the three fields; the type alone cannot tell them apart.
      */
     val isCompanionOrigin: Boolean get() = accessNote != null || altAccessPaths.isNotEmpty() || exchangeAccount != null
+
+    /** True only for a resource imported from a PC Share Manager config (not an exchange or phone QR attach). */
+    val isPcCompanionOrigin: Boolean get() = accessNote != null
 
     /**
      * This imported copy with the PIN state it may impose on [existing] (SOURCE-PIN 0.1 rule 2): a

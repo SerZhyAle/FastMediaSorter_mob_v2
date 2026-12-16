@@ -52,6 +52,7 @@ class TicketRowAdapter(
         val canRetry = row.retryLabel != null && retryAction != null
         holder.binding.btnTicketRowRetry.isVisible = canRetry
         if (canRetry) {
+            holder.binding.btnTicketRowRetry.text = row.retryLabel
             holder.binding.btnTicketRowRetry.contentDescription = row.retryLabel
             holder.binding.btnTicketRowRetry.tooltipText = row.retryLabel
             holder.binding.btnTicketRowRetry.setOnClickListener { retryAction?.invoke(row) }

@@ -1,8 +1,89 @@
 {
   "schemaVersion": 1,
   "product": "FastMediaSorter",
-  "cliVersion": "1.0",
+  "cliVersion": "1.2",
   "commands": [
+    {
+      "name": "broadcast list",
+      "aliases": [],
+      "summary": "List active broadcasts running from this phone.",
+      "synopsis": "broadcast list",
+      "args": [],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of active broadcasts"
+        },
+        {
+          "name": "broadcasts",
+          "kind": "string",
+          "description": "JSON array of active broadcasts"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "broadcast stop",
+      "aliases": [],
+      "summary": "Stop the live broadcast of this phone, optionally matching a broadcast id.",
+      "synopsis": "broadcast stop [--id]",
+      "args": [
+        {
+          "name": "id",
+          "kind": "string",
+          "required": false,
+          "description": "broadcast id to stop; omit to stop the active broadcast",
+          "title": "Item ID"
+        }
+      ],
+      "returns": [
+        {
+          "name": "stopped",
+          "kind": "bool",
+          "description": "whether a live broadcast was stopped"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        },
+        {
+          "code": 11,
+          "meaning": "no broadcast with that id is live"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
     {
       "name": "broadcast-start",
       "aliases": [],
@@ -18,7 +99,8 @@
             "video-audio",
             "video"
           ],
-          "description": "what the broadcast sends"
+          "description": "what the broadcast sends",
+          "title": "Broadcast mode"
         }
       ],
       "returns": [],
@@ -38,7 +120,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "device",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Start prepared broadcast"
       }
     },
     {
@@ -64,7 +147,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Stop live broadcast"
       }
     },
     {
@@ -90,15 +174,24 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Stop casting"
       }
     },
     {
       "name": "commands",
       "aliases": [],
       "summary": "List the commands this phone accepts from the account's other devices.",
-      "synopsis": "commands",
-      "args": [],
+      "synopsis": "commands [--lang]",
+      "args": [
+        {
+          "name": "lang",
+          "kind": "string",
+          "required": false,
+          "description": "optional language tag for controller-facing captions",
+          "title": "Language"
+        }
+      ],
       "returns": [],
       "risk": "safe",
       "coldStart": "oneshot",
@@ -129,7 +222,8 @@
           "name": "level",
           "kind": "int",
           "required": true,
-          "description": "the brightness to set, 0 to 100 percent"
+          "description": "the brightness to set, 0 to 100 percent",
+          "title": "Level"
         }
       ],
       "returns": [],
@@ -162,7 +256,8 @@
           "name": "enabled",
           "kind": "bool",
           "required": true,
-          "description": "true to turn Do Not Disturb on"
+          "description": "true to turn Do Not Disturb on",
+          "title": "Enabled"
         }
       ],
       "returns": [],
@@ -195,7 +290,8 @@
           "name": "enabled",
           "kind": "bool",
           "required": true,
-          "description": "true to turn the flashlight on"
+          "description": "true to turn the flashlight on",
+          "title": "Enabled"
         }
       ],
       "returns": [],
@@ -228,13 +324,15 @@
           "name": "enabled",
           "kind": "bool",
           "required": true,
-          "description": "whether to keep the device awake"
+          "description": "whether to keep the device awake",
+          "title": "Enabled"
         },
         {
           "name": "minutes",
           "kind": "int",
           "required": false,
-          "description": "how long to hold, in minutes (1 to 1440)"
+          "description": "how long to hold, in minutes (1 to 1440)",
+          "title": "Minutes"
         }
       ],
       "returns": [],
@@ -273,7 +371,8 @@
             "previous",
             "stop"
           ],
-          "description": "the media key to press"
+          "description": "the media key to press",
+          "title": "Action"
         }
       ],
       "returns": [],
@@ -306,19 +405,22 @@
           "name": "title",
           "kind": "string",
           "required": true,
-          "description": "the notification title"
+          "description": "the notification title",
+          "title": "Title"
         },
         {
           "name": "text",
           "kind": "string",
           "required": false,
-          "description": "the notification text"
+          "description": "the notification text",
+          "title": "Text"
         },
         {
           "name": "sound",
           "kind": "bool",
           "required": false,
-          "description": "true to play a sound with it"
+          "description": "true to play a sound with it",
+          "title": "Play sound"
         }
       ],
       "returns": [],
@@ -344,7 +446,7 @@
     {
       "name": "device power-cancel",
       "aliases": [],
-      "summary": "Cancel this device's pending power countdown; nothing ever stands on this phone.",
+      "summary": "Cancel a pending power countdown on this device.",
       "synopsis": "device power-cancel",
       "args": [],
       "returns": [],
@@ -377,13 +479,15 @@
           "name": "seconds",
           "kind": "int",
           "required": false,
-          "description": "how long to ring, 5 to 60 seconds"
+          "description": "how long to ring, 5 to 60 seconds",
+          "title": "Seconds"
         },
         {
           "name": "stop",
           "kind": "bool",
           "required": false,
-          "description": "true to stop the ringing"
+          "description": "true to stop the ringing",
+          "title": "Stop ringing"
         }
       ],
       "returns": [],
@@ -519,7 +623,8 @@
             "alarm",
             "master"
           ],
-          "description": "which stream to read: media, ring, alarm or master"
+          "description": "which stream to read: media, ring, alarm or master",
+          "title": "Audio stream"
         }
       ],
       "returns": [],
@@ -552,19 +657,22 @@
           "name": "level",
           "kind": "int",
           "required": false,
-          "description": "the level to set, 0 to 100 percent"
+          "description": "the level to set, 0 to 100 percent",
+          "title": "Level"
         },
         {
           "name": "delta",
           "kind": "int",
           "required": false,
-          "description": "the change in percent, negative to lower"
+          "description": "the change in percent, negative to lower",
+          "title": "Change by"
         },
         {
           "name": "mute",
           "kind": "bool",
           "required": false,
-          "description": "true to mute the stream, false to unmute"
+          "description": "true to mute the stream, false to unmute",
+          "title": "Mute"
         },
         {
           "name": "stream",
@@ -576,7 +684,8 @@
             "alarm",
             "master"
           ],
-          "description": "which stream to set: media, ring, alarm or master"
+          "description": "which stream to set: media, ring, alarm or master",
+          "title": "Audio stream"
         }
       ],
       "returns": [],
@@ -597,6 +706,53 @@
       "remote": {
         "confirm": "grant",
         "since": "1.0"
+      }
+    },
+    {
+      "name": "exchange status",
+      "aliases": [],
+      "summary": "Tell whether this device is connected to an exchange server and which functions are active.",
+      "synopsis": "exchange status",
+      "args": [],
+      "returns": [
+        {
+          "name": "connected",
+          "kind": "bool",
+          "description": "whether a live control stream is welcomed"
+        },
+        {
+          "name": "server",
+          "kind": "string",
+          "description": "the host and port of the exchange server"
+        },
+        {
+          "name": "since",
+          "kind": "string",
+          "description": "UTC timestamp when the session started"
+        },
+        {
+          "name": "functions",
+          "kind": "string",
+          "description": "active exchange functions on this device"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "oneshot",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
       }
     },
     {
@@ -622,7 +778,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Next item"
       }
     },
     {
@@ -648,7 +805,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Play or pause"
       }
     },
     {
@@ -674,7 +832,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Previous item"
       }
     },
     {
@@ -687,13 +846,15 @@
           "name": "url",
           "kind": "string",
           "required": true,
-          "description": "the stream or file to open and play"
+          "description": "the stream or file to open and play",
+          "title": "Stream or file URL"
         },
         {
           "name": "title",
           "kind": "string",
           "required": false,
-          "description": "the title to show in the media notification"
+          "description": "the title to show in the media notification",
+          "title": "Title"
         }
       ],
       "returns": [],
@@ -717,7 +878,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Play stream or file"
       }
     },
     {
@@ -743,7 +905,8 @@
       "since": "1.0",
       "remote": {
         "confirm": "grant",
-        "since": "1.0"
+        "since": "1.0",
+        "title": "Stop playback"
       }
     },
     {
@@ -774,6 +937,473 @@
       "remote": {
         "confirm": "grant",
         "since": "1.0"
+      }
+    },
+    {
+      "name": "resource list",
+      "aliases": [],
+      "summary": "List the folders and network sources configured in this app.",
+      "synopsis": "resource list",
+      "args": [],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of listed resources"
+        },
+        {
+          "name": "resources",
+          "kind": "string",
+          "description": "JSON array of resources"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule add",
+      "aliases": [],
+      "summary": "Create a scheduled file operation after the person on the device confirms it.",
+      "synopsis": "schedule add --type <enum> --sourceId <int> [--targetId] [--intervalMinutes] [--startHour] [--startMinute] [--overwrite]",
+      "args": [
+        {
+          "name": "type",
+          "kind": "enum",
+          "required": true,
+          "values": [
+            "copy",
+            "move",
+            "delete",
+            "archive"
+          ],
+          "description": "operation kind: copy, move, delete or archive",
+          "title": "Operation"
+        },
+        {
+          "name": "sourceId",
+          "kind": "int",
+          "required": true,
+          "description": "id of the source resource",
+          "title": "Source resource ID"
+        },
+        {
+          "name": "targetId",
+          "kind": "int",
+          "required": false,
+          "description": "id of the destination resource for copy, move or archive",
+          "title": "Destination resource ID"
+        },
+        {
+          "name": "intervalMinutes",
+          "kind": "int",
+          "required": false,
+          "description": "repeat interval in minutes (15 to 86400)",
+          "title": "Repeat every, min"
+        },
+        {
+          "name": "startHour",
+          "kind": "int",
+          "required": false,
+          "description": "start hour (0 to 23)",
+          "title": "Start hour"
+        },
+        {
+          "name": "startMinute",
+          "kind": "int",
+          "required": false,
+          "description": "start minute (0 to 59)",
+          "title": "Start minute"
+        },
+        {
+          "name": "overwrite",
+          "kind": "bool",
+          "required": false,
+          "description": "true to overwrite existing files at the target",
+          "title": "Overwrite existing files"
+        }
+      ],
+      "returns": [
+        {
+          "name": "id",
+          "kind": "int",
+          "description": "id of the created schedule"
+        },
+        {
+          "name": "type",
+          "kind": "string",
+          "description": "created operation kind"
+        }
+      ],
+      "risk": "writes-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the schedule was added"
+        },
+        {
+          "code": 11,
+          "meaning": "source or target resource was not found"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule history",
+      "aliases": [],
+      "summary": "Read the recent run history of one scheduled task or all of them.",
+      "synopsis": "schedule history [--id] [--limit]",
+      "args": [
+        {
+          "name": "id",
+          "kind": "int",
+          "required": false,
+          "description": "optional schedule id; omit for the recent combined log",
+          "title": "Item ID"
+        },
+        {
+          "name": "limit",
+          "kind": "int",
+          "required": false,
+          "description": "maximum entries to return (1 to 50)",
+          "title": "Maximum entries"
+        }
+      ],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of returned history entries"
+        },
+        {
+          "name": "entries",
+          "kind": "string",
+          "description": "JSON array of history entries"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule list",
+      "aliases": [],
+      "summary": "List the scheduled operations configured on this device.",
+      "synopsis": "schedule list",
+      "args": [],
+      "returns": [
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of scheduled tasks"
+        },
+        {
+          "name": "schedules",
+          "kind": "string",
+          "description": "JSON array of scheduled tasks"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule remove",
+      "aliases": [],
+      "summary": "Remove a scheduled operation after the person on the device confirms it.",
+      "synopsis": "schedule remove --id <int>",
+      "args": [
+        {
+          "name": "id",
+          "kind": "int",
+          "required": true,
+          "description": "id of the scheduled operation to remove",
+          "title": "Item ID"
+        }
+      ],
+      "returns": [
+        {
+          "name": "removedId",
+          "kind": "int",
+          "description": "id of the removed schedule"
+        }
+      ],
+      "risk": "writes-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the schedule was removed"
+        },
+        {
+          "code": 11,
+          "meaning": "no schedule with this id exists"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "schedule run",
+      "aliases": [],
+      "summary": "Queue a scheduled operation to run now.",
+      "synopsis": "schedule run --id <int>",
+      "args": [
+        {
+          "name": "id",
+          "kind": "int",
+          "required": true,
+          "description": "id of the scheduled operation to run now",
+          "title": "Item ID"
+        }
+      ],
+      "returns": [
+        {
+          "name": "id",
+          "kind": "int",
+          "description": "id of the queued schedule"
+        },
+        {
+          "name": "queued",
+          "kind": "bool",
+          "description": "whether the immediate run was queued"
+        }
+      ],
+      "risk": "writes-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the run was queued"
+        },
+        {
+          "code": 11,
+          "meaning": "no schedule with this id exists"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "share add",
+      "aliases": [],
+      "summary": "Share a folder from this device after the person on the device confirms it.",
+      "synopsis": "share add --folder <string> [--for]",
+      "args": [
+        {
+          "name": "folder",
+          "kind": "string",
+          "required": true,
+          "description": "name, id or persisted URI of a local folder to share",
+          "title": "Folder on that device"
+        },
+        {
+          "name": "for",
+          "kind": "string",
+          "required": false,
+          "description": "optional guest login on the exchange server to grant access to",
+          "title": "For whom"
+        }
+      ],
+      "returns": [
+        {
+          "name": "name",
+          "kind": "string",
+          "description": "display name of the shared folder"
+        },
+        {
+          "name": "uri",
+          "kind": "string",
+          "description": "persisted tree URI of the share"
+        }
+      ],
+      "risk": "leaves-machine",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the folder is shared"
+        },
+        {
+          "code": 11,
+          "meaning": "no matching folder was found"
+        },
+        {
+          "code": 1,
+          "meaning": "the guest grant could not be saved"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "share list",
+      "aliases": [],
+      "summary": "List the shared folders of this device and whether sharing is active.",
+      "synopsis": "share list",
+      "args": [],
+      "returns": [
+        {
+          "name": "running",
+          "kind": "bool",
+          "description": "whether the share server is running"
+        },
+        {
+          "name": "publishing",
+          "kind": "bool",
+          "description": "whether sharing through the exchange is on"
+        },
+        {
+          "name": "count",
+          "kind": "int",
+          "description": "number of shared folders"
+        },
+        {
+          "name": "shares",
+          "kind": "string",
+          "description": "JSON array of shared folders"
+        }
+      ],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.1"
+      }
+    },
+    {
+      "name": "share remove",
+      "aliases": [],
+      "summary": "Stop sharing a folder after the person on the device confirms it.",
+      "synopsis": "share remove --name <string>",
+      "args": [
+        {
+          "name": "name",
+          "kind": "string",
+          "required": true,
+          "description": "name or URI of the shared folder to remove",
+          "title": "Name"
+        }
+      ],
+      "returns": [
+        {
+          "name": "removed",
+          "kind": "string",
+          "description": "name of the removed share"
+        }
+      ],
+      "risk": "leaves-machine",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "the share was removed"
+        },
+        {
+          "code": 11,
+          "meaning": "no matching share was found"
+        }
+      ],
+      "examples": [],
+      "since": "1.1",
+      "remote": {
+        "confirm": "device",
+        "since": "1.1"
       }
     },
     {

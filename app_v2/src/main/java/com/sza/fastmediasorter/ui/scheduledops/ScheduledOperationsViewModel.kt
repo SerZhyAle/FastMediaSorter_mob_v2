@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ScheduledLogEntry
+import com.sza.fastmediasorter.domain.model.ScheduledLogEntryParser
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScheduledOperationDraft
 import com.sza.fastmediasorter.domain.model.computeNextRunAt
@@ -19,6 +21,7 @@ import com.sza.fastmediasorter.domain.usecase.ManageScheduledOperationsSwitchUse
 import com.sza.fastmediasorter.domain.usecase.ResolveLocalFolderResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateScheduledOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.UpsertScheduledOperationUseCase
+import com.sza.fastmediasorter.domain.usecase.autosort.GetAutoSortRulesUseCase
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +54,8 @@ class ScheduledOperationsViewModel @Inject constructor(
     private val resolveLocalFolderResourceUseCase: ResolveLocalFolderResourceUseCase,
     private val checkLocalFolderWritableUseCase: CheckLocalFolderWritableUseCase,
     private val getResourcesUseCase: GetResourcesUseCase,
-    private val cleanupHiddenResourceUseCase: CleanupHiddenResourceUseCase
+    private val cleanupHiddenResourceUseCase: CleanupHiddenResourceUseCase,
+    getAutoSortRulesUseCase: GetAutoSortRulesUseCase,
 ) : ViewModel() {
 
     // Null until storage answers: the public flows below start from placeholders that look exactly
@@ -98,6 +102,10 @@ class ScheduledOperationsViewModel @Inject constructor(
 
     val isPaused: StateFlow<Boolean> = scheduledOperationsSwitch.observePaused()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val autoSortRuleCount: StateFlow<Int> = getAutoSortRulesUseCase()
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     /**
      * The open create/edit dialog, kept here because the activity - and the manager that shows the

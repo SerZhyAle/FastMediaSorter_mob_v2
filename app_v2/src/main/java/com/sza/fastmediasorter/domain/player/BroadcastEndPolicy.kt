@@ -78,6 +78,9 @@ class BroadcastRemovalHold {
     private var removed = false
     private var delivering = false
 
+    /** True when the directory already reported this broadcast removed while it was delivering. */
+    val isRemoved: Boolean get() = removed
+
     /** The stream delivers again. */
     fun onDelivering() {
         delivering = true

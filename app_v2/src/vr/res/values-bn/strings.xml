@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">প্যানেলে লুকান / প্রস্থান করুন</string>
     <string name="vr_legend_action_panel_buttons">বোতামের মতো একই দুটি ক্রিয়া।</string>
     <string name="vr_legend_footer">চালিয়ে যেতে ট্রিগারটি টানুন। প্যানেলের HELP বোতামটি এটি আবার দেখাবে।</string>
+    <string name="vr_browse_grid">গ্রিড</string>
+    <string name="vr_browse_open_failed">এই ফাইলটি VR-এ খোলা যায়নি। অন্য টাইল বেছে নিন বা ফ্ল্যাট প্লেয়ারে খুলুন।</string>
 </resources>

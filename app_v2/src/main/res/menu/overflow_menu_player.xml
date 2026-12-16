@@ -92,6 +92,12 @@
         android:title="@string/menu_save_frame"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/menu_trim_clip"
+        android:icon="@drawable/ic_trim_clip"
+        android:title="@string/menu_trim_clip"
+        app:showAsAction="never" />
+
     <!-- Search (PDF/TXT/EPUB) -->
     <item
         android:id="@+id/menu_search"
@@ -327,6 +333,12 @@
         app:showAsAction="never" />
 
     <!-- S3506: visible help item opening documentation page for Player screen. -->
+    <item
+        android:id="@+id/menu_compare_with_next"
+        android:icon="@drawable/ic_compare_photos"
+        android:title="@string/compare_with_next"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/menu_help"
         android:icon="@drawable/ic_help_outline"

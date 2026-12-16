@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.repository
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -62,6 +63,40 @@ class M3uPlaylistParserTest {
     }
 
     @Test
+    fun `b04 the 0_15 rich attributes and headers vector imports all 3 entries with validation`() {
+        val entries = parser.parse(vector(RICH_ATTRIBUTES_HEADERS))
+
+        assertEquals(RICH_VECTOR_ENTRY_COUNT, entries.size)
+
+        val first = entries[0]
+        assertEquals("World News HD", first.title)
+        assertEquals("https://cdn.example.test/news/master.m3u8", first.url)
+        assertEquals("news.hd.01", first.tvgId)
+        assertEquals("News, Live", first.groupTitle)
+        assertEquals("StreamsPlayerTest/1.0 (Desktop)", first.httpUserAgent)
+        assertEquals("https://portal.example.test/watch", first.httpReferrer)
+        assertEquals(0, first.ignoredHeaderCount)
+
+        val second = entries[1]
+        assertEquals("Jazz Radio", second.title)
+        assertEquals("https://cdn.example.test/jazz/stream.mp3", second.url)
+        assertEquals("music.jazz", second.tvgId)
+        assertEquals("Music", second.groupTitle)
+        assertNull(second.httpUserAgent)
+        assertEquals("https://music.example.test/player", second.httpReferrer)
+        assertEquals(1, second.ignoredHeaderCount)
+
+        val third = entries[2]
+        assertEquals("Plain Fallback Station", third.title)
+        assertEquals("https://cdn.example.test/plain/live.aac", third.url)
+        assertNull(third.tvgId)
+        assertNull(third.groupTitle)
+        assertNull(third.httpUserAgent)
+        assertNull(third.httpReferrer)
+        assertEquals(0, third.ignoredHeaderCount)
+    }
+
+    @Test
     fun `c01 a comma inside a quoted attribute does not start the title`() {
         val text = "#EXTM3U\n#EXTINF:-1 group-title=\"Rock, Pop\",Station Name\nhttp://radio.example/one\n"
 
@@ -89,6 +124,64 @@ class M3uPlaylistParserTest {
         assertEquals("radio.example", rows.single().title)
     }
 
+    @Test
+    fun `c05 extinf attributes are case-insensitive, trimmed, and blank values become null`() {
+        val text = "#EXTM3U\n" +
+            "#extinf:-1 TVG-ID=\" ch.01 \" GROUP-TITLE=\"  Rock, Pop  \",Station\n" +
+            "https://radio.example/one\n" +
+            "#EXTINF:-1 tvg-id=\"  \" group-title=\"\",BlankAttrs\n" +
+            "https://radio.example/two\n"
+
+        val entries = parser.parse(text)
+
+        assertEquals(2, entries.size)
+        assertEquals("ch.01", entries[0].tvgId)
+        assertEquals("Rock, Pop", entries[0].groupTitle)
+        assertNull(entries[1].tvgId)
+        assertNull(entries[1].groupTitle)
+    }
+
+    @Test
+    fun `c06 header validation enforces length ceilings, control chars, last-valid-wins, and no leak`() {
+        val maxUa = "A".repeat(M3uPlaylistParser.MAX_USER_AGENT_LENGTH)
+        val overUa = "A".repeat(M3uPlaylistParser.MAX_USER_AGENT_LENGTH + 1)
+        val maxRef = "https://r.example/" + "b".repeat(M3uPlaylistParser.MAX_REFERRER_LENGTH - REF_PREFIX_LENGTH)
+        val overRef = maxRef + "x"
+        val text = listOf(
+            "#EXTM3U",
+            "#EXTVLCOPT:http-user-agent=  FirstAgent/1.0  ",
+            "#EXTVLCOPT:http-user-agent=$maxUa",
+            "#EXTVLCOPT:http-user-agent=$overUa",
+            "#EXTVLCOPT:http-user-agent=   ",
+            "#EXTVLCOPT:http-user-agent=DelChar\u007FAgent",
+            "#EXTVLCOPT:http-user-agent=NulChar\u0000Agent",
+            "#EXTVLCOPT:http-referrer=$maxRef",
+            "#EXTVLCOPT:http-referrer=$overRef",
+            "https://radio.example/first",
+            "https://radio.example/second",
+        ).joinToString("\n")
+
+        val entries = parser.parse(text)
+
+        assertEquals(2, entries.size)
+        assertEquals(maxUa, entries[0].httpUserAgent)
+        assertEquals(maxRef, entries[0].httpReferrer)
+        assertEquals(EXPECTED_IGNORED_DIRECTIVES, entries[0].ignoredHeaderCount)
+        assertNull(entries[1].httpUserAgent)
+        assertNull(entries[1].httpReferrer)
+        assertEquals(0, entries[1].ignoredHeaderCount)
+    }
+
+    @Test
+    fun `c07 trailing HTAB on an extvlcopt header is rejected rather than trimmed`() {
+        val text = "#EXTM3U\n#EXTVLCOPT:http-user-agent=AgentWithTrailingTab\t\nhttps://radio.example/tab\n"
+
+        val entry = parser.parse(text).single()
+
+        assertNull(entry.httpUserAgent)
+        assertEquals(1, entry.ignoredHeaderCount)
+    }
+
     private fun vector(name: String) = String(resource(name).readBytes(), Charsets.UTF_8)
 
     private fun resource(name: String) = requireNotNull(javaClass.classLoader?.getResourceAsStream("$DIR/$name")) {
@@ -103,6 +196,10 @@ class M3uPlaylistParserTest {
         const val HLS_ENTRY = "valid-extended-hls-entry.m3u8"
         const val EXTENDED = "valid-extended.m3u8"
         const val JSON_CARRIER = "valid-playlist.sza-playlist.json"
-        val VECTORS = setOf(HLS_MANIFEST, HLS_ENTRY, EXTENDED, JSON_CARRIER)
+        const val RICH_ATTRIBUTES_HEADERS = "valid-rich-attributes-headers.m3u8"
+        const val RICH_VECTOR_ENTRY_COUNT = 3
+        const val REF_PREFIX_LENGTH = 18
+        const val EXPECTED_IGNORED_DIRECTIVES = 5
+        val VECTORS = setOf(HLS_MANIFEST, HLS_ENTRY, EXTENDED, JSON_CARRIER, RICH_ATTRIBUTES_HEADERS)
     }
 }

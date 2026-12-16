@@ -124,6 +124,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     lateinit var notesSyncTriggerManager:
         dagger.Lazy<com.sza.fastmediasorter.domain.exchange.NotesSyncTriggerManager>
 
+    /** FMSAND-5621: receives sealed `file-inbox` transfers on connect, `file-arrived`, and periodic sync. */
+    @Inject
+    lateinit var exchangeFileInboxCoordinator:
+        dagger.Lazy<com.sza.fastmediasorter.domain.exchange.ExchangeFileInboxCoordinator>
+
     /** S4225: resumes the phone's sharing each time the app comes to the foreground, launcher mode included. */
     @Inject
     lateinit var sftpServerResumeCoordinator:
@@ -299,7 +304,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     
     // Track if app is in foreground
     @Volatile
-    private var isInForeground = true
+    private var isInForeground = false
 
     @Volatile
     private var gestureOverlayRestoreScheduled = false
@@ -378,6 +383,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         }
         applicationScope.launch(Dispatchers.IO) {
             notesSyncTriggerManager.get().start()
+            exchangeFileInboxCoordinator.get().start()
         }
         applicationScope.launch(Dispatchers.IO) {
             sftpServerResumeCoordinator.get().start()
@@ -756,6 +762,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         // when network changes while app is in background.
         // No explicit System.gc() here: ART already runs a full compacting collection when the
         // process becomes jank-imperceptible, and a forced one would pause the main thread.
+        syncExchangeForegroundState()
         Timber.d("Background optimization complete")
     }
     
@@ -764,9 +771,16 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
      * Restore any services stopped during backgrounding.
      */
     private fun onAppForegrounded() {
-        // Currently no services need restarting
-        // NetworkStateMonitor remains active
+        // Wake control-stream reconnect loops immediately so background backoff never delays reachability.
+        syncExchangeForegroundState()
         Timber.d("Foreground restoration complete")
+    }
+
+    private fun syncExchangeForegroundState() {
+        applicationScope.launch(Dispatchers.IO) {
+            val coordinator = exchangeCastCoordinator.get()
+            if (isInForeground) coordinator.onForeground() else coordinator.onBackground()
+        }
     }
 
     override fun attachBaseContext(base: Context) {

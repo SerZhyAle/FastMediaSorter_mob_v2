@@ -38,6 +38,9 @@ internal class ExchangeKeepalivePacer(
 
     fun sessionAgeMs(): Long = now() - startedAt
 
+    /** True once the stream has lived long enough that a disconnect resets reconnect backoff. */
+    fun isStableSession(): Boolean = sessionAgeMs() >= STABLE_SESSION_MS
+
     /** A keepalive is owed once a whole interval of real time has passed since the last one. */
     fun due(): Boolean = now() - sentAt >= intervalMs
 
@@ -68,7 +71,13 @@ internal class ExchangeKeepalivePacer(
     companion object {
         /** The longest interval DEVICE-EXCHANGE 7.3 lets a client propose; the server's window is three of them. */
         const val PROPOSED_SECONDS = 120
+
+        /** Shorter keepalive for foreground/active streams so abnormal drops expire in 60 s instead of 360 s. */
+        const val FOREGROUND_PROPOSED_SECONDS = 20
         const val WINDOW = 3
         const val TICK_MS = 2_000L
+
+        /** Minimum stream lifetime before a disconnect resets reconnect backoff to its initial step. */
+        const val STABLE_SESSION_MS = 30_000L
     }
 }

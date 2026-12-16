@@ -238,8 +238,8 @@ object LauncherStarterSets {
      * S1428: the second header is what ends the first section. Membership is positional and the last
      * section on the desktop has no lower bound, so a single header would own every cell below it.
      *
-     * S1613: [importedShortcuts] land at the tail of the content section, never inside the app-functions
-     * section.
+     * FMSAND-5683: [importedShortcuts] live in the unsectioned top row beside clock, search and weather,
+     * ahead of the first section header, wrapping across rows on narrow grids without ever being cut.
      *
      * S1644: a repeated target is placed, not dropped. This used to discard an imported shortcut whose
      * target the starter set had already placed, which was the only target-uniqueness check anywhere in
@@ -284,16 +284,15 @@ object LauncherStarterSets {
             routeLaunchable = routeLaunchable,
             installedPackages = installedPackages,
             googleServicesAvailable = googleServicesAvailable,
-            importedShortcuts = importedShortcuts,
             thirdPartyApps = thirdPartyApps,
             resolvableOsShortcuts = resolvableOsShortcuts,
         )
-        val seeded = unsectionedTop(profile) + emitGroups(groups, rule)
+        val seeded = unsectionedTop(profile, importedShortcuts) + emitGroups(groups, rule)
         return seeded
     }
 
     /** Every key [OsShortcutCatalog] declares - the default when no device probe was run. */
-    private val allOsShortcutKeys: Set<String> =
+    internal val allOsShortcutKeys: Set<String> =
         OsShortcutCatalog.all().mapTo(mutableSetOf()) { it.key }
 
     /**
@@ -302,10 +301,14 @@ object LauncherStarterSets {
      * It is not a group and so never reorders: section membership is positional, so anything placed
      * above the first header belongs to no section and stays where the eye lands first.
      */
-    private fun unsectionedTop(profile: DeviceProfileType): List<StarterItem> = buildList {
+    internal fun unsectionedTop(
+        profile: DeviceProfileType,
+        importedShortcuts: List<StarterItem> = emptyList(),
+    ): List<StarterItem> = buildList {
         add(clock())
         add(gadget(GADGET_SEARCH))
         weatherOrNull(profile)?.let(::add)
+        addAll(importedShortcuts.map { it.copy(screenIndex = 0) })
     }
 
     /**
@@ -315,13 +318,12 @@ object LauncherStarterSets {
      * copy of the table: a group is built once here and placed once there.
      */
     @Suppress("LongParameterList") // the same seed inputs itemsFor takes, forwarded whole
-    private fun contentGroups(
+    internal fun contentGroups(
         profile: DeviceProfileType,
         resources: StarterResources,
         routeLaunchable: Map<String, Boolean>,
         installedPackages: Set<String>,
         googleServicesAvailable: Boolean,
-        importedShortcuts: List<StarterItem>,
         thirdPartyApps: List<String>,
         resolvableOsShortcuts: Set<String>,
     ): Map<StarterSectionGroup, List<StarterItem>> {
@@ -342,7 +344,7 @@ object LauncherStarterSets {
         return mapOf(
             StarterSectionGroup.PROFILE_GADGETS to profileGroup,
             StarterSectionGroup.CORE_RESOURCES to coreResources(resources),
-            StarterSectionGroup.RESOURCES to userResources(resources) + importedShortcuts,
+            StarterSectionGroup.RESOURCES to userResources(resources),
             StarterSectionGroup.APP_FUNCTIONS to commonFeatures(routeLaunchable),
             StarterSectionGroup.LAUNCHER_ACTIONS to launcherActionGroup(profile),
             StarterSectionGroup.SETTINGS_ENTRIES to settingsEntryGroup(),
@@ -405,7 +407,7 @@ object LauncherStarterSets {
      * did so to hold whole sections - leaving them all on the second one would make the extra screen a
      * setting the user sees and a screen they never reach.
      */
-    private fun assignScreens(
+    internal fun assignScreens(
         present: List<StarterSectionGroup>,
         rule: LauncherStarterLayoutRules.Rule,
     ): Map<StarterSectionGroup, Int> {
@@ -941,4 +943,55 @@ object LauncherStarterSets {
     }
 
     private fun cellKey(row: Int, col: Int): Long = row.toLong() * KEY_STRIDE + col
+}
+
+/**
+ * FMSAND-5682: builds a screen-fitted starter plan for one measured orientation [grid],
+ * sizing gadgets to the grid and folding Screen-0 overflow sections into compact drawers.
+ */
+@Suppress("LongParameterList") // mirrors itemsFor inputs plus the measured orientation grid
+fun LauncherStarterSets.composeForGrid(
+    profile: DeviceProfileType,
+    resources: LauncherStarterSets.StarterResources,
+    routeLaunchable: Map<String, Boolean>,
+    installedPackages: Set<String>,
+    googleServicesAvailable: Boolean = false,
+    importedShortcuts: List<LauncherStarterSets.StarterItem> = emptyList(),
+    thirdPartyApps: List<String> = emptyList(),
+    resolvableOsShortcuts: Set<String> = allOsShortcutKeys,
+    grid: LauncherMeasuredGrid,
+): LauncherStarterFitEngine.FittedStarterPlan {
+    val rule = LauncherStarterLayoutRules.ruleFor(grid)
+    val groups = contentGroups(
+        profile = profile,
+        resources = resources,
+        routeLaunchable = routeLaunchable,
+        installedPackages = installedPackages,
+        googleServicesAvailable = googleServicesAvailable,
+        thirdPartyApps = thirdPartyApps,
+        resolvableOsShortcuts = resolvableOsShortcuts,
+    )
+    val present = rule.sectionOrder.filter { groups[it]?.isNotEmpty() == true }
+    val screenOf = assignScreens(present, rule)
+    val slotsByScreen = present
+        .groupBy { screenOf.getValue(it) to it.sectionKey }
+        .entries
+        .groupBy(
+            keySelector = { (slot, _) -> slot.first },
+            valueTransform = { (slot, members) ->
+                val sectionItems = members.flatMap { group ->
+                    val budget = rule.itemBudget[group] ?: Int.MAX_VALUE
+                    groups.getValue(group).take(budget)
+                }
+                LauncherStarterFitEngine.SectionSlot(slot.second, sectionItems)
+            },
+        )
+    return LauncherStarterFitEngine.compose(
+        profile = profile,
+        topItems = unsectionedTop(profile, importedShortcuts),
+        screen0Sections = slotsByScreen[0].orEmpty(),
+        screen1Sections = slotsByScreen[1].orEmpty(),
+        grid = grid,
+        screenCount = rule.screenCount,
+    )
 }

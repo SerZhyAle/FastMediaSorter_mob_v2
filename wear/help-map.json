@@ -123,7 +123,11 @@
       "reason": "A dashboard of labelled readings and tiles; each tile is named by what it shows." },
     { "id": "WearRoutes.TOURIST_COUNTER", "name": "Counter", "form": "none",
       "reason": "One counter with plus, minus and reset controls." },
+    { "id": "WearRoutes.TOURIST_SPOTS", "name": "Spots", "form": "none",
+      "reason": "A short list of saved spots; tap one to point the arrow at it, or delete it." },
     { "id": "WearRoutes.BATTERY_STATUS", "name": "Battery", "form": "none",
-      "reason": "Shows watch and paired phone battery drain and remaining time overview." }
+      "reason": "Shows watch and paired phone battery drain and remaining time overview." },
+    { "id": "WearRoutes.TICKET_COMPOSER", "name": "File a ticket", "form": "none",
+      "reason": "Debug-only voice ticket recorder with labelled Record, Stop and Send controls." }
   ]
 }

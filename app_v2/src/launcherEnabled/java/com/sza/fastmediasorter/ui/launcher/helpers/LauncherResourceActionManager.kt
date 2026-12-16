@@ -263,7 +263,7 @@ class LauncherResourceActionManager(
         isSftp = resource.type == ResourceType.SFTP,
         isQuickSlideshowEligible = ResourceAdapter.isQuickSlideshowEligible(resource),
         isNewWindowAvailable = false,
-        isVrCinemaAvailable = vrCinema.isAvailable,
+        isVrCinemaAvailable = vrCinema.isAvailable && resource.type == ResourceType.LOCAL,
     )
 
     private companion object {

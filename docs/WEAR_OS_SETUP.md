@@ -3,7 +3,7 @@ layout: doc
 title: "Wear OS Configuration Guide"
 permalink: /docs/WEAR_OS_SETUP.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.15 10:54</sub>
 
 # Wear OS Configuration Guide
 
@@ -311,7 +311,7 @@ Timber.e(exception, "Error message")
 
 ### Prerequisites
 
-1. **Keystore file** (see `.secrets/keystore.properties`)
+1. **Keystore file** (see `$HOME/.sza/secrets/FastMediaSorter_mob_v2/keystore.properties`, `SZA_SECRETS_ROOT`)
 2. **Keystore password** set in `~/.gradle/gradle.properties`
 
 ### Build Release APK

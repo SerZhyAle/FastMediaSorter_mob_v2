@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S4554: one row of the ticket composer - an attachment or an outbox packet - with its remove action. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
@@ -29,16 +30,20 @@
             android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText" />
     </LinearLayout>
 
-    <ImageButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnTicketRowRetry"
-        android:layout_width="@dimen/touch_target_min_height"
-        android:layout_height="@dimen/touch_target_min_height"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:contentDescription="@string/ticket_inbox_resend"
         android:focusable="true"
-        android:src="@drawable/ic_replay"
+        android:minHeight="@dimen/touch_target_min_height"
+        android:minWidth="0dp"
+        android:paddingHorizontal="@dimen/margin_small"
+        android:text="@string/ticket_inbox_resend"
         android:tooltipText="@string/ticket_inbox_resend"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:icon="@drawable/ic_replay" />
 
     <ImageButton
         android:id="@+id/btnTicketRowRemove"

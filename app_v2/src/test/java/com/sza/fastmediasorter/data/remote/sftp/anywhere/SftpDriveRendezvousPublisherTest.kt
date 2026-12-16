@@ -7,6 +7,8 @@ import com.sza.fastmediasorter.data.repository.settings.SftpRendezvousIdentitySt
 import com.sza.fastmediasorter.data.repository.settings.SftpServerSettingsStore
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
+import com.sza.fastmediasorter.utils.SshFingerprintNormalizer
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -32,6 +34,7 @@ class SftpDriveRendezvousPublisherTest {
 
     private val persisted = mutableListOf<String>()
     private val written = mutableListOf<SftpRendezvousDevice>()
+    private val writtenResources = mutableListOf<SftpRendezvousResource>()
     private val offlineGate = CompletableDeferred<Unit>()
 
     private val store = mockk<GoogleDriveSftpRendezvousDataSource> {
@@ -42,7 +45,10 @@ class SftpDriveRendezvousPublisherTest {
             written += device
             Result.success(Unit)
         }
-        coEvery { writeResource(any()) } returns Result.success(Unit)
+        coEvery { writeResource(any()) } coAnswers {
+            writtenResources += firstArg<SftpRendezvousResource>()
+            Result.success(Unit)
+        }
         coEvery { snapshot(any()) } returns Result.failure(IllegalStateException("no Drive in a unit test"))
     }
     private val identityStore = mockk<SftpServerIdentityStore> {
@@ -50,6 +56,9 @@ class SftpDriveRendezvousPublisherTest {
     }
     private val settings = mockk<SftpServerSettingsStore> {
         every { driveAccessShared } returns flowOf(false)
+    }
+    private val shareNameResolver = mockk<SftpShareNameResolver> {
+        coEvery { resolve() } returns SHARE_FOLDER_NAME
     }
     private val ids = mockk<SftpRendezvousIdentityStore> {
         coEvery { deviceId() } returns DEVICE_ID
@@ -135,11 +144,40 @@ class SftpDriveRendezvousPublisherTest {
         }
     }
 
+    @Test
+    fun `published Drive resource carries shared folder name and host key identity`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val appScope = TestScope(dispatcher)
+            val publisher = publisher(appScope, dispatcher, keylessComposer())
+            offlineGate.complete(Unit)
+
+            publisher.start(PORT) { emptyList() }
+            runCurrent()
+
+            val resource = writtenResources.single()
+            assertEquals(SHARE_FOLDER_NAME, resource.name)
+            assertEquals(SshFingerprintNormalizer.canonical(HOST_KEY), resource.hostKeyFingerprint)
+            assertEquals("/", resource.identityRoot)
+            publisher.stop()
+            appScope.cancelScope()
+        }
+    }
+
     private fun publisher(
         appScope: TestScope,
         dispatcher: TestDispatcher,
         composer: DriveDeviceRecordComposer
-    ) = SftpDriveRendezvousPublisher(store, identityStore, settings, ids, composer, appScope, dispatcher)
+    ) = SftpDriveRendezvousPublisher(
+        store,
+        identityStore,
+        settings,
+        ids,
+        composer,
+        shareNameResolver,
+        appScope,
+        dispatcher,
+    )
 
     private fun keylessComposer(): DriveDeviceRecordComposer = DriveDeviceRecordComposer(keyStoreOf(null))
 
@@ -152,6 +190,7 @@ class SftpDriveRendezvousPublisherTest {
         const val PORT = 2222
         const val DEVICE_ID = "AAAAAAAAAAAAAAAAAAAAAA"
         const val RESOURCE_ID = "q3Vb7YtK0xP2mN9sLfR4wA"
+        const val SHARE_FOLDER_NAME = "lab-family"
         val HOST_KEY = "ab".repeat(32)
     }
 }

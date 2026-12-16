@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    Assert published documentation PNG screenshots carry no debug-build marks (S4993).
+    Assert documentation PNG screenshots carry no blank frames or debug-build marks.
 
 .DESCRIPTION
     Quality gate backed by scripts/quality/docs_screenshots_clean.py (Pillow + Tesseract OCR).
@@ -10,13 +10,15 @@
     red debug launcher icon on Android App Info frames. Release-visible "Share Debug Logs" and
     "Save Debug Logs" buttons are explicitly excluded.
 
+    The baseline covers only debug marks under documentation/assets/images/. Blank frames always fail.
     Known already-published debug-marked PNGs live in
     scripts/quality/docs-screenshots-debug-marks-baseline.txt (down-only set baseline until
     Phase 02 recaptures them from standardRelease).
 
 .PARAMETER Files
-    Comma-separated repository-relative or absolute PNG paths to scan. When omitted, scans every
-    PNG under documentation/assets/images/.
+    Comma-separated repository-relative or absolute PNG paths under documentation/assets/images/
+    or docs/howto/screenshots/. When omitted, scans both directories recursively if the how-to
+    directory is present.
 
 .PARAMETER RepoRoot
     Repository root path. Defaults to the repository containing this script.
@@ -26,8 +28,8 @@
     scripts/quality/docs-screenshots-debug-marks-baseline.txt.
 
 .PARAMETER IgnoreBaseline
-    Ignore the baseline file and fail on any detected debug mark (used by capture-docs-screenshots.ps1
-    and direct verification).
+    Ignore the baseline file and allow explicit PNG paths outside the screenshot roots
+    (used by capture-docs-screenshots.ps1 and direct verification).
 
 .PARAMETER CheckStale
     Exit 3 if any checked baselined PNG is now clean (has no detected debug marks).
@@ -47,8 +49,8 @@
 
 .NOTES
     Exit codes:
-      0 - no unbaselined debug marks found (or no matching PNG files in -Files)
-      1 - one or more unbaselined PNGs contain debug-build marks
+      0 - no blank frames or unbaselined debug marks (or no matching PNG files in -Files)
+      1 - one or more PNGs contain blank frames or unbaselined debug marks
       2 - could not verify (missing python, Pillow, tesseract, baseline, or target path)
       3 - -CheckStale was passed and one or more checked baselined PNGs are now clean
 #>
@@ -79,6 +81,8 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 }
 $RepoRoot = $RepoRoot.TrimEnd('\', '/')
+$publishedRoot = 'documentation/assets/images'
+$howToRoot = 'docs/howto/screenshots'
 
 if ([string]::IsNullOrWhiteSpace($BaselinePath)) {
     $BaselinePath = Join-Path $RepoRoot 'scripts/quality/docs-screenshots-debug-marks-baseline.txt'
@@ -112,7 +116,9 @@ if ($hasFilesArg) {
             if ($resolvedCandidate -notmatch '\.png$') { continue }
             $norm = (Resolve-Path -LiteralPath $resolvedCandidate).Path
             $rel = [System.IO.Path]::GetRelativePath($RepoRoot, $norm) -replace '\\', '/'
-            if (-not $IgnoreBaseline -and $rel -notmatch '^documentation/assets/images/.*\.png$') { continue }
+            if (-not $IgnoreBaseline -and $rel -notlike "$publishedRoot/*" -and $rel -notlike "$howToRoot/*") {
+                continue
+            }
             if (-not $explicitFiles.Contains($norm)) { $explicitFiles.Add($norm) }
         }
     }
@@ -122,12 +128,17 @@ if ($hasFilesArg) {
         exit 0
     }
 } else {
-    $imagesDir = Join-Path $RepoRoot 'documentation/assets/images'
+    $imagesDir = Join-Path $RepoRoot $publishedRoot
     if (-not (Test-Path -LiteralPath $imagesDir -PathType Container)) {
         Write-Error "assert-docs-screenshots-clean: COULD NOT VERIFY - directory missing: $imagesDir" -ErrorAction Continue
         exit 2
     }
-    Write-CheckSubject ([ordered]@{ scope = 'docs-screenshots-clean'; mode = $(if ($IgnoreBaseline) { 'strict' } else { 'baselined' }); files = 'documentation/assets/images/**/*.png' })
+    $scanRoots = @($publishedRoot)
+    if (Test-Path -LiteralPath (Join-Path $RepoRoot $howToRoot) -PathType Container) {
+        $scanRoots += $howToRoot
+    }
+    $scanPatterns = $scanRoots | ForEach-Object { "$_/**/*.png" }
+    Write-CheckSubject ([ordered]@{ scope = 'docs-screenshots-clean'; mode = $(if ($IgnoreBaseline) { 'strict' } else { 'baselined' }); files = ($scanPatterns -join ',') })
 }
 
 $baselineSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -139,7 +150,8 @@ if (-not $IgnoreBaseline) {
     foreach ($line in (Get-Content -LiteralPath $BaselinePath -Encoding UTF8)) {
         $t = $line.Trim()
         if (-not $t -or $t.StartsWith('#')) { continue }
-        [void]$baselineSet.Add(($t -replace '\\', '/'))
+        $entry = $t -replace '\\', '/'
+        if ($entry -like "$publishedRoot/*") { [void]$baselineSet.Add($entry) }
     }
 }
 
@@ -148,7 +160,7 @@ if ($hasFilesArg) {
     $pyArgs += '--files'
     $pyArgs += $explicitFiles
 } else {
-    $pyArgs += @('--dir', 'documentation/assets/images')
+    foreach ($scanRoot in $scanRoots) { $pyArgs += @('--dir', $scanRoot) }
 }
 
 $rawOut = & $pythonCmd.Source @pyArgs 2>&1
@@ -178,14 +190,18 @@ foreach ($item in $findings) {
 
 $unbaselined = [System.Collections.Generic.List[object]]::new()
 foreach ($key in ($dirtyMap.Keys | Sort-Object)) {
-    if ($IgnoreBaseline -or -not $baselineSet.Contains($key)) {
-        $unbaselined.Add([pscustomobject]@{ File = $key; Reasons = $dirtyMap[$key] })
+    $reasons = $dirtyMap[$key]
+    if ($baselineSet.Contains($key)) {
+        $reasons = @($reasons | Where-Object { $_ -like 'blank-frame:*' })
+    }
+    if ($reasons.Count -gt 0) {
+        $unbaselined.Add([pscustomobject]@{ File = $key; Reasons = $reasons })
     }
 }
 
 if ($unbaselined.Count -gt 0) {
     $lines = $unbaselined | ForEach-Object { "  - $($_.File): $($_.Reasons -join '; ')" }
-    Write-Error ("assert-docs-screenshots-clean: FAIL - $($unbaselined.Count) screenshot(s) carry debug-build marks (recapture from standardRelease):`n" + ($lines -join "`n")) -ErrorAction Continue
+    Write-Error ("assert-docs-screenshots-clean: FAIL - $($unbaselined.Count) screenshot(s) contain blank frames or unbaselined debug-build marks:`n" + ($lines -join "`n")) -ErrorAction Continue
     exit 1
 }
 

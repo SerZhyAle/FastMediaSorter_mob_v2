@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 22:22</sub>
+<sub class="doc-stamp">26.12.15 11:58</sub>
 
 # Spec Catalog - Journal Schema
 
@@ -14,12 +14,12 @@ The two journals are JSONL (one JSON object per line, UTF-8 no BOM) and share th
 
 | Field | Type | Required | Description |
 |-------|------|:--------:|-------------|
-| `id` | string | yes | Stable ticket id, format `^S\d{4}$`. Allocated once; never reused. |
+| `id` | string | yes | Stable ticket id, format `^FMSAND-\d{4}$` (`grammar.ticketIdPattern`). A ticket closed before the prefix migration of 2026-12-12 keeps its `^S\d{4}$` id (`grammar.legacyTicketIdPatterns`). Allocated once; never reused. |
 | `name` | string | yes | Slug - the post-prefix portion of the spec file name. Example: `decompose-giant-files`. No `spec_` prefix. |
 | `status` | string | yes | One of the values listed below. |
 | `priority` | integer | yes | 0..100. Higher = more urgent. See priority guide below. |
 | `tier` | integer | no | Roadmap tier 0..4 from the strategic spec header. Omit when not applicable. |
-| `file` | string | yes | Path to primary `.md` relative to repo root. Must start with `PLAN/S\d{4}_` and **must not** contain a `_spec_` segment. |
+| `file` | string | yes | Path to primary `.md` relative to repo root. Must start with `PLAN/FMSAND-\d{4}_` (legacy: `PLAN/S\d{4}_`), optionally under `PLAN/DONE/` (legacy `PLAN/archive/`), and **must not** contain a `_spec_` segment. |
 | `created` | string | yes | `YYYY-MM-DD` of allocation. |
 | `updated` | string | yes | `YYYY-MM-DD HH:mm` of last mutation (local time, 24h). |
 
@@ -50,7 +50,7 @@ Terminal:
 
 - `Archived` - soft-deleted; record stays forever, id never reused.
 
-Closing gates: a transition INTO any `Block*` status runs `check-block-note.ps1` (an entry into a blocked state must state what it is waiting for, and `BlockByOtherTask` must name its blocker in a channel that states the direction - a literal `Blocker: Sxxxx` token or a `**Depends on:**` line, S2581). From the same checker `BlockNeedUserTest` also needs a non-empty `**Device check:**` line naming an owner-only step; a deferred project command closes `Implemented` with `**Release gate:**` instead (`.claude/rules/spec-catalog.md` "Closing status"). The three `Block*` statuses other than `BlockNeedUserTest` run that checker and nothing else, so parking a stuck ticket cannot be refused over a defect unrelated to the parking; their directional channels are resolved by `_blocker-links.ps1`, a stateless leaf shared with `preview.ps1` so the gate and the auto-skip answer from one definition rather than two that drift (the S1621 rule again). A transition INTO `Implemented` or `Verified` runs `check-evidence-durable.ps1` (a closed spec must not cite evidence under disposable `temp/`, S1606) and `check-open-items-carried.ps1` (a closed spec must not strand an open research item without a `Carrier: Sxxxx`, S1607). A transition INTO `Verified` additionally runs `check-audit-recorded.ps1` (the spec must carry a non-empty `## Last Audit` block, S2298). All are invoked from `Assert-ClosingGates` in `_lib.ps1`, which `update.ps1`, `close.ps1` and `bulk-update.ps1` all call, so no status-change path bypasses them. `Archived` is deliberately not gated. The third gate is `Verified`-only on purpose: `Verified` asserts that an audit passed and the verdict of that audit exists nowhere but the block, while `Implemented` asserts only that the code is done - true before any audit has run, so gating it would demand a verdict ahead of the run producing one. The research-section parse behind the second gate lives in `_research-items.ps1`, a leaf file `_lib.ps1` and `preview.ps1` both dot-source, so `preview.ps1`'s `research_open_count` / `research_uncarried_count` report exactly what the gate will enforce rather than a second opinion about it (S1621). The third gate's heading pattern lives in the same file for the same reason, and `preview.ps1`'s `last_audit_present` reads it: matched by heading TEXT, so the numbered form `## 6. Last Audit` counts, where the literal test it replaced reported that spec as unaudited in both places at once. The lifecycle-status sets live in `_status-sets.ps1` for the same reason: `Test-BlockerReleasedStatus` defines which statuses release a dependent (`Implemented`, `Verified`, `BlockNeedUserTest`, `Archived` - the set the finished side uses plus `Archived`) and is shared by `preview.ps1` and `_lib.ps1` so the preflight verdict and release-file routing answer from one definition (S1864).
+Closing gates: a transition INTO any `Block*` status runs `check-block-note.ps1` (an entry into a blocked state must state what it is waiting for, and `BlockByOtherTask` must name its blocker in a channel that states the direction - a literal `Blocker: FMSAND-####` token or a `**Depends on:**` line, S2581). From the same checker `BlockNeedUserTest` also needs a non-empty `**Device check:**` line naming an owner-only step; a deferred project command closes `Implemented` with `**Release gate:**` instead (`.claude/rules/spec-catalog.md` "Closing status"). The three `Block*` statuses other than `BlockNeedUserTest` run that checker and nothing else, so parking a stuck ticket cannot be refused over a defect unrelated to the parking; their directional channels are resolved by `_blocker-links.ps1`, a stateless leaf shared with `preview.ps1` so the gate and the auto-skip answer from one definition rather than two that drift (the S1621 rule again). A transition INTO `Implemented` or `Verified` runs `check-evidence-durable.ps1` (a closed spec must not cite evidence under disposable `temp/`, S1606) and `check-open-items-carried.ps1` (a closed spec must not strand an open research item without a `Carrier: FMSAND-####`, S1607). A transition INTO `Verified` additionally runs `check-audit-recorded.ps1` (the spec must carry a non-empty `## Last Audit` block, S2298). All are invoked from `Assert-ClosingGates` in `_lib.ps1`, which `update.ps1`, `close.ps1` and `bulk-update.ps1` all call, so no status-change path bypasses them. `Archived` is deliberately not gated. The third gate is `Verified`-only on purpose: `Verified` asserts that an audit passed and the verdict of that audit exists nowhere but the block, while `Implemented` asserts only that the code is done - true before any audit has run, so gating it would demand a verdict ahead of the run producing one. The research-section parse behind the second gate lives in `_research-items.ps1`, a leaf file `_lib.ps1` and `preview.ps1` both dot-source, so `preview.ps1`'s `research_open_count` / `research_uncarried_count` report exactly what the gate will enforce rather than a second opinion about it (S1621). The third gate's heading pattern lives in the same file for the same reason, and `preview.ps1`'s `last_audit_present` reads it: matched by heading TEXT, so the numbered form `## 6. Last Audit` counts, where the literal test it replaced reported that spec as unaudited in both places at once. The lifecycle-status sets live in `_status-sets.ps1` for the same reason: `Test-BlockerReleasedStatus` defines which statuses release a dependent (`Implemented`, `Verified`, `BlockNeedUserTest`, `Archived` - the set the finished side uses plus `Archived`) and is shared by `preview.ps1` and `_lib.ps1` so the preflight verdict and release-file routing answer from one definition (S1864).
 
 The gated set is wider than the two closing statuses. `BlockNeedUserTest` is gated too, because it hands work to a human rather than finishing it: it runs `check-probe-present.ps1` (a probe, or a row in `scripts/quality/blockneedusertest-probe-baseline.txt` saying why none can exist, S2324) and `check-audit-recorded.ps1` (the same block `Verified` requires, S2367 - measured 2026-09-02, 72 of 158 tickets in the status carried none, because `/spec-code` step 4 forbids running `/spec-check` before parking; the parking command writes a pre-handoff block itself). `check-headings-unique.ps1` runs for every gated status, since a file contradicting itself is not a question about being finished (S2357).
 State transitions:
@@ -75,12 +75,12 @@ The CLI computes "days since `updated`" for the report (`a.ps1 ss`):
 1. Every line is a complete JSON object.
 2. Every record has every required field (including `priority`).
 3. `id` is unique across the journal (active and archived).
-4. `id` matches `^S\d{4}$`.
+4. `id` matches `^FMSAND-\d{4}$` or the legacy `^S\d{4}$`.
 5. `status` is in the enum above.
 6. `priority` is an integer in `0..100`.
-7. `file` is a relative path under `PLAN/`, starts with `PLAN/S\d{4}_`, contains no `_spec_` segment, no `..` components.
+7. `file` is a relative path under `PLAN/`, starts with `PLAN/FMSAND-\d{4}_` or the legacy `PLAN/S\d{4}_`, contains no `_spec_` segment, no `..` components.
 8. For every non-archived record, the `file` exists on disk.
-9. For every `PLAN/S\d{4}_*` artifact on disk, there is a journal record whose `id` matches the prefix.
+9. For every `PLAN/FMSAND-\d{4}_*` or `PLAN/S\d{4}_*` artifact on disk, there is a journal record whose `id` matches the prefix.
 10. Archive split: no `Archived` record sits in the active journal, and no non-`Archived` record sits in the archive journal.
 
 ## Example record
@@ -98,7 +98,7 @@ All fields below are optional. Absence in any record - old or new - is valid and
 - `type` (string) - work kind; one of `feature`, `bugfix`, `tooling`, `research`; filterable by `search.ps1 -Type`.
 - `blocked_by` (string array) - ids of tickets this one depends on, e.g. `["S0099"]`; informational, not enforced by `validate.ps1`.
 - `closed_at` (string) - `YYYY-MM-DD` date of intentional finalization; written by `close.ps1`; absent until the ticket is closed.
-- `has_tactical` (boolean) - `true` when a `PLAN/Sxxxx_*/INDEX.md` tactical folder exists; written by `/spec-tech` during the Tactical status transition.
+- `has_tactical` (boolean) - `true` when a `PLAN/FMSAND-####_*/INDEX.md` tactical folder exists; written by `/spec-tech` during the Tactical status transition.
 
 ---
 

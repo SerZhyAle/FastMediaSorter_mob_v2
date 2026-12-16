@@ -83,7 +83,11 @@ class LauncherAppActionMenuManager(
             }
         } else {
             removeDesktopCell?.let { remove ->
-                rows += action(anchor, R.string.remove_action, R.drawable.ic_remove_circle_outline) {
+                rows += action(
+                    anchor,
+                    R.string.launcher_app_action_remove_desktop,
+                    R.drawable.ic_remove_circle_outline,
+                ) {
                     remove(desktopCellId)
                 }
             }
@@ -136,6 +140,7 @@ class LauncherAppActionMenuManager(
 
     private fun select(anchor: View, row: LauncherAppMenuRow) {
         when (row) {
+            is LauncherAppMenuRow.Header -> Unit
             is LauncherAppMenuRow.Action -> row.onSelected()
             is LauncherAppMenuRow.Shortcut -> start(anchor, row.shortcut)
         }

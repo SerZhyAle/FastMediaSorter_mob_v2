@@ -109,10 +109,10 @@ object DialogHelpEntryManager {
     }
 
     /**
-     * Every id this object looks up lives in a layout it does not own - the platform title row, or the
+     * Every id looked up here lives in a layout the caller does not own - the platform title row, or the
      * help slot of whichever dialog layout is showing - so no generated binding can reach it (S1693).
      */
-    private fun View.findHostView(@IdRes id: Int): View? = findViewById(id)
+    internal fun View.findHostView(@IdRes id: Int): View? = findViewById(id)
 
     private fun View.isTitleShown(): Boolean =
         visibility == View.VISIBLE && (parent as? View)?.visibility == View.VISIBLE

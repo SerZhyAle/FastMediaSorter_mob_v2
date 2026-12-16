@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeClipboardEntryFailure.Cause
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardKind
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardMeta
 import com.sza.fastmediasorter.domain.model.ExchangeClipboardSendOutcome
+import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -67,6 +68,30 @@ class SendClipboardToServerUseCaseTest {
         val outcome = useCase(meta, { ByteArrayInputStream(PAYLOAD) }) {} as ExchangeClipboardSendOutcome.NotSent
 
         assertEquals(ExchangeClipboardEntryFailure.Cause.NotOffered, outcome.failures.single().cause)
+    }
+
+    @Test
+    fun `an account with no other device maps to NO_OTHER_DEVICE`() = runTest {
+        coEvery { repository.candidates() } returns listOf(HOME)
+        coEvery { repository.put(HOME, meta, any(), any()) } returns ExchangeClipboardPutResult.NoOtherDevice
+
+        val outcome = useCase(meta, { ByteArrayInputStream(PAYLOAD) }) {} as ExchangeClipboardSendOutcome.NotSent
+
+        assertEquals(Cause.Sealing(ExchangeMessage.NO_OTHER_DEVICE), outcome.failures.single().cause)
+    }
+
+    @Test
+    fun `other devices lacking E2E map to E2E_MISSING carrying their names`() = runTest {
+        coEvery { repository.candidates() } returns listOf(HOME)
+        coEvery { repository.put(HOME, meta, any(), any()) } returns
+            ExchangeClipboardPutResult.NoRecipient(listOf("Old Laptop", "Tablet"))
+
+        val outcome = useCase(meta, { ByteArrayInputStream(PAYLOAD) }) {} as ExchangeClipboardSendOutcome.NotSent
+
+        assertEquals(
+            Cause.Sealing(ExchangeMessage.E2E_MISSING, listOf("Old Laptop", "Tablet")),
+            outcome.failures.single().cause,
+        )
     }
 
     private companion object {

@@ -75,8 +75,15 @@ function Get-ModuleIdentity {
     $storeFile = $null
     $keyAlias = $null
     if ($text -match 'findRootSecretFile\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)') {
-        foreach ($rel in @($Matches[1], $Matches[2])) {
-            $propsPath = Join-Path $repoRoot $rel
+        # Same lookup order as findRootSecretFile in the build files: for each name the
+        # machine-level vault comes before the repository path (REPO-LAYOUT rule 10).
+        $secretsRoot = if ($env:SZA_SECRETS_ROOT) { $env:SZA_SECRETS_ROOT } else { Join-Path $HOME '.sza/secrets' }
+        $vaultDir = Join-Path $secretsRoot 'FastMediaSorter_mob_v2'
+        $candidates = foreach ($rel in @($Matches[1], $Matches[2])) {
+            Join-Path $vaultDir (Split-Path -Leaf $rel)
+            Join-Path $repoRoot $rel
+        }
+        foreach ($propsPath in $candidates) {
             if (-not (Test-Path $propsPath)) { continue }
             $props = @{}
             Get-Content -Path $propsPath | ForEach-Object {

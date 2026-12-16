@@ -68,6 +68,7 @@ object SftpRendezvousCodec {
     private const val KEY_E2E_VERSION = "v"
     private const val KEY_E2E_KEM = "kem"
     private const val KEY_UPDATED_AT = "updatedAt"
+    private const val KEY_LAST_SEEN = "lastSeen"
     private const val KEY_RESOURCE_ID = "resourceId"
     private const val KEY_KIND = "kind"
     private const val KEY_NAME = "name"
@@ -301,6 +302,7 @@ object SftpRendezvousCodec {
             offlineReason = offlineReason,
             capabilities = body.strings(KEY_CAPABILITIES),
             e2eKem = E2eDeviceKey.kemOf(body.get(E2eDeviceKey.KEY_E2E_KEY)),
+            lastSeenMs = body.string(KEY_LAST_SEEN)?.let(Iso8601Utc::parse),
         )
     }
 

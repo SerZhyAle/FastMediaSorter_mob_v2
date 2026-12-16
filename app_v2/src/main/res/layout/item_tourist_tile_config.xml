@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FMSAND-5668: one configurable Tourist tile row with drag handle, up/down buttons, and visibility switch. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/touch_target_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/padding_small"
+    android:paddingEnd="@dimen/padding_normal"
+    android:paddingTop="@dimen/margin_tiny"
+    android:paddingBottom="@dimen/margin_tiny">
+
+    <FrameLayout
+        android:id="@+id/dragHandleContainer"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_customize_drag_handle"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/ivDragHandle"
+            android:layout_width="@dimen/icon_tier_24"
+            android:layout_height="@dimen/icon_tier_24"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_drag_handle"
+            app:tint="?attr/colorOnSurfaceVariant" />
+    </FrameLayout>
+
+    <ImageView
+        android:id="@+id/ivTileIcon"
+        android:layout_width="@dimen/icon_tier_24"
+        android:layout_height="@dimen/icon_tier_24"
+        android:layout_marginStart="@dimen/margin_small"
+        android:layout_marginEnd="@dimen/margin_medium"
+        android:contentDescription="@null"
+        app:tint="?attr/colorPrimary"
+        tools:src="@drawable/ic_compass" />
+
+    <TextView
+        android:id="@+id/tvTileLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurface"
+        tools:text="Compass" />
+
+    <ImageButton
+        android:id="@+id/btnMoveUp"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_customize_move_up"
+        android:focusable="true"
+        android:src="@drawable/ic_arrow_upward"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/btnMoveDown"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tourist_customize_move_down"
+        android:focusable="true"
+        android:src="@drawable/ic_arrow_downward"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <!-- Title left empty: the tile label beside the arrows names the row; the adapter sets the content description. -->
+    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+        android:id="@+id/switchTileVisible"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/margin_small" />
+</LinearLayout>

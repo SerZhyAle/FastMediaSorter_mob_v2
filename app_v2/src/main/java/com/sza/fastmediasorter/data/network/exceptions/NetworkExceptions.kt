@@ -95,14 +95,27 @@ class NetworkPeerUnreachableException(
 
         /** The producer announced itself on Drive within its TTL, yet none of its addresses answered (section 7). */
         UNREACHABLE_FROM_THIS_NETWORK,
+
+        /** The producer is online in the exchange server directory, yet none of its paths answered right now. */
+        ONLINE_EXCHANGE_UNREACHABLE,
     }
 }
 
 /**
  * Unsupported protocol or operation
  */
-class NetworkUnsupportedOperationException(message: String = "Unsupported operation", cause: Throwable? = null) : 
+class NetworkUnsupportedOperationException(message: String = "Unsupported operation", cause: Throwable? = null) :
     NetworkException(message, cause)
+
+/**
+ * The stored resource record is malformed (for example, an SFTP/FTP/SMB path with no path separator),
+ * so no network call was attempted. Kept outside [NetworkConnectionLostException] so error surfaces
+ * never blame the remote device or network for a local record defect.
+ */
+class NetworkInvalidResourceException(
+    message: String = "Invalid resource configuration",
+    cause: Throwable? = null
+) : NetworkException(message, cause)
 
 /**
  * HTTP 5xx server-side errors

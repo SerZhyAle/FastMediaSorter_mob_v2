@@ -42,6 +42,7 @@ object ExchangeMessageText {
         ExchangeMessage.UNANSWERED to R.string.exchange_failure_unanswered,
         ExchangeMessage.TLS_FAILED to R.string.exchange_failure_tls_failed,
         ExchangeMessage.CERTIFICATE_CHANGED to R.string.exchange_failure_certificate_changed,
+        ExchangeMessage.CERTIFICATE_NOT_NAMED to R.string.exchange_failure_certificate_not_named,
         ExchangeMessage.EMPTY_CREDENTIAL to R.string.exchange_failure_empty_credential,
         ExchangeMessage.SERVER_OFFLINE to R.string.exchange_failure_server_offline,
         ExchangeMessage.RESOURCE_LOCKED to R.string.exchange_failure_resource_locked,
@@ -68,6 +69,10 @@ object ExchangeMessageText {
         ExchangeMessage.COMMAND_DECLINED to R.string.exchange_failure_declined_command,
         ExchangeMessage.COMMAND_EXPIRED to R.string.exchange_failure_expired_command,
         ExchangeMessage.COMMAND_TIMEOUT to R.string.exchange_failure_timeout_command,
+        ExchangeMessage.NO_RECEIVER_FILE to R.string.exchange_failure_no_receiver_file,
+        ExchangeMessage.LIMIT_REACHED_FILE to R.string.exchange_failure_limit_reached_file,
+        ExchangeMessage.CAPACITY_FILE to R.string.exchange_failure_capacity_file,
+        ExchangeMessage.NO_OTHER_DEVICE to R.string.exchange_failure_no_other_device,
     )
 
     private val ADMIN_REPLY: Map<ExchangeAdminReplyCode, Int> = mapOf(
@@ -101,9 +106,47 @@ object ExchangeMessageText {
         ExchangeCheckStep.OPERATOR to R.string.exchange_step_operator,
     )
 
+    private val CONNECTION_TITLE_MESSAGES: Set<ExchangeMessage> = setOf(
+        ExchangeMessage.UNREACHABLE_SERVER,
+        ExchangeMessage.UNREACHABLE_DEVICE,
+        ExchangeMessage.UNANSWERED,
+        ExchangeMessage.TLS_FAILED,
+        ExchangeMessage.CERTIFICATE_CHANGED,
+        ExchangeMessage.CERTIFICATE_NOT_NAMED,
+        ExchangeMessage.SERVER_OFFLINE,
+        ExchangeMessage.TLS_REQUIRED,
+        ExchangeMessage.UNAVAILABLE,
+        ExchangeMessage.PORT_UNAVAILABLE,
+        ExchangeMessage.TIMEOUT,
+        ExchangeMessage.COMMAND_UNAVAILABLE,
+        ExchangeMessage.COMMAND_TIMEOUT,
+        ExchangeMessage.VERSION_UNSUPPORTED,
+    )
+
+    private val INPUT_TITLE_MESSAGES: Set<ExchangeMessage> = setOf(
+        ExchangeMessage.BAD_CREDENTIALS,
+        ExchangeMessage.BAD_CREDENTIALS_ONE_TIME_CODE,
+        ExchangeMessage.BAD_CREDENTIALS_ADMIN,
+        ExchangeMessage.EMPTY_CREDENTIAL,
+        ExchangeMessage.PASSWORD_POLICY,
+        ExchangeMessage.LOGIN_TAKEN,
+        ExchangeMessage.INVITATION_INVALID,
+    )
+
     /** What happened, in the table's words. */
     @StringRes
     fun what(message: ExchangeMessage): Int = checkNotNull(WHAT[message]) { "no words for $message" }
+
+    /**
+     * Heading for [message]: connection failures show "The connection did not work", credential and input
+     * refusals show "Check what you typed", and every other refusal omits the header so the sentence stands alone.
+     */
+    @StringRes
+    fun title(message: ExchangeMessage): Int? = when (message) {
+        in CONNECTION_TITLE_MESSAGES -> R.string.exchange_failure_dialog_title
+        in INPUT_TITLE_MESSAGES -> R.string.exchange_failure_input_title
+        else -> null
+    }
 
     /** The words of a failed `admin-reply` (`REMOTE-ADMIN.md` `administration-reply-codes`). */
     @StringRes

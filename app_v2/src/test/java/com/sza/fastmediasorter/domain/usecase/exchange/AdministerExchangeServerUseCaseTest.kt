@@ -11,7 +11,9 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeAdminOutcome
 import com.sza.fastmediasorter.domain.model.ExchangeAdminReplyCode
 import com.sza.fastmediasorter.domain.model.ExchangeAdminSignIn
+import com.sza.fastmediasorter.domain.model.ExchangeAdminStatus
 import com.sza.fastmediasorter.domain.model.ExchangeCheckEvidence
+import com.sza.fastmediasorter.domain.model.ExchangeCheckStep
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import io.mockk.coEvery
 import io.mockk.every
@@ -57,6 +59,10 @@ class AdministerExchangeServerUseCaseTest {
         val operation = useCase.status(session, entry.host) as ExchangeAdminOutcome.Unreachable
         assertEquals(ExchangeMessage.UNANSWERED, signIn.diagnosis.message)
         assertEquals(ExchangeMessage.UNANSWERED, operation.diagnosis.message)
+        assertEquals(ExchangeCheckStep.OPERATOR, signIn.diagnosis.steps.first())
+        assertEquals(true, ExchangeCheckStep.SERVER_INTERNET in signIn.diagnosis.steps)
+        assertEquals(false, ExchangeCheckStep.PC_ASLEEP in signIn.diagnosis.steps)
+        assertEquals(signIn.diagnosis.steps, operation.diagnosis.steps)
     }
 
     @Test
@@ -84,6 +90,37 @@ class AdministerExchangeServerUseCaseTest {
         val expected = DiagnoseExchangeFailureUseCase(network).fromCause(failure, entry.host)
         assertEquals(ExchangeAdminOutcome.Unreachable(expected), useCase.status(session, entry.host))
     }
+
+    @Test
+    fun `status without a version names the cached one`() = runTest {
+        coEvery { repository.status(session) } returns statusReply(version = null)
+        val outcome = useCase.status(session, entry.host, "26.12.1") as ExchangeAdminOutcome.Done
+        assertEquals("26.12.1", outcome.value.version)
+    }
+
+    @Test
+    fun `the version a status reply names wins over the cached one`() = runTest {
+        coEvery { repository.status(session) } returns statusReply(version = "26.12.2")
+        val outcome = useCase.status(session, entry.host, "26.12.1") as ExchangeAdminOutcome.Done
+        assertEquals("26.12.2", outcome.value.version)
+    }
+
+    private fun statusReply(version: String?) = ExchangeAdminStatus(
+        accounts = 1,
+        maxAccounts = 10,
+        devices = 1,
+        online = 1,
+        resources = 0,
+        broadcasts = 0,
+        tombstones = 0,
+        clipboards = 0,
+        clipboardBytes = 0L,
+        version = version,
+        keepAwakeActive = false,
+        keepAwake = false,
+        logRetentionDays = 31,
+        sealed = true,
+    )
 
     @Test
     fun `successful sign in returns the owned session`() = runTest {

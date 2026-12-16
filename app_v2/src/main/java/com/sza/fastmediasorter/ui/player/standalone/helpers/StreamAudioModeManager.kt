@@ -211,7 +211,8 @@ class StreamAudioModeManager(
                     R.id.menu_translate_image,
                     R.id.menu_image_text_settings,
                     R.id.menu_print,
-                    R.id.menu_save_frame
+                    R.id.menu_save_frame,
+                    R.id.menu_trim_clip
                 ).forEach { popup.menu.findItem(it)?.isVisible = false }
                 popup.setOnMenuItemClickListener { item ->
                     when (item.itemId) {

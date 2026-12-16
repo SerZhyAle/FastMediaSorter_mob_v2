@@ -12,6 +12,8 @@ import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.connection.Connection
 import com.hierynomus.smbj.session.Session
 import com.hierynomus.smbj.share.DiskShare
+import com.hierynomus.smbj.share.File
+import com.sza.fastmediasorter.wear.data.network.RemoteFileStream
 import com.sza.fastmediasorter.wear.data.network.WearEndpointResolver
 import com.sza.fastmediasorter.wear.domain.files.WearFileNameConflictResolver
 import com.sza.fastmediasorter.wear.domain.files.WearRemoteFileNames
@@ -244,7 +246,42 @@ class SmbDataSource internal constructor(
      * @param path Path to file relative to share root
      * @return InputStream for reading file content
      */
-    suspend fun getFileStream(path: String): Result<InputStream> = handingOffCloseable { handOff ->
+    suspend fun getFileStream(path: String): Result<InputStream> = openForReading(path) { file, cleanPath ->
+        // S1304: closing only the stream leaked the smbj File handle - one open SMB2 handle per
+        // viewed media file, held by the server until the session died. Tie the handle's
+        // lifetime to the stream the caller actually closes.
+        object : FilterInputStream(file.inputStream) {
+            override fun close() {
+                try {
+                    super.close()
+                } finally {
+                    runCatching { file.close() }
+                        .onFailure { Timber.w(it, "Failed to close SMB file handle for $cleanPath") }
+                }
+            }
+        }
+    }
+
+    /**
+     * FMSAND-4490: [getFileStream] for a copy that is played while it runs - it knows the length the server states for
+     * the file and asks for small pieces, so the first bytes do not wait for a whole read buffer. The session is the
+     * one every SMB reader shares, so closing the stream early closes the file alone.
+     */
+    suspend fun getSizedFileStream(path: String): Result<RemoteFileStream> = openForReading(path) { file, cleanPath ->
+        val length = runCatching { file.length }
+            .onFailure { Timber.w(it, "SMB server states no length for $cleanPath") }
+            .getOrNull()
+            ?.takeIf { it > 0 }
+        RemoteFileStream(SmbChunkedInputStream(file), length) {
+            runCatching { file.close() }
+                .onFailure { Timber.w(it, "Failed to close SMB file handle for $cleanPath") }
+        }
+    }
+
+    private suspend fun <T : InputStream> openForReading(
+        path: String,
+        open: (file: File, cleanPath: String) -> T
+    ): Result<T> = handingOffCloseable { handOff ->
         withContext(Dispatchers.IO) {
             val currentShare = ensureShare().getOrElse { return@withContext Result.failure(it) }
 
@@ -262,21 +299,7 @@ class SmbDataSource internal constructor(
                     null
                 )
 
-                // S1304: closing only the stream leaked the smbj File handle - one open SMB2 handle per
-                // viewed media file, held by the server until the session died. Tie the handle's
-                // lifetime to the stream the caller actually closes.
-                val inputStream = object : FilterInputStream(file.inputStream) {
-                    override fun close() {
-                        try {
-                            super.close()
-                        } finally {
-                            runCatching { file.close() }
-                                .onFailure { Timber.w(it, "Failed to close SMB file handle for $cleanPath") }
-                        }
-                    }
-                }
-
-                Result.success(handOff.track(inputStream))
+                Result.success(handOff.track(open(file, cleanPath)))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

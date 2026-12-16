@@ -183,7 +183,9 @@ $allowedValues = @{
     'streamsCatalogRefreshPolicy' = @('MANUAL', 'ON_OPEN', 'PERIODIC_WIFI')
     'streamsDefaultAudioLanguage' = @('DEFAULT', 'ENGLISH', 'RUSSIAN', 'UKRAINIAN')
     'streamsDefaultSubtitleLanguage' = @('DEFAULT', 'ENGLISH', 'RUSSIAN', 'UKRAINIAN')
-    'launcherWallpaperMode'       = @('BRANDED', 'NONE', 'IMAGE')
+    'launcherWallpaperMode'       = @('BRANDED', 'STATIC_STRIPES', 'NONE', 'IMAGE')
+    'launcherWidgetBackdropAlpha' = @('0.0', '0.25', '0.5', '0.50', '0.7', '0.70', '0.85', '1.0')
+    'launcherCaptionSize'         = @('DEFAULT', 'LARGE', 'EXTRA_LARGE')
     # S2536 PowerSavingTrigger. DEFAULT is a companion alias rather than a constant, so valueOf
     # rejects it and the applier would skip the cell - list only the real entries.
     'powerSavingTrigger'          = @('OFF', 'ALWAYS', 'BELOW_10', 'BELOW_15', 'BELOW_20', 'BELOW_30')
@@ -227,6 +229,14 @@ $valueRules = @{
     'playerPanelAutoHideSeconds' = @{
         Description = 'must be 1..600 seconds'
         Test        = { param($v) ($v -match '^\d+$') -and ([int]$v -ge 1) -and ([int]$v -le 600) }
+    }
+    'launcherWallpaperIntensity' = @{
+        Description = 'must be 0.15..1.0'
+        Test        = { param($v) ($v -match '^\d+(\.\d+)?$') -and ([double]$v -ge 0.15) -and ([double]$v -le 1.0) }
+    }
+    'launcherWallpaperAnimationSpeed' = @{
+        Description = 'must be 0.25..2.0'
+        Test        = { param($v) ($v -match '^\d+(\.\d+)?$') -and ([double]$v -ge 0.25) -and ([double]$v -le 2.0) }
     }
 }
 

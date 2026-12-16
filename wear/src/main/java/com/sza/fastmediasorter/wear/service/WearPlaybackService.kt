@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -24,7 +25,13 @@ import com.sza.fastmediasorter.wear.core.notification.NotificationIcons
 import com.sza.fastmediasorter.wear.core.notification.WearNotificationIds
 import com.sza.fastmediasorter.wear.domain.model.WearBroadcastPlayback
 import com.sza.fastmediasorter.wear.domain.model.WearBroadcastRoute
+import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
+import com.sza.fastmediasorter.wear.domain.playback.BackgroundPlaybackActivity
+import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopy
+import com.sza.fastmediasorter.wear.domain.playback.NetworkAudioCopyManager
 import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_MS
+import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallPolicy
@@ -35,12 +42,18 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNetworkChannelMonitor
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.usecase.PublishPlaybackStateUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
+import com.sza.fastmediasorter.wear.service.helpers.WearBackgroundTrackManager
 import com.sza.fastmediasorter.wear.service.helpers.WearPlaybackSetPlayer
+import com.sza.fastmediasorter.wear.ui.player.common.NOW_PLAYING_AUDIO_MIME
 import com.sza.fastmediasorter.wear.ui.player.common.PlaybackProgressTicker
+import com.sza.fastmediasorter.wear.ui.player.common.resolveNowPlayingFileTarget
 import com.sza.fastmediasorter.wear.ui.player.common.streamFailure
 import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
 import com.sza.fastmediasorter.wear.ui.player.helpers.BroadcastEndpointWalkManager
+import com.sza.fastmediasorter.wear.ui.player.helpers.NetworkAudioTrackManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionFactory
+import com.sza.fastmediasorter.wear.ui.player.helpers.toPlayerItem
+import com.sza.fastmediasorter.wear.ui.player.helpers.toPlayerMetadata
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +105,22 @@ class WearPlaybackService : MediaSessionService() {
     @Inject
     lateinit var networkChannelMonitor: WearNetworkChannelMonitor
 
+    @Inject
+    lateinit var networkAudioCopies: NetworkAudioCopyManager
+
     private var player: ExoPlayer? = null
+
+    /**
+     * FMSAND-4490, FMSAND-5579: owns the growing copy and prefetch for network audio tracks and routes
+     * background NEXT/PREVIOUS through the same copy path as the audio screen.
+     */
+    private var trackManager: WearBackgroundTrackManager? = null
+
+    /** Preserved across NEXT/PREVIOUS on a direct stream set; null for local and copied network files. */
+    private var currentStreamMediaKind: String? = null
+
+    /** Normalized catalog stream URL for the active stream session; null for files and ephemeral streams. */
+    private var currentStreamChannelUrl: String? = null
 
     /**
      * S4902: the broadcast endpoint playing now, null for anything else. With one held, a failure or an end walks
@@ -136,6 +164,53 @@ class WearPlaybackService : MediaSessionService() {
      */
     private var stallWatchdog: WearPlaybackStallWatchdog? = null
 
+    private val trackHost = object : WearBackgroundTrackManager.Host {
+        override fun onStartWaiting(file: WearMediaFile, sourceId: String) {
+            val exoPlayer = player ?: return
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            backgroundSessionState.start(
+                WearBackgroundSession(
+                    fileId = file.id,
+                    mediaUri = file.uri.toString(),
+                    streamMediaKind = null,
+                    positionMs = 0L,
+                    isPlaying = true,
+                    networkSourceId = sourceId
+                )
+            )
+            updateStallWatch()
+        }
+
+        override fun onPlayDirect(file: WearMediaFile) {
+            val exoPlayer = player ?: return
+            exoPlayer.setMediaItem(file.uri.toPlayerItem(file.toPlayerMetadata()))
+            exoPlayer.prepare()
+            exoPlayer.play()
+        }
+
+        override fun onPlayNetworkCopy(file: WearMediaFile, copy: NetworkAudioCopy, sourceId: String) {
+            val exoPlayer = player ?: return
+            if (isStopping) {
+                return
+            }
+            val mediaItem = Uri.parse(copy.mediaUri).toPlayerItem(file.toPlayerMetadata(), copy)
+            exoPlayer.playWhenReady = true
+            exoPlayer.setMediaItem(mediaItem)
+            exoPlayer.prepare()
+            updateStallWatch()
+        }
+
+        override fun onLoadFailed(file: WearMediaFile, error: Throwable) {
+            Timber.w(
+                error,
+                "WearPlaybackService: failed to open network track %s, ending the background session",
+                file.name
+            )
+            stopPlaybackAndSelf()
+        }
+    }
+
     /**
      * Stops the service the moment the sound stops, rather than waiting for the system to reclaim it.
      * Strategic §7 names a notification outliving its sound as a risk to design against: an idle or
@@ -146,7 +221,22 @@ class WearPlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (broadcastRoute != null) {
                 onBroadcastPlaybackState(playbackState)
+            } else if (trackManager?.isWaitingForNetworkTrack == true) {
+                updateStallWatch()
+                return
             } else if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
+                stopPlaybackAndSelf()
+                return
+            }
+            updateStallWatch()
+        }
+
+        /**
+         * FMSAND-5579: tapping pause in the notification while waiting for a network track's first bytes
+         * (or while buffering) never fires onIsPlayingChanged because isPlaying was already false.
+         */
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && (trackManager?.isWaitingForNetworkTrack == true || player?.isPlaying != true)) {
                 stopPlaybackAndSelf()
                 return
             }
@@ -169,16 +259,25 @@ class WearPlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val itemUri = mediaItem?.localConfiguration?.uri?.toString()
+            trackManager?.onPlayerItemChanged(itemUri)
             val file = playbackSetManager.currentSet.value?.current
             // S4902: a broadcast is outside the set, and a walk's own item swap must not rename its session.
             if (file != null && mediaItem != null && broadcastRoute == null) {
+                if (currentStreamMediaKind != null && currentStreamChannelUrl != null) {
+                    currentStreamChannelUrl = normalizeWearStreamUrl(file.uri.toString())
+                }
                 backgroundSessionState.start(
                     WearBackgroundSession(
                         fileId = file.id,
-                        mediaUri = file.uri.toString(),
-                        streamMediaKind = null,
+                        // FMSAND-4490: what plays, not what was browsed. For a network file the two differ, and the
+                        // returning screen finds the copy by this address.
+                        mediaUri = itemUri ?: file.uri.toString(),
+                        streamMediaKind = currentStreamMediaKind,
                         positionMs = 0L,
-                        isPlaying = player?.playWhenReady == true
+                        isPlaying = player?.playWhenReady == true,
+                        networkSourceId = trackManager?.networkSourceId,
+                        streamChannelUrl = currentStreamChannelUrl
                     )
                 )
             }
@@ -196,7 +295,7 @@ class WearPlaybackService : MediaSessionService() {
             } else {
                 streamPlaybackSession.stop()
                 progressTicker?.stop()
-                if (player?.playWhenReady != true) {
+                if (trackManager?.isWaitingForNetworkTrack != true && player?.playWhenReady != true) {
                     stopPlaybackAndSelf()
                     return
                 }
@@ -221,7 +320,18 @@ class WearPlaybackService : MediaSessionService() {
         progressTicker = PlaybackProgressTicker(serviceScope, exoPlayer) { position ->
             backgroundSessionState.updateProgress(position, exoPlayer.isPlaying)
         }
-        stallWatchdog = WearPlaybackStallWatchdog(serviceScope, WEAR_PLAYBACK_STALL_TIMEOUT_MS) {
+        val backgroundTracks = WearBackgroundTrackManager(
+            scope = serviceScope,
+            playbackSetManager = playbackSetManager,
+            networkTrack = NetworkAudioTrackManager(networkAudioCopies),
+            host = trackHost
+        )
+        trackManager = backgroundTracks
+        stallWatchdog = WearPlaybackStallWatchdog(
+            scope = serviceScope,
+            stallTimeoutMs = WEAR_PLAYBACK_STALL_TIMEOUT_MS,
+            progressMark = { trackManager?.copiedBytes ?: 0L }
+        ) {
             Timber.w(
                 "WearPlaybackService: no sound for %d ms, ending the background session",
                 WEAR_PLAYBACK_STALL_TIMEOUT_MS
@@ -230,8 +340,10 @@ class WearPlaybackService : MediaSessionService() {
         }
         // The session sees the set-aware wrapper, the service keeps the raw player: only the wrapper
         // can answer NEXT and PREVIOUS on a one-item player, and only the raw one can be released.
-        mediaSession = MediaSession.Builder(this, WearPlaybackSetPlayer(exoPlayer, playbackSetManager))
-            .build()
+        mediaSession = MediaSession.Builder(
+            this,
+            WearPlaybackSetPlayer(exoPlayer, playbackSetManager, onSelectFile = backgroundTracks::playFile)
+        ).build()
         // Before any item loads: a foreground service that has not posted its notification within the
         // platform's window is killed, and loading the first item is exactly what can outlast it.
         startInForeground()
@@ -265,12 +377,21 @@ class WearPlaybackService : MediaSessionService() {
             return
         }
         val exoPlayer = player ?: return
+        // A handed title names an item outside the playback set - a cast broadcast - so the set's current file,
+        // whatever it is, must not lend it a title or artwork.
+        val handedTitle = intent.getStringExtra(EXTRA_TITLE)
+        val file = if (handedTitle == null) playbackSetManager.currentSet.value?.current else null
+        val networkSourceId = intent.getStringExtra(EXTRA_NETWORK_SOURCE_ID)
+        val copy = trackManager?.onHandedOffItem(uri, networkSourceId, file)
         val handed = backgroundSessionState.takeHandedBroadcast(uri)
         broadcastWalk?.cancel()
         broadcastRoute = handed?.route
         broadcastPlayed = handed?.played == true
         if (handed != null && broadcastWalk == null) broadcastWalk = createBroadcastWalk()
         val streamMediaKind = intent.getStringExtra(EXTRA_STREAM_MEDIA_KIND)
+        currentStreamMediaKind = streamMediaKind
+        val streamChannelUrl = intent.getStringExtra(EXTRA_STREAM_CHANNEL_URL)?.takeIf { it.isNotBlank() }
+        currentStreamChannelUrl = streamChannelUrl
         // Only a direct stream carries a kind; a local file and a downloaded copy need no channel at
         // all, and prepare() on a null kind would claim one for a file already on disk.
         streamMediaKind?.let(streamPlaybackSession::prepare)
@@ -282,13 +403,11 @@ class WearPlaybackService : MediaSessionService() {
                 streamMediaKind = streamMediaKind,
                 positionMs = positionMs,
                 isPlaying = true,
-                broadcastRoute = broadcastRoute
+                broadcastRoute = broadcastRoute,
+                networkSourceId = networkSourceId,
+                streamChannelUrl = streamChannelUrl
             )
         )
-        // A handed title names an item outside the playback set - a cast broadcast - so the set's current file,
-        // whatever it is, must not lend it a title or artwork.
-        val handedTitle = intent.getStringExtra(EXTRA_TITLE)
-        val file = if (handedTitle == null) playbackSetManager.currentSet.value?.current else null
         val title = handedTitle
             ?: file?.title?.takeIf { it.isNotBlank() }
             ?: file?.name
@@ -300,6 +419,7 @@ class WearPlaybackService : MediaSessionService() {
         file?.albumArt?.let { metadataBuilder.setArtworkUri(it) }
         val mediaItem = MediaItem.Builder()
             .setUri(uri)
+            .setTag(copy?.content)
             .setMediaMetadata(metadataBuilder.build())
             .build()
         exoPlayer.setMediaItem(mediaItem)
@@ -363,14 +483,17 @@ class WearPlaybackService : MediaSessionService() {
      */
     private fun updateStallWatch() {
         val exoPlayer = player ?: return
-        val playbackState = exoPlayer.playbackState
-        stallWatchdog?.onActivityChanged(
+        val activity = if (trackManager?.isWaitingForNetworkTrack == true) {
+            BackgroundPlaybackActivity.Stalled
+        } else {
+            val playbackState = exoPlayer.playbackState
             WearPlaybackStallPolicy.activityOf(
                 playWhenReady = exoPlayer.playWhenReady,
                 isPlaying = exoPlayer.isPlaying,
                 isEndedOrIdle = playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE
             )
-        )
+        }
+        stallWatchdog?.onActivityChanged(activity)
     }
 
     /**
@@ -392,9 +515,22 @@ class WearPlaybackService : MediaSessionService() {
             durationMs = player?.duration?.coerceAtLeast(0) ?: 0L,
             mediaType = "AUDIO"
         )
+        val streamUrl = currentStreamChannelUrl
+        val fileTarget = resolveNowPlayingFileTarget(
+            mediaFile = file,
+            selected = null,
+            defaultMimeType = NOW_PLAYING_AUDIO_MIME,
+            networkSourceIdOverride = trackManager?.networkSourceId,
+            isDirectStream = currentStreamMediaKind != null || currentStreamChannelUrl != null
+        )
         serviceScope.launch {
             publishPlaybackStateUseCase(payload)
-            nowPlayingRepository.setNowPlaying(file.title?.takeIf { it.isNotBlank() } ?: name, file.artist)
+            nowPlayingRepository.setNowPlaying(
+                file.title?.takeIf { it.isNotBlank() } ?: name,
+                file.artist,
+                streamUrl,
+                fileTarget
+            )
             nowPlayingRepository.setPlaying(isPlaying)
         }
     }
@@ -431,6 +567,10 @@ class WearPlaybackService : MediaSessionService() {
         player?.removeListener(playerListener)
         player?.release()
         player = null
+        trackManager?.release()
+        trackManager = null
+        currentStreamMediaKind = null
+        currentStreamChannelUrl = null
         super.onDestroy()
     }
 
@@ -450,6 +590,7 @@ class WearPlaybackService : MediaSessionService() {
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
+            .setStuckBufferingDetectionTimeoutMs(WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS)
             .build()
             .also { it.addListener(playerListener) }
     }
@@ -481,6 +622,7 @@ class WearPlaybackService : MediaSessionService() {
             return
         }
         isStopping = true
+        trackManager?.cancelPending()
         serviceScope.launch { nowPlayingRepository.clearPlayingFlag() }
         player?.stop()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -518,6 +660,8 @@ class WearPlaybackService : MediaSessionService() {
         private const val EXTRA_STREAM_MEDIA_KIND = "com.sza.fastmediasorter.wear.extra.STREAM_MEDIA_KIND"
         private const val EXTRA_FILE_ID = "com.sza.fastmediasorter.wear.extra.FILE_ID"
         private const val EXTRA_TITLE = "com.sza.fastmediasorter.wear.extra.TITLE"
+        private const val EXTRA_NETWORK_SOURCE_ID = "com.sza.fastmediasorter.wear.extra.NETWORK_SOURCE_ID"
+        const val EXTRA_STREAM_CHANNEL_URL = "com.sza.fastmediasorter.wear.extra.STREAM_CHANNEL_URL"
 
         /** The id the audio screen uses for "no file", so a session with none matches no screen. */
         const val NO_FILE_ID = -1L
@@ -528,7 +672,8 @@ class WearPlaybackService : MediaSessionService() {
             mediaUri: String,
             positionMs: Long,
             streamMediaKind: String?,
-            title: String? = null
+            title: String? = null,
+            networkSourceId: String? = null
         ): Intent =
             Intent(context, WearPlaybackService::class.java)
                 .setAction(ACTION_START)
@@ -537,6 +682,7 @@ class WearPlaybackService : MediaSessionService() {
                 .putExtra(EXTRA_POSITION_MS, positionMs)
                 .putExtra(EXTRA_STREAM_MEDIA_KIND, streamMediaKind)
                 .putExtra(EXTRA_TITLE, title)
+                .putExtra(EXTRA_NETWORK_SOURCE_ID, networkSourceId)
 
         fun stopIntent(context: Context): Intent =
             Intent(context, WearPlaybackService::class.java).setAction(ACTION_STOP)

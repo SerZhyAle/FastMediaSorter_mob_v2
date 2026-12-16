@@ -185,6 +185,8 @@ class BackupRestoreViewModel @Inject constructor(
                             context.getString(R.string.google_sign_in_cancelled)
                         IdentityFailureReason.NetworkError ->
                             context.getString(R.string.no_internet_connection)
+                        IdentityFailureReason.PlayServicesUnavailable ->
+                            context.getString(R.string.s5596_google_sign_in_unavailable_summary)
                         else ->
                             context.getString(R.string.google_drive_authentication_failed)
                     }

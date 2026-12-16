@@ -170,7 +170,10 @@ class BroadcastFileVideoService : Service(), ConnectChecker, ClientListener {
             streamClient.forceIpType(IpType.IPv4)
             streamClient.setClientListener(this)
             // Set before the encoders start, so the tap sees the formats as they arrive.
-            val tap = RelayTapRecordController(relayFeed, hasAudio = currentMode != BroadcastMode.VIDEO_ONLY)
+            val tap = RelayTapRecordController(
+                relayFeed,
+                hasAudio = currentMode != BroadcastMode.VIDEO_ONLY,
+            ) { fileServer?.requestKeyframe() }
             server.setRecordController(tap)
             relayTap = tap
             // Published before the prepares: a failure below releases the sources through it, a stop
@@ -462,7 +465,7 @@ class BroadcastFileVideoService : Service(), ConnectChecker, ClientListener {
     // A fresh listener joins the live edge: the re-encoded stream carries keyframes on its schedule,
     // and requestKeyFrame is what turns the wait into one keyframe interval at most.
     override fun onClientConnected(client: ServerClient) {
-        fileServer?.requestKeyframe()
+        relayFeed.requestKeyframe()
         publishListenerCount()
     }
 

@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.core.xr.VrLaunchPoint
 import com.sza.fastmediasorter.core.xr.XrDetectionFacade
 import com.sza.fastmediasorter.core.xr.XrDetectionState
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.ui.dialog.ResourcePickerDialog
 import dagger.hilt.android.qualifiers.ActivityContext
@@ -57,6 +58,11 @@ class ResourceVrCinemaLaunchManager @Inject constructor(
 
     /** Opens [resource] in the immersive browser; the use-case preflights XR availability. */
     fun launch(resource: MediaResource) {
+        if (resource.type != ResourceType.LOCAL) {
+            Timber.d("FMSAND-5595: blocked non-local type=%s", resource.type)
+            Toast.makeText(context, R.string.vr_cinema_local_only, Toast.LENGTH_LONG).show()
+            return
+        }
         ResourcePasswordManager(context, LayoutInflater.from(context)).runBehindPin(resource) { start(resource) }
     }
 
@@ -94,6 +100,7 @@ class ResourceVrCinemaLaunchManager @Inject constructor(
             currentSelection = null,
             title = context.getString(R.string.vr_cinema_program_title),
             allowClear = false,
+            filter = { it.type == ResourceType.LOCAL },
             onResourceSelected = { resource -> resource?.let { launch(it) } },
         ).show()
     }

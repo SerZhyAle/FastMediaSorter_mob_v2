@@ -43,6 +43,8 @@ data class DeviceExchangeAccountEntry(
      * own act on each device, and on at most one entry, since notes are never merged across two servers.
      */
     val syncNotes: Boolean = false,
+    /** The `serverVersion` of the last `welcome` or `enrolled`; null until this build has seen one that names it. */
+    val serverVersion: String? = null,
 ) {
 
     /** Host lower-cased, port and login compared case-insensitively (5.1); the device token is kept under it. */
@@ -98,6 +100,14 @@ data class DeviceExchangeAccountEntry(
             features?.let { FEATURE_TICKETS in it && FEATURE_SEALED in it } == true
 
     /**
+     * Whether the sealed file-delivery channel may use this entry (DEVICE-EXCHANGE 1.36 item HT): never a `guest`
+     * account, and only a server that lists both `files` and `sealed`, since transfers never travel in clear.
+     */
+    val takesPartInFiles: Boolean
+        get() = accountKind != ACCOUNT_KIND_GUEST &&
+            features?.let { FEATURE_FILES in it && FEATURE_SEALED in it } == true
+
+    /**
      * Whether a standard of this entry is sealed (1.28 items GY and HA): the server lists `settings`, `settings-sealed`
      * and `sealed` together. Without all three the standard stays `formatVersion` 1.
      */
@@ -117,6 +127,7 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_SEALED = "sealed"
         const val FEATURE_NOTES = "notes"
         const val FEATURE_TICKETS = "tickets"
+        const val FEATURE_FILES = "files"
         const val FEATURE_SETTINGS = "settings"
         const val FEATURE_SETTINGS_SEALED = "settings-sealed"
         const val FEATURE_COMMAND = "command"
@@ -204,6 +215,9 @@ data class DeviceExchangeEnrollment(
         /** Receives sealed ticket packets on this account (1.20 item GI); recognized in directory only. */
         const val ROLE_TICKET_INBOX = "ticket-inbox"
 
+        /** Receives sealed file deliveries on this account (1.36 item HT). */
+        const val ROLE_FILE_INBOX = "file-inbox"
+
         /**
          * Every role this product may take on an entry, declared at `enroll` ahead of use (item AC), so making the
          * entry the outgoing one later needs no second enrollment and no password.
@@ -214,6 +228,7 @@ data class DeviceExchangeEnrollment(
             receiver: Boolean = false,
             clipboard: Boolean = false,
             notes: Boolean = false,
+            fileInbox: Boolean = false,
         ): List<String> =
             listOfNotNull(
                 ROLE_RESOURCE_CONSUMER,
@@ -222,6 +237,7 @@ data class DeviceExchangeEnrollment(
                 ROLE_RECEIVER.takeIf { receiver },
                 ROLE_CLIPBOARD.takeIf { clipboard },
                 ROLE_NOTES.takeIf { notes },
+                ROLE_FILE_INBOX.takeIf { fileInbox },
             )
     }
 }
@@ -237,6 +253,12 @@ data class DeviceExchangeWelcome(
     val accountKind: String? = null,
     /** Optional server limit in sealed bytes for `ticket-put` (1.20 item GI), null when omitted. */
     val ticketBytes: Long? = null,
+    /** Optional server limit in sealed bytes for one `file-put` (1.36 item HT), null when omitted. */
+    val fileBytes: Long? = null,
+    /** Optional server limit of unacknowledged transfers per account (1.36 item HT), null when omitted. */
+    val filesPerAccount: Int? = null,
+    /** Optional server limit in total stored sealed bytes per account (1.36 item HT), null when omitted. */
+    val fileBytesPerAccount: Long? = null,
 ) {
 
     // The account is the login and the endpoint an address the sink must know (DIAGNOSTIC-REPORT section 10).
@@ -277,6 +299,15 @@ sealed interface DeviceExchangeEnrollResult {
 
     data class CertificateChanged(val pinned: String, val presented: String) : DeviceExchangeEnrollResult {
         override fun toString(): String = "CertificateChanged(pinned=$REDACTED, presented=$REDACTED)"
+    }
+
+    /**
+     * A connection string named [expected] on a first contact with no held pin, and the server presented
+     * [presented] instead (contract DEVICE-EXCHANGE 5.5 "Trust"): refused with both fingerprints shown and no
+     * option to pin.
+     */
+    data class CertificateNotNamed(val expected: String, val presented: String) : DeviceExchangeEnrollResult {
+        override fun toString(): String = "CertificateNotNamed(expected=$REDACTED, presented=$REDACTED)"
     }
 
     data class Unreachable(val cause: IOException) : DeviceExchangeEnrollResult

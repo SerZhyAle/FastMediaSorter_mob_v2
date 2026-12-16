@@ -27,6 +27,7 @@ param(
 )
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason "build-standard-device.ps1" -Domain Build.Phone
 try {
@@ -184,7 +185,7 @@ while ($true) {
     Write-Host "Rebuilding from scratch once (S3510)." -ForegroundColor Yellow
     # Dropped first so that a full rebuild which fails still leaves the next run no snapshot to
     # trust, and that run rebuilds from scratch too.
-    Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $statePath -Permanent -IgnoreErrors
     $sourceSnapshot = Get-DeviceBuildSourceSnapshot -ProjectRoot $projectRoot.Path -Previous $sourceSnapshot
     $fullRebuild = $true
 }
@@ -207,7 +208,7 @@ if (-not $hiltCrashSurvived) {
         New-Item -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $destName = "FastMediaSorter_standard_debug.apk"
-    Copy-Item -Path $apkPath -Destination "$downloadsDir\$destName" -Force
+    Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
     Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
     # Log build to journal

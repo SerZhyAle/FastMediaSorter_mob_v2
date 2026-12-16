@@ -71,6 +71,7 @@ object HandledNetworkOutcomeLogger {
             is NetworkFileNotFoundException -> "not-found"
             is NetworkConnectionLostException -> "connection-lost"
             is NetworkUnsupportedOperationException -> "unsupported"
+            is NetworkInvalidResourceException -> "invalid-resource"
             is NetworkServerErrorException -> "server-error"
             is NetworkRateLimitException -> "rate-limit"
         }

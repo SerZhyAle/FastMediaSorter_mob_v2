@@ -854,6 +854,11 @@
     "ru": "Открывает очередь файлов и настроек, оставленных другими вашими устройствами в Google Drive, и отправляет настройки этого устройства им новым пакетом.",
     "uk": "Відкриває чергу файлів і налаштувань, залишених іншими вашими пристроями в Google Drive, і надсилає налаштування цього пристрою їм новим пакетом."
   },
+  "rowCustomizeTouristTiles": {
+    "en": "Opens the Tourist dashboard tile customization screen to hide unused tiles, change their order, apply presets, and optionally sync the layout to a paired Wear OS watch.",
+    "ru": "Открывает экран настройки плиток панели «Турист» для скрытия неиспользуемых плиток, изменения порядка, выбора пресетов и синхронизации раскладки на сопряжённые часы Wear OS.",
+    "uk": "Відкриває екран налаштування плиток панелі «Турист» для приховування зайвих плиток, зміни порядку, вибору пресетів і синхронізації розкладки на сполучений годинник Wear OS."
+  },
   "rowDataTransfer": {
     "en": "Opens the import and export menu for settings, favorites, pinned streams and resources.",
     "ru": "Открывает меню импорта и экспорта настроек, избранного, закреплённых трансляций и ресурсов.",
@@ -920,14 +925,14 @@
     "uk": "Вимикає 9-зонову сенсорну сітку; повноекранний плеєр переходить на спрощену розкладку з 3 зон (попередній / зум / наступний) з областю командної панелі біля лівого краю."
   },
   "rowDriveChannelBackground": {
-    "en": "Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders and receive answers. Works only while Files via Google Drive is on. Off by default.",
-    "ru": "Проверяет очередь Google Drive каждые 15 минут, пока приложение закрыто, чтобы другие ваши устройства могли открывать общие папки этого телефона и получать ответы. Работает только при включённых файлах через Google Drive. По умолчанию выключено.",
-    "uk": "Перевіряє чергу Google Drive кожні 15 хвилин, поки застосунок закрито, щоб інші ваші пристрої могли відкривати спільні теки цього телефона й отримувати відповіді. Працює лише з увімкненими файлами через Google Drive. Типово вимкнено."
+    "en": "Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default.",
+    "ru": "Проверяет очередь Google Drive каждые 15 минут, пока приложение закрыто, чтобы другие ваши устройства могли открывать общие папки этого телефона или отправлять команды и получать ответы. Работает только при включённых файлах через Google Drive. По умолчанию выключено.",
+    "uk": "Перевіряє чергу Google Drive кожні 15 хвилин, поки застосунок закрито, щоб інші ваші пристрої могли відкривати спільні теки цього телефона або надсилати команди й отримувати відповіді. Працює лише з увімкненими файлами через Google Drive. Типово вимкнено."
   },
   "rowDriveChannelEnabled": {
-    "en": "Turns on the path via Google Drive: your own devices on the same Google account exchange files and open each other's shared folders through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default.",
-    "ru": "Включает путь через Google Drive: ваши устройства с одним аккаунтом Google обмениваются файлами и открывают общие папки друг друга через скрытую папку приложения на вашем Drive, без сервера обмена и без прямого адреса. Использует место в вашем хранилище Google. По умолчанию выключено.",
-    "uk": "Вмикає шлях через Google Drive: ваші пристрої з одним акаунтом Google обмінюються файлами та відкривають спільні теки один одного через приховану теку застосунку на вашому Drive, без сервера обміну й без прямої адреси. Використовує місце у вашому сховищі Google. Типово вимкнено."
+    "en": "Turns on the path via Google Drive: your own devices on the same Google account exchange files, open each other's shared folders, announce broadcasts, and accept External control commands through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default.",
+    "ru": "Включает путь через Google Drive: ваши устройства с одним аккаунтом Google обмениваются файлами, открывают общие папки друг друга, анонсируют трансляции и принимают команды внешнего управления через скрытую папку приложения на вашем Drive, без сервера обмена и без прямого адреса. Использует место в вашем хранилище Google. По умолчанию выключено.",
+    "uk": "Вмикає шлях через Google Drive: ваші пристрої з одним акаунтом Google обмінюються файлами, відкривають спільні теки один одного, анонсують трансляції та приймають команди зовнішнього керування через приховану теку застосунку на вашому Drive, без сервера обміну й без прямої адреси. Використовує місце у вашому сховищі Google. Типово вимкнено."
   },
   "rowDynamicBackground": {
     "en": "Extends the image edges into a blurred background to fill the screen without cropping.",
@@ -1374,6 +1379,11 @@
     "ru": "Блокирует вход в режим редактирования рабочего стола долгим нажатием; вход через меню «Пуск» остаётся доступным.",
     "uk": "Блокує вхід у режим редагування робочого стола довгим натисканням; вхід через меню «Пуск» лишається доступним."
   },
+  "rowLauncherOfferIncomingLinksOnDesktop": {
+    "en": "Adds the launcher desktop place target to the Android share sheet for incoming links. Off by default, so sharing a link skips the target submenu and downloads media files immediately.",
+    "ru": "Добавляет пункт размещения на рабочий стол в системное меню «Поделиться» для входящих ссылок. По умолчанию выключено: подменю выбора не показывается, а ссылка сразу уходит на загрузку медиафайлов.",
+    "uk": "Додає пункт розміщення на робочий стіл у системне меню «Поділитися» для вхідних посилань. Типово вимкнено: підменю вибору не показується, а посилання одразу переходить до завантаження медіафайлів."
+  },
   "rowLauncherPrimaryWindow": {
     "en": "Selects what opens when Fast Media Sorter & Organizer launches or when the Home button is pressed: the device home screen, the in-app desktop without replacing the system home screen, or the resource list. On a Googlebook the device home screen is not offered and the in-app desktop is the default.",
     "ru": "Выбирает, что открывается при запуске Fast Media Sorter & Organizer или нажатии кнопки «Домой»: домашний экран устройства, рабочий стол внутри приложения без смены системного домашнего экрана или список ресурсов. На Googlebook домашнего экрана устройства в списке нет, по умолчанию выбран рабочий стол.",
@@ -1420,9 +1430,14 @@
     "uk": "Загальний вимикач блока трея лаунчера; перемикачі нижче вирішують, які індикатори до нього входять."
   },
   "rowLauncherTaskbarPlacement": {
-    "en": "Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop; on the left or right it becomes a column.",
-    "ru": "Размещает панель задач с кнопкой «Пуск» у нижнего, верхнего, левого или правого края рабочего стола; слева и справа она становится колонкой.",
-    "uk": "Розміщує панель задач із кнопкою «Пуск» біля нижнього, верхнього, лівого або правого краю робочого стола; ліворуч і праворуч вона стає колонкою."
+    "en": "Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop in portrait orientation; on the left or right it becomes a column.",
+    "ru": "Размещает панель задач с кнопкой «Пуск» у нижнего, верхнего, левого или правого края рабочего стола в портретной ориентации; слева и справа она становится колонкой.",
+    "uk": "Розміщує панель задач із кнопкою «Пуск» біля нижнього, верхнього, лівого або правого краю робочого стола в портретній орієнтації; ліворуч і праворуч вона стає колонкою."
+  },
+  "rowLauncherTaskbarPlacementLandscape": {
+    "en": "Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop in landscape orientation (right edge by default); on the left or right it becomes a column.",
+    "ru": "Размещает панель задач с кнопкой «Пуск» у нижнего, верхнего, левого или правого края рабочего стола в альбомной ориентации (по умолчанию у правого края); слева и справа она становится колонкой.",
+    "uk": "Розміщує панель задач із кнопкою «Пуск» біля нижнього, верхнього, лівого або правого краю робочого стола в альбомній орієнтації (за умовчанням біля правого краю); ліворуч і праворуч вона стає колонкою."
   },
   "rowLauncherTaskbarRows": {
     "en": "Sets how many rows tall the Start panel is drawn: a taller panel holds more recent apps and stacks the tray indicators one above another.",
@@ -1483,6 +1498,21 @@
     "en": "Controls the opacity of widget background cards on the launcher desktop (0% transparent to 100% opaque; 25% default).",
     "ru": "Настраивает прозрачность подложки виджетов на рабочем столе лаунчера (от 0% прозрачно до 100% непрозрачно; по умолчанию 25%).",
     "uk": "Налаштовує прозорість підкладки віджетів на робочому столі лаунчера (від 0% прозоро до 100% непрозоро; за замовчуванням 25%)."
+  },
+  "rowLauncherCaptionSize": {
+    "en": "Sets the text size of shortcut captions on the launcher desktop (Normal, Large, or Extra large).",
+    "ru": "Выбирает размер текста подписей плиток на рабочем столе лаунчера (обычный, крупный или очень крупный).",
+    "uk": "Вибирає розмір тексту підписів плиток на робочому столі лаунчера (звичайний, великий або дуже великий)."
+  },
+  "rowLauncherSingleLineCaptions": {
+    "en": "Limits desktop shortcut captions to a single line with an ellipsis instead of wrapping onto two lines.",
+    "ru": "Ограничивает подписи плиток рабочего стола одной строкой с многоточием вместо переноса на две строки.",
+    "uk": "Обмежує підписи плиток робочого стола одним рядком із трикрапкою замість перенесення на два рядки."
+  },
+  "rowLauncherStrongFocusFrame": {
+    "en": "Draws a thicker high-contrast frame around the focused desktop tile and taskbar control for remote or D-pad navigation.",
+    "ru": "Рисует более толстую контрастную рамку вокруг выбранной плитки рабочего стола и кнопок панели задач для пульта или крестовины.",
+    "uk": "Малює товстішу контрастну рамку навколо вибраної плитки робочого стола та кнопок панелі завдань для пульта або хрестовини."
   },
   "rowLinkAutodownloadEnabled": {
     "en": "Downloads the file behind an http(s) link shared into the app. Each download is confirmed first, with a choice of destination, unless Download without asking is on. Turning this off also turns off Download without asking.",
@@ -1840,9 +1870,9 @@
     "uk": "Обмежує попереднє завантаження мініатюр з'єднанням по Wi-Fi, щоб не витрачати мобільний трафік."
   },
   "rowTicketInbox": {
-    "en": "Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive.",
-    "ru": "Отправляет вам же задачу с голосовой заметкой, скриншотами и логами; она приходит на ваш компьютер через ваш Google Диск.",
-    "uk": "Надсилає вам же задачу з голосовою заміткою, скриншотами й логами; вона приходить на ваш комп'ютер через ваш Google Диск."
+    "en": "Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your account, a shared folder, or Google Drive.",
+    "ru": "Отправляет вам же задачу с голосовой заметкой, скриншотами и логами; она приходит на ваш компьютер через аккаунт обмена, общую папку или Google Диск.",
+    "uk": "Надсилає вам же задачу з голосовою заміткою, скриншотами й логами; вона приходить на ваш комп'ютер через акаунт обміну, спільну теку або Google Диск."
   },
   "rowWatchCameraStandby": {
     "en": "Arms the phone camera for the paired watch: turning it on starts a camera session while the app is on screen, so a request from the watch meets a stream that already exists and needs no tap on the phone. Available in the sideload build only, which is the one allowed to keep the camera on air after the app leaves the screen.",
@@ -2055,34 +2085,34 @@
     "uk": "Вмикає відтворення та перегляд відеофайлів на Wear OS."
   },
   "wearFaceSlot1": {
-    "en": "Chooses what the outer button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
-    "ru": "Выбирает, что открывает или показывает внешняя кнопка слева на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
-    "uk": "Вибирає, що відкриває або показує зовнішня кнопка ліворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+    "en": "Chooses what the outer button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает внешняя кнопка слева на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, туристическое показание вроде заката или барометра, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує зовнішня кнопка ліворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, туристичний показник на кшталт заходу сонця чи барометра, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFaceSlot2": {
-    "en": "Chooses what the inner button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
-    "ru": "Выбирает, что открывает или показывает внутренняя кнопка слева на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
-    "uk": "Вибирає, що відкриває або показує внутрішня кнопка ліворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+    "en": "Chooses what the inner button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает внутренняя кнопка слева на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, туристическое показание вроде заката или барометра, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує внутрішня кнопка ліворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, туристичний показник на кшталт заходу сонця чи барометра, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFaceSlot3": {
-    "en": "Chooses what the inner button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
-    "ru": "Выбирает, что открывает или показывает внутренняя кнопка справа на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
-    "uk": "Вибирає, що відкриває або показує внутрішня кнопка праворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+    "en": "Chooses what the inner button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает внутренняя кнопка справа на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, туристическое показание вроде заката или барометра, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує внутрішня кнопка праворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, туристичний показник на кшталт заходу сонця чи барометра, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFaceSlot4": {
-    "en": "Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
-    "ru": "Выбирает, что открывает или показывает внешняя кнопка справа на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
-    "uk": "Вибирає, що відкриває або показує зовнішня кнопка праворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+    "en": "Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает внешняя кнопка справа на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, туристическое показание вроде заката или барометра, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує зовнішня кнопка праворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, туристичний показник на кшталт заходу сонця чи барометра, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFaceSlot5": {
-    "en": "Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
-    "ru": "Выбирает, что открывает или показывает верхняя левая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение или действие вроде заряда, следующего будильника или выключения экрана, либо ничего (по умолчанию пусто). Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
-    "uk": "Вибирає, що відкриває або показує верхня ліва кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення чи дію на кшталт заряду, наступного будильника або вимкнення екрана, або нічого (типово порожньо). Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+    "en": "Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает верхняя левая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, туристическое показание вроде заката или барометра, системное значение или действие вроде заряда, следующего будильника или выключения экрана, либо ничего (по умолчанию пусто). Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує верхня ліва кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, туристичний показник на кшталт заходу сонця чи барометра, системне значення чи дію на кшталт заряду, наступного будильника або вимкнення екрана, або нічого (типово порожньо). Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFaceSlot6": {
-    "en": "Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
-    "ru": "Выбирает, что открывает или показывает верхняя правая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение или действие вроде выключения экрана (по умолчанию), заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
-    "uk": "Вибирає, що відкриває або показує верхня права кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення чи дію на кшталт вимкнення екрана (типово), заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+    "en": "Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает верхняя правая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, туристическое показание вроде заката или барометра, системное значение или действие вроде выключения экрана (по умолчанию), заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує верхня права кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, туристичний показник на кшталт заходу сонця чи барометра, системне значення чи дію на кшталт вимкнення екрана (типово), заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFileDoOperations": {
     "en": "Adds Encrypt FileDO and Decrypt FileDO to a file's action menu on the watch, for one file at a time, where the watch can write a container beside it - its own files and the Download and Documents folders; both ask for a password. Off by default. A .fd-sec container opens from the file list with its password whether this is on or off.",
@@ -2124,6 +2154,11 @@
     "ru": "Показывает или скрывает раздел трансляций на главном экране часов. Выключение не трогает остальные разделы.",
     "uk": "Показує або приховує розділ трансляцій на головному екрані годинника. Вимкнення не чіпає інші розділи."
   },
+  "wearTouristDayHikePreset": {
+    "en": "Switches the watch Tourist dashboard between the compact Day hike preset (compass, altitude, coordinates, trip distance, elevation gain/loss, sun time, and speed) and all offered tiles. Offered only in the sideload build with the Tourist section.",
+    "ru": "Переключает панель «Турист» на часах между компактным пресетом «Дневной поход» (компас, высота, координаты, дистанция, набор высоты, солнце и скорость) и полным набором плиток. Доступно только в сборке для ручной установки с разделом «Турист».",
+    "uk": "Перемикає панель «Турист» на годиннику між компактним пресетом «Денний похід» (компас, висота, координати, дистанція, набір висоти, сонце та швидкість) і всіма доступними плитками. Доступно лише у збірці для ручного встановлення з розділом «Турист»."
+  },
   "wearViewMode": {
     "en": "Chooses how the watch navigation screens, including Settings, are laid out: a list, or a grid of two or three columns.",
     "ru": "Выбирает раскладку навигационных экранов часов, включая Настройки: список либо сетка из двух или трёх колонок.",
@@ -2145,9 +2180,9 @@
     "uk": "Обʼєднує способи дістатися до папок телефона поза домашньою мережею: через Google Drive та через обмінний сервер."
   },
   "rowSftpServerEnabled": {
-    "en": "Starts or stops the SFTP server; while it runs a notification with a Stop action stays in the shade.",
-    "ru": "Запускает или останавливает SFTP-сервер; пока он работает, в шторке висит уведомление с кнопкой остановки.",
-    "uk": "Запускає або зупиняє SFTP-сервер; поки він працює, у шторці є сповіщення з кнопкою зупинки."
+    "en": "Starts or stops sharing folders from this phone; while it runs a notification with a Stop action stays in the shade.",
+    "ru": "Запускает или останавливает доступ к папкам этого телефона; пока он работает, в шторке висит уведомление с кнопкой остановки.",
+    "uk": "Запускає або зупиняє доступ до тек цього телефона; поки він працює, у шторці є сповіщення з кнопкою зупинки."
   },
   "btnSftpServerAddRoot": {
     "en": "Picks a folder through the system picker and adds it to the folders the server shares.",
@@ -2234,10 +2269,50 @@
     "ru": "Разрешает текущий запрос.",
     "uk": "Дозволяє поточний запит."
   },
+  "btnExternalControlRefusalYes": {
+    "en": "Turns external control on for your current devices after an earlier refusal.",
+    "ru": "Включает внешнее управление для текущих устройств после прежнего отказа.",
+    "uk": "Вмикає зовнішнє керування для поточних пристроїв після попередньої відмови."
+  },
+  "btnExternalControlRefusalNotNow": {
+    "en": "Hides the offer to turn external control on; it is not offered again.",
+    "ru": "Скрывает предложение включить внешнее управление; повторно оно не предлагается.",
+    "uk": "Приховує пропозицію ввімкнути зовнішнє керування; повторно її не пропонують."
+  },
+  "btnExternalControlNewDeviceYes": {
+    "en": "Allows the newly seen device to control this one.",
+    "ru": "Разрешает новому устройству управлять этим.",
+    "uk": "Дозволяє новому пристрою керувати цим."
+  },
+  "btnExternalControlNewDeviceNotNow": {
+    "en": "Dismisses the offer for the newly seen device.",
+    "ru": "Отклоняет предложение для нового устройства.",
+    "uk": "Відхиляє пропозицію для нового пристрою."
+  },
+  "btnSftpServerOtherAppsToggle": {
+    "en": "Shows or hides the port, sign-in method and password used by other apps to reach this phone.",
+    "ru": "Показывает или скрывает порт, способ входа и пароль, с которыми другие приложения подключаются к этому телефону.",
+    "uk": "Показує або ховає порт, спосіб входу та пароль, з якими інші застосунки підключаються до цього телефону."
+  },
+  "btnSftpServerTogglePassword": {
+    "en": "Shows or hides the server password on the screen.",
+    "ru": "Показывает или скрывает пароль сервера на экране.",
+    "uk": "Показує або ховає пароль сервера на екрані."
+  },
+  "btnSftpExchangeOtherAppsToggle": {
+    "en": "Shows or hides the address and sign-in details other apps use to reach the exchange server.",
+    "ru": "Показывает или скрывает адрес и данные входа, с которыми другие приложения подключаются к серверу обмена.",
+    "uk": "Показує або ховає адресу та дані входу, з якими інші застосунки підключаються до сервера обміну."
+  },
+  "btnOpenAutoSortRules": {
+    "en": "Opens the auto-sort rules.",
+    "ru": "Открывает правила автосортировки.",
+    "uk": "Відкриває правила автосортування."
+  },
   "headerExternalControlControllers": {
-    "en": "Lists account devices and the kinds of commands each can send.",
-    "ru": "Показывает устройства учётной записи и виды команд, которые каждое может отправлять.",
-    "uk": "Показує пристрої облікового запису й види команд, які кожен може надсилати."
+    "en": "Sets per-command access levels (Never, Ask, Always) per device or across all devices.",
+    "ru": "Настраивает уровень доступа для каждой команды (Нельзя, Спросить, Всегда) по устройству или для всех устройств.",
+    "uk": "Налаштовує рівень доступу для кожної команди (Не можна, Спитати, Завжди) для пристрою або всіх пристроїв."
   },
   "headerExternalControlCommands": {
     "en": "Lists the commands this app accepts and their kinds.",
@@ -2253,11 +2328,6 @@
     "en": "Shows every saved request, newest first.",
     "ru": "Показывает все сохранённые запросы, сначала самые новые.",
     "uk": "Показує всі збережені запити, спочатку найновіші."
-  },
-  "btnExternalControlAllowAll": {
-    "en": "Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed.",
-    "ru": "Разрешает присылать команды этому телефону всем устройствам учётной записи из списка, у которых ещё нет разрешения. Видна, только пока такое устройство есть в списке.",
-    "uk": "Дозволяє надсилати команди цьому телефону всім пристроям облікового запису зі списку, які ще не мають дозволу. Видно, лише поки такий пристрій є у списку."
   },
   "headerExternalControlTargets": {
     "en": "Lists the other devices of your account that this phone can send commands to.",

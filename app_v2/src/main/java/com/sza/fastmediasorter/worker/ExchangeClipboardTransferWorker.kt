@@ -144,6 +144,8 @@ class ExchangeClipboardTransferWorker @AssistedInject constructor(
             )
             is ExchangeClipboardGetOutcome.Empty ->
                 report(OUTCOME_EMPTY, ExchangeMessageText.what(ExchangeMessage.CLIPBOARD_EMPTY), outcome.failures)
+            is ExchangeClipboardGetOutcome.OwnValue ->
+                report(OUTCOME_OWN_VALUE, R.string.exchange_clipboard_own_value, outcome.failures)
             is ExchangeClipboardGetOutcome.NoRoom -> {
                 val needed = Formatter.formatShortFileSize(context, outcome.size)
                 Report(OUTCOME_NO_ROOM, context.getString(R.string.exchange_clipboard_no_room, needed), null)
@@ -343,8 +345,18 @@ class ExchangeClipboardTransferWorker @AssistedInject constructor(
         Cause.NotOffered -> context.getString(R.string.exchange_clipboard_not_offered)
         Cause.Guest -> ExchangeMessageText.twoParts(context, ExchangeMessage.NOT_PERMITTED)
         Cause.Unreachable -> ExchangeMessageText.twoParts(context, ExchangeMessage.UNREACHABLE_SERVER)
+        Cause.Unanswered -> ExchangeMessageText.twoParts(context, ExchangeMessage.UNANSWERED)
         Cause.Broken -> context.getString(R.string.exchange_clipboard_broken)
-        is Cause.Sealing -> ExchangeMessageText.twoParts(context, cause.message)
+        is Cause.Sealing -> sealingCauseText(cause)
+    }
+
+    private fun sealingCauseText(cause: Cause.Sealing): String {
+        val text = ExchangeMessageText.twoParts(context, cause.message)
+        return if (cause.deviceNames.isEmpty()) {
+            text
+        } else {
+            context.getString(R.string.exchange_failure_named, cause.deviceNames.joinToString(", "), text)
+        }
     }
 
     private fun storedAtText(instant: Instant?, raw: String): String =
@@ -376,6 +388,7 @@ class ExchangeClipboardTransferWorker @AssistedInject constructor(
         const val OUTCOME_NOT_SENT = "not-sent"
         const val OUTCOME_RECEIVED = "received"
         const val OUTCOME_EMPTY = "empty"
+        const val OUTCOME_OWN_VALUE = "own-value"
         const val OUTCOME_NO_ROOM = "no-room"
         const val OUTCOME_DAMAGED = "damaged"
         const val OUTCOME_NOT_RECEIVED = "not-received"

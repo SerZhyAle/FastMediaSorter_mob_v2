@@ -3,13 +3,16 @@ package com.sza.fastmediasorter.data.remote.sftp.anywhere
 import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
 import com.sza.fastmediasorter.core.security.PrivateDiagnosticValues
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeCertificateFingerprint
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeWireException
 import timber.log.Timber
 import java.io.Closeable
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketException
 import java.security.KeyStore
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -17,6 +20,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
@@ -135,40 +139,7 @@ class TlsExchangeConnector internal constructor(private val handshakeTimeoutMs: 
         val context = SSLContext.getInstance(TLS).apply { init(null, arrayOf(inspector), null) }
         val socket = context.socketFactory.createSocket() as SSLSocket
         adopt(socket)
-        try {
-            val address = InetSocketAddress(host, port)
-            // DIAGNOSTIC-REPORT section 10: a connect failure names the address in its message, by name and by IP.
-            PrivateDiagnosticValues.register(host, address.address?.hostAddress)
-            Timber.d("Exchange connect: %s:%d resolved=%s", host, port, address.address?.hostAddress)
-            ExchangeTlsProtocols.restrict(socket)
-            socket.connect(address, CONNECT_TIMEOUT_MS)
-            Timber.d("Exchange connect: TCP established to %s:%d, starting TLS handshake", host, port)
-            // A peer that accepts TCP and never speaks TLS would otherwise hold the socket and its IO worker forever.
-            socket.soTimeout = handshakeTimeoutMs
-            socket.startHandshake()
-            socket.soTimeout = 0
-        } catch (e: IOException) {
-            // The class and message are what tells a refused port, a timeout and a failed handshake apart.
-            if (e.isExpectedOfflineIo()) {
-                Timber.w(
-                    "Exchange connect failed before any envelope (%s:%d, %s: %s)",
-                    host,
-                    port,
-                    e.javaClass.simpleName,
-                    e.message,
-                )
-            } else {
-                Timber.w(
-                    e,
-                    "Exchange connect failed before any envelope (%s:%d, %s)",
-                    host,
-                    port,
-                    e.javaClass.simpleName,
-                )
-            }
-            socket.close()
-            throw e
-        }
+        openSocket(socket, host, port)
         val presented = inspector.presented
         if (presented == null) {
             Timber.w("Exchange connect: handshake finished with no certificate (%s:%d)", host, port)
@@ -203,6 +174,70 @@ class TlsExchangeConnector internal constructor(private val handshakeTimeoutMs: 
             ExchangeTrustDecision.Verdict.CHANGED -> throw ExchangeCertificateChangedException(
                 pinned = (trust as? ExchangeTrust.Verified)?.pinned.orEmpty(),
                 presented = presented,
+            )
+        }
+    }
+
+    private fun openSocket(socket: SSLSocket, host: String, port: Int) {
+        val address = InetSocketAddress(host, port)
+        // DIAGNOSTIC-REPORT section 10: a connect failure names the address in its message, by name and by IP.
+        PrivateDiagnosticValues.register(host, address.address?.hostAddress)
+        Timber.d("Exchange connect: %s:%d resolved=%s", host, port, address.address?.hostAddress)
+        try {
+            ExchangeTlsProtocols.restrict(socket)
+            socket.connect(address, CONNECT_TIMEOUT_MS)
+        } catch (e: IOException) {
+            logConnectFailure(host, port, e)
+            socket.close()
+            throw e
+        }
+        Timber.d("Exchange connect: TCP established to %s:%d, starting TLS handshake", host, port)
+        // A peer that accepts TCP and never speaks TLS would otherwise hold the socket and its IO worker forever.
+        try {
+            socket.soTimeout = handshakeTimeoutMs
+            socket.startHandshake()
+            socket.soTimeout = 0
+        } catch (e: SSLException) {
+            closeWithConnectLog(socket, host, port, e)
+        } catch (e: EOFException) {
+            rethrowHandshakeDrop(socket, host, port, e)
+        } catch (e: SocketException) {
+            rethrowHandshakeDrop(socket, host, port, e)
+        } catch (e: IOException) {
+            closeWithConnectLog(socket, host, port, e)
+        }
+    }
+
+    private fun closeWithConnectLog(socket: SSLSocket, host: String, port: Int, e: IOException): Nothing {
+        logConnectFailure(host, port, e)
+        socket.close()
+        throw e
+    }
+
+    private fun rethrowHandshakeDrop(socket: SSLSocket, host: String, port: Int, e: IOException): Nothing {
+        logConnectFailure(host, port, e)
+        val wasOpen = !socket.isClosed
+        socket.close()
+        throw if (wasOpen) DeviceExchangeWireException("connection closed before TLS handshake ended", e) else e
+    }
+
+    private fun logConnectFailure(host: String, port: Int, e: IOException) {
+        // The class and message are what tells a refused port, a timeout and a failed handshake apart.
+        if (e.isExpectedOfflineIo()) {
+            Timber.w(
+                "Exchange connect failed before any envelope (%s:%d, %s: %s)",
+                host,
+                port,
+                e.javaClass.simpleName,
+                e.message,
+            )
+        } else {
+            Timber.w(
+                e,
+                "Exchange connect failed before any envelope (%s:%d, %s)",
+                host,
+                port,
+                e.javaClass.simpleName,
             )
         }
     }

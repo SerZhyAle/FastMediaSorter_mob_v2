@@ -45,4 +45,25 @@ class SftpPairingPayloadTest {
         assertNull(SftpPairingPayload.decode("FMSSFTP1:h=1.2.3.4&p=2222&u=fms&fp=MD5%3Ax"))
         assertNull(SftpPairingPayload.decode("FMSSFTP1:h=%ZZ&p=2222&u=fms&fp=SHA256%3Ax"))
     }
+
+    @Test
+    fun `empty hosts in v1 code is refused by default but accepted for directory descriptors`() {
+        val noHosts = payload.copy(hosts = emptyList())
+        val code = noHosts.encode()
+        assertNull(SftpPairingPayload.decode(code))
+        assertEquals(noHosts, SftpPairingPayload.decode(code, allowEmptyHosts = true))
+    }
+
+    @Test
+    fun `empty hosts in v2 code with drive channel is accepted`() {
+        val driveOnly = payload.copy(hosts = emptyList(), driveChannel = true)
+        assertEquals(driveOnly, SftpPairingPayload.decode(driveOnly.encode()))
+    }
+
+    @Test
+    fun `host list with an empty element is refused even when empty hosts are allowed`() {
+        val malformed = "FMSSFTP1:h=,192.168.1.5&p=2222&u=fms&fp=SHA256%3Ax"
+        assertNull(SftpPairingPayload.decode(malformed))
+        assertNull(SftpPairingPayload.decode(malformed, allowEmptyHosts = true))
+    }
 }

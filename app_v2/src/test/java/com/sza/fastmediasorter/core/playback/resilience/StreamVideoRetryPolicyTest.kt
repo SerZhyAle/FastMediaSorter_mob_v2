@@ -158,6 +158,26 @@ class StreamVideoRetryPolicyTest {
     }
 
     @Test
+    fun `a final broadcast refusal surfaces at once without spending retries`() {
+        val policy = StreamVideoRetryPolicy()
+        val relayCap = failure(
+            failureClass = StreamFailureClass.RETRYABLE_HTTP_STATUS,
+            errorCode = StreamFailureClass.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            isFinalBroadcastRefusal = true,
+        )
+        val tunnelUntrusted = failure(
+            failureClass = StreamFailureClass.TRANSIENT_NETWORK,
+            errorCode = StreamFailureClass.ERROR_CODE_IO_UNSPECIFIED,
+            isRtsp = true,
+            isFinalBroadcastRefusal = true,
+        )
+
+        assertEquals(SURFACE, policy.onFailure(relayCap))
+        assertEquals(SURFACE, policy.onFailure(tunnelUntrusted))
+        assertEquals(retry(DOUBLING_DELAY_1_MS, FIRST), policy.onFailure(transient()))
+    }
+
+    @Test
     fun `all four unconditionally recoverable codes take the transient ladder`() {
         UNCONDITIONALLY_RECOVERABLE_CODES.forEach { errorCode ->
             val policy = StreamVideoRetryPolicy()
@@ -185,7 +205,9 @@ class StreamVideoRetryPolicyTest {
         errorCode: Int,
         isRtsp: Boolean = false,
         isPasswordRefusal: Boolean = false,
-    ): StreamVideoFailure = StreamVideoFailure(failureClass, errorCode, isRtsp, isPasswordRefusal)
+        isFinalBroadcastRefusal: Boolean = false,
+    ): StreamVideoFailure =
+        StreamVideoFailure(failureClass, errorCode, isRtsp, isPasswordRefusal, isFinalBroadcastRefusal)
 
     private fun reAnchor(delayMs: Long, attempt: Int): StreamVideoRetryDecision =
         StreamVideoRetryDecision.ReAnchor(delayMs, attempt)

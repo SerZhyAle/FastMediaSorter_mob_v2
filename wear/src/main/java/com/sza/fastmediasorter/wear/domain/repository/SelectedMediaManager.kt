@@ -44,22 +44,28 @@ class SelectedMediaManager @Inject constructor() {
         phoneToken: String? = null,
         broadcastRoute: WearBroadcastRoute? = null
     ) {
-        val effectiveStreamUri = streamUri ?: file.uri.toString()
+        select(
+            SelectedMedia(
+                file = file,
+                isNetworkSource = isNetworkSource,
+                streamUri = streamUri ?: file.uri.toString(),
+                sourceId = sourceId,
+                isDirectStream = isDirectStream,
+                phoneToken = phoneToken,
+                broadcastRoute = broadcastRoute
+            )
+        )
+    }
+
+    /** Selects a prebuilt [SelectedMedia] without expanding the parameter list of [selectFile]. */
+    fun select(media: SelectedMedia) {
         // S3383: by id, never by name or uri. A file recovered from a FileDO container is published
         // here under the true name the format hides, and its uri ends in that name.
         Timber.d(
-            "SelectedMediaManager: Selected file id=${file.id}, isNetwork=$isNetworkSource, " +
-                "sourceId=$sourceId, isDirectStream=$isDirectStream"
+            "SelectedMediaManager: Selected file id=${media.file.id}, isNetwork=${media.isNetworkSource}, " +
+                "sourceId=${media.sourceId}, isDirectStream=${media.isDirectStream}"
         )
-        _selectedFile.value = SelectedMedia(
-            file = file,
-            isNetworkSource = isNetworkSource,
-            streamUri = effectiveStreamUri,
-            sourceId = sourceId,
-            isDirectStream = isDirectStream,
-            phoneToken = phoneToken,
-            broadcastRoute = broadcastRoute
-        )
+        _selectedFile.value = media
     }
     
     /**
@@ -110,5 +116,6 @@ data class SelectedMedia(
     val sourceId: String? = null,
     val isDirectStream: Boolean = false,
     val phoneToken: String? = null,
-    val broadcastRoute: WearBroadcastRoute? = null
+    val broadcastRoute: WearBroadcastRoute? = null,
+    val streamChannelUrl: String? = null
 )

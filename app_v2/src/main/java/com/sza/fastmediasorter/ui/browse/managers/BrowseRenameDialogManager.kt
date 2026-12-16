@@ -100,9 +100,7 @@ internal class BrowseRenameDialogManager(
             sourceFolderName = callbacks.getResourceName() ?: "",
             fileOperationUseCase = callbacks.getFileOperationUseCase(),
             onComplete = { oldPath, newFile ->
-                callbacks.setIgnoringFileChanges(true)
-                callbacks.updateFile(oldPath, mediaFile.renamedTo(newFile.absolutePath, newFile.name))
-                restoreFileObserverLater()
+                onSingleRenameCompleted(mediaFile, file.name, oldPath, newFile)
             }
         )
         restoreManager.attach(
@@ -110,6 +108,26 @@ internal class BrowseRenameDialogManager(
             read = { BrowseRenameDraft(listOf(mediaFile.path), listOf(renameDialog.typedName())) },
             write = { draft -> renameDialog.restoreTypedName(draft.names.first()) }
         )
+    }
+
+    internal fun onSingleRenameCompleted(
+        mediaFile: MediaFile,
+        originalName: String,
+        oldPath: String,
+        newFile: File
+    ) {
+        callbacks.setIgnoringFileChanges(true)
+        callbacks.updateFile(oldPath, mediaFile.renamedTo(newFile.absolutePath, newFile.name))
+        callbacks.saveUndoOperation(
+            UndoOperation(
+                type = FileOperationType.RENAME,
+                sourceFiles = listOf(newFile.absolutePath),
+                destinationFolder = null,
+                copiedFiles = null,
+                oldNames = listOf(newFile.absolutePath to originalName)
+            )
+        )
+        restoreFileObserverLater()
     }
 
     private fun showRenameMultipleDialog(mediaFiles: List<MediaFile>) {

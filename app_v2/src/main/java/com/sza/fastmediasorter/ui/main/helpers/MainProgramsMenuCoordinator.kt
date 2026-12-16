@@ -15,12 +15,14 @@ import com.sza.fastmediasorter.core.panel.SubProgramEntry
 import com.sza.fastmediasorter.core.panel.SubProgramSurface
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.ui.applaunchpanel.AppLaunchPanelActivity
+import com.sza.fastmediasorter.ui.autosort.AutoSortRulesActivity
 import com.sza.fastmediasorter.ui.calculator.CalculatorActivity
 import com.sza.fastmediasorter.ui.exchange.ExchangeClipboardActivity
 import com.sza.fastmediasorter.ui.feedback.FeedbackActivity
 import com.sza.fastmediasorter.ui.networkmonitor.NetworkMonitorActivity
 import com.sza.fastmediasorter.ui.notes.NotesActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
+import com.sza.fastmediasorter.ui.settings.ticket.TicketComposerActivity
 import com.sza.fastmediasorter.ui.stopwatch.StopwatchActivity
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.ui.systeminfo.SystemInfoActivity
@@ -261,6 +263,8 @@ class MainProgramsMenuCoordinator(
         MENU_ITEM_FILLER -> AppLaunchPanelRouteIntents.filler(activity)
         MENU_ITEM_NOTES -> NotesActivity.createIntent(activity)
         MENU_ITEM_FEEDBACK -> FeedbackActivity.createIntent(activity)
+        MENU_ITEM_TICKET_COMPOSER -> TicketComposerActivity.createIntent(activity)
+        MENU_ITEM_AUTO_SORT_RULES -> AutoSortRulesActivity.createIntent(activity)
         else -> null
     }
 
@@ -369,6 +373,12 @@ class MainProgramsMenuCoordinator(
         // S5324: 38 is the next free id; manager-less, dispatched in handleMenuItem beside VR Cinema.
         const val MENU_ITEM_MORE_PROGRAMS = 38
 
+        // S5554: 39 is the next free id; manager-less, dispatched in clipboardIntentFor.
+        const val MENU_ITEM_TICKET_COMPOSER = 39
+
+        // FMSAND-5615: 40 is the next free id; manager-less, dispatched in clipboardIntentFor.
+        const val MENU_ITEM_AUTO_SORT_RULES = 40
+
         /**
          * The menu item id each sub-program's tap is dispatched on - the one thing ADR-1 keeps out of
          * the registry that this file still has to own.
@@ -403,6 +413,8 @@ class MainProgramsMenuCoordinator(
             InternalRouteCatalog.KEY_TOURIST_INFO to MENU_ITEM_TOURIST,
             InternalRouteCatalog.KEY_NOTES to MENU_ITEM_NOTES,
             InternalRouteCatalog.KEY_FEEDBACK to MENU_ITEM_FEEDBACK,
+            InternalRouteCatalog.KEY_TICKET_COMPOSER to MENU_ITEM_TICKET_COMPOSER,
+            InternalRouteCatalog.KEY_AUTO_SORT_RULES to MENU_ITEM_AUTO_SORT_RULES,
             InternalRouteCatalog.KEY_BROADCAST to MainBroadcastMenuManager.MENU_ITEM_BROADCAST,
             InternalRouteCatalog.KEY_SCHEDULED_TASKS to MENU_ITEM_SCHEDULED_TASKS,
             InternalRouteCatalog.KEY_CLIPBOARD_SEND to MENU_ITEM_CLIPBOARD_SEND,

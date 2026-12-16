@@ -75,3 +75,4 @@ scripts/all_features/scan_surface.ps1|all_features/scan_surface.ps1
 scripts/all_features/validate.ps1|all_features/validate.ps1
 scripts/all_features/README.md|all_features/README.md
 scripts/utils/generate-command-aliases.ps1|aliases/generate-command-aliases.ps1
+scripts/devtest/android-device.ps1|devices/android-device.ps1

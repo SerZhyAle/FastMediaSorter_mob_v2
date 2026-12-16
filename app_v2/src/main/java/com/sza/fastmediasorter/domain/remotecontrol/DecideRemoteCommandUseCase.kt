@@ -16,6 +16,7 @@ data class RemoteDecision(
     val answer: RemoteCommandAnswer,
     val replayed: Boolean = false,
     val afterAnswer: (suspend () -> Unit)? = null,
+    val logReason: String? = answer.reason,
 )
 
 /**
@@ -44,7 +45,7 @@ class DecideRemoteCommandUseCase internal constructor(
         turn.withLock { decide(request, directory) }
 
     private suspend fun decide(request: RemoteCommandRequest, directory: RemoteControllerDirectory): RemoteDecision {
-        val grant = currentGrant(request.fromDeviceId)
+        val grant = currentGrant(request.controllerKey)
         // Rule 20: a verb whose platform permission has not been given is as absent as one never hosted.
         val handler = handlers.firstOrNull { it.spec.name == request.verb && it.available() }
         val refusal = refusal(request, grant, handler, directory)
@@ -56,13 +57,13 @@ class DecideRemoteCommandUseCase internal constructor(
         if (!decision.replayed) {
             repository.recordAnswered(request.fromDeviceId, request.requestId, decision.answer, keepUntil(request))
         }
-        repository.appendLog(logEntry(request, grant, handler, decision.answer))
+        repository.appendLog(logEntry(request, grant, handler, decision.answer, decision.logReason))
         return decision
     }
 
     /** Null while the switch is off, so an off target refuses every controller alike (rule 8). */
-    private suspend fun currentGrant(deviceId: String): RemoteControllerGrant? =
-        if (repository.listening.first()) repository.grants.first().firstOrNull { it.deviceId == deviceId } else null
+    private suspend fun currentGrant(key: RemoteControllerKey): RemoteControllerGrant? =
+        if (repository.listening.first()) repository.grants.first().firstOrNull { it.key == key } else null
 
     private suspend fun refusal(
         request: RemoteCommandRequest,
@@ -81,11 +82,13 @@ class DecideRemoteCommandUseCase internal constructor(
     ): RemoteCommandAnswer? = when (directory.membership(grant.deviceId)) {
         RemoteControllerMembership.PRESENT -> null
         RemoteControllerMembership.ABSENT -> {
-            repository.revoke(grant.deviceId)
+            repository.revoke(grant.deviceId, grant.transport)
             RemoteCommandAnswer.notPermitted()
         }
         RemoteControllerMembership.UNKNOWN -> RemoteCommandAnswer.busy()
     }
+
+    private val allSpecs: List<RemoteVerbSpec> by lazy { handlers.map(RemoteVerbHandler::spec) }
 
     private fun verbRefusal(
         request: RemoteCommandRequest,
@@ -93,7 +96,7 @@ class DecideRemoteCommandUseCase internal constructor(
         handler: RemoteVerbHandler?,
     ): RemoteCommandAnswer? = when {
         handler == null -> RemoteCommandAnswer.unknownVerb()
-        grant.modeFor(handler.spec.riskClass) == null -> RemoteCommandAnswer.notPermitted()
+        grant.levelFor(handler.spec, allSpecs) == RemoteAccessLevel.NO_ACCESS -> RemoteCommandAnswer.notPermitted()
         isExpired(request) -> RemoteCommandAnswer.expired()
         else -> null
     }
@@ -106,22 +109,31 @@ class DecideRemoteCommandUseCase internal constructor(
         grant: RemoteControllerGrant,
         handler: RemoteVerbHandler,
     ): RemoteDecision {
-        val asks = grant.modeFor(handler.spec.riskClass) != RemoteConsentMode.ALWAYS ||
+        val asks = grant.levelFor(handler.spec, allSpecs) != RemoteAccessLevel.ALWAYS ||
             handler.spec.confirm == RemoteConfirm.DEVICE
         return when {
             !argumentsValid(handler.spec.args, request.args) -> RemoteDecision(RemoteCommandAnswer.badArgument())
-            asks && !prompter.ask(grant.deviceName, handler, request.args) ->
-                RemoteDecision(RemoteCommandAnswer.declined())
-            asks -> execute(handler, request.args).also { prompter.ran() }
-            else -> execute(handler, request.args)
+            !asks -> execute(handler, request.args, grant)
+            else -> when (prompter.askOutcome(grant.deviceName, handler, request.args)) {
+                RemoteConsentOutcome.ACCEPTED -> execute(handler, request.args, grant).also { prompter.ran() }
+                RemoteConsentOutcome.DECLINED -> RemoteDecision(RemoteCommandAnswer.declined())
+                RemoteConsentOutcome.NOT_SHOWN -> RemoteDecision(
+                    RemoteCommandAnswer.declined(),
+                    logReason = RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN,
+                )
+            }
         }
     }
 
     // A verb that throws must still be answered and logged; the queue serves the next request either way.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun execute(handler: RemoteVerbHandler, args: JsonObject): RemoteDecision {
+    private suspend fun execute(
+        handler: RemoteVerbHandler,
+        args: JsonObject,
+        grant: RemoteControllerGrant,
+    ): RemoteDecision {
         val answer = try {
-            handler.run(args)
+            handler.run(args, grant)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -149,6 +161,7 @@ class DecideRemoteCommandUseCase internal constructor(
         grant: RemoteControllerGrant?,
         handler: RemoteVerbHandler?,
         answer: RemoteCommandAnswer,
+        logReason: String?,
     ) = RemoteCommandLogEntry(
         timeMillis = now(),
         controllerName = grant?.deviceName,
@@ -157,7 +170,7 @@ class DecideRemoteCommandUseCase internal constructor(
         verb = request.verb.take(MAX_LOGGED_VERB_LENGTH),
         riskClass = handler?.spec?.riskClass,
         status = answer.status,
-        reason = answer.reason,
+        reason = logReason,
     )
 
     companion object {

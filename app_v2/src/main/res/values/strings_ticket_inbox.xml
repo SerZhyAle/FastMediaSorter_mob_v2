@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">File a ticket</string>
-    <string name="ticket_inbox_row_subtitle">Send yourself a task with a voice note, screenshots and logs - it reaches your computer through your Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Send yourself a task with a voice note, screenshots and logs - it reaches your computer through your account, a shared folder, or Google Drive</string>
     <string name="ticket_inbox_text_hint">What needs to be done</string>
     <string name="ticket_inbox_project_label">Project</string>
     <string name="ticket_inbox_project_none">No project - sort it on the PC</string>
@@ -19,7 +19,7 @@
     <string name="ticket_inbox_state_queued">Queued - goes out as soon as the network is back</string>
     <string name="ticket_inbox_state_waiting">Waiting to be sent to Drive: %1$s</string>
     <string name="ticket_inbox_state_sent">On Drive - waiting for the PC</string>
-    <string name="ticket_inbox_state_processed">processed: %1$s</string>
+    <string name="ticket_inbox_state_processed">Filed: %1$s</string>
     <string name="ticket_inbox_state_failed">Refused by the PC: %1$s</string>
     <string name="ticket_inbox_empty_draft">Write the text or attach something first</string>
     <string name="ticket_inbox_queued_notice">Ticket queued for sending</string>
@@ -43,8 +43,8 @@
     <string name="ticket_inbox_refusal_version">the program there is too old for this - update it</string>
     <string name="ticket_inbox_refusal_filing">it could not be filed this time - try again later</string>
     <string name="ticket_inbox_refusal_generic">it could not be read - send it again</string>
-    <string name="ticket_inbox_refusal_incomplete">not all files reached the PC in time - tap Resend or open to edit</string>
-    <string name="ticket_inbox_resend">Retry sending ticket</string>
+    <string name="ticket_inbox_refusal_incomplete">not all files reached the PC in time - tap \"Resend\" or open to edit</string>
+    <string name="ticket_inbox_resend">Resend</string>
     <string name="ticket_inbox_restore">Restore ticket to the form</string>
     <string name="ticket_inbox_resent_notice">Ticket queued for resending</string>
     <string name="ticket_inbox_resend_failed">Could not resend the ticket: %1$s</string>
@@ -56,7 +56,8 @@
     <string name="ticket_inbox_voice_caption">Record</string>
     <string name="ticket_inbox_attach_caption">File</string>
     <string name="ticket_inbox_logs_caption">Log</string>
-    <string name="ticket_inbox_destination_exchange_direct">This computer (exchange account)</string>
+    <string name="ticket_inbox_destination_exchange_direct">My computer (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">My computer (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">On the server - waiting for the computer</string>
     <string name="ticket_inbox_state_direct_received">Received by the computer</string>
     <string name="ticket_inbox_state_direct_waiting">Waiting to send to the computer: %1$s</string>
@@ -65,9 +66,24 @@
     <string name="ticket_inbox_direct_reason_capacity">The server is busy right now. The ticket stays on your phone and will be sent again.</string>
     <string name="ticket_inbox_direct_reason_not_supported">This exchange server does not support direct tickets yet. Update the server or pick another destination.</string>
     <string name="ticket_inbox_direct_reason_guest">A guest account cannot send direct tickets. Sign in with your own account or pick another destination.</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">The exchange server did not accept the ticket this time. The ticket stays on your phone and will be sent again.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Could not reach the exchange server - check your connection and try again later.</string>
-    <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap Resend to send a new one</string>
+    <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap \"Resend\" to send a new one</string>
     <string name="ticket_inbox_intro">A task for yourself: it is delivered to your computer. To write to someone else, use Send feedback.</string>
     <string name="ticket_inbox_account">Google account: %1$s</string>
     <string name="ticket_inbox_account_none">No Google account is signed in yet. The ticket waits on this phone until you allow access to Google Drive.</string>
+    <string name="ticket_inbox_too_large">The note is too large (limit %1$d MB) - remove at least %2$d MB of attachments</string>
+    <string name="ticket_inbox_too_many_files">Too many files in this note (limit %1$d) - remove at least %2$d</string>
+    <string name="ticket_inbox_state_processed_triage">Waiting to be sorted on the computer (%1$s)</string>
+    <string name="ticket_inbox_triage_label">Sorting on the computer</string>
+    <string name="ticket_inbox_refusal_not_found">Not filed - the server no longer keeps this note. Tap \"Resend\" to send it again.</string>
+    <string name="ticket_inbox_refusal_already_filed">This note is already filed on the computer</string>
+    <string name="ticket_inbox_refusal_already_filed_as">This note is already filed as %1$s</string>
+    <string name="ticket_inbox_duplicate_filed_title">Already filed</string>
+    <string name="ticket_inbox_duplicate_filed_message">This note is already filed as %1$s. Edit the text if you want to file a separate note.</string>
+    <string name="ticket_inbox_duplicate_pending_title">Already in the list</string>
+    <string name="ticket_inbox_duplicate_pending_message">This note is already being delivered. Sending it again would create a duplicate.</string>
+    <string name="ticket_inbox_duplicate_send_anyway">Send anyway</string>
+    <string name="ticket_inbox_state_sending">Sending..</string>
+    <string name="ticket_inbox_state_sending_progress">Sending: %1$s of %2$s</string>
 </resources>

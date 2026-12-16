@@ -148,8 +148,8 @@ without = m.normalize(raw, args, now)['errorIssues'][0]['stack']
 class Call:
     def __init__(self, log, params):
         self.log, self.params = log, params
-    def execute(self):
-        self.log.append(self.params)
+    def execute(self, num_retries=0):
+        self.log.append({**self.params, 'numRetries': num_retries})
         return {'errorReports': []}
 
 class Reports:
@@ -189,6 +189,10 @@ Assert-That 'R-STACK2 one reports.search per named issue, filtered by its cluste
      $calls[0].interval_endTime_day -eq 11 -and $calls[0].interval_endTime_timeZone_id -eq 'UTC' -and
      (@($stackCheck.keys) -join ',') -eq 'abc123') `
     "calls=$($calls | ConvertTo-Json -Compress -Depth 4) keys=$(@($stackCheck.keys) -join ',')"
+
+Assert-That 'R-RETRY every API call retries a transient 5xx instead of losing the read (FMSAND-3073)' `
+    ($calls[0].numRetries -ge 1 -and (Get-Content -LiteralPath $pyScript -Raw) -notmatch '\.execute\(\)') `
+    "numRetries=$($calls[0].numRetries)"
 
 # --- R5..R6: refusal classification through the shipped describe_http_error() ---
 $lines = Invoke-ReaderPython @"
@@ -553,7 +557,7 @@ try {
             ($code -eq 0 -and $rows.Count -eq 1 -and $rows[0].status -eq 'Draft' -and $rows[0].name -eq $crashName -and
              $spec.Contains('**Finding key:** `play-vitals:userPerceivedCrashRate:overall`') -and
              $spec.Contains('[console](https://play.google.com/console/') -and $spec.Contains('**Status:** Draft') -and
-             -not $spec.Contains('<Sxxxx>') -and -not $spec.Contains('Template consumed by')) `
+             -not $spec.Contains('<FMSAND-####>') -and -not $spec.Contains('Template consumed by')) `
             "exit=$code rows=$($rows.Count)"
 
         $day2 = $baseJson | ConvertFrom-Json -DateKind String

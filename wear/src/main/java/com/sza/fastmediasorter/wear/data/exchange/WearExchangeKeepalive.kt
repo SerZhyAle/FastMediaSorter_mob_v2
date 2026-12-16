@@ -11,6 +11,9 @@ object WearExchangeKeepalive {
     const val INITIAL_BACKOFF_MS = 2_000L
     const val MAX_BACKOFF_MS = 120_000L
 
+    /** Minimum stream lifetime before a disconnect resets reconnect backoff to its initial step. */
+    const val STABLE_SESSION_MS = 30_000L
+
     private const val MIN_KEEPALIVE_SECONDS = 10
     private const val MAX_KEEPALIVE_SECONDS = 120
     private const val MILLIS_PER_SECOND = 1_000L
@@ -23,6 +26,8 @@ object WearExchangeKeepalive {
         (echoedSeconds ?: KEEPALIVE_SECONDS).coerceIn(MIN_KEEPALIVE_SECONDS, MAX_KEEPALIVE_SECONDS) * MILLIS_PER_SECOND
 
     fun isDead(silentForMs: Long, intervalMs: Long): Boolean = silentForMs > intervalMs * WINDOW
+
+    fun isStableSession(livedMs: Long): Boolean = livedMs >= STABLE_SESSION_MS
 
     fun nextBackoffMs(currentMs: Long): Long = (currentMs * 2).coerceIn(INITIAL_BACKOFF_MS, MAX_BACKOFF_MS)
 }

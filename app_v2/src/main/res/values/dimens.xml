@@ -951,6 +951,7 @@
 
     <!-- In-place D-pad/TV focus outline (S0943): bold, rounded per owner. -->
     <dimen name="focus_decoration_stroke_width">3dp</dimen>
+    <dimen name="launcher_focus_frame_strong_stroke_width">5dp</dimen>
     <dimen name="focus_decoration_corner_radius">12dp</dimen>
 
     <!-- Fixed width of the streams search field when the control group sits in the toolbar
@@ -1096,6 +1097,8 @@
     <dimen name="tourist_counter_minus_width">96dp</dimen>
     <dimen name="tourist_counter_portrait_max_width">600dp</dimen>
     <dimen name="tourist_counter_land_max_width">960dp</dimen>
+    <!-- A saved-spot row carries a label and a distance line, so it keeps the two-line list height. -->
+    <dimen name="tourist_saved_spot_min_height">56dp</dimen>
 
     <!-- S3256: Dim screen clock and status overlay dimensions -->
     <dimen name="launcher_cell_outline_width">1dp</dimen>
@@ -1162,4 +1165,12 @@
     <!-- Image edit dialog preview: portrait sits above the controls, landscape beside them. -->
     <dimen name="image_edit_preview_height">200dp</dimen>
     <dimen name="image_edit_preview_height_land">220dp</dimen>
+    <!-- Clip trim editor timeline and preview sizing -->
+    <dimen name="clip_trim_preview_min_height">180dp</dimen>
+    <dimen name="clip_trim_timeline_height">72dp</dimen>
+    <dimen name="clip_trim_handle_width">14dp</dimen>
+    <dimen name="clip_trim_handle_touch_width">48dp</dimen>
+    <dimen name="clip_trim_timeline_corner_radius">8dp</dimen>
+    <dimen name="clip_trim_timeline_stroke_width">2dp</dimen>
+    <dimen name="clip_trim_playhead_width">2dp</dimen>
 </resources>

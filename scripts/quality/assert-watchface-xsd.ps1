@@ -59,6 +59,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $XmlPath) { $XmlPath = Join-Path $repoRoot 'watchface/src/main/res/raw/watchface.xml' }
@@ -80,7 +81,7 @@ function Stop-Unverified {
 function Test-Digest {
     param([Parameter(Mandatory)][string] $Path, [Parameter(Mandatory)][string] $Sha256)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $Sha256
+    return (Get-FileDoSha256 -Path $Path) -eq $Sha256
 }
 
 # JAVA_HOME can point at a JDK that is no longer installed, so each candidate is tested for the
@@ -130,7 +131,7 @@ try {
             Write-Host "Fetching the WFF validator from $url .."
             try {
                 if (Test-Path -LiteralPath $url -PathType Leaf) {
-                    Copy-Item -LiteralPath $url -Destination $part -Force
+                    Copy-FileDoItem -Source $url -Destination $part -Replace -Permanent
                 }
                 else {
                     Invoke-WebRequest -Uri $url -OutFile $part -TimeoutSec $TimeoutSec -MaximumRedirection 8
@@ -140,13 +141,13 @@ try {
                 Stop-Unverified "the validator cannot be fetched from ${url}: $($_.Exception.Message)"
             }
             if (-not (Test-Digest -Path $part -Sha256 $sha)) {
-                $actual = (Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash.ToLowerInvariant()
+                $actual = Get-FileDoSha256 -Path $part
                 Stop-Unverified "the fetched validator differs from the pin - pinned $sha, got $actual from $url; review the upstream build and update $PinFile"
             }
-            Move-Item -LiteralPath $part -Destination $jar -Force
+            Move-FileDoItem -Source $part -Destination $jar -Replace -Permanent
         }
         finally {
-            if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Force }
+            if (Test-Path -LiteralPath $part) { Remove-FileDoItem -Path $part -Permanent -IgnoreErrors }
         }
     }
 

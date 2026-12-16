@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.repository
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.sza.fastmediasorter.data.cloud.CloudLegacyLocationPolicy
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.domain.model.FavoritesRemapOutcome
@@ -11,7 +12,10 @@ import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,7 +23,8 @@ import javax.inject.Singleton
 @Singleton
 class FavoritesRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val favoritesDao: FavoritesDao
+    private val favoritesDao: FavoritesDao,
+    private val legacyLocations: CloudLegacyLocationPolicy
 ) : FavoritesRepository {
     companion object {
         private const val SQLITE_IN_CLAUSE_LIMIT = 900
@@ -38,23 +43,37 @@ class FavoritesRepositoryImpl @Inject constructor(
         favoritesDao.getFileFavoritesSync()
     }
 
-    override fun isFavorite(uri: String): Flow<Boolean> {
-        return favoritesDao.isFavorite(uri).distinctUntilChanged()
-    }
+    // FMSAND-5674: a favorite saved before account-form cloud locations sits under the account-less
+    // string; the policy lets an account-form location read it only where no other account could own it.
+    override fun isFavorite(uri: String): Flow<Boolean> = flow {
+        val legacy = legacyLocations.legacyFormOf(uri)
+        val current = favoritesDao.isFavorite(uri)
+        if (legacy == null) {
+            emitAll(current)
+        } else {
+            val old = favoritesDao.isFavorite(legacy)
+            emitAll(combine(current, old) { isCurrent, isOld -> isCurrent || isOld })
+        }
+    }.distinctUntilChanged()
 
     override suspend fun isFavoriteSync(uri: String): Boolean {
-        return favoritesDao.isFavoriteSync(uri)
+        val legacy = legacyLocations.legacyFormOf(uri)
+        return favoritesDao.isFavoriteSync(uri) || (legacy != null && favoritesDao.isFavoriteSync(legacy))
     }
 
     override suspend fun getFavoritesForPaths(paths: List<String>): Map<String, Boolean> {
         if (paths.isEmpty()) return emptyMap()
 
+        val legacyOf = paths.distinct().associateWith { legacyLocations.legacyFormOf(it) }
+        val lookup = (paths.distinct() + legacyOf.values.filterNotNull()).distinct()
         val favoriteUris = mutableSetOf<String>()
-        paths.distinct().chunked(SQLITE_IN_CLAUSE_LIMIT).forEach { chunk ->
+        lookup.chunked(SQLITE_IN_CLAUSE_LIMIT).forEach { chunk ->
             favoriteUris += favoritesDao.getFavoriteUrisForPaths(chunk)
         }
 
-        return paths.associateWith { it in favoriteUris }
+        return paths.associateWith { path ->
+            path in favoriteUris || legacyOf[path]?.let { old -> old in favoriteUris } == true
+        }
     }
 
     override suspend fun addFavorite(entity: FavoritesEntity) {
@@ -63,6 +82,8 @@ class FavoritesRepositoryImpl @Inject constructor(
 
     override suspend fun removeFavorite(uri: String) {
         favoritesDao.deleteByUri(uri)
+        // The row an older build wrote must go too, or the file would stay a favorite after un-starring it.
+        legacyLocations.legacyFormOf(uri)?.let { favoritesDao.deleteByUri(it) }
     }
 
     override suspend fun removeFavoriteById(id: Long) {

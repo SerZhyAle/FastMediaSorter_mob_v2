@@ -396,6 +396,35 @@ class NetworkErrorClassifierTest {
         assertEquals("SHA256:exp" to "SHA256:act", HostKeyMismatchFinder.find(classified))
     }
 
+    @Test
+    fun `wrapped NetworkPinRefusedException stays NetworkPinRefusedException ahead of JSch auth rule`() {
+        val wrapped = IOException("SFTP error", NetworkPinRefusedException(JSchException("Auth fail")))
+
+        val classified = NetworkErrorClassifier.classify(wrapped)
+
+        assertTrue(classified is NetworkPinRefusedException)
+        assertFalse(classified is NetworkAuthRejectedException)
+    }
+
+    @Test
+    fun `SSH_MSG_DISCONNECT too many authentication failures classifies as auth rejected`() {
+        val disconnect = JSchException("SSH_MSG_DISCONNECT: 2 Too many authentication failures")
+
+        val classified = NetworkErrorClassifier.classify(disconnect)
+
+        assertTrue(classified is NetworkAuthRejectedException)
+        assertFalse(NetworkErrorClassifier.isTransient(classified))
+    }
+
+    @Test
+    fun `invalid SFTP path classifies as non-transient NetworkInvalidResourceException`() {
+        val detailed = NetworkErrorClassifier.classifyDetailedSilently(Exception("Invalid SFTP path format"))
+
+        assertTrue(detailed.exception is NetworkInvalidResourceException)
+        assertFalse(detailed.usedFallback)
+        assertFalse(NetworkErrorClassifier.isTransient(detailed.exception))
+    }
+
     private companion object {
         const val JSCH_PRE_BANNER_CLOSE = "connection is closed by foreign host"
     }

@@ -9,9 +9,12 @@ import com.sza.fastmediasorter.core.util.handingOffCloseable
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDeniedException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkAccessDeniedException
+import com.sza.fastmediasorter.data.network.exceptions.NetworkConnectionLostException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkErrorClassifier
 import com.sza.fastmediasorter.data.network.exceptions.NetworkHostKeyChangedException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkPinRefusedException
+import com.sza.fastmediasorter.data.network.exceptions.NetworkTimeoutException
+import com.sza.fastmediasorter.data.network.exceptions.WifiRequiredException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelProxy
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRouter
@@ -338,6 +341,9 @@ class SftpConnectionPool(
                 throw e
             } catch (e: Exception) {
                 connectionFailureCache.record(info, e)
+                if (isConnectTransportFailure(e)) {
+                    onTransportLost(info.host, info.port)
+                }
                 throw e
             }
             connectionFailureCache.clear(info)
@@ -608,6 +614,9 @@ class SftpConnectionPool(
                 connectSession(session, info, onFirstUseHostKey)
             } catch (e: Exception) {
                 connectionFailureCache.record(info, e)
+                if (isConnectTransportFailure(e)) {
+                    onTransportLost(info.host, info.port)
+                }
                 throw e
             }
             connectionFailureCache.clear(info)
@@ -870,11 +879,13 @@ class SftpConnectionPool(
         val proof = info.rootProof
         if (proof != null) {
             // The only method a protected root accepts (SHARE-SESSION 1.2); no stored password is offered, so
-            // the ordinary password login can never be mistaken for the proof.
+            // the ordinary password login can never be mistaken for the proof. MaxAuthTries=1 keeps JSch from
+            // repeating the same proof within one handshake and tripping the server's auth failure limit.
             session.userInfo = SftpRootProofUserInfo(proof, info.password)
             val config = java.util.Properties()
             config["StrictHostKeyChecking"] = strictHostKeyChecking
             config["PreferredAuthentications"] = "keyboard-interactive"
+            config["MaxAuthTries"] = PROOF_MAX_AUTH_TRIES
             session.setConfig(config)
         } else if (info.privateKey != null) {
             if (info.passphrase != null) {
@@ -955,6 +966,34 @@ class SftpConnectionPool(
         // SHARE-SESSION rule 8: one immediate attempt, then two backed-off ones (500 ms, 1 s).
         internal const val RECONNECT_ATTEMPTS = 3
         private const val RECONNECT_BASE_DELAY_MS = 500L
+        private const val PROOF_MAX_AUTH_TRIES = "1"
+        private const val MAX_AUTH_CAUSE_DEPTH = 8
+
+        internal fun isRootProofAuthRefusal(failure: Throwable): Boolean {
+            var current: Throwable? = failure
+            var depth = 0
+            while (current != null && depth < MAX_AUTH_CAUSE_DEPTH) {
+                val msg = current.message.orEmpty()
+                val isAuthJsch = current is JSchException && (
+                    msg.startsWith("Auth", ignoreCase = true) ||
+                        msg.contains("auth fail", ignoreCase = true) ||
+                        msg.contains("auth cancel", ignoreCase = true) ||
+                        msg.contains("userauth", ignoreCase = true) ||
+                        msg.contains("authentication fail", ignoreCase = true) ||
+                        msg.contains("too many authentication", ignoreCase = true)
+                    )
+                if (current is NetworkPinRefusedException ||
+                    current is com.sza.fastmediasorter.data.network.exceptions.NetworkAuthRejectedException ||
+                    isAuthJsch
+                ) {
+                    return true
+                }
+                val next = current.cause
+                current = if (next === current) null else next
+                depth++
+            }
+            return false
+        }
 
         internal fun reconnectDelayMs(attempt: Int): Long =
             if (attempt <= 0) 0L else RECONNECT_BASE_DELAY_MS shl (attempt - 1)
@@ -1034,7 +1073,7 @@ private fun connectFailure(
     return when {
         offered != null && pinned != null ->
             HostKeyMismatchException(expected = pinned.expectedCanonical, actual = offered)
-        info.rootProof != null && failure.message?.startsWith("Auth", ignoreCase = true) == true ->
+        info.rootProof != null && SftpConnectionPool.isRootProofAuthRefusal(failure) ->
             NetworkPinRefusedException(failure)
         else -> failure
     }
@@ -1081,4 +1120,10 @@ private suspend fun <C> reconnectWithBackoff(
         }
     }
     throw last
+}
+
+private fun isConnectTransportFailure(e: Throwable): Boolean {
+    val classified = NetworkErrorClassifier.classifySilently(e)
+    return classified is NetworkTimeoutException ||
+        (classified is NetworkConnectionLostException && classified !is WifiRequiredException)
 }

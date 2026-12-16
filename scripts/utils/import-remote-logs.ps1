@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Imports the newest diagnostic-log archive dropped by an externally-tested device into logs/.
+    Imports the newest diagnostic-log archive dropped by an externally-tested device into dev/logs/.
 
 .DESCRIPTION
     The app's built-in "export logs" action (LogExportHelper.kt) zips every on-device
@@ -31,7 +31,7 @@
     (override with FMS_SINK_REMOTE_LOGS).
 
 .PARAMETER DestDir
-    Destination for extracted log files. Default: logs (repo-relative)
+    Destination for extracted log files. Default: dev/logs (repo-relative)
 
 .PARAMETER ArchivePath
     Skip auto-detection and import this exact archive (any name/extension).
@@ -45,7 +45,7 @@
 .EXAMPLE
     pwsh -NoProfile -File scripts/utils/import-remote-logs.ps1
     Auto-detect the newest diagnostic archive in the drop folder, extract new/updated
-    sessions into logs/.
+    sessions into dev/logs/.
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/utils/import-remote-logs.ps1 -ArchivePath "$env:FMS_SINK_REMOTE_LOGS\Log export (3)" -Json
@@ -61,7 +61,7 @@
 [CmdletBinding()]
 param(
     [string]$SourceDir,
-    [string]$DestDir = 'logs',
+    [string]$DestDir = 'dev/logs',
     [string]$ArchivePath,
     [int]$MaxCandidates = 25,
     [switch]$Json
@@ -69,6 +69,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -203,7 +204,7 @@ $script:result.destDir = $destFull
 
 $knownContent = @{}
 Get-ChildItem -LiteralPath $destFull -Filter '*.log' -File | ForEach-Object {
-    $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    $hash = Get-FileDoSha256 -Path $_.FullName
     if (-not $knownContent.ContainsKey($hash)) {
         $knownContent[$hash] = $_.Name
     }

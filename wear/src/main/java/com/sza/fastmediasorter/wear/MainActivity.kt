@@ -66,6 +66,7 @@ import com.sza.fastmediasorter.wear.core.util.WearUnitDateTimeFormatter
 import com.sza.fastmediasorter.wear.data.onboarding.WearInstallInfoReader
 import com.sza.fastmediasorter.wear.data.wear.WatchFileOpenEvents
 import com.sza.fastmediasorter.wear.data.wear.WatchStreamOpenEvents
+import com.sza.fastmediasorter.wear.domain.capability.WearDebugToolsGate
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.documents.WearDocumentFormat
 import com.sza.fastmediasorter.wear.domain.model.UnitSystem
@@ -107,8 +108,10 @@ import com.sza.fastmediasorter.wear.ui.apps.netmonitor.NetworkMonitorScreen
 import com.sza.fastmediasorter.wear.ui.apps.sos.SosScreen
 import com.sza.fastmediasorter.wear.ui.apps.stopwatch.WearStopwatchScreen
 import com.sza.fastmediasorter.wear.ui.apps.systeminfo.SystemInfoScreen
+import com.sza.fastmediasorter.wear.ui.apps.ticket.WearTicketScreen
 import com.sza.fastmediasorter.wear.ui.apps.tourist.TouristScreen
 import com.sza.fastmediasorter.wear.ui.apps.tourist.counter.TouristCounterScreen
+import com.sza.fastmediasorter.wear.ui.apps.tourist.spots.TouristSpotsScreen
 import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.WaterFlashlightScreen
 import com.sza.fastmediasorter.wear.ui.battery.WearBatteryStatusScreen
 import com.sza.fastmediasorter.wear.ui.brand.BrandFrameScreen
@@ -206,6 +209,8 @@ data class WearHostUseCases(
     val observeGeometryMode: ObserveWearGeometryModeUseCase,
     // S2995: restricted capabilities for build flavor routing
     val capabilities: WearRestrictedCapabilities,
+    // FMSAND-5642: debug-only watch sub-program gate (true in debug, false in release).
+    val debugToolsGate: WearDebugToolsGate,
     // S3116: records the mini-program the host navigated to, for the home row that offers it again.
     val recordLastUsedApp: RecordLastUsedAppUseCase,
 )
@@ -293,6 +298,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var observeGeometryMode: ObserveWearGeometryModeUseCase
 
     @Inject lateinit var capabilities: WearRestrictedCapabilities
+
+    @Inject lateinit var debugToolsGate: WearDebugToolsGate
 
     // S3186: the first-run walk reads which permissions this edition declares and whether this is the
     // first install at all - an update over a used install goes straight to the app.
@@ -421,6 +428,7 @@ class MainActivity : ComponentActivity() {
                         prepareNetworkFilePlayback = prepareNetworkFilePlayback,
                         observeGeometryMode = observeGeometryMode,
                         capabilities = capabilities,
+                        debugToolsGate = debugToolsGate,
                         recordLastUsedApp = recordLastUsedApp,
                     ),
                     launchEntry = WearLaunchEntry(
@@ -785,6 +793,7 @@ fun MainNavigation(
                     navController = navController,
                     prepareVoiceNotePlayback = hostUseCases.prepareVoiceNotePlayback,
                     capabilities = hostUseCases.capabilities,
+                    debugToolsGate = hostUseCases.debugToolsGate,
                 )
 
                 settingsRoutes(
@@ -1299,6 +1308,7 @@ private fun NavGraphBuilder.miniAppRoutes(
     navController: NavHostController,
     prepareVoiceNotePlayback: PrepareVoiceNotePlaybackUseCase,
     capabilities: WearRestrictedCapabilities,
+    debugToolsGate: WearDebugToolsGate,
 ) {
     composable(WearRoutes.APPS) {
         AppsScreen(navController = navController)
@@ -1417,7 +1427,7 @@ private fun NavGraphBuilder.miniAppRoutes(
         }
     }
 
-    healthAndHardwareAppRoutes(navController, capabilities)
+    healthAndHardwareAppRoutes(navController, capabilities, debugToolsGate)
 }
 
 /** S5265: store-safe watch and paired phone battery runtime route. */
@@ -1433,8 +1443,17 @@ private fun NavGraphBuilder.batteryStatusRoute() {
 private fun NavGraphBuilder.healthAndHardwareAppRoutes(
     navController: NavHostController,
     capabilities: WearRestrictedCapabilities,
+    debugToolsGate: WearDebugToolsGate,
 ) {
     batteryStatusRoute()
+    if (debugToolsGate.offersTicketComposer &&
+        capabilities.offersVoiceRecording &&
+        capabilities.offersContentTransfer
+    ) {
+        composable(WearRoutes.TICKET_COMPOSER) {
+            WearTicketScreen()
+        }
+    }
     if (capabilities.offersHealthFeatures) {
         // S2458: a live session rather than a report, so the destination owns nothing - leaving the
         // composition is what unregisters the sensors, through the repository's own awaitClose.
@@ -1761,6 +1780,9 @@ private fun NavGraphBuilder.touristRoutes(navController: NavHostController) {
     composable(WearRoutes.TOURIST_COUNTER) {
         TouristCounterScreen()
     }
+    composable(WearRoutes.TOURIST_SPOTS) {
+        TouristSpotsScreen()
+    }
 }
 
 /** S4186: the Tourist route body, held apart so [miniAppRoutes] stays under the length ceiling. */
@@ -1772,5 +1794,6 @@ private fun TouristRoute(navController: NavHostController) {
             navigateGuarded(navController, WearRoutes.STOPWATCH)
         },
         onLaunchCounter = { navigateGuarded(navController, WearRoutes.TOURIST_COUNTER) },
+        onOpenSpots = { navigateGuarded(navController, WearRoutes.TOURIST_SPOTS) },
     )
 }

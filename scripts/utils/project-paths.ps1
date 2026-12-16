@@ -107,7 +107,7 @@ function Get-SiblingPath {
     Join-Path (Split-Path -Parent (Get-ProjectRoot)) $Name
 }
 
-# S4959: the release ledger (docs/releases/) is gitignored, so each checkout holds its own copy. The
+# S4959: the release ledger (dev/releases/) is gitignored, so each checkout holds its own copy. The
 # release publishers run in the release worktree, and the 2.61.1250.223 rows landed there and never
 # reached the development checkout. Every ledger write goes to the main worktree instead.
 function Get-MainWorktreeRoot {

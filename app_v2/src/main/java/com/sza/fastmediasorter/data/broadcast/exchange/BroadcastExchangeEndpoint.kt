@@ -14,8 +14,14 @@ import java.security.MessageDigest
  */
 sealed interface BroadcastExchangeEndpoint {
 
+    /** Effective latency budget in milliseconds (`LIVE-BROADCAST` 1.7 item V). */
+    val targetLatencyMs: Long
+
     /** A direct LAN endpoint (`HTTP` or `RTSP`), played as it is. */
-    data class Lan(val url: String) : BroadcastExchangeEndpoint
+    data class Lan(
+        val url: String,
+        override val targetLatencyMs: Long = BroadcastExchangeEndpoints.defaultLanTargetLatencyMs(url),
+    ) : BroadcastExchangeEndpoint
 
     /** The fan-out relay: `https://<publicEndpoint>/v2/b/<broadcastId>/stream`. */
     data class Relay(
@@ -25,6 +31,7 @@ sealed interface BroadcastExchangeEndpoint {
         val certFingerprint: String?,
         /** 27 item DK: the group key of a sealed relay (base64url), played only through the opening proxy. */
         val groupKey: String? = null,
+        override val targetLatencyMs: Long = BroadcastExchangeEndpoints.DEFAULT_RELAY_TARGET_LATENCY_MS,
     ) : BroadcastExchangeEndpoint {
         // A group key opens the broadcast: never printed.
         override fun toString(): String = "Relay(server=$server, sealed=${groupKey != null})"
@@ -39,6 +46,7 @@ sealed interface BroadcastExchangeEndpoint {
         val certFingerprint: String?,
         /** 27 item DM: the `SHA256:` pin of the tunnel's own leaf, checked inside the server's TLS; null when clear. */
         val tunnelPin: String? = null,
+        override val targetLatencyMs: Long = BroadcastExchangeEndpoints.DEFAULT_TUNNEL_TARGET_LATENCY_MS,
     ) : BroadcastExchangeEndpoint {
         // The pin names the tunnel's certificate and an inner url may carry a LAN address: neither is printed.
         override fun toString(): String = "Tunnel(server=$server, pinned=${tunnelPin != null})"
@@ -62,6 +70,18 @@ object BroadcastExchangeEndpoints {
     const val TRANSPORT_RELAY = "RELAY"
     const val TRANSPORT_TUNNEL = "TUNNEL"
     const val LOOPBACK_HOST = "127.0.0.1"
+    const val DEFAULT_RTSP_TARGET_LATENCY_MS = 200L
+    const val DEFAULT_HTTP_TARGET_LATENCY_MS = 1_000L
+    const val DEFAULT_RELAY_TARGET_LATENCY_MS = 2_000L
+    const val DEFAULT_TUNNEL_TARGET_LATENCY_MS = 2_000L
+
+    /** Default target latency for a LAN endpoint omitting `targetLatencyMs` (`LIVE-BROADCAST` 1.7 item V). */
+    fun defaultLanTargetLatencyMs(url: String): Long =
+        if (url.trim().startsWith("rtsp://", ignoreCase = true)) {
+            DEFAULT_RTSP_TARGET_LATENCY_MS
+        } else {
+            DEFAULT_HTTP_TARGET_LATENCY_MS
+        }
 
     /** LIVE-BROADCAST item J: the host a `TUNNEL.inner` stands on when the producer has no LAN address. */
     const val DOCUMENTATION_HOST = "192.0.2.1"
@@ -138,17 +158,18 @@ object BroadcastExchangeEndpoints {
     fun parse(dto: BroadcastEndpointDto): BroadcastExchangeEndpoint? {
         val fingerprint = dto.certFingerprint?.trim()?.takeIf { it.isNotEmpty() }
         val seal = dto.seal
+        val explicitLatencyMs = dto.targetLatencyMs?.takeIf { it > 0L }
         val groupKey = seal?.key?.takeIf { key ->
             runCatching { E2eBytes.fromB64url(key) }.getOrNull()?.size == E2eRelayRecords.GROUP_KEY_LENGTH
         }
         val tunnelPin = seal?.pin?.trim()?.takeIf { it.isNotEmpty() }
         return when (dto.transport.trim().uppercase()) {
             TRANSPORT_HTTP, TRANSPORT_RTSP ->
-                dto.url.trim().takeIf { seal == null }?.let(::parseLan)
-            TRANSPORT_RELAY -> parseRelay(dto.url.trim(), fingerprint)
+                dto.url.trim().takeIf { seal == null }?.let { url -> parseLan(url, explicitLatencyMs) }
+            TRANSPORT_RELAY -> parseRelay(dto.url.trim(), fingerprint, explicitLatencyMs)
                 ?.takeIf { seal?.isKnown == true && groupKey != null }
                 ?.copy(groupKey = groupKey)
-            TRANSPORT_TUNNEL -> parseTunnel(dto.url.trim(), dto.inner?.trim(), fingerprint)
+            TRANSPORT_TUNNEL -> parseTunnel(dto.url.trim(), dto.inner?.trim(), fingerprint, explicitLatencyMs)
                 ?.takeIf { seal?.isKnown == true && tunnelPin != null }
                 ?.copy(tunnelPin = tunnelPin)
             else -> null
@@ -163,22 +184,41 @@ object BroadcastExchangeEndpoints {
             (path.startsWith(RELAY_PATH_PREFIX) && path.endsWith(RELAY_PATH_SUFFIX))
     }
 
-    private fun parseLan(url: String): BroadcastExchangeEndpoint.Lan? {
-        val uri = uriOrNull(url.trim()) ?: return null
-        return url.trim().takeIf { uri.scheme?.lowercase() in setOf("http", "https", "rtsp") && !isExchangeUrl(it) }
-            ?.let(BroadcastExchangeEndpoint::Lan)
+    private fun parseLan(url: String, explicitLatencyMs: Long? = null): BroadcastExchangeEndpoint.Lan? {
+        val trimmed = url.trim()
+        val uri = uriOrNull(trimmed) ?: return null
+        return trimmed.takeIf { uri.scheme?.lowercase() in setOf("http", "https", "rtsp") && !isExchangeUrl(it) }
+            ?.let { BroadcastExchangeEndpoint.Lan(it, explicitLatencyMs ?: defaultLanTargetLatencyMs(it)) }
     }
-    private fun parseRelay(url: String, fingerprint: String?): BroadcastExchangeEndpoint.Relay? {
+
+    private fun parseRelay(
+        url: String,
+        fingerprint: String?,
+        explicitLatencyMs: Long? = null,
+    ): BroadcastExchangeEndpoint.Relay? {
         val uri = uriOrNull(url)?.takeIf { it.scheme.equals(SCHEME_HTTPS, ignoreCase = true) }
         val server = uri?.let(::serverOf) ?: return null
         val broadcastId = uri.rawPath.orEmpty()
             .takeIf { it.startsWith(RELAY_PATH_PREFIX) && it.endsWith(RELAY_PATH_SUFFIX) }
             ?.removePrefix(RELAY_PATH_PREFIX)?.removeSuffix(RELAY_PATH_SUFFIX)
             ?.takeIf { it.isNotEmpty() && !it.contains('/') }
-        return broadcastId?.let { BroadcastExchangeEndpoint.Relay(url, server, it, fingerprint) }
+        return broadcastId?.let {
+            BroadcastExchangeEndpoint.Relay(
+                url = url,
+                server = server,
+                broadcastId = it,
+                certFingerprint = fingerprint,
+                targetLatencyMs = explicitLatencyMs ?: DEFAULT_RELAY_TARGET_LATENCY_MS,
+            )
+        }
     }
 
-    private fun parseTunnel(url: String, inner: String?, fingerprint: String?): BroadcastExchangeEndpoint.Tunnel? {
+    private fun parseTunnel(
+        url: String,
+        inner: String?,
+        fingerprint: String?,
+        explicitLatencyMs: Long? = null,
+    ): BroadcastExchangeEndpoint.Tunnel? {
         val uri = uriOrNull(url)?.takeIf { it.scheme.equals(SCHEME_FMSX, ignoreCase = true) }
         val server = uri?.let(::serverOf) ?: return null
         val segments = uri.rawPath.orEmpty().trim('/').split('/')
@@ -187,7 +227,14 @@ object BroadcastExchangeEndpoints {
             segments[1].isNotEmpty() && segments[2].lowercase() in TUNNEL_SCHEMES &&
             !inner.isNullOrEmpty() && uriOrNull(inner)?.scheme != null
         return if (valid) {
-            BroadcastExchangeEndpoint.Tunnel(server, segments[1], segments[2].lowercase(), inner.orEmpty(), fingerprint)
+            BroadcastExchangeEndpoint.Tunnel(
+                server = server,
+                broadcastId = segments[1],
+                scheme = segments[2].lowercase(),
+                inner = inner.orEmpty(),
+                certFingerprint = fingerprint,
+                targetLatencyMs = explicitLatencyMs ?: DEFAULT_TUNNEL_TARGET_LATENCY_MS,
+            )
         } else {
             null
         }

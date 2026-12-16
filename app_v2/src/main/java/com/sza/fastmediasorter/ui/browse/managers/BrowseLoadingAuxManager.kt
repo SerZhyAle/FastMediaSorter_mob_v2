@@ -90,6 +90,12 @@ class BrowseLoadingAuxManager(
             setLoading(false)
             return
         }
+        if (BrowseFriendlyErrorResolver.isPinRefused(e)) {
+            Timber.i("BrowseLoadingAuxManager: resource PIN refused for resource %d", resource.id)
+            sendEvent(BrowseEvent.RequestResourcePin(resource.id, resource.name))
+            setLoading(false)
+            return
+        }
         // ConnectionThrottle cancellation: video player is active
         if (e is java.util.concurrent.CancellationException &&
             e.message?.contains("Video player priority", ignoreCase = true) == true
@@ -160,8 +166,9 @@ class BrowseLoadingAuxManager(
         // failure it states the opposite of what just happened and ignores the app locale.
         val message = companionConnectGuidance(resource, e) ?: getFriendlyBrowseErrorMessage(e)
         val exchangeResourceId = resource.exchangeResourceId
-        // S4231: a resource of another own device gets the last channel offered once every live path failed.
-        val event = if (exchangeResourceId != null) {
+        // S4231: a resource of another own device gets the last channel offered once every live path failed,
+        // except when another computer answered with a mismatched host key (security refusal, not unreachable).
+        val event = if (exchangeResourceId != null && !BrowseFriendlyErrorResolver.isHostKeyChanged(e)) {
             BrowseEvent.OfferDriveChannel(message, exchangeResourceId, resource.path, resource.name)
         } else {
             BrowseEvent.ShowError(message = message, details = details, exception = e)
@@ -171,11 +178,14 @@ class BrowseLoadingAuxManager(
     }
 
     /** A lost sub-folder is an ordinary deleted folder; only a lost root takes the whole resource down. */
-    private fun isSourceUnreachable(resource: MediaResource, e: Throwable): Boolean {
-        if (e is FolderUnavailableException) return e.path.trimEnd('/') == resource.path.trimEnd('/')
-        val message = e.message.orEmpty()
-        return listOf("Connection", "Network", "Authentication", "timed out", "unreachable")
-            .any { message.contains(it, ignoreCase = true) }
+    private fun isSourceUnreachable(resource: MediaResource, e: Throwable): Boolean = when {
+        BrowseFriendlyErrorResolver.isHostKeyChanged(e) -> false
+        e is FolderUnavailableException -> e.path.trimEnd('/') == resource.path.trimEnd('/')
+        else -> {
+            val message = e.message.orEmpty()
+            listOf("Connection", "Network", "Authentication", "timed out", "unreachable")
+                .any { message.contains(it, ignoreCase = true) }
+        }
     }
 
     /**
@@ -227,8 +237,13 @@ class BrowseLoadingAuxManager(
      * find the PC's new address - the generic text alone once kept an owner waiting a month for a reconnect.
      */
     private fun companionGuidance(resource: MediaResource): String {
+        val headlineRes = if (resource.isPcCompanionOrigin) {
+            R.string.error_companion_unreachable
+        } else {
+            R.string.error_shared_device_unreachable
+        }
         val dead = getDeadCompanionRecoveryChannels(resource)
-        val lines = listOf(context.getString(R.string.error_companion_unreachable)) +
+        val lines = listOf(context.getString(headlineRes)) +
             dead.map { channel ->
                 when (channel) {
                     CompanionRecoveryChannel.LOCAL_NETWORK ->

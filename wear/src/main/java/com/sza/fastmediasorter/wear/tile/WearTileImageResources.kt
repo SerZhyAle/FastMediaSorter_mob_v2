@@ -22,4 +22,7 @@ fun WearLaunchTarget.clickId(): String = when (this) {
     is WearLaunchTarget.Open -> "open_target"
     is WearLaunchTarget.Pick -> "pick_target_${kind.name}"
     is WearLaunchTarget.File -> "open_file"
+    is WearLaunchTarget.NetworkFile -> "open_network_file"
+    is WearLaunchTarget.LocalFile -> "open_local_file"
+    is WearLaunchTarget.TouristFocus -> "open_tourist_${metric.name}"
 }

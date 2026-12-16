@@ -3,12 +3,15 @@ package com.sza.fastmediasorter.domain.usecase
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.MediaStoreLocalDestinationWriter
 import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.stats.CaptureKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
@@ -19,6 +22,7 @@ import com.sza.fastmediasorter.util.ScreenshotDestinationPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -38,6 +42,7 @@ class SaveScreenshotUseCase @Inject constructor(
             val fileName: String,
             val destinationLabel: String,
             val savedUri: Uri?,
+            val savedPath: String,
             // Non-null when the screenshot was redirected to a local folder because the selected
             // network resource was unreachable; the caller turns this into a user notification.
             val fallbackReason: SaveFallbackReason? = null
@@ -118,7 +123,15 @@ class SaveScreenshotUseCase @Inject constructor(
                             "${context.packageName}.fileprovider",
                             File(resource.path, copy.file.name)
                         )
-                    }.getOrNull()
+                    }.getOrNull(),
+                    savedPath = if (
+                        resource.type == ResourceType.LOCAL &&
+                        !resource.path.startsWith(CONTENT_URI_PREFIX)
+                    ) {
+                        File(resource.path, copy.file.name).absolutePath
+                    } else {
+                        "${resource.path.trimEnd('/')}/${copy.file.name}"
+                    }
                 )
             }
             is FileOperationResult.Failure ->
@@ -163,15 +176,59 @@ class SaveScreenshotUseCase @Inject constructor(
         return sink.commit()
             .fold(
                 onSuccess = { committedUriString ->
+                    val committedUri = Uri.parse(committedUriString)
+                    val resolved = resolveCommittedPublicLocation(committedUri, folder, finalName)
                     SaveResult.Success(
-                        fileName = finalName,
+                        fileName = resolved.fileName,
                         destinationLabel = publicFolderLabel(target.relativePath),
-                        savedUri = Uri.parse(committedUriString),
+                        savedUri = committedUri,
+                        savedPath = resolved.absolutePath,
                         fallbackReason = target.fallbackReason
                     )
                 },
                 onFailure = { SaveResult.Failure(it) }
             )
+    }
+
+    /**
+     * Reads back the committed MediaStore display name and relative path on API 29+ so the
+     * reported filesystem path matches the actual file even if MediaStore appended a collision
+     * suffix; falls back to the pre-computed external-storage path on pre-Q or query failure.
+     */
+    private fun resolveCommittedPublicLocation(
+        committedUri: Uri,
+        fallbackFolder: File,
+        fallbackName: String
+    ): CommittedPublicLocation {
+        val fallback = CommittedPublicLocation(
+            fileName = fallbackName,
+            absolutePath = File(fallbackFolder, fallbackName).absolutePath
+        )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || committedUri.scheme != CONTENT_SCHEME) {
+            return fallback
+        }
+        val projection = arrayOf(
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.RELATIVE_PATH
+        )
+        val queried = runCatching {
+            context.contentResolver.query(committedUri, projection, null, null, null)?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                val name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: return@use null
+                val relPath = cursor.getString(1)?.trim('/')?.takeIf { it.isNotBlank() }
+                    ?: return@use null
+                CommittedPublicLocation(
+                    fileName = name,
+                    absolutePath = File(
+                        File(Environment.getExternalStorageDirectory(), relPath),
+                        name
+                    ).absolutePath
+                )
+            }
+        }.onFailure {
+            Timber.w(it, "SaveScreenshotUseCase: committed path read-back failed for %s", committedUri)
+        }.getOrNull()
+        return queried ?: fallback
     }
 
     private fun publicFolderLabel(relativePath: String): String {
@@ -182,8 +239,15 @@ class SaveScreenshotUseCase @Inject constructor(
         return normalized.substringAfterLast('/').ifBlank { "Screenshots" }
     }
 
+    private data class CommittedPublicLocation(
+        val fileName: String,
+        val absolutePath: String
+    )
+
     companion object {
         private const val TEMP_DIR_NAME = "screenshot_capture"
         private const val PNG_MIME_TYPE = "image/png"
+        private const val CONTENT_URI_PREFIX = "content://"
+        private const val CONTENT_SCHEME = "content"
     }
 }

@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">पैनल पर छिपाएँ / बाहर निकलें</string>
     <string name="vr_legend_action_panel_buttons">बटनों के समान ही दो क्रियाएँ</string>
     <string name="vr_legend_footer">आगे बढ़ने के लिए ट्रिगर दबाएँ। पैनल पर मौजूद HELP बटन इसे दोबारा दिखाएगा।</string>
+    <string name="vr_browse_grid">ग्रिड</string>
+    <string name="vr_browse_open_failed">यह फ़ाइल VR में नहीं खुल सकी। कोई दूसरी टाइल चुनें या इसे फ़्लैट प्लेयर में खोलें।</string>
 </resources>

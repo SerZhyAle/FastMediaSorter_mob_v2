@@ -54,18 +54,18 @@ private val UPLOAD_MAX_ATTEMPTS = UPLOAD_RETRY_DELAYS_MS.size + 1
 
 /**
  * S5258: the upload round trip is the whole per-file cost of a local-to-cloud move, so multi-file
- * batches upload this many files at once. Kept small: research 03 measured the provider client
- * stateless per call, and the bound keeps request pressure far below the provider's per-user quota.
+ * batches upload this many files at once. Kept small to hold request pressure far below the
+ * provider's per-user quota. FMSAND-5674: each upload resolves its own account client, so uploads
+ * in different accounts run side by side without sharing a session.
  */
 private const val CLOUD_MOVE_UPLOAD_CONCURRENCY = 3
 
 /** Copy/move/delete for cloud resources, including local SAF folders. */
 @Singleton
+@Suppress("LongParameterList")
 class CloudFileOperationHandler @Inject constructor(
     @ApplicationContext context: Context,
-    private val googleDriveClient: GoogleDriveRestClient,
-    private val dropboxClient: DropboxClient,
-    private val oneDriveClient: OneDriveRestClient,
+    private val cloudOperationStrategy: CloudOperationStrategy,
     private val smbClient: SmbClient,
     private val sftpClient: SftpClient,
     private val ftpClient: FtpClient,
@@ -97,7 +97,7 @@ class CloudFileOperationHandler @Inject constructor(
     )
 
     private val cloudStrategy: FileOperationStrategy = AtomicFileOperationStrategy(
-        CloudOperationStrategy(context, googleDriveClient, dropboxClient, oneDriveClient, stagingDir, stagingRegistry, destinationClassifier, destinationWriter),
+        cloudOperationStrategy,
         destinationClassifier = destinationClassifier,
         enableAtomic = true
     )
@@ -154,7 +154,7 @@ class CloudFileOperationHandler @Inject constructor(
         if (cloudPathParser.isCloudPath(destinationPath)) {
             val destInfo = cloudPathParser.parseCloudPath(destinationPath)
             if (destInfo != null) {
-                checkAuthenticationRequired(destInfo.provider)?.let { return@withContext it }
+                checkAuthenticationRequired(destInfo)?.let { return@withContext it }
             }
 
             // Handle Upload (Any -> Cloud)
@@ -197,7 +197,7 @@ class CloudFileOperationHandler @Inject constructor(
         if (firstSource != null && cloudPathParser.isCloudPath(firstSource.path)) {
             val sourceInfo = cloudPathParser.parseCloudPath(firstSource.path)
             if (sourceInfo != null) {
-                checkAuthenticationRequired(sourceInfo.provider)?.let { return@withContext it }
+                checkAuthenticationRequired(sourceInfo)?.let { return@withContext it }
             }
 
             // Handle Download (Cloud -> Any)
@@ -256,7 +256,7 @@ class CloudFileOperationHandler @Inject constructor(
         if (cloudPathParser.isCloudPath(destinationPath)) {
             val destInfo = cloudPathParser.parseCloudPath(destinationPath)
             if (destInfo != null) {
-                checkAuthenticationRequired(destInfo.provider)?.let { return@withContext it }
+                checkAuthenticationRequired(destInfo)?.let { return@withContext it }
             }
 
             // Handle Move to Cloud (Upload + Delete Source)
@@ -395,7 +395,7 @@ class CloudFileOperationHandler @Inject constructor(
         if (firstSource != null && cloudPathParser.isCloudPath(firstSource.path)) {
             val sourceInfo = cloudPathParser.parseCloudPath(firstSource.path)
             if (sourceInfo != null) {
-                checkAuthenticationRequired(sourceInfo.provider)?.let { return@withContext it }
+                checkAuthenticationRequired(sourceInfo)?.let { return@withContext it }
             }
 
             // Handle Move from Cloud (Download + Delete Cloud)
@@ -478,7 +478,7 @@ class CloudFileOperationHandler @Inject constructor(
                 return@withContext FileOperationResult.Failure("Invalid cloud path: $cloudPath")
             }
 
-            val result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
+            val result = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
                 // Check if file with new name already exists
                 when (val existsResult = client.fileExists(operation.newName, pathInfo.folderId ?: "root")) {
                     // S5196: a check the provider did not answer refuses the rename, like a taken name.
@@ -495,7 +495,7 @@ class CloudFileOperationHandler @Inject constructor(
 
             when (result) {
                 is CloudResult.Success -> {
-                    val newPath = "cloud://${pathInfo.provider}/${result.data.path}"
+                    val newPath = CloudLocations.format(pathInfo.provider, pathInfo.accountKey, result.data.path)
                     Timber.i("Cloud executeRename: SUCCESS - renamed to $newPath")
                     FileOperationResult.Success(1, operation, listOf(newPath))
                 }
@@ -532,7 +532,7 @@ class CloudFileOperationHandler @Inject constructor(
                 if (isCloud) {
                     val info = cloudPathParser.parseCloudPath(filePath)
                     if (info != null) {
-                        checkAuthenticationRequired(info.provider)?.let { return@withContext it }
+                        checkAuthenticationRequired(info)?.let { return@withContext it }
                     }
                     if (deleteFromCloud(filePath)) {
                         deletedPaths.add(filePath)
@@ -799,8 +799,8 @@ class CloudFileOperationHandler @Inject constructor(
         val mimeType = getMimeType(fileName)
         var result: CloudResult<CloudFile>? = null
         for (attempt in 1..UPLOAD_MAX_ATTEMPTS) {
-            result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
-                val resourceKey = "cloud://${pathInfo.provider}"
+            result = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
+                val resourceKey = "cloud://" + CloudLocations.authorityOf(pathInfo.provider.name, pathInfo.accountKey)
                 val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
                 java.io.BufferedInputStream(FileInputStream(uploadSource), bufferSize).use { inputStream ->
                     // The adapter's scope waits for every in-flight progress emission before the
@@ -825,7 +825,7 @@ class CloudFileOperationHandler @Inject constructor(
         return when (result) {
             is CloudResult.Success -> {
                 Timber.i("uploadToCloudFromPath: SUCCESS - uploaded $fileName, cloud path=${result.data.path}")
-                "cloud://${pathInfo.provider}/${result.data.path}"
+                CloudLocations.format(pathInfo.provider, pathInfo.accountKey, result.data.path)
             }
             is CloudResult.Error -> {
                 Timber.e("uploadToCloudFromPath: FAILED - ${result.message}")
@@ -871,7 +871,7 @@ class CloudFileOperationHandler @Inject constructor(
 
         // S1361: the stream is opened inside the lambda because executeWithAutoReauth re-invokes it
         // after a token refresh, and a stream opened outside is already exhausted by then.
-        val result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
+        val result = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
             localFile.inputStream().use { inputStream ->
                 client.uploadFile(inputStream, localFile.name, mimeType, pathInfo.folderId, fileSize, null)
             }
@@ -880,7 +880,7 @@ class CloudFileOperationHandler @Inject constructor(
         return when (result) {
             is CloudResult.Success -> {
                 Timber.i("uploadToCloud: SUCCESS - uploaded ${localFile.name}")
-                "cloud://${pathInfo.provider}/${result.data.path}"
+                CloudLocations.format(pathInfo.provider, pathInfo.accountKey, result.data.path)
             }
             is CloudResult.Error -> {
                 Timber.e("uploadToCloud: FAILED - ${result.message}")
@@ -907,17 +907,20 @@ class CloudFileOperationHandler @Inject constructor(
         destPath: String,
         overwrite: Boolean = false
     ): String? = cloudToCloud.moveCloudToCloud(sourcePath, destPath, overwrite)
-    /** Returns AuthenticationRequired result when [provider] needs re-auth; null otherwise. */
-    internal suspend fun checkAuthenticationRequired(provider: CloudProvider): FileOperationResult? =
-        when (cloudAuthHelper.getCloudClientResult(provider)) {
-            is CloudAuthenticationHelper.CloudClientResult.AuthRequired -> {
-                val providerName = provider.name.lowercase().replaceFirstChar { it.uppercase() }
-                FileOperationResult.AuthenticationRequired(
-                    provider = providerName,
-                    message = context.getString(R.string.cloud_auth_required, providerName)
-                )
-            }
-            else -> null
+
+    /**
+     * Returns AuthenticationRequired result when the account [info] runs in needs a sign-in; null
+     * otherwise. FMSAND-5674: the check is made for that account, not for the provider's live one.
+     */
+    internal suspend fun checkAuthenticationRequired(info: CloudPathParser.CloudPathInfo): FileOperationResult? =
+        if (cloudAuthHelper.getCloudClient(info) != null) {
+            null
+        } else {
+            val providerName = info.provider.name.lowercase().replaceFirstChar { it.uppercase() }
+            FileOperationResult.AuthenticationRequired(
+                provider = providerName,
+                message = context.getString(R.string.cloud_auth_required, providerName)
+            )
         }
 
     private fun getMimeType(fileName: String): String = CloudFileOperationPathUtils.getMimeType(fileName)

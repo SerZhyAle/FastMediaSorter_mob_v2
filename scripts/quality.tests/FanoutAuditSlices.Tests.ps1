@@ -115,7 +115,8 @@ function Read-Journal {
     return @(Get-Content -LiteralPath $journal | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
 }
 
-function Get-SpecFiles { return @(Get-ChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter 'S*_audit-slice-*.md' -File | Sort-Object Name) }
+# Any id shape: the fixture allocates ids through the live grammar, which is FMSAND-#### now.
+function Get-SpecFiles { return @(Get-ChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter '*_audit-slice-*.md' -File | Sort-Object Name) }
 
 try {
     Test-Case '-WhatIf prints one plan line per slice and writes nothing' {

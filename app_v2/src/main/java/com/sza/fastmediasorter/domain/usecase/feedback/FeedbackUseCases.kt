@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
+import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
@@ -46,8 +47,9 @@ class ObserveFeedbackFoldersUseCase @Inject constructor(
         val selected = settings.getSettings()
             .map { it.feedbackInboxResourceId to it.feedbackDirectChannel }
             .distinctUntilChanged()
-        return combine(allResources, selected, inbox.outbox, ticketChannel.available) {
-                all, selection, outbox, directAvailable ->
+        return combine(allResources, selected, inbox.outbox, ticketChannel.status) {
+                all, selection, outbox, directStatus ->
+            val directAvailable = directStatus is TicketDirectChannelStatus.Ready
             val folders = if (networkSupported) {
                 all.filter(::isWritableFolder)
                     .sortedWith(compareBy<MediaResource>({ it.exchangeAccount == null }, { it.name.lowercase() }))
@@ -77,8 +79,14 @@ class ObserveFeedbackFoldersUseCase @Inject constructor(
                 directAvailable = directAvailable,
                 directSelected = directSelected,
                 lastPacket = lastPacket,
+                directStatus = directStatus,
             )
         }
+    }
+
+    /** Re-queries the exchange directory so an open form reflects newly enabled receivers. */
+    suspend fun refreshDirectStatus() {
+        ticketChannel.refreshStatus()
     }
 
     private fun isWritableFolder(resource: MediaResource): Boolean =

@@ -26,6 +26,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Про застосунок |
 | <img src="icons/svg/ic_quick_launch.svg" alt="ic_quick_launch" width="24" height="24"> | Панель швидкого доступу |
 | <img src="icons/svg/ic_screen_rotation.svg" alt="ic_screen_rotation" width="24" height="24"> | Автообертання |
+| <img src="icons/svg/ic_sort.svg" alt="ic_sort" width="24" height="24"> | Правила автосортування |
 | <img src="icons/svg/ic_battery.svg" alt="ic_battery" width="24" height="24"> | Батарея |
 | <img src="icons/svg/ic_battery.svg" alt="ic_battery" width="24" height="24"> | Економія заряду |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Чорний екран |
@@ -73,6 +74,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_wifi_tethering.svg" alt="ic_wifi_tethering" width="24" height="24"> | Точка доступу |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | Створити тікет |
 | <img src="icons/svg/ic_tourist.svg" alt="ic_tourist" width="24" height="24"> | Турист |
+| <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Пошук файлів |
 | <img src="icons/svg/ic_lock.svg" alt="ic_lock" width="24" height="24"> | VPN |
 | <img src="icons/svg/ic_watch_listen.svg" alt="ic_watch_listen" width="24" height="24"> | Слухати годинник |
 | <img src="icons/svg/ic_watch_listen_record.svg" alt="ic_watch_listen_record" width="24" height="24"> | Запис з годинника |
@@ -106,7 +108,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Диктофон |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Переклад, оцифрування (OCR) |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Інтерфейс і команди плеєра |
-| <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Віддалені ресурси (SMB/(S)FTP/Хмара) |
+| <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Віддалені ресурси |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | Видалення файлів, кошик |
 | <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Заплановані операції за розкладом |
 | <img src="icons/svg/ic_gesture.svg" alt="ic_gesture" width="24" height="24"> | Жести з країв екрана |
@@ -147,6 +149,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_check.svg" alt="ic_check" width="24" height="24"> | Підтверджувати видалення |
 | <img src="icons/svg/ic_hotkeys.svg" alt="ic_hotkeys" width="24" height="24"> | Керування та клавіші |
 | <img src="icons/svg/ic_crop.svg" alt="ic_crop" width="24" height="24"> | Обрізати зображення на весь екран |
+| <img src="icons/svg/ic_tune.svg" alt="ic_tune" width="24" height="24"> | Налаштувати плитки |
 | <img src="icons/svg/ic_profile_personal_smartphone.svg" alt="ic_profile_personal_smartphone" width="24" height="24"> | Профіль пристрою |
 | <img src="icons/svg/ic_animation.svg" alt="ic_animation" width="24" height="24"> | Вимкнути анімацію |
 | <img src="icons/svg/ic_color_palette.svg" alt="ic_color_palette" width="24" height="24"> | Динамічний фон |
@@ -206,7 +209,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Шукати тільки по Wi-Fi |
 | <img src="icons/svg/ic_cloud.svg" alt="ic_cloud" width="24" height="24"> | Доступ через Google Drive |
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Сервер обміну |
-| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | SFTP-сервер |
+| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Ділитися теками з телефона |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Показувати кнопку «Чорний екран» |
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Показувати панель команд за замовчуванням |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Показувати панель плеєра |
@@ -240,6 +243,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_repeat_one.svg" alt="ic_repeat_one" width="24" height="24"> | Повтор A-B |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Чорний екран |
 | <img src="icons/svg/ic_cast.svg" alt="ic_cast" width="24" height="24"> | Вивести на екран.. |
+| <img src="icons/svg/ic_compare_photos.svg" alt="ic_compare_photos" width="24" height="24"> | Порівняти з наступним |
 | <img src="icons/svg/ic_compress.svg" alt="ic_compress" width="24" height="24"> | Стиснута копія |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Копіювати в буфер |
 | <img src="icons/svg/ic_crop.svg" alt="ic_crop" width="24" height="24"> | Обрізати |
@@ -302,6 +306,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перекласти |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перекласти |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перекласти |
+| <img src="icons/svg/ic_trim_clip.svg" alt="ic_trim_clip" width="24" height="24"> | Обрізати кліп |
 | <img src="icons/svg/ic_undo.svg" alt="ic_undo" width="24" height="24"> | Скасувати |
 
 ## Надіслати до..

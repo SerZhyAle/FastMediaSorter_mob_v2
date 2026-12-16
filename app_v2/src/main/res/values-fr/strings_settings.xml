@@ -277,9 +277,9 @@
     <string name="setting_mic_recording_destination_default_recordings">Par défaut : dossier Enregistrements (Musique sous Android 11 et versions antérieures)</string>
     <string name="setting_screen_recording_destination_default_movies">Par défaut : dossier Films</string>
     <string name="drive_channel_enabled_title">Fichiers via Google Drive</string>
-    <string name="drive_channel_enabled_subtitle">Envoyez et recevez des fichiers entre vos propres appareils via votre Google Drive et annoncez-leur vos diffusions, sans le serveur d\'échange</string>
+    <string name="drive_channel_enabled_subtitle">Envoyez et recevez des fichiers, annoncez vos diffusions et contrôlez vos propres appareils via votre Google Drive, sans le serveur d\'échange</string>
     <string name="drive_channel_background_title">Vérifier via Google Drive en arrière-plan</string>
-    <string name="drive_channel_background_subtitle">Toutes les 15 minutes, pour que vos autres appareils puissent ouvrir les dossiers partagés de ce téléphone lorsque l\'application est fermée</string>
+    <string name="drive_channel_background_subtitle">Toutes les 15 minutes, pour que vos autres appareils puissent ouvrir les dossiers partagés de ce téléphone ou envoyer des commandes lorsque l\'application est fermée</string>
     <string name="drive_channel_row_from">De %1$s</string>
     <string name="drive_channel_row_for_device">Pour %1$s</string>
     <string name="drive_channel_row_for_any">Pour n\'importe lequel de mes appareils</string>

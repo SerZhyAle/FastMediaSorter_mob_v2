@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.usecase
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.LauncherAllAppsSwipeAction
 import com.sza.fastmediasorter.domain.model.LauncherDesktopSwipeAction
+import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
 
 /**
  * S2648: reads and writes the eight settings groups [BackupSettings] carries beside its flat fields.
@@ -82,7 +83,12 @@ internal object BackupSettingsGroupMapper {
             wallpaperParticleDensity = launcher.wallpaperParticleDensity,
             showScreenNumber = launcher.showScreenNumber,
             taskbarRows = launcher.taskbarRows,
-            keepScreenOnWhileCharging = launcher.keepScreenOnWhileCharging
+            keepScreenOnWhileCharging = launcher.keepScreenOnWhileCharging,
+            offerIncomingLinksOnDesktop = launcher.offerIncomingLinksOnDesktop,
+            taskbarPlacementLandscape = launcher.taskbarPlacementLandscape,
+            captionSize = launcher.captionSize,
+            singleLineCaptions = launcher.singleLineCaptions,
+            strongFocusFrame = launcher.strongFocusFrame
         )
     }
 
@@ -321,10 +327,25 @@ internal object BackupSettingsGroupMapper {
                     )
                     ?: current.taskbarRows,
                 keepScreenOnWhileCharging = backup.keepScreenOnWhileCharging
-                    ?: current.keepScreenOnWhileCharging
-            )
+                    ?: current.keepScreenOnWhileCharging,
+                offerIncomingLinksOnDesktop = backup.offerIncomingLinksOnDesktop
+                    ?: current.offerIncomingLinksOnDesktop,
+                taskbarPlacementLandscape = backup.taskbarPlacementLandscape
+                    ?.takeIf { it in AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS }
+                    ?: current.taskbarPlacementLandscape
+            ).applyLauncherLookExtra(backup)
         )
     }
+
+    private fun LauncherSettings.applyLauncherLookExtra(
+        backup: BackupSettings.LauncherExtra,
+    ): LauncherSettings = copy(
+        captionSize = backup.captionSize
+            ?.takeIf { it in AppSettings.LAUNCHER_CAPTION_SIZE_OPTIONS }
+            ?: captionSize,
+        singleLineCaptions = backup.singleLineCaptions ?: singleLineCaptions,
+        strongFocusFrame = backup.strongFocusFrame ?: strongFocusFrame
+    )
 
     private fun AppSettings.applyCapture(backup: BackupSettings.Capture?): AppSettings {
         if (backup == null) return this

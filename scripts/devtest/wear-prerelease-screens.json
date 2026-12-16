@@ -447,6 +447,11 @@
       "note": "S4185: reached only from its tile on TouristScreen, so the flavor gate that withholds the parent above withholds this one with it."
     },
     {
+      "screen": "TouristSpotsScreen",
+      "reason": "absent-from-this-flavor",
+      "note": "FMSAND-5665: reached only from the Waypoint hero on TouristScreen, so the flavor gate that withholds the parent above withholds this one with it."
+    },
+    {
       "screen": "MotionHistoryScreen",
       "reason": "absent-from-this-flavor",
       "note": "S2995, same gate as MotionMonitorScreen above: this screen is reached only from it, so withholding the parent from the store build withholds this one with it. Classified here rather than under needs-seeded-content because the flavor decides it first - a seeded history would still have no route into the standard build."
@@ -589,6 +594,11 @@
       "screen": "WearRefineMenuScreen",
       "reason": "not-a-destination",
       "note": "Nested composable inside the browse and phone-resource screens."
+    },
+    {
+      "screen": "WearTicketScreen",
+      "reason": "absent-from-this-flavor",
+      "note": "FMSAND-5642: debug-only watch ticket composer gated by WearDebugToolsGate; absent from release builds swept by the pre-release walk."
     }
   ]
 }

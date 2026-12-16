@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.ui.apps
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.wear.domain.capability.WearDebugToolsGate
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.catalog.WearAppCatalog
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
@@ -23,13 +24,14 @@ private const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
 @HiltViewModel
 class AppsViewModel @Inject constructor(
     preferencesRepository: WearPreferencesRepository,
-    capabilities: WearRestrictedCapabilities
+    capabilities: WearRestrictedCapabilities,
+    debugToolsGate: WearDebugToolsGate,
 ) : ViewModel() {
 
     val uiState: StateFlow<AppsUiState> = preferencesRepository.viewMode
         .map { viewMode ->
             AppsUiState(
-                apps = WearAppCatalog.apps(capabilities),
+                apps = WearAppCatalog.apps(capabilities, debugToolsGate.offersTicketComposer),
                 viewMode = viewMode
             )
         }

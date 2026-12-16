@@ -135,6 +135,9 @@ object ExchangeDirectoryRules {
         val driveResources = drive?.resources.orEmpty().associateBy(SftpRendezvousResource::resourceId)
         val driveDevices = drive?.devices.orEmpty().associateBy(SftpRendezvousDevice::deviceId)
         val serverResourceIds = servers.flatMapTo(HashSet()) { it.resources.map(SftpRendezvousResource::resourceId) }
+        val serverResourceIdentities = servers.flatMapTo(HashSet()) { source ->
+            source.resources.mapNotNull(::resourceIdentity)
+        }
         val serverDeviceIds = servers.flatMapTo(HashSet()) { it.devices.map(SftpRendezvousDevice::deviceId) }
         val merged = servers.map { source ->
             source.copy(
@@ -142,14 +145,26 @@ object ExchangeDirectoryRules {
                     later(it, driveDevices[it.deviceId], SftpRendezvousDevice::updatedAtMs)
                 },
                 resources = source.resources.map {
-                    later(it, driveResources[it.resourceId], SftpRendezvousResource::updatedAtMs)
+                    laterResource(it, driveResources[it.resourceId])
                 },
             )
         }
-        val driveOnly = drive?.copy(
-            devices = drive.devices.filterNot { it.deviceId in serverDeviceIds },
-            resources = drive.resources.filterNot { it.resourceId in serverResourceIds },
-        )
+        val driveOnly = drive?.let { source ->
+            val absorbedDeviceIds = source.resources
+                .filter { isCoveredByServer(it, serverResourceIds, serverResourceIdentities) }
+                .mapTo(HashSet(), SftpRendezvousResource::deviceId)
+            val keptResources = source.resources.filterNot {
+                isCoveredByServer(it, serverResourceIds, serverResourceIdentities)
+            }
+            val remainingResourceDeviceIds = keptResources.mapTo(HashSet(), SftpRendezvousResource::deviceId)
+            source.copy(
+                devices = source.devices.filterNot {
+                    it.deviceId in serverDeviceIds ||
+                        (it.deviceId in absorbedDeviceIds && it.deviceId !in remainingResourceDeviceIds)
+                },
+                resources = keptResources,
+            )
+        }
         val all = merged + listOfNotNull(driveOnly)
         return ExchangeDirectoryListing(
             devices = all.filter(ExchangeDirectorySource::listed)
@@ -211,4 +226,23 @@ object ExchangeDirectoryRules {
 
     private fun <T> later(held: T, other: T?, updatedAt: (T) -> Long): T =
         if (other != null && updatedAt(other) > updatedAt(held)) other else held
+
+    // Never replace a server record carrying usable access with a newer Drive record that withheld access (item X).
+    private fun laterResource(
+        held: SftpRendezvousResource,
+        other: SftpRendezvousResource?,
+    ): SftpRendezvousResource {
+        if (other == null || other.updatedAtMs <= held.updatedAtMs) return held
+        return if (held.descriptor != null && other.descriptor == null) held else other
+    }
+
+    private fun isCoveredByServer(
+        resource: SftpRendezvousResource,
+        serverResourceIds: Set<String>,
+        serverResourceIdentities: Set<ResourceIdentity>,
+    ): Boolean = resource.resourceId in serverResourceIds ||
+        resourceIdentity(resource)?.let { it in serverResourceIdentities } == true
+
+    private fun resourceIdentity(resource: SftpRendezvousResource): ResourceIdentity? =
+        ResourceIdentity.of(resource.hostKeyFingerprint, resource.root ?: resource.identityRoot)
 }

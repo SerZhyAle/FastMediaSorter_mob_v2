@@ -1,9 +1,12 @@
 package com.sza.fastmediasorter.ui.tourist.helpers
 
+import android.graphics.Typeface
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.databinding.ItemTouristTileBinding
 import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
@@ -30,7 +33,7 @@ class TouristSecondaryTilesAdapter(
      */
     fun updateState(newState: TouristDashboardState) {
         this.state = newState
-        val tiles = TouristTileType.entries.filter { it.isOffered(newState) && it != newState.focusedTile }
+        val tiles = newState.visibleTiles.filter { it.isOffered(newState) && it != newState.focusedTile }
         if (tiles != visibleTiles) {
             val oldSize = visibleTiles.size
             visibleTiles.clear()
@@ -71,6 +74,23 @@ class TouristSecondaryTilesAdapter(
             binding.tvTileLabel.setText(content.labelRes)
             binding.tvTileValue.text = content.value
             binding.tvTileUnit.text = content.unit
+            val subtitle = content.tileSubtitle
+            if (subtitle.isNullOrBlank()) {
+                binding.tvTileSubtitle.visibility = View.GONE
+            } else {
+                binding.tvTileSubtitle.visibility = View.VISIBLE
+                binding.tvTileSubtitle.text = subtitle
+                val colorAttr = if (content.isLowLightCue) {
+                    androidx.appcompat.R.attr.colorError
+                } else {
+                    com.google.android.material.R.attr.colorOnSurfaceVariant
+                }
+                binding.tvTileSubtitle.setTextColor(MaterialColors.getColor(binding.tvTileSubtitle, colorAttr))
+                binding.tvTileSubtitle.setTypeface(
+                    null,
+                    if (content.isLowLightCue) Typeface.BOLD else Typeface.NORMAL,
+                )
+            }
         }
     }
 }

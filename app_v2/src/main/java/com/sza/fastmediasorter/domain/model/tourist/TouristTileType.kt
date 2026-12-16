@@ -24,6 +24,7 @@ enum class TouristTileType(
     ALTITUDE,
     COMPASS,
     COORDINATES,
+    WAYPOINTS,
     SATELLITES,
     STEPS(SensorCapability.STEP_COUNTER),
     TRIP_DISTANCE,

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.remotecontrol
 
 import android.content.Context
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.CommandsRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.StatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.VersionRemoteVerb
@@ -36,9 +37,10 @@ class DecideRemoteCommandUseCaseTest {
             args = listOf(RemoteVerbArg("mode", RemoteArgKind.ENUM, "m", values = listOf("audio", "video"))),
         ),
     )
-    private lateinit var handlers: Set<RemoteVerbHandler>
-    private val decider by lazy {
-        handlers = setOf(
+
+    // Lazy, not lateinit: tests read the specs before their first decide, and `commands` needs the finished set.
+    private val handlers: Set<RemoteVerbHandler> by lazy {
+        setOf(
             safeVerb,
             readVerb,
             deviceVerb,
@@ -46,8 +48,8 @@ class DecideRemoteCommandUseCaseTest {
             VersionRemoteVerb(),
             CommandsRemoteVerb(Provider { handlers }),
         )
-        DecideRemoteCommandUseCase(repository, handlers, prompter) { clock }
     }
+    private val decider by lazy { DecideRemoteCommandUseCase(repository, handlers, prompter) { clock } }
 
     private fun request(
         verb: String,
@@ -55,7 +57,8 @@ class DecideRemoteCommandUseCaseTest {
         issuedAt: Long = clock,
         args: JsonObject = JsonObject(),
         from: String = CONTROLLER,
-    ) = RemoteCommandRequest(id, from, verb, args, issuedAt, TTL_SECONDS)
+        transport: RemoteTransport = RemoteTransport.SERVER,
+    ) = RemoteCommandRequest(id, from, verb, args, issuedAt, TTL_SECONDS, transport)
 
     private fun decide(request: RemoteCommandRequest) = runBlocking { decider(request, directory) }
 
@@ -87,16 +90,40 @@ class DecideRemoteCommandUseCaseTest {
         assertEquals(RemoteCommandAnswer.REASON_NOT_PERMITTED, decide(request("read-verb", id = "req-3")).answer.reason)
 
         runBlocking {
-            repository.setClassMode(
-                CONTROLLER,
-                RemoteRiskClass.READS_USER_DATA,
-                RemoteControllerGrant.defaultMode(RemoteRiskClass.READS_USER_DATA),
+            repository.applyCommandLevels(
+                listOf(
+                    RemoteControllerVerbUpdate(
+                        CONTROLLER,
+                        "Laptop",
+                        mapOf("read-verb" to RemoteAccessLevel.ASK),
+                    ),
+                ),
             )
         }
         prompter.accept = true
         assertEquals(RemoteCommandAnswer.STATUS_DONE, decide(request("read-verb", id = "req-4")).answer.status)
         assertEquals(1, prompter.asked)
         assertEquals("Laptop", prompter.lastController)
+    }
+
+    @Test
+    fun `R20 per-command split allows one command of a class and refuses another`() {
+        repository.listening.value = true
+        val specs = handlers.map(RemoteVerbHandler::spec)
+        repository.grants.value = listOf(
+            RemoteControllerGrant(
+                deviceId = CONTROLLER,
+                deviceName = "Laptop",
+                verbs = specs.associate {
+                    it.name to if (it.name == "read-verb") RemoteAccessLevel.ALWAYS else RemoteAccessLevel.NO_ACCESS
+                },
+            ),
+        )
+        assertEquals(RemoteCommandAnswer.STATUS_DONE, decide(request("read-verb", id = "req-split-1")).answer.status)
+        assertEquals(
+            RemoteCommandAnswer.REASON_NOT_PERMITTED,
+            decide(request("safe-verb", id = "req-split-2")).answer.reason,
+        )
     }
 
     @Test
@@ -111,6 +138,16 @@ class DecideRemoteCommandUseCaseTest {
     }
 
     @Test
+    fun `R3b unshown consent prompt still answers declined on wire but logs prompt-not-shown`() {
+        listenWithController()
+        prompter.outcome = RemoteConsentOutcome.NOT_SHOWN
+        val answer = decide(request("device-verb")).answer
+        assertEquals(RemoteCommandAnswer.REASON_DECLINED, answer.reason)
+        assertEquals(RemoteCommandAnswer.EXIT_STOPPED, answer.exit)
+        assertEquals(RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN, repository.log.last().reason)
+    }
+
+    @Test
     fun `R4 an unknown verb is unknown-verb and commands lists only remote handlers`() {
         listenWithController()
         assertEquals(RemoteCommandAnswer.REASON_UNKNOWN_VERB, decide(request("delete-all")).answer.reason)
@@ -119,6 +156,47 @@ class DecideRemoteCommandUseCaseTest {
         val names = manifest?.getAsJsonArray("commands")?.map { it.asJsonObject.get("name").asString }.orEmpty()
         assertEquals(handlers.map { it.spec.name }.sorted(), names)
         assertTrue(manifest?.getAsJsonArray("commands")?.all { it.asJsonObject.has("remote") } == true)
+    }
+
+    @Test
+    fun `commands returns live per-controller remote access and localized titles`() {
+        repository.listening.value = true
+        val specs = handlers.map(RemoteVerbHandler::spec)
+        repository.grants.value = listOf(
+            RemoteControllerGrant(
+                deviceId = CONTROLLER,
+                deviceName = "Laptop",
+                verbs = specs.associate {
+                    it.name to when (it.name) {
+                        "read-verb" -> RemoteAccessLevel.ASK
+                        "safe-verb" -> RemoteAccessLevel.NO_ACCESS
+                        else -> RemoteAccessLevel.ALWAYS
+                    }
+                },
+            ),
+        )
+        val localizedSpec = RemoteVerbSpec("playback-stop", "Stop", RemoteRiskClass.SAFE, RemoteConfirm.GRANT)
+        val localizedVerb = CountingVerb(localizedSpec)
+        var localSet: Set<RemoteVerbHandler> = emptySet()
+        localSet = setOf(
+            safeVerb,
+            readVerb,
+            localizedVerb,
+            StatusRemoteVerb(repository),
+            CommandsRemoteVerb(Provider { localSet }),
+        )
+        val localDecider = DecideRemoteCommandUseCase(repository, localSet, prompter) { clock }
+        val args = JsonObject().apply { addProperty("lang", "ru") }
+        val manifest = runBlocking { localDecider(request("commands", id = "req-lang", args = args), directory) }
+            .answer.data
+        val entries = manifest?.getAsJsonArray("commands")?.map { it.asJsonObject }.orEmpty()
+            .associateBy { it.get("name").asString }
+        assertEquals("no-access", entries["safe-verb"]?.getAsJsonObject("remote")?.get("access")?.asString)
+        assertEquals("ask", entries["read-verb"]?.getAsJsonObject("remote")?.get("access")?.asString)
+        assertEquals(
+            "Остановить воспроизведение",
+            entries["playback-stop"]?.getAsJsonObject("remote")?.get("title")?.asString,
+        )
     }
 
     @Test
@@ -172,6 +250,34 @@ class DecideRemoteCommandUseCaseTest {
     }
 
     @Test
+    fun `grants are isolated per carrier even when deviceId matches`() {
+        repository.listening.value = true
+        repository.grants.value = listOf(
+            RemoteControllerGrant(CONTROLLER, "Laptop", transport = RemoteTransport.SERVER),
+        )
+        assertEquals(
+            RemoteCommandAnswer.REASON_NOT_PERMITTED,
+            decide(request("status", id = "req-gd-denied", transport = RemoteTransport.VIA_GD)).answer.reason,
+        )
+
+        repository.grants.value = listOf(
+            RemoteControllerGrant(CONTROLLER, "Laptop", transport = RemoteTransport.SERVER),
+            RemoteControllerGrant(CONTROLLER, "Laptop", transport = RemoteTransport.VIA_GD),
+        )
+        assertEquals(
+            RemoteCommandAnswer.STATUS_DONE,
+            decide(request("status", id = "req-gd-ok", transport = RemoteTransport.VIA_GD)).answer.status,
+        )
+
+        membership[CONTROLLER] = RemoteControllerMembership.ABSENT
+        assertEquals(
+            RemoteCommandAnswer.REASON_NOT_PERMITTED,
+            decide(request("status", id = "req-gd-revoked", transport = RemoteTransport.VIA_GD)).answer.reason,
+        )
+        assertEquals(listOf(RemoteTransport.SERVER), repository.grants.value.map { it.transport })
+    }
+
+    @Test
     fun `an unreadable directory refuses for now and keeps the grants`() {
         listenWithController()
         membership[CONTROLLER] = RemoteControllerMembership.UNKNOWN
@@ -202,6 +308,7 @@ class DecideRemoteCommandUseCaseTest {
 
     private class FakePrompter : RemoteConsentPrompter {
         var accept = false
+        var outcome: RemoteConsentOutcome? = null
         var asked = 0
         var lastController: String? = null
         override suspend fun ask(controllerName: String, handler: RemoteVerbHandler, args: JsonObject): Boolean {
@@ -209,9 +316,24 @@ class DecideRemoteCommandUseCaseTest {
             lastController = controllerName
             return accept
         }
+
+        override suspend fun askOutcome(
+            controllerName: String,
+            handler: RemoteVerbHandler,
+            args: JsonObject,
+        ): RemoteConsentOutcome {
+            val fixed = outcome
+            if (fixed != null) {
+                asked++
+                lastController = controllerName
+                return fixed
+            }
+            return super.askOutcome(controllerName, handler, args)
+        }
     }
 
-    private class FakeRepository : RemoteControlRepository {
+    // Inner: applying command levels needs the verb specs of the handlers the outer test wires up.
+    private inner class FakeRepository : RemoteControlRepository {
         override val listening = MutableStateFlow(false)
         override val grants = MutableStateFlow<List<RemoteControllerGrant>>(emptyList())
         override val recentLog: Flow<List<RemoteCommandLogEntry>> = MutableStateFlow(emptyList())
@@ -223,18 +345,40 @@ class DecideRemoteCommandUseCaseTest {
             listening.value = on
         }
 
-        override suspend fun grant(deviceId: String, deviceName: String) {
-            grants.value = grants.value + RemoteControllerGrant(deviceId, deviceName)
+        override suspend fun grant(deviceId: String, deviceName: String, transport: RemoteTransport) {
+            grants.value = grants.value + RemoteControllerGrant(deviceId, deviceName, transport = transport)
         }
 
-        override suspend fun revoke(deviceId: String) {
-            grants.value = grants.value.filterNot { it.deviceId == deviceId }
+        override suspend fun revoke(deviceId: String, transport: RemoteTransport) {
+            val key = RemoteControllerKey(deviceId, transport)
+            grants.value = grants.value.filterNot { it.key == key }
         }
 
-        override suspend fun setClassMode(deviceId: String, riskClass: RemoteRiskClass, mode: RemoteConsentMode?) {
-            grants.value = grants.value.map {
-                if (it.deviceId != deviceId) it else it.copy(classes = it.classes + (riskClass to requireNotNull(mode)))
+        override suspend fun revokeCarrier(transport: RemoteTransport) {
+            grants.value = grants.value.filterNot { it.transport == transport }
+        }
+
+        override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) {
+            val specs = handlers.map(RemoteVerbHandler::spec)
+            val byKey = grants.value.associateBy(RemoteControllerGrant::key).toMutableMap()
+            updates.forEach { update ->
+                val updated = RemoteCommandGrantTable.applyVerbUpdates(
+                    byKey[update.key],
+                    update.deviceId,
+                    update.deviceName,
+                    update.changes,
+                    specs,
+                    update.transport,
+                )
+                if (updated == null) byKey.remove(update.key) else byKey[update.key] = updated
             }
+            grants.value = byKey.values.toList()
+        }
+
+        override suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) {
+            val byKey = grants.value.associateBy(RemoteControllerGrant::key).toMutableMap()
+            snapshots.forEach { (key, snap) -> if (snap == null) byKey.remove(key) else byKey[key] = snap }
+            grants.value = byKey.values.toList()
         }
 
         override suspend fun findAnswered(controllerId: String, requestId: String) = ring["$controllerId/$requestId"]

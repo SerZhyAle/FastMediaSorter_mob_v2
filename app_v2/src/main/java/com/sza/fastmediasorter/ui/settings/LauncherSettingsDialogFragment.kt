@@ -281,8 +281,14 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.withLauncher { copy(desktopDoubleTapLockEnabled = isChecked) } }
         }
+        binding.rowLauncherOfferIncomingLinksOnDesktop.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            launcherRoleManager.applyPlaceShareState(isChecked)
+            viewModel.updateSettings { it.withLauncher { copy(offerIncomingLinksOnDesktop = isChecked) } }
+        }
         requireNotNull(screenTimeoutSettingsManager).setupRow()
         setupWidgetBackdropAlphaRow()
+        setupLookRows()
         binding.rowLauncherOpenHomeSettings.isVisible = launcherRoleManager.isHomeRoleOfferable()
         binding.rowLauncherOpenHomeSettings.setOnClickListener {
             val host = activity ?: return@setOnClickListener
@@ -300,19 +306,24 @@ class LauncherSettingsDialogFragment : DialogFragment() {
      * the selected index is the option index and no second mapping can drift away from the first.
      */
     private fun setupPlacementRow() {
-        binding.rowLauncherTaskbarPlacement.setEntries(
-            listOf(
-                getText(R.string.launcher_settings_taskbar_placement_bottom),
-                getText(R.string.launcher_settings_taskbar_placement_top),
-                getText(R.string.launcher_settings_taskbar_placement_left),
-                getText(R.string.launcher_settings_taskbar_placement_right),
-            )
+        val entries = listOf(
+            getText(R.string.launcher_settings_taskbar_placement_bottom),
+            getText(R.string.launcher_settings_taskbar_placement_top),
+            getText(R.string.launcher_settings_taskbar_placement_left),
+            getText(R.string.launcher_settings_taskbar_placement_right),
         )
+        val options = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS
+        binding.rowLauncherTaskbarPlacement.setEntries(entries)
         binding.rowLauncherTaskbarPlacement.setOnItemSelectedListener { index ->
             if (isUpdatingFromSettings) return@setOnItemSelectedListener
-            val options = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS
             val placement = options.getOrElse(index) { AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM }
             viewModel.updateSettings { it.withLauncher { copy(taskbarPlacement = placement) } }
+        }
+        binding.rowLauncherTaskbarPlacementLandscape.setEntries(entries)
+        binding.rowLauncherTaskbarPlacementLandscape.setOnItemSelectedListener { index ->
+            if (isUpdatingFromSettings) return@setOnItemSelectedListener
+            val placement = options.getOrElse(index) { AppSettings.DEFAULT_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE }
+            viewModel.updateSettings { it.withLauncher { copy(taskbarPlacementLandscape = placement) } }
         }
     }
 
@@ -364,6 +375,30 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             val options = AppSettings.LAUNCHER_WIDGET_BACKDROP_ALPHA_OPTIONS
             val alpha = options.getOrElse(index) { options[BACKDROP_ALPHA_DEFAULT_INDEX] }
             viewModel.updateSettings { it.withLauncher { copy(widgetBackdropAlpha = alpha) } }
+        }
+    }
+
+    private fun setupLookRows() {
+        binding.rowLauncherCaptionSize.setEntries(
+            listOf(
+                getText(R.string.launcher_settings_caption_size_default),
+                getText(R.string.launcher_settings_caption_size_large),
+                getText(R.string.launcher_settings_caption_size_extra_large),
+            )
+        )
+        binding.rowLauncherCaptionSize.setOnItemSelectedListener { index ->
+            if (isUpdatingFromSettings) return@setOnItemSelectedListener
+            val size = AppSettings.LAUNCHER_CAPTION_SIZE_OPTIONS
+                .getOrElse(index) { AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE }
+            viewModel.updateSettings { it.withLauncher { copy(captionSize = size) } }
+        }
+        binding.rowLauncherSingleLineCaptions.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            viewModel.updateSettings { it.withLauncher { copy(singleLineCaptions = isChecked) } }
+        }
+        binding.rowLauncherStrongFocusFrame.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            viewModel.updateSettings { it.withLauncher { copy(strongFocusFrame = isChecked) } }
         }
     }
 
@@ -464,7 +499,10 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             renderTopStatusStripRows(settings)
             binding.rowLauncherForeignNotifications.setCheckedSilently(settings.launcherForeignNotificationsEnabled)
             renderForeignNotificationsRow(settings.launcherForeignNotificationsEnabled)
-            binding.rowLauncherTaskbarPlacement.setSelection(placementIndex(settings))
+            binding.rowLauncherTaskbarPlacement.setSelection(placementIndex(settings.launcherTaskbarPlacement))
+            binding.rowLauncherTaskbarPlacementLandscape.setSelection(
+                placementIndex(settings.launcherTaskbarPlacementLandscape),
+            )
             binding.rowLauncherTaskbarRows.setSelection(
                 settings.launcherTaskbarRows - AppSettings.MIN_LAUNCHER_TASKBAR_ROWS,
             )
@@ -473,6 +511,9 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             binding.rowLauncherDesktopDoubleTapLock.setCheckedSilently(
                 settings.launcherDesktopDoubleTapLockEnabled,
             )
+            binding.rowLauncherOfferIncomingLinksOnDesktop.setCheckedSilently(
+                settings.launcherOfferIncomingLinksOnDesktop,
+            )
             val densityIndex = AppSettings.LAUNCHER_DENSITY_OPTIONS.indexOf(settings.launcherDensityFactor)
             binding.rowLauncherDensity.setSelection(if (densityIndex >= 0) densityIndex else DENSITY_DEFAULT_INDEX)
             // S2730: the row leads to the launcher screens screen, so it states that screen's subject -
@@ -480,9 +521,13 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             binding.rowLauncherWallpaper.setValue(settings.launcherScreenCount.toString())
             screenTimeoutSettingsManager?.render(settings)
             renderWidgetBackdropAlphaRow(settings)
+            renderLookRows(settings)
             isUpdatingFromSettings = false
         }
         collectOnLifecycle(launcherViewModel.resetResult) { succeeded ->
+            if (succeeded) {
+                launcherRoleManager.applyPlaceShareState(false)
+            }
             Snackbar.make(
                 binding.root,
                 if (succeeded) {
@@ -579,8 +624,8 @@ class LauncherSettingsDialogFragment : DialogFragment() {
     }
 
     /** A stored token from a newer build resolves to no entry, so the row falls back to the bottom edge. */
-    private fun placementIndex(settings: AppSettings): Int {
-        val index = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS.indexOf(settings.launcherTaskbarPlacement)
+    private fun placementIndex(token: String): Int {
+        val index = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS.indexOf(token)
         return if (index >= 0) index else 0
     }
 
@@ -591,6 +636,13 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         }
         val selected = if (index >= 0) index else BACKDROP_ALPHA_DEFAULT_INDEX
         binding.rowLauncherWidgetBackdropAlpha.setSelection(selected)
+    }
+
+    private fun renderLookRows(settings: AppSettings) {
+        val captionIndex = AppSettings.LAUNCHER_CAPTION_SIZE_OPTIONS.indexOf(settings.launcherCaptionSize)
+        binding.rowLauncherCaptionSize.setSelection(if (captionIndex >= 0) captionIndex else 0)
+        binding.rowLauncherSingleLineCaptions.setCheckedSilently(settings.launcherSingleLineCaptions)
+        binding.rowLauncherStrongFocusFrame.setCheckedSilently(settings.launcherStrongFocusFrame)
     }
 
     override fun onStart() {

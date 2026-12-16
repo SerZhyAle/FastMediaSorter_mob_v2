@@ -11,6 +11,8 @@ import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.json.JSONException
+import org.json.JSONObject
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +38,9 @@ class GoogleDriveCredentialsManager @Inject constructor(
         private const val PREFS_NAME = "google_drive_credentials"
         private const val KEY_CREDENTIALS = "credentials"               // Legacy single-account key
         private const val KEY_CREDENTIALS_PREFIX = "credentials_"      // Per-account key prefix
+
+        // Same field name GoogleDriveBrowserAuthManagerImpl writes into the blob it stores.
+        private const val BLOB_ACCOUNT_EMAIL = "account_email"
     }
 
     /**
@@ -65,19 +70,29 @@ class GoogleDriveCredentialsManager @Inject constructor(
 
     /**
      * Load stored credentials from encrypted storage.
-     * If [accountEmail] is provided, tries per-account key first, then falls back to legacy.
+     * If [accountEmail] is provided, tries the per-account key first, then the legacy single-account
+     * blob - but only when that blob names the same account (FMSAND-5674): the single key holds
+     * whichever account saved last, and handing it to a request for another account is how an
+     * operation ended up running in the wrong one.
      */
     fun loadStoredCredentials(accountEmail: String? = null): String? {
         return try {
-            if (!accountEmail.isNullOrEmpty()) {
-                val perAccount = prefs.getString("$KEY_CREDENTIALS_PREFIX$accountEmail", null)
-                if (perAccount != null) return perAccount
-            }
-            prefs.getString(KEY_CREDENTIALS, null)
+            val wanted = accountEmail?.takeIf { it.isNotEmpty() }
+            val perAccount = wanted?.let { prefs.getString("$KEY_CREDENTIALS_PREFIX$it", null) }
+            perAccount ?: prefs.getString(KEY_CREDENTIALS, null)
+                ?.takeIf { wanted == null || blobNamesAccount(it, wanted) }
         } catch (e: Exception) {
             Timber.e(e, "Failed to load credentials")
             null
         }
+    }
+
+    /** The browser-route blob carries its account in `account_email`; any other shape names no account. */
+    private fun blobNamesAccount(blob: String, accountEmail: String): Boolean = try {
+        JSONObject(blob).optString(BLOB_ACCOUNT_EMAIL).equals(accountEmail, ignoreCase = true)
+    } catch (e: JSONException) {
+        Timber.d(e, "Stored Google Drive blob is not a browser credential")
+        false
     }
 
     /** Clear stored credentials from encrypted storage. */

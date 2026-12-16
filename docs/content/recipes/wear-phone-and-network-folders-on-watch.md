@@ -98,6 +98,8 @@ steps:
     title: Walk into subfolders, on the watch or on a share
     text: |
       Both the watch's own storage and a network resource offer **Browse** beside their flat category lists. On the watch itself, **Browse** covers the app's own files plus anything copied over from the phone that the system's own media index never sees, and rebuilds the folder structure of your shared storage on the fly. On a network resource, **Browse** opens the same way over SMB, FTP or SFTP: subfolders are their own rows, tapping one shows its contents, the back gesture takes you a level up, and tapping a file opens the player. Thumbnails over FTP and SFTP load properly here too, instead of sitting on "Unavailable".
+
+      A track from an SMB, FTP or SFTP folder starts playing after its first bytes instead of after the whole copy, over the phone's Bluetooth link too. Jump ahead and it waits for the bytes to arrive; leave the player or change the track and the copying stops.
     image_bookmark:
       shot_id: wear.local-storage-browse-entry
       device_profile: watch
@@ -176,6 +178,6 @@ next_recipes:
     description: Pin your favorite network folder one swipe from the watch face.
 ---
 
-<sub class="doc-stamp">26.12.05 19:19</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Browse your [phone](term:phone)'s folders and your [network resources](term:network-resource) right from the watch, add a new one by hand, and copy, move or send a file between the two devices - or add the watch itself as a resource on the phone.

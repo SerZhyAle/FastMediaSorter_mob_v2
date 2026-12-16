@@ -3,6 +3,6 @@
 # Source in the catalog: letterbox-fill/vectors/letterbox-fill-vectors.json
 # Asserted first by LetterboxFillVectorsTest.
 contract: LETTERBOX-BARS, LETTERBOX-HALO
-version: 0.2
-vendored: 2026-11-20
-sha256 letterbox-fill-vectors.json 243c5a03176d3017df591fb069ee472e324f7ee0ba088416883955f275819e7a
+version: 0.4
+vendored: 2026-12-13
+sha256 letterbox-fill-vectors.json 557c84074d82a24a844bc9b8a0f125a7c7ebaab48cca7a17367b46a6a2ceb318

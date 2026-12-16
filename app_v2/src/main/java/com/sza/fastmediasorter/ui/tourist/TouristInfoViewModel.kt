@@ -5,17 +5,24 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.domain.model.sensors.AttitudeReading
+import com.sza.fastmediasorter.domain.model.tourist.SaveSpotResult
+import com.sza.fastmediasorter.domain.model.tourist.SavedSpotsSnapshot
 import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
+import com.sza.fastmediasorter.domain.model.tourist.TouristHike
+import com.sza.fastmediasorter.domain.model.tourist.TouristHikeSource
+import com.sza.fastmediasorter.domain.model.tourist.TouristTileLayoutResolver
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.domain.model.tourist.isOffered
-import com.sza.fastmediasorter.domain.usecase.sensors.ObserveDeviceAttitudeUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristCounterUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristDashboardUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.ObserveWatchTouristHealthUseCase
+import com.sza.fastmediasorter.domain.tourist.TouristHikeRules
+import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristSpotsUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristWaypointUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristHikeUseCase
+import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristSpotUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +35,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -45,12 +53,33 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class TouristInfoViewModel @Inject constructor(
-    private val observeTouristDashboardUseCase: ObserveTouristDashboardUseCase,
+    private val feeds: TouristDashboardFeeds,
     private val savedStateHandle: SavedStateHandle,
-    observeWatchTouristHealthUseCase: ObserveWatchTouristHealthUseCase,
-    observeTouristCounterUseCase: ObserveTouristCounterUseCase,
-    observeDeviceAttitudeUseCase: ObserveDeviceAttitudeUseCase,
+    private val saveTouristSpotUseCase: SaveTouristSpotUseCase,
+    private val editTouristSpotsUseCase: EditTouristSpotsUseCase,
+    private val observeTouristWaypointUseCase: ObserveTouristWaypointUseCase,
+    private val saveTouristHikeUseCase: SaveTouristHikeUseCase,
 ) : ViewModel() {
+
+    /** FMSAND-5666: what a tap on "Reset trip" asks the screen to show. */
+    sealed interface TripResetEvent {
+        data object TripEmpty : TripResetEvent
+        data class Confirm(val preview: TouristHike) : TripResetEvent
+        data object Saved : TripResetEvent
+        data object SaveFailed : TripResetEvent
+    }
+
+    private val tripResetChannel = Channel<TripResetEvent>(Channel.BUFFERED)
+
+    val tripResetEvents: Flow<TripResetEvent> = tripResetChannel.receiveAsFlow()
+
+    private val spotEventChannel = Channel<SaveSpotResult>(Channel.BUFFERED)
+
+    /** FMSAND-5665: one-shot outcomes of a save, for the screen's message. */
+    val spotEvents: Flow<SaveSpotResult> = spotEventChannel.receiveAsFlow()
+
+    /** FMSAND-5665: the saved spots for the list; the repository loads itself on the first use case call. */
+    val savedSpots: StateFlow<SavedSpotsSnapshot> = editTouristSpotsUseCase.snapshot
 
     private val focus = MutableStateFlow(
         savedStateHandle.get<String>(KEY_FOCUSED_TILE)
@@ -90,7 +119,7 @@ class TouristInfoViewModel @Inject constructor(
     val attitude: StateFlow<AttitudeReading?> = focus
         .map { it == TouristTileType.GYROSCOPE }
         .distinctUntilChanged()
-        .flatMapLatest { focused -> if (focused) observeDeviceAttitudeUseCase() else flowOf(null) }
+        .flatMapLatest { focused -> if (focused) feeds.attitude() else flowOf(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     /** The turning speed reaches the dashboard state sampled, so the card and grid are not rebound at 50 Hz. */
@@ -101,28 +130,40 @@ class TouristInfoViewModel @Inject constructor(
         .distinctUntilChanged()
 
     val state: StateFlow<TouristDashboardState> = restartToken
-        .flatMapLatest { observeTouristDashboardUseCase(focus.value) }
+        .flatMapLatest { feeds.dashboard(focus.value) }
         // Merged before sensorState: selectTile judges a tap against it, and a watch tile is offered only here.
-        .combine(observeWatchTouristHealthUseCase()) { sensor, watch -> sensor.copy(watch = watch) }
-        .combine(observeTouristCounterUseCase().map { it.value }.distinctUntilChanged()) { sensor, count ->
+        .combine(feeds.watchHealth()) { sensor, watch -> sensor.copy(watch = watch) }
+        .combine(feeds.counter().map { it.value }.distinctUntilChanged()) { sensor, count ->
             sensor.copy(counterValue = count)
         }
         .combine(stopwatchElapsed) { sensor, elapsed -> sensor.copy(stopwatchElapsedMillis = elapsed) }
         .combine(stopwatchRunning) { sensor, running -> sensor.copy(stopwatchRunning = running) }
         .combine(turnRate) { sensor, rate -> sensor.copy(turnRateDegreesPerSecond = rate) }
+        .let { observeTouristWaypointUseCase(it) }
         .onEach { sensorState.value = it }
-        .combine(focus) { sensor, focused -> sensor.copy(focusedTile = effectiveFocus(sensor, focused)) }
+        .combine(feeds.tileConfig()) { sensor, config -> sensor to config }
+        .combine(focus) { (sensor, config), focused ->
+            val offered = TouristTileType.entries.filter { it.isOffered(sensor) }
+            val visible = TouristTileLayoutResolver.visibleOffered(config, offered)
+            val hiddenCount = TouristTileLayoutResolver.hiddenOfferedCount(config, offered)
+            val effectiveFocused = TouristTileLayoutResolver.effectiveFocus(focused, config, offered)
+            sensor.copy(
+                focusedTile = effectiveFocused,
+                visibleTiles = visible,
+                hiddenTilesCount = hiddenCount,
+            )
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), sensorState.value)
 
     fun refreshPermissions() {
         val current = sensorState.value
-        val fineLocationPermission = observeTouristDashboardUseCase.hasFineLocationPermission()
+        val fineLocationPermission = feeds.dashboard.hasFineLocationPermission()
         val precisionChanged = lastFineLocationPermission?.let { it != fineLocationPermission } == true
         lastFineLocationPermission = fineLocationPermission
         val locationChanged =
-            observeTouristDashboardUseCase.hasLocationPermission() != current.hasLocationPermission
+            feeds.dashboard.hasLocationPermission() != current.hasLocationPermission
         val activityChanged =
-            observeTouristDashboardUseCase.hasActivityRecognitionPermission() !=
+            feeds.dashboard.hasActivityRecognitionPermission() !=
                 current.hasActivityRecognitionPermission
         if (locationChanged || activityChanged || precisionChanged) {
             restartToken.update { it + 1 }
@@ -130,17 +171,63 @@ class TouristInfoViewModel @Inject constructor(
     }
 
     fun selectTile(tileType: TouristTileType) {
-        if (!tileType.isOffered(sensorState.value)) return
+        if (!tileType.isOffered(sensorState.value) || tileType !in state.value.visibleTiles) return
         savedStateHandle[KEY_FOCUSED_TILE] = tileType.name
         focus.value = tileType
     }
 
-    fun resetTrip() {
-        viewModelScope.launch { observeTouristDashboardUseCase.resetTrip() }
+    /**
+     * FMSAND-5666: an empty trip is left alone with a notice; any recorded distance, climb or time asks
+     * first, with a preview whose end is now - the same elapsed figure the saved hike will carry.
+     */
+    fun requestTripReset() {
+        viewModelScope.launch {
+            val trip = saveTouristHikeUseCase.currentTrip()
+            val empty = TouristHikeRules.isEmpty(trip)
+            val event = if (empty) {
+                TripResetEvent.TripEmpty
+            } else {
+                TripResetEvent.Confirm(
+                    TouristHikeRules.fromTrip(trip, TouristHikeSource.PHONE, "", System.currentTimeMillis()),
+                )
+            }
+            tripResetChannel.send(event)
+        }
+    }
+
+    fun saveAndResetTrip(title: String) {
+        viewModelScope.launch {
+            val result = saveTouristHikeUseCase.saveAndReset(title, System.currentTimeMillis())
+            tripResetChannel.send(if (result.isSuccess) TripResetEvent.Saved else TripResetEvent.SaveFailed)
+        }
+    }
+
+    fun resetTripWithoutSaving() {
+        viewModelScope.launch { feeds.dashboard.resetTrip() }
     }
 
     fun resetSteps() {
-        observeTouristDashboardUseCase.resetSteps()
+        feeds.dashboard.resetSteps()
+    }
+
+    fun saveSpot(label: String) {
+        val snapshot = sensorState.value
+        val precise = feeds.dashboard.hasFineLocationPermission()
+        viewModelScope.launch {
+            spotEventChannel.send(saveTouristSpotUseCase(snapshot, precise, label, System.currentTimeMillis()))
+        }
+    }
+
+    fun renameSpot(id: String, label: String) {
+        viewModelScope.launch { editTouristSpotsUseCase.rename(id, label, System.currentTimeMillis()) }
+    }
+
+    fun deleteSpot(id: String) {
+        viewModelScope.launch { editTouristSpotsUseCase.delete(id, System.currentTimeMillis()) }
+    }
+
+    fun selectSpot(id: String?) {
+        viewModelScope.launch { editTouristSpotsUseCase.select(id) }
     }
 
     /** S4202: start when stopped, freeze when running - one toggle button on the STOPWATCH tile. */
@@ -201,9 +288,6 @@ class TouristInfoViewModel @Inject constructor(
     private fun persistElapsed() {
         savedStateHandle[KEY_STOPWATCH_ELAPSED] = stopwatchElapsed.value
     }
-
-    private fun effectiveFocus(sensor: TouristDashboardState, focused: TouristTileType): TouristTileType =
-        if (focused.isOffered(sensor)) focused else TouristTileType.SPEED
 
     companion object {
         private const val KEY_FOCUSED_TILE = "tourist_focused_tile"

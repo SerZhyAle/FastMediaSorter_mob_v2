@@ -780,6 +780,44 @@
       "notes": "S4248. A message, not a Data Item, so a watch that was away receives no backlog. Receipt reasons from the watch: not_offered, unsupported_version, malformed, no_notification_permission. The shown outcome needs POST_NOTIFICATIONS granted on the watch."
     },
     {
+      "id": "J18",
+      "slug": "tourist-saved-spots-sync",
+      "group": "J",
+      "channels": [
+        "/fms/phone/tourist_spots",
+        "/fms/watch/tourist_spots"
+      ],
+      "logMarker": "/fms/phone/tourist_spots",
+      "requiresPair": true,
+      "expectation": "A spot saved on the noLegal phone Tourist appears in the noLegal watch Tourist spot list after reconnection and the reverse; with the pair apart, a rename on the phone and a deletion of another spot on the watch both survive the reconnection on both sides, and the arrow's target stays each device's own choice.",
+      "notes": "FMSAND-5665. noLegal on both sides only - a build without the watch Tourist neither sends nor accepts the set. Data Items, so a set saved while apart arrives on reconnection; the whole set with deletion marks travels and is merged by id, and a side answers only when the other lacks something."
+    },
+    {
+      "id": "J19",
+      "slug": "tourist-watch-hike-to-phone-log",
+      "group": "J",
+      "channels": [
+        "/fms/watch/tourist_hike/",
+        "/fms/phone/tourist_hike_ack"
+      ],
+      "logMarker": "/fms/phone/tourist_hike_ack",
+      "requiresPair": true,
+      "expectation": "A walk saved with Save and reset on the noLegal watch Tourist appears once in the noLegal phone Hike Log, also when the pair was apart at the save and reconnected later; after the phone's acknowledgement the watch marks it delivered, and opening the Hike Log again adds no duplicate.",
+      "notes": "FMSAND-5666. noLegal on both sides only. One Data Item per hike under the prefix, kept until the acknowledgement item lists its id; the phone imports by id, and the Hike Log screen pulls pending items itself when the listener was not woken."
+    },
+    {
+      "id": "J20",
+      "slug": "tourist-tile-layout-sync",
+      "group": "J",
+      "channels": [
+        "/fms/phone/tourist_tiles"
+      ],
+      "logMarker": "/fms/phone/tourist_tiles",
+      "requiresPair": true,
+      "expectation": "Changing Tourist tile visibility, order, or presets on the noLegal phone with Sync layout to watch enabled updates the paired noLegal watch Tourist dashboard (preserving watch-only Declination), including after temporary disconnection; with sync disabled, phone edits do not overwrite the watch layout.",
+      "notes": "FMSAND-5668. noLegal on both sides for watch Tourist; Data Item under /fms/phone/ survives disconnection."
+    },
+    {
       "id": "K1",
       "slug": "companion-off-mid-scenario",
       "group": "K",
@@ -820,5 +858,14 @@
       "notes": "Wire vocabulary is judged by assert-wear-wire-vocabulary-parity.ps1, not by path names."
     }
   ],
-  "excluded": []
+  "excluded": [
+    {
+      "path": "/fms/watch/ticket_submit",
+      "reason": "FMSAND-5642: debug-only watch ticket composer channel, excluded from release bridge campaign."
+    },
+    {
+      "path": "/fms/phone/ticket_submit_ack",
+      "reason": "FMSAND-5642: debug-only watch ticket composer ack, excluded from release bridge campaign."
+    }
+  ]
 }

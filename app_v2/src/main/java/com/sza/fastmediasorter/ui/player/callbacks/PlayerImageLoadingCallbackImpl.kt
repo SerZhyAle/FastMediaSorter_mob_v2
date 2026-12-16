@@ -82,6 +82,7 @@ class PlayerImageLoadingCallbackImpl(
 
     override fun setAnimatedBadgeVisible(visible: Boolean) {
         activity.activityBinding.tvAnimatedBadge.isVisible = visible
+        activity.onAnimatedContentAvailabilityChanged()
     }
 
     // S0107: expose loaded bitmap so ImageDrawOverlayManager can access it for merge

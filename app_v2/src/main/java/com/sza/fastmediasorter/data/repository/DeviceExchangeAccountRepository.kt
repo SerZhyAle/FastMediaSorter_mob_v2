@@ -22,8 +22,11 @@ import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
 import com.sza.fastmediasorter.domain.model.SftpShareId
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -45,6 +48,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
     private val pins: ExchangeResourcePinStore,
     private val resourceDao: ResourceDao,
     private val e2eKeys: DeviceExchangeE2eKeyStore,
+    private val remoteControl: RemoteControlRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
@@ -79,6 +83,12 @@ class DeviceExchangeAccountRepository @Inject constructor(
             ?: held.firstOrNull { it.takesPartInTickets }
     }
 
+    /**
+     * Resolves a specific held entry by [identity] so an already-staged direct ticket keeps using the account
+     * it was created with even after another account becomes outgoing.
+     */
+    suspend fun entryByIdentity(identity: String): DeviceExchangeAccountEntry? = store.entry(identity)
+
     /** On moves the option to [entry] from every other one; off clears it there and deletes nothing (item FK). */
     suspend fun setSyncNotes(entry: DeviceExchangeAccountEntry, enabled: Boolean) =
         store.setSyncNotes(entry.identity, enabled)
@@ -95,7 +105,8 @@ class DeviceExchangeAccountRepository @Inject constructor(
         pin: String?,
         credential: DeviceExchangeCredential,
         enrollment: DeviceExchangeEnrollment,
-    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, enrollment) { candidate ->
+        pinFromString: Boolean = false,
+    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate ->
         client.enroll(candidate, credential, enrollment)
     }
 
@@ -110,7 +121,8 @@ class DeviceExchangeAccountRepository @Inject constructor(
         password: DeviceExchangeCredential.Password,
         invitation: DeviceExchangeInvitation,
         enrollment: DeviceExchangeEnrollment,
-    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, enrollment) { candidate ->
+        pinFromString: Boolean = false,
+    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate ->
         client.register(candidate, password, invitation, enrollment)
     }
 
@@ -118,19 +130,25 @@ class DeviceExchangeAccountRepository @Inject constructor(
         endpoint: ExchangeEndpoint,
         login: String,
         pin: String?,
+        pinFromString: Boolean,
         enrollment: DeviceExchangeEnrollment,
         exchange: suspend (DeviceExchangeAccountEntry) -> DeviceExchangeEnrollResult,
     ): DeviceExchangeEnrollResult {
         require(DeviceExchangeAccountEntry.isValidLogin(login)) { "login breaks the contract rule" }
         val fresh = DeviceExchangeAccountEntry(endpoint.host, endpoint.port, login, SftpShareId.generate(), pin)
         val held = store.entry(fresh.identity)
-        // The held key belongs to the held leaf only; a newly accepted leaf learns its own key from this exchange.
+        val heldPin = held?.pinnedCertificate
+        // Contract DEVICE-EXCHANGE item BN: a string pin never replaces a held entry's pin silently; only an
+        // explicit confirmation (pinFromString = false) replaces it. Without a held pin, a string pin is the
+        // first-contact trust anchor of section 5.5 and a mismatch is refused with no trust prompt.
+        val effectivePin = if (heldPin != null && pinFromString) heldPin else pin ?: heldPin
+        val stringAnchor = pinFromString && heldPin == null && pin != null
         val candidate = held?.copy(
             host = endpoint.host,
             port = endpoint.port,
             login = login,
-            pinnedCertificate = pin ?: held.pinnedCertificate,
-            pinnedKey = held.pinnedKey.takeIf { pin == null || pin == held.pinnedCertificate },
+            pinnedCertificate = effectivePin,
+            pinnedKey = held.pinnedKey.takeIf { effectivePin == heldPin },
         ) ?: fresh
         var enrolled = candidate
         Timber.d("Exchange enrollment: %s:%d login=%s heldEntry=%s", endpoint.host, endpoint.port, login, held != null)
@@ -143,6 +161,9 @@ class DeviceExchangeAccountRepository @Inject constructor(
         }
         // A key lives as long as its deviceId (item DF); an id that never became an entry takes its key along.
         if (held == null && result !is DeviceExchangeEnrollResult.Enrolled) e2eKeys.forget(enrolled.deviceId)
+        if (stringAnchor && result is DeviceExchangeEnrollResult.CertificateChanged) {
+            result = DeviceExchangeEnrollResult.CertificateNotNamed(result.pinned, result.presented)
+        }
         if (result is DeviceExchangeEnrollResult.Enrolled) {
             val pinCapable = DeviceExchangeEnrollment.CAPABILITY_PIN_V1 in enrollment.capabilities
             store.put(
@@ -151,6 +172,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
                     pinCapable = pinCapable,
                     features = result.welcome.features,
                     accountKind = result.welcome.accountKind,
+                    serverVersion = result.welcome.serverVersion,
                 ).withAcceptedCertificate(result)
             )
         }
@@ -207,6 +229,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
         tokens.forget(entry)
         e2eKeys.forget(entry.deviceId)
         store.remove(entry.identity)
+        revokeServerGrantsIfNoCommandAccount()
         return removal
     }
 
@@ -235,6 +258,16 @@ class DeviceExchangeAccountRepository @Inject constructor(
         tokens.forget(entry)
         e2eKeys.forget(entry.deviceId)
         store.remove(entry.identity)
+        revokeServerGrantsIfNoCommandAccount()
+    }
+
+    private suspend fun revokeServerGrantsIfNoCommandAccount() {
+        if (store.entries.first().any(DeviceExchangeAccountEntry::acceptsCommands)) return
+        try {
+            remoteControl.revokeCarrier(RemoteTransport.SERVER)
+        } catch (error: IOException) {
+            Timber.w(error, "Could not revoke exchange-server remote-control grants on sign-out")
+        }
     }
 
     /**
@@ -270,9 +303,9 @@ class DeviceExchangeAccountRepository @Inject constructor(
     }
 
     /**
-     * Remembers what the latest `welcome` announced: the address [announcedEndpoint] offers, and the features and
-     * account kind that decide whether the entry takes part in the clipboard (22 item BV). Writes nothing when
-     * all three are unchanged.
+     * Remembers what the latest `welcome` announced: the address [announcedEndpoint] offers, the features and
+     * account kind that decide whether the entry takes part in the clipboard (22 item BV), and the server version
+     * the administration screen names. Writes nothing when all are unchanged.
      */
     suspend fun rememberWelcome(entry: DeviceExchangeAccountEntry, welcome: DeviceExchangeWelcome) {
         // An equal list leaves the preferences equal, and DataStore skips the write of unchanged data.
@@ -281,6 +314,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
                 publicEndpoint = welcome.publicEndpoint,
                 features = welcome.features,
                 accountKind = welcome.accountKind,
+                serverVersion = welcome.serverVersion,
             )
         }
     }

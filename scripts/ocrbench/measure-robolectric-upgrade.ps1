@@ -54,6 +54,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $worktreePath = Join-Path $repoRoot 'temp\S1782\worktree'
@@ -170,7 +171,7 @@ try {
             $relative = $source.FullName.Substring($repoRoot.Length).TrimStart('\', '/')
             $target = Join-Path $worktreePath $relative
             New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-            Copy-Item $source.FullName $target -Force
+            Copy-FileDoItem -Source $source.FullName -Destination $target -Replace -Permanent
             Write-Host "  seeded: $relative"
         }
     }
@@ -186,7 +187,7 @@ try {
 
     $probeDir = Join-Path $worktreePath 'app_v2\src\test\java\com\sza\fastmediasorter\ocrbench'
     New-Item -ItemType Directory -Path $probeDir -Force | Out-Null
-    Copy-Item $templatePath (Join-Path $probeDir 'NativeGraphicsProbeTest.kt') -Force
+    Copy-FileDoItem -Source $templatePath -Destination (Join-Path $probeDir 'NativeGraphicsProbeTest.kt') -Replace -Permanent
 
     . (Join-Path $repoRoot 'scripts\utils\agent-lock.ps1')
     Enter-BuildLockOrExit -Reason "measure-robolectric-upgrade.ps1 ($Version)" -Domain Build.Phone
@@ -286,8 +287,8 @@ try {
             $emptyDir = Join-Path $env:TEMP "ocrbench-empty-$PID"
             New-Item -ItemType Directory -Path $emptyDir -Force | Out-Null
             robocopy $emptyDir $worktreePath /MIR /NFL /NDL /NJH /NJS /NC /NS | Out-Null
-            Remove-Item -LiteralPath $worktreePath -Recurse -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $emptyDir -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FileDoItem -Path $worktreePath -Permanent -IgnoreErrors
+            Remove-FileDoItem -Path $emptyDir -Permanent -IgnoreErrors
             if (Test-Path $worktreePath) { Write-Host "  worktree could not be removed: $worktreePath" }
         }
         & git -C $repoRoot worktree prune 2>&1 | Write-Host

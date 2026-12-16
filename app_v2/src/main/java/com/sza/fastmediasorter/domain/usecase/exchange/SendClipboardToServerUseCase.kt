@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase.exchange
 
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeWireException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardPutResult
 import com.sza.fastmediasorter.data.repository.ExchangeClipboardRepository
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -80,6 +81,9 @@ class SendClipboardToServerUseCase @Inject constructor(
         } catch (e: DeviceExchangeNotEnrolledException) {
             Timber.w(e, "Exchange clipboard send: the entry holds no token")
             Cause.Refused(REASON_NOT_ENROLLED)
+        } catch (e: DeviceExchangeWireException) {
+            Timber.w(e, "Exchange clipboard send was not answered as expected on one entry")
+            if (flowed) Cause.Broken else Cause.Unanswered
         } catch (e: IOException) {
             Timber.w(e, "Exchange clipboard send failed on one entry")
             if (flowed) Cause.Broken else Cause.Unreachable
@@ -93,7 +97,8 @@ class SendClipboardToServerUseCase @Inject constructor(
         ExchangeClipboardPutResult.NotOffered -> Cause.NotOffered
         ExchangeClipboardPutResult.Guest -> Cause.Guest
         ExchangeClipboardPutResult.NotSealed -> Cause.Sealing(ExchangeMessage.SERVER_NO_E2E)
-        ExchangeClipboardPutResult.NoRecipient -> Cause.Sealing(ExchangeMessage.E2E_MISSING)
+        ExchangeClipboardPutResult.NoOtherDevice -> Cause.Sealing(ExchangeMessage.NO_OTHER_DEVICE)
+        is ExchangeClipboardPutResult.NoRecipient -> Cause.Sealing(ExchangeMessage.E2E_MISSING, result.deviceNames)
     }
 
     private companion object {

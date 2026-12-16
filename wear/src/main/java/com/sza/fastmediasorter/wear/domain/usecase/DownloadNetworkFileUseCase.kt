@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
 import android.content.Context
+import com.sza.fastmediasorter.wear.data.network.RemoteFileStream
 import com.sza.fastmediasorter.wear.data.network.ftp.FtpDataSource
 import com.sza.fastmediasorter.wear.data.network.sftp.SftpDataSource
 import com.sza.fastmediasorter.wear.data.network.smb.SmbDataSource
@@ -8,14 +9,22 @@ import com.sza.fastmediasorter.wear.domain.model.NetworkSource
 import com.sza.fastmediasorter.wear.domain.model.NetworkSourceType
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMedia
+import com.sza.fastmediasorter.wear.util.GrowingFile
 import com.sza.fastmediasorter.wear.util.MediaCacheEvictor
 import com.sza.fastmediasorter.wear.util.NetworkUriParser
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -32,6 +41,12 @@ private const val DOCUMENT_CACHE_CAP_MB = 20L
 // S3407: a fetched FileDO container is deleted the moment its credential attempt ends, so this cap
 // only bounds what a killed process left behind. The copy being opened is never the one evicted.
 private const val CONTAINER_CACHE_CAP_MB = 20L
+
+/**
+ * FMSAND-4490: the piece a played copy is read in. SMB asks the server for this much at once, so it is also how long
+ * the first sound waits there: two seconds over the Bluetooth proxy, not the eight of the library's own megabyte.
+ */
+private const val COPY_BUFFER_BYTES = 256 * 1024
 
 private val LEGACY_CACHE_DIR_NAMES = listOf("smb_audio", "smb_video", "smb_images")
 
@@ -71,6 +86,75 @@ class DownloadNetworkFileUseCase @Inject constructor(
                 .onFailure { Timber.e(it, "Failed to download network file: ${selected.file.name}") }
         }
 
+    /**
+     * FMSAND-4490: copies a network track into [target] while a player already reads it, and reports there how the copy
+     * ended. A cancel alone is left unreported: whoever cancels owns [target] and knows why.
+     */
+    suspend fun copyInto(selected: SelectedMedia, target: GrowingFile) {
+        withContext(Dispatchers.IO) {
+            val startedAt = System.nanoTime()
+            val copied = resolveSource(selected.sourceId)
+                .mapCatching { source -> openSizedStream(source, selected.streamUri).getOrThrow() }
+                .mapCatching { stream -> copyStream(stream, selected, target, openedAfterMs = sinceMs(startedAt)) }
+            // The result above holds a cancel like any failure, and a track left behind is not an error to report.
+            ensureActive()
+            copied.onFailure { e ->
+                Timber.e(e, "Failed to copy network file: ${selected.file.name}")
+                target.fail(e as? IOException ?: IOException(e))
+            }
+        }
+    }
+
+    private suspend fun copyStream(
+        stream: RemoteFileStream,
+        selected: SelectedMedia,
+        target: GrowingFile,
+        openedAfterMs: Long
+    ) {
+        purgeLegacyCacheDirs()
+        val copyStartedAt = System.nanoTime()
+        target.opened(stream.lengthBytes)
+        coroutineScope {
+            // A read blocked on a slow link never sees a cancel. Closing the stream from beside it does wake it, and
+            // UNDISPATCHED is what makes that certain even for a copy cancelled before it got here.
+            val closer = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    runCatching { stream.close() }
+                        .onFailure { Timber.w(it, "Failed to close the remote file of a copy") }
+                }
+            }
+            try {
+                writeChunks(stream, target)
+                // Before the close: the bytes decide whether the file is whole, not the server's goodbye.
+                target.complete()
+            } finally {
+                closer.cancel()
+            }
+        }
+        Timber.d(
+            "Network file cached: ${selected.file.name}, ${target.copiedBytes} bytes, " +
+                "opened after $openedAfterMs ms, copied in ${sinceMs(copyStartedAt)} ms"
+        )
+        target.file.parentFile?.let { cacheDir ->
+            MediaCacheEvictor.evictOldestUntilUnderCap(cacheDir, target.file, Kind.AUDIO.capBytes)
+        }
+    }
+
+    private suspend fun writeChunks(stream: RemoteFileStream, target: GrowingFile) {
+        val buffer = ByteArray(COPY_BUFFER_BYTES)
+        FileOutputStream(target.file).use { output ->
+            var count = stream.read(buffer)
+            while (count >= 0) {
+                currentCoroutineContext().ensureActive()
+                output.write(buffer, 0, count)
+                target.append(count)
+                count = stream.read(buffer)
+            }
+        }
+    }
+
     private fun sinceMs(startedAtNanos: Long): Long =
         TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanos)
 
@@ -87,9 +171,18 @@ class DownloadNetworkFileUseCase @Inject constructor(
 
     private suspend fun openStream(source: NetworkSource, streamUri: String): Result<InputStream> {
         return when (source.type) {
-            NetworkSourceType.SMB -> openSmbStream(source, streamUri)
+            NetworkSourceType.SMB -> overSmbSession(source) { smbDataSource.getFileStream(streamUri) }
             NetworkSourceType.FTP -> ftpDataSource.getFileStream(source, NetworkUriParser.remotePathOf(streamUri))
             NetworkSourceType.SFTP -> sftpDataSource.getFileStream(source, NetworkUriParser.remotePathOf(streamUri))
+        }
+    }
+
+    private suspend fun openSizedStream(source: NetworkSource, streamUri: String): Result<RemoteFileStream> {
+        return when (source.type) {
+            NetworkSourceType.SMB -> overSmbSession(source) { smbDataSource.getSizedFileStream(streamUri) }
+            NetworkSourceType.FTP -> ftpDataSource.getSizedFileStream(source, NetworkUriParser.remotePathOf(streamUri))
+            NetworkSourceType.SFTP ->
+                sftpDataSource.getSizedFileStream(source, NetworkUriParser.remotePathOf(streamUri))
         }
     }
 
@@ -98,16 +191,13 @@ class DownloadNetworkFileUseCase @Inject constructor(
      * browse screen's connect normally supplies the credentials. Reconnecting here covers the player
      * that outlived that connection, which is what the captured stack trace died on.
      */
-    private suspend fun openSmbStream(
-        source: NetworkSource,
-        streamUri: String
-    ): Result<InputStream> {
+    private suspend fun <T> overSmbSession(source: NetworkSource, open: suspend () -> Result<T>): Result<T> {
         val connected = if (smbDataSource.isConnected()) {
             Result.success(Unit)
         } else {
             smbDataSource.connect(source)
         }
-        return connected.mapCatching { smbDataSource.getFileStream(streamUri).getOrThrow() }
+        return connected.mapCatching { open().getOrThrow() }
     }
 
     /**

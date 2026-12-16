@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.data.cloud.AuthResult
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.DropboxClient
+import com.sza.fastmediasorter.data.cloud.helpers.DropboxAccountKeys
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -56,8 +57,11 @@ class DropboxFolderPickerViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    /** Account email passed from AddResourceActivity - stored as credentialsId in the resource */
-    private val accountEmail: String? = savedStateHandle["extra_account_email"]
+    /**
+     * The account passed from AddResourceActivity: an account id, or the e-mail an older build filed
+     * it under; `null` lists whichever account is signed in.
+     */
+    private val accountKey: String? = savedStateHandle[DropboxFolderPickerActivity.EXTRA_ACCOUNT_KEY]
 
     private val _state = MutableStateFlow(
         DropboxFolderPickerState(
@@ -77,14 +81,11 @@ class DropboxFolderPickerViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true) }
 
             try {
-                val authResult = dropboxClient.authenticate()
-                if (authResult is AuthResult.Error) {
-                    Timber.e("Dropbox authentication failed: ${authResult.message}")
-                    _events.send(
-                        DropboxFolderPickerEvent.ShowError(
-                            authResult.message.takeIf { it.isNotBlank() } ?: authFailedMessage()
-                        )
-                    )
+                Timber.d("FMSAND-5673: picker opens Dropbox account %s", accountKey)
+                val authError = signInError()
+                if (authError != null) {
+                    Timber.e("Dropbox authentication failed: $authError")
+                    _events.send(DropboxFolderPickerEvent.ShowError(authError))
                     _state.update { it.copy(isLoading = false) }
                     return@launch
                 }
@@ -128,6 +129,17 @@ class DropboxFolderPickerViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Open the account the picker was opened for (FMSAND-5673): listing whichever account happens to be
+     * live would bind its folders to another account. `null` when the listing may proceed.
+     */
+    private suspend fun signInError(): String? = when (val key = accountKey) {
+        null -> (dropboxClient.authenticate() as? AuthResult.Error)?.let { error ->
+            error.message.takeIf { it.isNotBlank() } ?: authFailedMessage()
+        }
+        else -> if (dropboxClient.tryRestoreForAccount(key)) null else authFailedMessage()
+    }
+
     fun toggleDestinationFlag() {
         _state.update { it.copy(addAsDestination = !it.addAsDestination) }
     }
@@ -142,12 +154,19 @@ class DropboxFolderPickerViewModel @Inject constructor(
             val scanSubdirectories = _state.value.scanSubdirectories
 
             try {
+                // FMSAND-5673: the folder belongs to the account that listed it, so a legacy e-mail key
+                // is replaced by that account's id.
+                val boundAccount = accountKey?.takeIf(DropboxAccountKeys::isAccountId)
+                    ?: dropboxClient.getAccountId()
+                    ?: accountKey
+                val accountKeys = setOfNotNull(accountKey, boundAccount)
+
                 // Deduplication check: bind uniqueness to (provider, accountId, folderId) tuple.
                 val existingResources = resourceRepository.getAllResourcesSync()
                 val duplicate = existingResources.find {
-                    val sameAccount = accountEmail == null ||
+                    val sameAccount = accountKeys.isEmpty() ||
                         it.credentialsId == null ||
-                        it.credentialsId.equals(accountEmail, ignoreCase = true)
+                        accountKeys.any { key -> it.credentialsId.equals(key, ignoreCase = true) }
                     it.cloudProvider == CloudProvider.DROPBOX &&
                         it.cloudFolderId == folder.id &&
                         sameAccount
@@ -172,7 +191,7 @@ class DropboxFolderPickerViewModel @Inject constructor(
                     displayOrder = 0,
                     cloudProvider = CloudProvider.DROPBOX,
                     cloudFolderId = folder.id,
-                    credentialsId = accountEmail, // Links resource to the authenticated Dropbox account
+                    credentialsId = boundAccount, // Links resource to the authenticated Dropbox account
                     isWritable = true, // Cloud storage is writable
                     supportedMediaTypes = supportedTypes
                 )

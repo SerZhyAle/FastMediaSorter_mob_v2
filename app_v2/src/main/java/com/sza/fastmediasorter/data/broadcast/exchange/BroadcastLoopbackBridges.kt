@@ -23,10 +23,15 @@ class BroadcastLoopbackBridges @Inject constructor(
     private val connector: ExchangeConnector,
 ) {
 
-    private val bridges = object : LinkedHashMap<String, LoopbackEndpoint>(MAX_BRIDGES, LOAD_FACTOR, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LoopbackEndpoint>): Boolean {
+    private class BridgeEntry(
+        val broadcastId: String,
+        val endpoint: LoopbackEndpoint,
+    )
+
+    private val bridges = object : LinkedHashMap<String, BridgeEntry>(MAX_BRIDGES, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, BridgeEntry>): Boolean {
             val evict = size > MAX_BRIDGES
-            if (evict) eldest.value.close()
+            if (evict) eldest.value.endpoint.close()
             return evict
         }
     }
@@ -40,7 +45,7 @@ class BroadcastLoopbackBridges @Inject constructor(
     fun tunnelPort(tunnel: BroadcastExchangeEndpoint.Tunnel): Int {
         val key = "tunnel|${tunnel.server.label}|${tunnel.scheme}|${tunnel.certFingerprint}|${tunnel.broadcastId}" +
             "|${tunnel.tunnelPin}"
-        return portFor(key, label("tunnel", tunnel.server, tunnel.broadcastId)) {
+        return portFor(key, tunnel.broadcastId, label("tunnel", tunnel.server, tunnel.broadcastId)) {
             val stream = DeviceExchangeAccountClient.connectByBroadcastId(
                 connector = connector,
                 host = tunnel.server.host,
@@ -60,7 +65,7 @@ class BroadcastLoopbackBridges @Inject constructor(
     @Throws(IOException::class)
     fun relayPort(relay: BroadcastExchangeEndpoint.Relay): Int {
         val key = "relay|${relay.server.label}|${relay.certFingerprint}|${relay.broadcastId}"
-        return portFor(key, label("relay", relay.server, relay.broadcastId)) {
+        return portFor(key, relay.broadcastId, label("relay", relay.server, relay.broadcastId)) {
             connector.connect(relay.server.host, relay.server.port, ExchangeTrust.Verified(relay.certFingerprint))
         }
     }
@@ -76,7 +81,7 @@ class BroadcastLoopbackBridges @Inject constructor(
         val keyId = E2eBytes.hex(E2eRelayRecords.keyId(groupKey))
         val key = "sealed|${relay.server.label}|${relay.certFingerprint}|${relay.broadcastId}|$keyId"
         val path = runCatching { URI(relay.url).rawPath }.getOrNull().orEmpty()
-        return bridges.getOrPut(key) {
+        return openOrReuse(key, relay.broadcastId) { onClosed ->
             SealedRelayProxy(
                 label = label("sealed relay", relay.server, relay.broadcastId),
                 path = path,
@@ -88,10 +93,11 @@ class BroadcastLoopbackBridges @Inject constructor(
                     BroadcastPlaybackPairs.forUrl(relay.url)
                         ?.let { "${BroadcastDigest.HEADER_AUTHORIZATION}: ${BroadcastDigest.basic(it)}" }
                 },
+                onClosed = onClosed,
             ) {
                 connector.connect(relay.server.host, relay.server.port, ExchangeTrust.Verified(relay.certFingerprint))
             }
-        }.port
+        }
     }
 
     /**
@@ -102,17 +108,58 @@ class BroadcastLoopbackBridges @Inject constructor(
     fun closePort(port: Int) {
         val iterator = bridges.values.iterator()
         while (iterator.hasNext()) {
-            val bridge = iterator.next()
-            if (bridge.port == port) {
+            val entry = iterator.next()
+            if (entry.endpoint.port == port) {
                 iterator.remove()
-                bridge.close()
+                entry.endpoint.close()
+            }
+        }
+    }
+
+    /** Closes every loopback bridge (tunnel, relay, sealed relay) serving [broadcastId]. */
+    @Synchronized
+    fun closeByBroadcastId(broadcastId: String) {
+        if (broadcastId.isEmpty()) return
+        val iterator = bridges.values.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (entry.broadcastId == broadcastId) {
+                iterator.remove()
+                entry.endpoint.close()
             }
         }
     }
 
     @Synchronized
-    private fun portFor(key: String, label: String, opener: () -> ExchangeConnection): Int =
-        bridges.getOrPut(key) { BroadcastLoopbackBridge(label, opener) }.port
+    private fun portFor(
+        key: String,
+        broadcastId: String,
+        label: String,
+        opener: () -> ExchangeConnection,
+    ): Int = openOrReuse(key, broadcastId) { onClosed ->
+        BroadcastLoopbackBridge(label, onClosed = onClosed, opener = opener)
+    }
+
+    @Synchronized
+    private fun openOrReuse(
+        key: String,
+        broadcastId: String,
+        create: (onClosed: () -> Unit) -> LoopbackEndpoint,
+    ): Int {
+        val existing = bridges[key]
+        if (existing != null && !existing.endpoint.isClosed) return existing.endpoint.port
+        if (existing != null) bridges.remove(key)
+        var created: LoopbackEndpoint? = null
+        val endpoint = create { created?.let { evictIfSame(key, it) } }
+        created = endpoint
+        bridges[key] = BridgeEntry(broadcastId, endpoint)
+        return endpoint.port
+    }
+
+    @Synchronized
+    private fun evictIfSame(key: String, endpoint: LoopbackEndpoint) {
+        if (bridges[key]?.endpoint === endpoint) bridges.remove(key)
+    }
 
     // The key holds the broadcast id and is never logged; the label names it by its redacted form only.
     private fun label(kind: String, server: ExchangeServer, broadcastId: String) =

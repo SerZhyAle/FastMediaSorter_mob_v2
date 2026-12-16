@@ -277,8 +277,9 @@ class RecognitionBackend(
         // S3039: cut before the filter so every piece is judged on its own - a junk glyph cut off a real line
         // fails the filter instead of stretching that line's plate across the artwork.
         val pieces = OcrLineSplitter.split(ocrBlocks)
+        val sceneMedianHeightPx = OcrBlockFilter.sceneMedianHeightPx(pieces)
         pieces.forEach { block ->
-            val verdict = OcrBlockFilter.evaluate(block)
+            val verdict = OcrBlockFilter.evaluate(block, sceneMedianHeightPx)
             discardRecorder.record(block, verdict)
             if (verdict == OcrBlockFilter.Verdict.ACCEPTED) kept.add(block) else refusedTexts.add(block.text)
         }

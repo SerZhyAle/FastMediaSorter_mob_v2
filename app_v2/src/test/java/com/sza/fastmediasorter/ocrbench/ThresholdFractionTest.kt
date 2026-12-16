@@ -4,7 +4,6 @@ import android.graphics.Rect
 import com.sza.fastmediasorter.domain.ocr.OcrBlockFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,20 +28,33 @@ class ThresholdFractionTest {
         val fraction = ThresholdFraction.of(scene)
 
         assertEquals(50.0, fraction.medianLineHeight.valueOrFail(), EPSILON)
-        assertEquals(OcrBlockFilter.MIN_BOX_WIDTH / 50.0, fraction.widthFraction.valueOrFail(), EPSILON)
-        assertEquals(OcrBlockFilter.MIN_BOX_HEIGHT / 50.0, fraction.heightFraction.valueOrFail(), EPSILON)
+        assertEquals(
+            OcrBlockFilter.effectiveMinWidthPx(50f) / 50.0,
+            fraction.widthFraction.valueOrFail(),
+            EPSILON
+        )
+        assertEquals(
+            OcrBlockFilter.effectiveMinHeightPx(50f) / 50.0,
+            fraction.heightFraction.valueOrFail(),
+            EPSILON
+        )
     }
 
     @Test
-    fun `the fraction falls when the line grows and the resolution does not`() {
+    fun `the fraction stays constant above the absolute floor when the line grows`() {
         val short = ThresholdFraction.of(sceneOf(lineHeights = listOf(20)))
         val tall = ThresholdFraction.of(sceneOf(lineHeights = listOf(80)))
 
-        assertTrue(
-            "a taller line must make the same absolute threshold a smaller fraction of it",
-            tall.heightFraction.valueOrFail() < short.heightFraction.valueOrFail()
-        )
+        assertEquals(OcrBlockFilter.MIN_BOX_HEIGHT_RATIO.toDouble(), short.heightFraction.valueOrFail(), EPSILON)
+        assertEquals(OcrBlockFilter.MIN_BOX_HEIGHT_RATIO.toDouble(), tall.heightFraction.valueOrFail(), EPSILON)
         assertEquals(short.widthPx, tall.widthPx)
+    }
+
+    @Test
+    fun `below the floor knee the absolute legibility floor raises the fraction`() {
+        val tiny = ThresholdFraction.of(sceneOf(lineHeights = listOf(8)))
+
+        assertEquals(OcrBlockFilter.MIN_ABSOLUTE_BOX_HEIGHT / 8.0, tiny.heightFraction.valueOrFail(), EPSILON)
     }
 
     @Test
@@ -78,15 +90,33 @@ class ThresholdFractionTest {
     }
 
     @Test
-    fun `two resolutions do yield a spread`() {
+    fun `two resolutions above the floor knee yield zero spread`() {
         val fractions = listOf(
             ThresholdFraction.of(sceneOf(lineHeights = listOf(20))),
-            ThresholdFraction.of(sceneOf(lineHeights = listOf(80), width = SCENE_WIDTH * 2, height = SCENE_HEIGHT * 2)),
+            ThresholdFraction.of(
+                sceneOf(lineHeights = listOf(80), width = SCENE_WIDTH * 2, height = SCENE_HEIGHT * 2)
+            ),
         )
 
         val spread = ThresholdFraction.heightFractionSpread(fractions)
 
-        assertEquals(OcrBlockFilter.MIN_BOX_HEIGHT / 20.0 - OcrBlockFilter.MIN_BOX_HEIGHT / 80.0, spread!!, EPSILON)
+        assertEquals(0.0, spread!!, EPSILON)
+    }
+
+    @Test
+    fun `two resolutions spanning the floor knee yield a positive spread`() {
+        val fractions = listOf(
+            ThresholdFraction.of(sceneOf(lineHeights = listOf(8))),
+            ThresholdFraction.of(
+                sceneOf(lineHeights = listOf(80), width = SCENE_WIDTH * 2, height = SCENE_HEIGHT * 2)
+            ),
+        )
+
+        val spread = ThresholdFraction.heightFractionSpread(fractions)
+
+        val expected = OcrBlockFilter.effectiveMinHeightPx(8f) / 8.0 -
+            OcrBlockFilter.effectiveMinHeightPx(80f) / 80.0
+        assertEquals(expected, spread!!, EPSILON)
     }
 
     @Test

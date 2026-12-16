@@ -326,6 +326,17 @@ class BrowseUndoManager(
     }
 
     /**
+     * Drop any held undo record when a subsequent file mutation cannot be undone,
+     * so Undo never reaches past that action to reverse an older operation.
+     */
+    fun clearOperation() {
+        if (_undoState.value.lastOperation != null) {
+            Timber.d("clearOperation: dropping previous ${_undoState.value.lastOperation?.type}")
+            _undoState.value = UndoState()
+        }
+    }
+
+    /**
      * Clear undo operation if expired (older than 10 seconds).
      * Call when activity resumes or before showing undo button.
      */

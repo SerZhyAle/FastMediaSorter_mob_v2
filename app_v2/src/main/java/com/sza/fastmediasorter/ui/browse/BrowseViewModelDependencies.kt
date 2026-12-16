@@ -3,9 +3,6 @@ package com.sza.fastmediasorter.ui.browse
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.util.AudioMetadataLoader
 import com.sza.fastmediasorter.core.util.CachedMediaMetadataExtractor
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.data.local.preferences.BrowseManualOrderPrefs
 import com.sza.fastmediasorter.data.local.preferences.BrowseStateDataStore
 import com.sza.fastmediasorter.data.network.SmbClient
@@ -40,6 +37,7 @@ import com.sza.fastmediasorter.domain.usecase.SaveResumeStateUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.domain.usecase.SyncMediaStoreUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
+import com.sza.fastmediasorter.domain.usecase.VerifyCloudAccountAuthUseCase
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import dagger.Lazy
 import javax.inject.Inject
@@ -56,9 +54,7 @@ import javax.inject.Inject
 class BrowseRemoteAccessDependencies @Inject constructor(
     val smbClient: Lazy<SmbClient>,
     val smbOperationsUseCase: SmbOperationsUseCase,
-    val googleDriveClient: Lazy<GoogleDriveRestClient>,
-    val dropboxClient: Lazy<DropboxClient>,
-    val oneDriveClient: Lazy<OneDriveRestClient>,
+    val verifyCloudAccountAuthUseCase: Lazy<VerifyCloudAccountAuthUseCase>,
     val remoteSourceGate: RemoteSourceAvailabilityGate,
     val getDeadCompanionRecoveryChannelsUseCase: GetDeadCompanionRecoveryChannelsUseCase,
 )

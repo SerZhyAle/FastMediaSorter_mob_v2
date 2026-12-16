@@ -22,6 +22,9 @@ sealed interface E2eClipboardRead {
         val contentKey: ByteArray,
     ) : E2eClipboardRead
 
+    /** The box was sealed by this device itself for its other devices only, so it has no entry for self. */
+    data object OwnValue : E2eClipboardRead
+
     /** The box did not open, or a member is missing: `sealed-failed`. */
     data object Failed : E2eClipboardRead
 
@@ -67,17 +70,32 @@ object E2eClipboard {
     }
 
     private fun open(value: JsonObject, self: E2eSelf, trusts: (String, ByteArray) -> Boolean): E2eClipboardRead {
-        val opened = E2eSealedBox.open(value.get(KEY_SEALED), E2eSealedBox.CLIPBOARD_CONTEXT, self, trusts)
-            as? E2eOpenResult.Opened
-        val clear = opened?.payload?.let(::clearOf)
+        val box = value.get(KEY_SEALED)
+        return when (val result = E2eSealedBox.open(box, E2eSealedBox.CLIPBOARD_CONTEXT, self, trusts)) {
+            is E2eOpenResult.Opened -> buildOpened(value, result)
+            is E2eOpenResult.Failed -> if (isOwnBox(result.reason, box, self)) {
+                E2eClipboardRead.OwnValue
+            } else {
+                E2eClipboardRead.Failed
+            }
+        }
+    }
+
+    private fun isOwnBox(reason: E2eOpenFailure, box: JsonElement?, self: E2eSelf): Boolean =
+        reason == E2eOpenFailure.NO_ENTRY &&
+            E2eSealedBox.senderOf(box)?.let { (from, fromKey) ->
+                from == self.deviceId && E2eBytes.constantTimeEquals(fromKey, self.key.publicKey)
+            } == true
+
+    private fun buildOpened(value: JsonObject, opened: E2eOpenResult.Opened): E2eClipboardRead {
+        val clear = clearOf(opened.payload)
         val sealedSize = number(value, KEY_SIZE)?.takeIf { it > 0 }
         val sealedSha = text(value, KEY_SHA256)
-        val read = if (clear != null && sealedSize != null && sealedSha != null) {
-            opened?.let { E2eClipboardRead.Opened(clear, sealedSize, sealedSha, it.contentKey) }
+        return if (clear != null && sealedSize != null && sealedSha != null) {
+            E2eClipboardRead.Opened(clear, sealedSize, sealedSha, opened.contentKey)
         } else {
-            null
+            E2eClipboardRead.Failed
         }
-        return read ?: E2eClipboardRead.Failed
     }
 
     private fun clearOf(payload: JsonObject): E2eClipboardClear? {

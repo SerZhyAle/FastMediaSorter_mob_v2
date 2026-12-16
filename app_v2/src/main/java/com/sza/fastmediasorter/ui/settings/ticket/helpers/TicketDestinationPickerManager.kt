@@ -4,22 +4,26 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
+import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
+import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import android.R as AndroidR
 
 /**
- * S4663: the composer's destination selector. Google Drive first and selected by default, then the
- * writable network folders the feedback form also offers, exchange-reached first, then the direct
- * exchange channel when available. A destination that no longer exists falls back to Drive here,
- * visibly; a packet already staged keeps its target - staged targeting is the delivery's.
+ * S4663 / S5554: the composer's destination selector. Keeps the computer entry visible while an exchange
+ * account is configured (showing its own name or "My computer" plus any status hint) and never switches
+ * the chosen destination back to Google Drive when availability drops while the form is open.
  */
 class TicketDestinationPickerManager(
     private val row: View,
     private val spinner: Spinner,
     private val addHint: View,
+    private val directStatusView: TextView,
     private val onChoose: (TicketDestination) -> Unit
 ) {
 
@@ -27,6 +31,7 @@ class TicketDestinationPickerManager(
     private var destinations: List<TicketDestination> = emptyList()
     private var labels: List<String> = emptyList()
     private var rendered: TicketDestination = TicketDestination.Drive
+    private val knownFolderLabels = mutableMapOf<Long, String>()
 
     init {
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -44,21 +49,38 @@ class TicketDestinationPickerManager(
     }
 
     fun render(choice: FeedbackFolderChoice, selected: TicketDestination) {
-        row.isVisible = choice.available
-        if (!choice.available) return
-        val folderDests = choice.folders.map { TicketDestination.Folder(it.resourceId) }
-        val directDest = if (choice.directAvailable) listOf(TicketDestination.ExchangeDirect) else emptyList()
-        val nextDestinations = listOf(TicketDestination.Drive) + folderDests + directDest
-        val driveLabel = context.getString(R.string.ticket_inbox_destination_drive)
-        val folderLabels = choice.folders.map { folder ->
-            if (folder.viaExchange) {
+        val visible = choice.available || choice.directConfigured || selected != TicketDestination.Drive
+        row.isVisible = visible
+        if (!visible) return
+
+        choice.folders.forEach { folder ->
+            val label = if (folder.viaExchange) {
                 context.getString(R.string.feedback_folder_via_exchange, folder.name)
             } else {
                 folder.name
             }
+            knownFolderLabels[folder.resourceId] = label
         }
-        val directLabel = if (choice.directAvailable) {
-            listOf(context.getString(R.string.ticket_inbox_destination_exchange_direct))
+
+        val folderDests = choice.folders.map { TicketDestination.Folder(it.resourceId) }.toMutableList()
+        val folderLabels = choice.folders.map { knownFolderLabels.getValue(it.resourceId) }.toMutableList()
+        if (selected is TicketDestination.Folder && folderDests.none { it.resourceId == selected.resourceId }) {
+            folderDests += selected
+            folderLabels += knownFolderLabels[selected.resourceId] ?: "#${selected.resourceId}"
+        }
+
+        val showDirect = choice.directConfigured || selected == TicketDestination.ExchangeDirect
+        val directDest = if (showDirect) listOf(TicketDestination.ExchangeDirect) else emptyList()
+        val nextDestinations = listOf(TicketDestination.Drive) + folderDests + directDest
+
+        val driveLabel = context.getString(R.string.ticket_inbox_destination_drive)
+        val directLabel = if (showDirect) {
+            listOf(
+                formatDirectLabel(
+                    choice.directReceiverNames,
+                    context.getString(R.string.ticket_inbox_destination_exchange_direct),
+                ) { name -> context.getString(R.string.ticket_inbox_destination_exchange_direct_named, name) }
+            )
         } else {
             emptyList()
         }
@@ -71,16 +93,61 @@ class TicketDestinationPickerManager(
                     setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
                 }
         }
-        addHint.isVisible = choice.folders.isEmpty() && !choice.directAvailable
-        val effective = if (selected in destinations) selected else TicketDestination.Drive
-        if (effective != selected) {
-            // The chosen destination is gone, so the selector falls back to Drive instead of targeting a ghost.
-            onChoose(effective)
-        }
-        rendered = effective
-        val index = destinations.indexOf(effective).coerceAtLeast(0)
+        addHint.isVisible =
+            choice.folders.isEmpty() && !choice.directConfigured && selected == TicketDestination.Drive
+        renderDirectStatus(choice.directStatus, selected)
+        rendered = selected
+        val index = destinations.indexOf(selected).coerceAtLeast(0)
         if (spinner.selectedItemPosition != index) {
             spinner.setSelection(index, false)
+        }
+    }
+
+    private fun renderDirectStatus(status: TicketDirectChannelStatus, selected: TicketDestination) {
+        val messageRes = directStatusMessageRes(status, selected)
+        directStatusView.isVisible = messageRes != null
+        if (messageRes != null) {
+            directStatusView.setText(messageRes)
+        }
+    }
+
+    companion object {
+        @StringRes
+        fun directStatusMessageRes(status: TicketDirectChannelStatus, selected: TicketDestination): Int? {
+            if (selected != TicketDestination.ExchangeDirect) return null
+            return when (status) {
+                TicketDirectChannelStatus.NoReceiver,
+                TicketDirectChannelStatus.NotConfigured -> R.string.ticket_inbox_direct_reason_no_receiver
+                TicketDirectChannelStatus.Unreachable -> R.string.ticket_inbox_direct_reason_unavailable
+                is TicketDirectChannelStatus.Ready -> null
+            }
+        }
+
+        /** Formats the direct computer label with the receiver name when a single ready PC is known. */
+        fun formatDirectLabel(
+            receiverNames: List<String>,
+            fallback: String,
+            namedLabel: (String) -> String = { name -> "$fallback ($name)" },
+        ): String = receiverNames.singleOrNull()?.trim()?.ifEmpty { null }?.let(namedLabel) ?: fallback
+
+        /**
+         * S5554: omits the project code when the project's name is unique in the list, appending ` (key)`
+         * only when two projects share the same name or falling back to `key` if the name is blank.
+         */
+        fun formatProjectLabels(projects: List<TicketProject>): List<String> {
+            val counts = projects
+                .map { it.name.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .groupingBy { it }
+                .eachCount()
+            return projects.map { project ->
+                val name = project.name.trim()
+                when {
+                    name.isEmpty() -> project.key
+                    (counts[name.lowercase()] ?: 0) > 1 -> "$name (${project.key})"
+                    else -> name
+                }
+            }
         }
     }
 }

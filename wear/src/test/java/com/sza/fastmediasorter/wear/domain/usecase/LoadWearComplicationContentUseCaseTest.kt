@@ -1,14 +1,18 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
+import com.sza.fastmediasorter.wear.domain.model.LastUsedKind
 import com.sza.fastmediasorter.wear.domain.model.LastUsedResource
 import com.sza.fastmediasorter.wear.domain.model.NetworkSource
 import com.sza.fastmediasorter.wear.domain.model.NetworkSourceType
+import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_LOCAL
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationContent
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFavoriteRecord
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
 import com.sza.fastmediasorter.wear.domain.model.WearNowPlaying
+import com.sza.fastmediasorter.wear.domain.model.WearNowPlayingFileTarget
+import com.sza.fastmediasorter.wear.domain.model.WearStreamChannel
 import com.sza.fastmediasorter.wear.domain.model.WearTileTargetRef
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearFavoritesRepository
@@ -111,6 +115,215 @@ class LoadWearComplicationContentUseCaseTest {
         )
         coEvery { mockNetworkSourceRepository.getAllSources() } returns listOf(
             createNetworkSource("active_id", "Active Resource")
+        )
+
+        val result = useCase(WearComplicationKind.LAST_RESOURCE)
+        assertEquals(WearComplicationContent.Empty, result)
+    }
+
+    @Test
+    fun nowPlayingWithStreamUrlEmitsNormalizedStreamLaunchTarget() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Jazz FM",
+                subtitle = null,
+                isPlaying = false,
+                updatedAtEpochMs = 6000L,
+                streamUrl = "HTTPS://Radio.Example:443/live/"
+            )
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Jazz FM",
+                subtitle = null,
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream("https://radio.example/live"))
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithBlankStreamUrlFallsBackToHome() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Track A",
+                subtitle = "Artist B",
+                isPlaying = true,
+                updatedAtEpochMs = 7000L,
+                streamUrl = "   "
+            )
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Track A",
+                subtitle = "Artist B",
+                isPlaying = true,
+                launchTarget = WearLaunchTarget.Destination(WearDestinationId.HOME)
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithNetworkFileTargetEmitsNetworkFileLaunchTarget() = runTest {
+        val fileTarget = WearNowPlayingFileTarget(
+            uri = "smb://192.168.0.1/Music/track.mp3",
+            name = "track.mp3",
+            mimeType = "audio/mpeg",
+            sourceId = "src1"
+        )
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Track A",
+                subtitle = "Artist B",
+                isPlaying = false,
+                updatedAtEpochMs = 8000L,
+                fileTarget = fileTarget
+            )
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Track A",
+                subtitle = "Artist B",
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.NetworkFile(
+                    sourceId = "src1",
+                    uri = "smb://192.168.0.1/Music/track.mp3",
+                    name = "track.mp3",
+                    mimeType = "audio/mpeg"
+                )
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithLocalFileTargetEmitsLocalFileLaunchTarget() = runTest {
+        val fileTarget = WearNowPlayingFileTarget(
+            uri = "content://media/external/video/media/15",
+            name = "clip.mp4",
+            mimeType = "video/mp4",
+            sourceId = SOURCE_ID_LOCAL
+        )
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "clip.mp4",
+                subtitle = null,
+                isPlaying = false,
+                updatedAtEpochMs = 8500L,
+                fileTarget = fileTarget
+            )
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "clip.mp4",
+                subtitle = null,
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.LocalFile(
+                    uri = "content://media/external/video/media/15",
+                    name = "clip.mp4",
+                    mimeType = "video/mp4"
+                )
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingStreamUrlTakesPrecedenceOverFileTarget() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Jazz FM",
+                subtitle = null,
+                isPlaying = true,
+                updatedAtEpochMs = 9000L,
+                streamUrl = "https://radio.example/live",
+                fileTarget = WearNowPlayingFileTarget(
+                    uri = "content://media/external/audio/media/9",
+                    name = "song.mp3",
+                    mimeType = "audio/mpeg"
+                )
+            )
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Jazz FM",
+                subtitle = null,
+                isPlaying = true,
+                launchTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream("https://radio.example/live"))
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithIncompleteFileTargetFallsBackToHome() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Song",
+                subtitle = null,
+                isPlaying = false,
+                updatedAtEpochMs = 9500L,
+                fileTarget = WearNowPlayingFileTarget(
+                    uri = "   ",
+                    name = "song.mp3",
+                    mimeType = "audio/mpeg"
+                )
+            )
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Song",
+                subtitle = null,
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.Destination(WearDestinationId.HOME)
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun lastResourceWithAvailableStreamEmitsStreamLaunchTarget() = runTest {
+        val streamUrl = "https://radio.example/live"
+        every { mockPrefsRepository.lastUsedResources } returns flowOf(
+            listOf(LastUsedResource(streamUrl, "Old Name", LastUsedKind.STREAM))
+        )
+        every { mockNetworkSourceRepository.observeSources() } returns flowOf(emptyList())
+        every { mockStreamChannelRepository.observeChannels() } returns flowOf(
+            listOf(WearStreamChannel("ch1", "Jazz FM", streamUrl, "AUDIO"))
+        )
+
+        val result = useCase(WearComplicationKind.LAST_RESOURCE)
+        assertEquals(
+            WearComplicationContent.LastResource(
+                caption = "Jazz FM",
+                launchTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream(streamUrl))
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun lastResourceWithUnavailableStreamYieldsEmpty() = runTest {
+        every { mockPrefsRepository.lastUsedResources } returns flowOf(
+            listOf(LastUsedResource("https://deleted.example/live", "Deleted FM", LastUsedKind.STREAM))
+        )
+        every { mockNetworkSourceRepository.observeSources() } returns flowOf(emptyList())
+        every { mockStreamChannelRepository.observeChannels() } returns flowOf(
+            listOf(WearStreamChannel("ch2", "Other FM", "https://other.example/live", "AUDIO"))
         )
 
         val result = useCase(WearComplicationKind.LAST_RESOURCE)

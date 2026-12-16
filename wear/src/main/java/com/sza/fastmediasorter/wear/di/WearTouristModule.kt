@@ -1,10 +1,16 @@
 package com.sza.fastmediasorter.wear.di
 
 import com.sza.fastmediasorter.wear.data.tourist.AndroidWearTouristRepository
+import com.sza.fastmediasorter.wear.data.tourist.DataLayerWearTouristSpotSyncPublisher
 import com.sza.fastmediasorter.wear.data.tourist.DataLayerWearTouristWeatherRepository
 import com.sza.fastmediasorter.wear.data.tourist.PreferencesWearTouristCounterRepository
+import com.sza.fastmediasorter.wear.data.tourist.PreferencesWearTouristSavedSpotsRepository
+import com.sza.fastmediasorter.wear.data.tourist.PreferencesWearTouristTileConfigRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristCounterRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristRepository
+import com.sza.fastmediasorter.wear.domain.repository.WearTouristSavedSpotsRepository
+import com.sza.fastmediasorter.wear.domain.repository.WearTouristSpotSyncPublisher
+import com.sza.fastmediasorter.wear.domain.repository.WearTouristTileConfigRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristWeatherRepository
 import dagger.Binds
 import dagger.Module
@@ -36,4 +42,22 @@ abstract class WearTouristModule {
     abstract fun bindWearTouristCounterRepository(
         impl: PreferencesWearTouristCounterRepository,
     ): WearTouristCounterRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWearTouristSavedSpotsRepository(
+        impl: PreferencesWearTouristSavedSpotsRepository,
+    ): WearTouristSavedSpotsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWearTouristSpotSyncPublisher(
+        impl: DataLayerWearTouristSpotSyncPublisher,
+    ): WearTouristSpotSyncPublisher
+
+    @Binds
+    @Singleton
+    abstract fun bindWearTouristTileConfigRepository(
+        impl: PreferencesWearTouristTileConfigRepository,
+    ): WearTouristTileConfigRepository
 }

@@ -17,6 +17,9 @@ sealed class BrowseEvent {
         val resourceUri: String,
         val resourceName: String
     ) : BrowseEvent()
+
+    /** Protected resource refused its stored PIN on folder load; ask the owner for the new PIN. */
+    data class RequestResourcePin(val resourceId: Long, val resourceName: String) : BrowseEvent()
     data class ShowMessage(val message: String) : BrowseEvent()
     data class ShowUndoToast(val operationType: String) : BrowseEvent()
 

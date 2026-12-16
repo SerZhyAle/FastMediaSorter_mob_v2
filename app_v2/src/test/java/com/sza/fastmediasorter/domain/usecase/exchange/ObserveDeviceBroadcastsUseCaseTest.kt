@@ -69,6 +69,26 @@ class ObserveDeviceBroadcastsUseCaseTest {
         assertEquals(ExchangeMessage.KEY_CHANGED, rows.getValue("b2").sealNotice)
     }
 
+    @Test
+    fun `prefers the descriptor title over a technical record title and falls back when absent`() {
+        val descriptor =
+            """{"schemaVersion":1,"url":"http://10.0.0.2:8080","title":"LAB CLOCK","mode":"VIDEO_ONLY"}"""
+        val mismatched = broadcast("b1", "window chrome (1780x2117)", "VIDEO_ONLY").copy(
+            descriptorJson = descriptor,
+        )
+        val noDescriptorTitle = broadcast("b2", "Desk Camera", "VIDEO_ONLY")
+        val listing = ExchangeDirectoryListing(
+            devices = listOf(device("LAB-MARK", mismatched, noDescriptorTitle)),
+            listedSources = setOf(SERVER),
+            unreachableSources = emptySet(),
+        )
+
+        val rows = ObserveDeviceBroadcastsUseCase.toBroadcasts(listing).items.associateBy { it.broadcastId }
+
+        assertEquals("LAB CLOCK", rows.getValue("b1").title)
+        assertEquals("Desk Camera", rows.getValue("b2").title)
+    }
+
     private fun device(name: String, vararg records: SftpRendezvousBroadcast, playable: Boolean = true) =
         ExchangeListedDevice(
             sourceKey = SERVER,

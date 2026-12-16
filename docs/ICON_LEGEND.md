@@ -26,6 +26,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | App info |
 | <img src="icons/svg/ic_quick_launch.svg" alt="ic_quick_launch" width="24" height="24"> | Quick-access panel |
 | <img src="icons/svg/ic_screen_rotation.svg" alt="ic_screen_rotation" width="24" height="24"> | Auto-rotate |
+| <img src="icons/svg/ic_sort.svg" alt="ic_sort" width="24" height="24"> | Auto-sort rules |
 | <img src="icons/svg/ic_battery.svg" alt="ic_battery" width="24" height="24"> | Battery |
 | <img src="icons/svg/ic_battery.svg" alt="ic_battery" width="24" height="24"> | Battery saver |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Black screen |
@@ -73,6 +74,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_wifi_tethering.svg" alt="ic_wifi_tethering" width="24" height="24"> | Hotspot |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | File a ticket |
 | <img src="icons/svg/ic_tourist.svg" alt="ic_tourist" width="24" height="24"> | Tourist |
+| <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Search files |
 | <img src="icons/svg/ic_lock.svg" alt="ic_lock" width="24" height="24"> | VPN |
 | <img src="icons/svg/ic_watch_listen.svg" alt="ic_watch_listen" width="24" height="24"> | Listen to the watch |
 | <img src="icons/svg/ic_watch_listen_record.svg" alt="ic_watch_listen_record" width="24" height="24"> | Record watch audio |
@@ -106,7 +108,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Voice recorder |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translation, digitization (OCR) |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Player interface and commands |
-| <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Remote resources (SMB/(S)FTP/Cloud) |
+| <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Remote resources |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | File deletion and trash |
 | <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Scheduled operations by schedule |
 | <img src="icons/svg/ic_gesture.svg" alt="ic_gesture" width="24" height="24"> | Edge screen gestures |
@@ -147,6 +149,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_check.svg" alt="ic_check" width="24" height="24"> | Confirm delete |
 | <img src="icons/svg/ic_hotkeys.svg" alt="ic_hotkeys" width="24" height="24"> | Controls & Keybindings |
 | <img src="icons/svg/ic_crop.svg" alt="ic_crop" width="24" height="24"> | Crop images to fill screen |
+| <img src="icons/svg/ic_tune.svg" alt="ic_tune" width="24" height="24"> | Customize tiles |
 | <img src="icons/svg/ic_profile_personal_smartphone.svg" alt="ic_profile_personal_smartphone" width="24" height="24"> | Device profile |
 | <img src="icons/svg/ic_animation.svg" alt="ic_animation" width="24" height="24"> | Disable animations |
 | <img src="icons/svg/ic_color_palette.svg" alt="ic_color_palette" width="24" height="24"> | Dynamic Background Extension |
@@ -206,7 +209,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Search only on Wi-Fi |
 | <img src="icons/svg/ic_cloud.svg" alt="ic_cloud" width="24" height="24"> | Share access through Google Drive |
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Exchange server |
-| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | SFTP server |
+| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Share folders from this phone |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Show "Black Screen" button |
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Show command panel by default |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Show now-playing panel |
@@ -240,6 +243,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_repeat_one.svg" alt="ic_repeat_one" width="24" height="24"> | A-B loop |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Black screen |
 | <img src="icons/svg/ic_cast.svg" alt="ic_cast" width="24" height="24"> | Cast to.. |
+| <img src="icons/svg/ic_compare_photos.svg" alt="ic_compare_photos" width="24" height="24"> | Compare with next |
 | <img src="icons/svg/ic_compress.svg" alt="ic_compress" width="24" height="24"> | Compressed copy |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Copy to Clipboard |
 | <img src="icons/svg/ic_crop.svg" alt="ic_crop" width="24" height="24"> | Crop |
@@ -302,6 +306,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
+| <img src="icons/svg/ic_trim_clip.svg" alt="ic_trim_clip" width="24" height="24"> | Trim clip |
 | <img src="icons/svg/ic_undo.svg" alt="ic_undo" width="24" height="24"> | Undo |
 
 ## Send to..

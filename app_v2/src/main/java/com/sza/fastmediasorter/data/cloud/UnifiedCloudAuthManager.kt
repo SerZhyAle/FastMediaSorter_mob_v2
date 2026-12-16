@@ -49,7 +49,12 @@ class UnifiedCloudAuthManager @Inject constructor(
     val authEvents = _authEvents.asSharedFlow()
 
     sealed class AuthEvent {
-        data class Success(val provider: CloudProvider, val accountEmail: String) : AuthEvent()
+        /** [accountKey] binds new resources to the account: its account id where the provider has one. */
+        data class Success(
+            val provider: CloudProvider,
+            val accountEmail: String,
+            val accountKey: String = accountEmail
+        ) : AuthEvent()
         data class Error(val provider: CloudProvider, val message: String) : AuthEvent()
     }
 
@@ -129,7 +134,8 @@ class UnifiedCloudAuthManager @Inject constructor(
                     "provider" to provider.name,
                     "account" to result.accountName
                 )
-                _authEvents.tryEmit(AuthEvent.Success(provider, result.accountName))
+                val accountKey = result.accountId ?: result.accountName
+                _authEvents.tryEmit(AuthEvent.Success(provider, result.accountName, accountKey))
                 activeProvider = null
                 subscriptionJob = null
             }

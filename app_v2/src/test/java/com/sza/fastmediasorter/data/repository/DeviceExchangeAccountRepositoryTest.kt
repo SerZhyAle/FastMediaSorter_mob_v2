@@ -20,6 +20,8 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -43,6 +45,7 @@ class DeviceExchangeAccountRepositoryTest {
     private val client = mockk<DeviceExchangeAccountClient>()
     private val pins = mockk<ExchangeResourcePinStore>(relaxed = true)
     private val resourceDao = mockk<ResourceDao>(relaxed = true)
+    private val remoteControl = mockk<RemoteControlRepository>(relaxed = true)
     private val enrollment = DeviceExchangeEnrollment("Pixel", "2.6.0", listOf("resource-consumer"))
     private val password = DeviceExchangeCredential.Password("secret-value")
 
@@ -54,6 +57,7 @@ class DeviceExchangeAccountRepositoryTest {
             pins,
             resourceDao,
             InMemoryE2eKeyStore(),
+            remoteControl,
             StandardTestDispatcher(testScheduler),
         )
 
@@ -69,6 +73,20 @@ class DeviceExchangeAccountRepositoryTest {
         val held = store.snapshot().single()
         assertEquals(first.deviceId, held.deviceId)
         assertEquals(ANNOUNCED, held.publicEndpoint)
+    }
+
+    @Test
+    fun `removing last exchange account revokes server remote-control grants without touching Drive`() = runTest {
+        coEvery { client.revokeOwnDevice(any()) } returns Unit
+        enrollAnswers(enrolled())
+        val repository = repository()
+
+        repository.enroll(SERVER_A, LOGIN, null, password, enrollment)
+        val entry = store.snapshot().single()
+        repository.remove(entry)
+
+        coVerify(exactly = 1) { remoteControl.revokeCarrier(RemoteTransport.SERVER) }
+        coVerify(exactly = 0) { remoteControl.revokeCarrier(RemoteTransport.VIA_GD) }
     }
 
     @Test
@@ -150,6 +168,62 @@ class DeviceExchangeAccountRepositoryTest {
     }
 
     @Test
+    fun `first contact string pin mismatch returns CertificateNotNamed and stores nothing`() = runTest {
+        enrollAnswers(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN))
+
+        val result = repository().enroll(SERVER_A, LOGIN, PIN, password, enrollment, pinFromString = true)
+
+        assertEquals(DeviceExchangeEnrollResult.CertificateNotNamed(PIN, OTHER_PIN), result)
+        assertTrue(store.snapshot().isEmpty())
+    }
+
+    @Test
+    fun `first contact registration string pin mismatch returns CertificateNotNamed and stores nothing`() = runTest {
+        val invitation = DeviceExchangeInvitation.OneTime("q3Vb7YtK0xP2mN9s-_R4wA")
+        coEvery { client.register(any(), any(), any(), any()) } returns
+            DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN)
+
+        val result = repository().register(
+            SERVER_A,
+            LOGIN,
+            PIN,
+            password,
+            invitation,
+            enrollment,
+            pinFromString = true,
+        )
+
+        assertEquals(DeviceExchangeEnrollResult.CertificateNotNamed(PIN, OTHER_PIN), result)
+        assertTrue(store.snapshot().isEmpty())
+    }
+
+    @Test
+    fun `a string pin for a held entry keeps the held pin and returns CertificateChanged on mismatch`() = runTest {
+        store.put(held(SERVER_A).copy(pinnedCertificate = PIN, pinnedKey = KEY))
+        val sent = mutableListOf<DeviceExchangeAccountEntry>()
+        coEvery { client.enroll(any(), any(), any()) } answers {
+            sent += firstArg<DeviceExchangeAccountEntry>()
+            DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN)
+        }
+
+        val result = repository().enroll(SERVER_A, LOGIN, OTHER_PIN, password, enrollment, pinFromString = true)
+
+        assertEquals(PIN, sent.single().pinnedCertificate)
+        assertEquals(KEY, sent.single().pinnedKey)
+        assertEquals(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN), result)
+    }
+
+    @Test
+    fun `a held entry pin mismatch without a string pin stays CertificateChanged`() = runTest {
+        store.put(held(SERVER_A).copy(pinnedCertificate = PIN, pinnedKey = KEY))
+        enrollAnswers(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN))
+
+        val result = repository().enroll(SERVER_A, LOGIN, null, password, enrollment)
+
+        assertEquals(DeviceExchangeEnrollResult.CertificateChanged(PIN, OTHER_PIN), result)
+    }
+
+    @Test
     fun `a guest outgoing entry is no producer`() = runTest {
         store.put(held(SERVER_A).copy(outgoing = true, accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST))
         val repository = repository()
@@ -162,7 +236,7 @@ class DeviceExchangeAccountRepositoryTest {
     fun `an enrollment keeps the features and the account kind it was answered with`() = runTest {
         enrollAnswers(
             DeviceExchangeEnrollResult.Enrolled(
-                DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, listOf("clipboard"), null, accountKind = "member")
+                DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, listOf("clipboard"), "26.12.1", accountKind = "member")
             )
         )
 
@@ -171,6 +245,7 @@ class DeviceExchangeAccountRepositoryTest {
         val held = store.snapshot().single()
         assertEquals(listOf("clipboard"), held.features)
         assertEquals("member", held.accountKind)
+        assertEquals("26.12.1", held.serverVersion)
     }
 
     @Test
@@ -196,6 +271,10 @@ class DeviceExchangeAccountRepositoryTest {
 
         assertEquals(1, afterUnchanged)
         assertEquals("member", store.snapshot().single().accountKind)
+
+        repository.rememberWelcome(entry, unchanged.copy(serverVersion = "26.12.2"))
+
+        assertEquals("26.12.2", store.snapshot().single().serverVersion)
     }
 
     @Test

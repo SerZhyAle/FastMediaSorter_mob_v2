@@ -23,6 +23,7 @@ import java.nio.ByteBuffer
 class RelayTapRecordController(
     private val feed: ExchangeVideoRelayFeed,
     hasAudio: Boolean,
+    onKeyframeRequest: (() -> Unit)? = null,
 ) : RecordController {
 
     private val muxer = MpegTsMuxer(hasAudio)
@@ -38,7 +39,7 @@ class RelayTapRecordController(
     private var audioCodec = AudioCodec.AAC
 
     init {
-        feed.open(muxer.header)
+        feed.open(muxer.header, onKeyframeRequest)
     }
 
     /** Ends the tap: a relay reading the feed waits for the next session's header. */

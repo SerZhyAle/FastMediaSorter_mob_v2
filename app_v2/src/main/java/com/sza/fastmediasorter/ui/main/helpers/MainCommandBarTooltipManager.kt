@@ -17,6 +17,7 @@ object MainCommandBarTooltipManager {
             binding.btnExit,
             binding.btnAddResource,
             binding.btnFilter,
+            binding.btnUnifiedSearch,
             binding.btnRefresh,
             binding.btnMainDropdownMenu,
             binding.btnSettings,

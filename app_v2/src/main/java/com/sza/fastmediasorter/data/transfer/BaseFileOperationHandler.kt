@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.core.util.rethrowIfRecoverableSecurity
 import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDeniedException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkPeerUnreachableException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkTimeoutException
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.transfer.strategy.TrashRenameUnavailableException
 import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
@@ -50,80 +51,60 @@ abstract class BaseFileOperationHandler(
         progressCallback: ByteProgressCallback? = null
     ): FileOperationResult = withContext(Dispatchers.IO) {
         val destinationPath = getSafePath(operation.destination)
-        val errors = mutableListOf<String>()
-        val copiedPaths = mutableListOf<String>()
-        var successCount = 0
-        var skippedCount = 0
-        val skippedPaths = mutableListOf<String>()
-        var firstThrowable: Throwable? = null
-        val unreachableHosts = mutableMapOf<String, String>()
+        val batch = BatchTransferTracker(unreachableHosts = mutableMapOf())
+        val iterator = operation.sources.iterator()
+        var index = 0
 
-        operation.sources.forEachIndexed { index, source ->
-            val total = operation.sources.size
-            progressCallback?.onFileStarted(index + 1, source.name, total)
-            try {
-                val sourcePath = getSafePath(source)
-                val fileName = extractFileName(sourcePath, source.name)
-                val destPath = joinPath(destinationPath, fileName)
-                val blockedReason = unreachableReasonFor(unreachableHosts, sourcePath, destPath)
-                if (blockedReason != null) {
-                    errors.add(FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason))
-                    return@forEachIndexed
-                }
-                copyFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
-                    onSuccess = { resultPath ->
-                        copiedPaths.add(resultPath)
-                        successCount++
-                    },
-                    onFailure = { error ->
-                        if (error is FileExistsException && !operation.overwrite) {
-                            skippedCount++
-                            skippedPaths.add(destPath)
-                        } else {
-                            firstThrowable = firstThrowable ?: error.takeUnless { it is FileExistsException }
-                            noteIfHostUnreachable(unreachableHosts, error, sourcePath, destPath)
-                            errors.add(
-                                transferErrorText(
-                                    error,
-                                    R.string.error_file_exists_copy,
-                                    TransferErrorSite(source.name, sourcePath, destPath),
-                                    error.message ?: "Unknown error"
-                                )
+        while (iterator.hasNext() && !batch.stopOnPinRefusal) {
+            val source = iterator.next()
+            val currentIndex = index++
+            progressCallback?.onFileStarted(currentIndex + 1, source.name, operation.sources.size)
+            val sourcePath = getSafePath(source)
+            val destPath = joinPath(destinationPath, extractFileName(sourcePath, source.name))
+            val blockedReason = unreachableReasonFor(batch.unreachableHosts, sourcePath, destPath)
+            if (blockedReason != null) {
+                batch.errors.add(
+                    FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason)
+                )
+            } else {
+                try {
+                    copyFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
+                        onSuccess = { resultPath ->
+                            batch.completedPaths.add(resultPath)
+                            batch.successCount++
+                        },
+                        onFailure = { error ->
+                            recordTransferFailure(
+                                batch,
+                                error,
+                                operation.overwrite,
+                                R.string.error_file_exists_copy,
+                                TransferErrorSite(source.name, sourcePath, destPath)
                             )
                         }
-                    }
-                )
-            } catch (e: Exception) {
-                e.rethrowIfCancellation()
-                if (e is FileExistsException && !operation.overwrite) {
-                    val destPath = joinPath(destinationPath, extractFileName(getSafePath(source), source.name))
-                    skippedCount++
-                    skippedPaths.add(destPath)
-                } else {
-                    val sourcePath = getSafePath(source)
-                    val destPath = joinPath(destinationPath, source.name)
-                    firstThrowable = firstThrowable ?: e.takeUnless { it is FileExistsException }
-                    noteIfHostUnreachable(unreachableHosts, e, sourcePath, destPath)
-                    errors.add(
-                        transferErrorText(
-                            e,
-                            R.string.error_file_exists_copy,
-                            TransferErrorSite(source.name, sourcePath, destPath),
-                            FileOperationError.extractErrorMessage(e)
-                        )
+                    )
+                } catch (e: Exception) {
+                    e.rethrowIfCancellation()
+                    recordTransferFailure(
+                        batch,
+                        e,
+                        operation.overwrite,
+                        R.string.error_file_exists_copy,
+                        TransferErrorSite(source.name, sourcePath, destPath),
+                        FileOperationError.extractErrorMessage(e)
                     )
                 }
             }
         }
 
         return@withContext buildCopyResult(
-            successCount,
+            batch.successCount,
             operation,
-            copiedPaths,
-            errors,
-            skippedCount,
-            skippedPaths,
-            firstThrowable
+            batch.completedPaths,
+            batch.errors,
+            batch.skippedCount,
+            batch.skippedPaths,
+            batch.firstThrowable
         )
     }
 
@@ -132,81 +113,85 @@ abstract class BaseFileOperationHandler(
         progressCallback: ByteProgressCallback? = null
     ): FileOperationResult = withContext(Dispatchers.IO) {
         val destinationPath = getSafePath(operation.destination)
-        val errors = mutableListOf<String>()
-        val movedPaths = mutableListOf<String>()
-        var successCount = 0
-        var skippedCount = 0
-        val skippedPaths = mutableListOf<String>()
-        var firstThrowable: Throwable? = null
-        val unreachableHosts = mutableMapOf<String, String>()
+        val batch = BatchTransferTracker(unreachableHosts = mutableMapOf())
+        val iterator = operation.sources.iterator()
+        var index = 0
 
-        operation.sources.forEachIndexed { index, source ->
-            val total = operation.sources.size
-            progressCallback?.onFileStarted(index + 1, source.name, total)
-            try {
-                val sourcePath = getSafePath(source)
-                val fileName = extractFileName(sourcePath, source.name)
-                val destPath = joinPath(destinationPath, fileName)
-                val blockedReason = unreachableReasonFor(unreachableHosts, sourcePath, destPath)
-                if (blockedReason != null) {
-                    errors.add(FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason))
-                    return@forEachIndexed
-                }
-                moveFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
-                    onSuccess = { resultPath ->
-                        movedPaths.add(resultPath)
-                        successCount++
-                    },
-                    onFailure = { error ->
-                        if (error is FileExistsException && !operation.overwrite) {
-                            skippedCount++
-                            skippedPaths.add(destPath)
-                        } else {
-                            firstThrowable = firstThrowable ?: error.takeUnless { it is FileExistsException }
-                            noteIfHostUnreachable(unreachableHosts, error, sourcePath, destPath)
-                            errors.add(
-                                transferErrorText(
-                                    error,
-                                    R.string.error_file_exists_move,
-                                    TransferErrorSite(source.name, sourcePath, destPath),
-                                    error.message ?: "Unknown error"
-                                )
+        while (iterator.hasNext() && !batch.stopOnPinRefusal) {
+            val source = iterator.next()
+            val currentIndex = index++
+            progressCallback?.onFileStarted(currentIndex + 1, source.name, operation.sources.size)
+            val sourcePath = getSafePath(source)
+            val destPath = joinPath(destinationPath, extractFileName(sourcePath, source.name))
+            val blockedReason = unreachableReasonFor(batch.unreachableHosts, sourcePath, destPath)
+            if (blockedReason != null) {
+                batch.errors.add(
+                    FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason)
+                )
+            } else {
+                try {
+                    moveFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
+                        onSuccess = { resultPath ->
+                            batch.completedPaths.add(resultPath)
+                            batch.successCount++
+                        },
+                        onFailure = { error ->
+                            recordTransferFailure(
+                                batch,
+                                error,
+                                operation.overwrite,
+                                R.string.error_file_exists_move,
+                                TransferErrorSite(source.name, sourcePath, destPath)
                             )
                         }
-                    }
-                )
-            } catch (e: Exception) {
-                e.rethrowIfCancellation()
-                if (e is FileExistsException && !operation.overwrite) {
-                    val destPath = joinPath(destinationPath, extractFileName(getSafePath(source), source.name))
-                    skippedCount++
-                    skippedPaths.add(destPath)
-                } else {
-                    val sourcePath = getSafePath(source)
-                    val destPath = joinPath(destinationPath, source.name)
-                    firstThrowable = firstThrowable ?: e.takeUnless { it is FileExistsException }
-                    noteIfHostUnreachable(unreachableHosts, e, sourcePath, destPath)
-                    errors.add(
-                        transferErrorText(
-                            e,
-                            R.string.error_file_exists_move,
-                            TransferErrorSite(source.name, sourcePath, destPath),
-                            FileOperationError.extractErrorMessage(e)
-                        )
+                    )
+                } catch (e: Exception) {
+                    e.rethrowIfCancellation()
+                    recordTransferFailure(
+                        batch,
+                        e,
+                        operation.overwrite,
+                        R.string.error_file_exists_move,
+                        TransferErrorSite(source.name, sourcePath, destPath),
+                        FileOperationError.extractErrorMessage(e)
                     )
                 }
             }
         }
 
         return@withContext buildMoveResult(
-            successCount,
+            batch.successCount,
             operation,
-            movedPaths,
-            errors,
-            skippedCount,
-            skippedPaths,
-            firstThrowable
+            batch.completedPaths,
+            batch.errors,
+            batch.skippedCount,
+            batch.skippedPaths,
+            batch.firstThrowable
         )
+    }
+
+    private fun recordTransferFailure(
+        batch: BatchTransferTracker,
+        error: Throwable,
+        overwrite: Boolean,
+        existsRes: Int,
+        site: TransferErrorSite,
+        fallbackReason: String = error.message ?: "Unknown error",
+    ) {
+        if (error is FileExistsException && !overwrite) {
+            batch.skippedCount++
+            batch.skippedPaths.add(site.destPath)
+            return
+        }
+        val pinRefused = PinRefusedFinder.find(error)
+        if (pinRefused != null) {
+            batch.firstThrowable = pinRefused
+            batch.stopOnPinRefusal = true
+        } else {
+            batch.firstThrowable = batch.firstThrowable ?: error.takeUnless { it is FileExistsException }
+            noteIfHostUnreachable(batch.unreachableHosts, error, site.sourcePath, site.destPath)
+        }
+        batch.errors.add(transferErrorText(error, existsRes, site, fallbackReason))
     }
 
     private class TransferErrorSite(val name: String, val sourcePath: String, val destPath: String)
@@ -312,57 +297,68 @@ abstract class BaseFileOperationHandler(
                 }
             }
 
-            files.forEach { file ->
+            var stopBatchOnPinRefusal = false
+            val fileIter = files.iterator()
+            while (fileIter.hasNext() && !stopBatchOnPinRefusal) {
+                val file = fileIter.next()
                 val filePath = getSafePath(file)
                 val fileName = extractFileName(filePath, file.name)
                 val blockedReason = unreachableReasonFor(unreachableHosts, filePath)
                 if (blockedReason != null) {
                     errors.add("Failed to delete ${file.name}: $blockedReason")
-                    return@forEach
-                }
-                try {
-                    val softDeleteAttempted = trashFolderCreated && currentTrashPath != null
-                    var hardDeleteFallbackUsed = false
-                    val result = if (softDeleteAttempted) {
-                        try {
-                            moveToTrash(filePath, "$currentTrashPath/$fileName", fileName)
-                        } catch (e: TrashRenameUnavailableException) {
-                            hardDeleteFallbackUsed = true
+                } else {
+                    try {
+                        val softDeleteAttempted = trashFolderCreated && currentTrashPath != null
+                        var hardDeleteFallbackUsed = false
+                        val result = if (softDeleteAttempted) {
+                            try {
+                                moveToTrash(filePath, "$currentTrashPath/$fileName", fileName)
+                            } catch (e: TrashRenameUnavailableException) {
+                                hardDeleteFallbackUsed = true
+                                deleteFile(filePath)
+                            }
+                        } else {
                             deleteFile(filePath)
                         }
-                    } else {
-                        deleteFile(filePath)
-                    }
-                    result.fold(
-                        onSuccess = {
-                            if (softDeleteAttempted && !hardDeleteFallbackUsed) {
-                                trashedPaths.add(filePath)
-                            } else {
-                                deletedPaths.add(filePath)
+                        result.fold(
+                            onSuccess = {
+                                if (softDeleteAttempted && !hardDeleteFallbackUsed) {
+                                    trashedPaths.add(filePath)
+                                } else {
+                                    deletedPaths.add(filePath)
+                                }
+                                if (hardDeleteFallbackUsed) {
+                                    softDeleteFallbackPaths.add(filePath)
+                                }
+                                successCount++
+                            },
+                            onFailure = { error ->
+                                // The local strategy returns the API 29 consent request as a failed result.
+                                error.rethrowIfRecoverableSecurity()
+                                if (PinRefusedFinder.find(error) != null) {
+                                    stopBatchOnPinRefusal = true
+                                } else {
+                                    noteIfHostUnreachable(unreachableHosts, error, filePath)
+                                }
+                                val action = if (softDeleteAttempted && !hardDeleteFallbackUsed) "trash" else "delete"
+                                errors.add("Failed to $action ${file.name}: ${error.message}")
                             }
-                            if (hardDeleteFallbackUsed) {
-                                softDeleteFallbackPaths.add(filePath)
-                            }
-                            successCount++
-                        },
-                        onFailure = { error ->
-                            // The local strategy returns the API 29 consent request as a failed result.
-                            error.rethrowIfRecoverableSecurity()
-                            noteIfHostUnreachable(unreachableHosts, error, filePath)
-                            val action = if (softDeleteAttempted && !hardDeleteFallbackUsed) "trash" else "delete"
-                            errors.add("Failed to $action ${file.name}: ${error.message}")
+                        )
+                    } catch (e: BatchDeletePermissionRequiredException) {
+                        // FileOperationUseCase turns this into PermissionRequired for the UI to launch; counted
+                        // as a per-file error here it never reaches the consent dialog and the delete just fails.
+                        throw e
+                    } catch (e: Exception) {
+                        e.rethrowIfCancellation()
+                        e.rethrowIfRecoverableSecurity()
+                        if (PinRefusedFinder.find(e) != null) {
+                            stopBatchOnPinRefusal = true
+                        } else {
+                            noteIfHostUnreachable(unreachableHosts, e, filePath)
                         }
-                    )
-                } catch (e: BatchDeletePermissionRequiredException) {
-                    // FileOperationUseCase turns this into PermissionRequired for the UI to launch; counted
-                    // as a per-file error here it never reaches the consent dialog and the delete just fails.
-                    throw e
-                } catch (e: Exception) {
-                    e.rethrowIfCancellation()
-                    e.rethrowIfRecoverableSecurity()
-                    noteIfHostUnreachable(unreachableHosts, e, filePath)
-                    Timber.e(e, "executeDelete: Exception deleting ${file.name}")
-                    errors.add("Exception deleting ${file.name}: ${e.message}")
+                        Timber.e(e, "executeDelete: Exception deleting ${file.name}")
+                        errors.add("Exception deleting ${file.name}: ${e.message}")
+                    }
                 }
             }
         }
@@ -853,6 +849,17 @@ internal fun noteIfHostUnreachable(
         unreachableHosts.putIfAbsent(remoteKeys.first(), error.message ?: "Host unreachable")
     }
 }
+
+private class BatchTransferTracker(
+    val unreachableHosts: MutableMap<String, String>,
+    val errors: MutableList<String> = mutableListOf(),
+    val completedPaths: MutableList<String> = mutableListOf(),
+    val skippedPaths: MutableList<String> = mutableListOf(),
+    var successCount: Int = 0,
+    var skippedCount: Int = 0,
+    var firstThrowable: Throwable? = null,
+    var stopOnPinRefusal: Boolean = false,
+)
 
 private const val MAX_UNREACHABLE_CAUSE_DEPTH = 8
 private val REMOTE_HOST_SCHEMES = setOf("sftp", "smb", "ftp")

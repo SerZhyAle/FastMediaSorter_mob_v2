@@ -21,6 +21,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.lifecycleScope
@@ -44,6 +45,7 @@ import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
+import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
@@ -52,6 +54,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.ui.common.input.PhysicalKeyboardDetector
+import com.sza.fastmediasorter.ui.compare.PhotoCompareActivity
 import com.sza.fastmediasorter.ui.main.helpers.SourcePinPromptManager
 import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
 import com.sza.fastmediasorter.ui.player.contracts.PlayerHostCapabilities
@@ -350,6 +353,40 @@ class PlayerActivity :
         if (::textEditorCalculatorBridge.isInitialized) {
             textEditorCalculatorBridge.handleResult(result)
         }
+    }
+
+    internal val comparePhotoLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data = result.data
+            val removed = data?.getStringArrayListExtra(PhotoCompareActivity.EXTRA_RESULT_REMOVED_PATHS).orEmpty()
+            removed.forEach { path -> viewModel.removeDeletedFile(path) }
+            val winnerPath = data?.getStringExtra(PhotoCompareActivity.EXTRA_RESULT_WINNER_PATH)
+            if (winnerPath != null) {
+                val targetIndex = viewModel.state.value.files.indexOfFirst { it.path == winnerPath }
+                if (targetIndex >= 0 && targetIndex != viewModel.state.value.currentIndex) {
+                    viewModel.jumpToIndex(targetIndex, manual = true)
+                }
+            }
+        }
+    }
+
+    internal fun launchCompareWithNext() {
+        val state = viewModel.state.value
+        val currentFile = state.currentFile ?: return
+        val nextImage = ComparePhotoPolicy.findNextComparableImage(state.files, state.currentIndex)
+        if (nextImage == null) {
+            Toast.makeText(this, R.string.compare_no_next_image, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = PhotoCompareActivity.createIntent(
+            context = this,
+            first = currentFile,
+            second = nextImage,
+            fallbackResourceId = state.resource?.id,
+        )
+        comparePhotoLauncher.launch(intent)
     }
 
     internal val hideControlsHandler = Handler(Looper.getMainLooper())
@@ -896,9 +933,21 @@ class PlayerActivity :
             viewModel.state.value.isPaused
         }
         binding.btnPlayPause.text = if (isPaused) "▶" else "⏸"
+        binding.btnPlayPauseCmd.setIconResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause)
+        binding.btnPlayPauseCmd.contentDescription = getString(
+            if (isPaused) R.string.play else R.string.now_playing_pause_desc
+        )
         if (_videoPlayerManager != null) {
             videoPlayerManager.getPlayer()?.playWhenReady = !viewModel.state.value.isPaused
         }
+    }
+
+    internal fun onAnimatedContentAvailabilityChanged() {
+        if (isFinishing || isDestroyed) return
+        if (::commandPanelController.isInitialized) {
+            commandPanelController.notifyAnimatedContentChanged()
+        }
+        updatePlayPauseButton()
     }
 
     internal fun isCurrentAnimatedContent(): Boolean =
@@ -908,8 +957,6 @@ class PlayerActivity :
         if (!::mediaLoaderManager.isInitialized) return null
         return mediaLoaderManager.toggleAnimatedPlayback()
     }
-
-    internal fun clearUiOverlayForAnimatedPause() = dialogAndUiStateManager.clearUiOverlayForAnimatedPause()
 
     internal fun clearImageMemoryCache() = lifecycleManager.clearImageMemoryCache()
 
@@ -1190,6 +1237,18 @@ class PlayerActivity :
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode)
         pipManager?.onPictureInPictureModeChanged(isInPictureInPictureMode)
+        if (!isInPictureInPictureMode) {
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                // Closing PiP with its X button can dispatch onStop while isInPictureInPictureMode is still true,
+                // skipping VideoPlayerLifecycleHelper.onStop(). Release the player and finish the activity here.
+                Timber.d("PlayerActivity: PiP window dismissed while stopped - releasing player and finishing")
+                _videoPlayerManager?.releasePlayer()
+                if (::broadcastEnd.isInitialized) broadcastEnd.onPipDismissed()
+                finish()
+            } else if (::broadcastEnd.isInitialized) {
+                broadcastEnd.onPipExpanded(this)
+            }
+        }
     }
 
     internal fun stopTranslation() = imageTranslationManager.stopTranslation()

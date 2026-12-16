@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.BackupAutoSortRule
 import com.sza.fastmediasorter.domain.model.BackupExchangeAccount
 import com.sza.fastmediasorter.domain.model.BackupHostPort
 import com.sza.fastmediasorter.domain.model.BackupLauncherRecent
@@ -36,7 +37,9 @@ data class BackupPayload(
     // S3836: launcher recents, so the list survives an uninstall through the app's own backup.
     val launcherRecents: List<BackupLauncherRecent>? = null,
     // S4238: the exchange account entries as an address, a login and a pin - never a token or a device id.
-    val exchangeAccounts: List<BackupExchangeAccount>? = null
+    val exchangeAccounts: List<BackupExchangeAccount>? = null,
+    // FMSAND-5615: additive section for saved folder auto-sorting rules.
+    val autoSortRules: List<BackupAutoSortRule>? = null
 ) {
     companion object {
         // S1346: v5->v6 - not a payload-shape change but a trust marker for
@@ -385,7 +388,15 @@ data class BackupSettings(
         val taskbarRows: Int? = null,
         // S5000: nullable for the same reason - an existing backup file carries no key, and a non-null
         // default would switch off a charging hold the user had turned on.
-        val keepScreenOnWhileCharging: Boolean? = null
+        val keepScreenOnWhileCharging: Boolean? = null,
+        // S5572: nullable for the same reason - a backup predating the opt-in toggle preserves the device's choice.
+        val offerIncomingLinksOnDesktop: Boolean? = null,
+        // FMSAND-5683: nullable so pre-FMSAND-5683 backups keep the device's landscape taskbar edge.
+        val taskbarPlacementLandscape: String? = null,
+        // FMSAND-5684: nullable so pre-FMSAND-5684 backups keep the device's look choices.
+        val captionSize: String? = null,
+        val singleLineCaptions: Boolean? = null,
+        val strongFocusFrame: Boolean? = null,
     )
 
     /**

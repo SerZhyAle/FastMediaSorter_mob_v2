@@ -10,9 +10,12 @@ import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.ClipMediaKind
+import com.sza.fastmediasorter.domain.model.ClipTrimSource
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.main.helpers.createRecordingTempFile
+import com.sza.fastmediasorter.ui.trim.ClipTrimActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -259,7 +262,11 @@ class BrowseMicRecordingManager(
             if (activity.isDestroyed) return@withContext
             if (result.success) {
                 val savedName = result.savedName ?: name
-                showSnackbar(activity.getString(R.string.mic_recording_saved, savedName))
+                showSavedSnackbar(
+                    message = activity.getString(R.string.mic_recording_saved, savedName),
+                    savedPath = result.savedPath,
+                    savedName = savedName,
+                )
                 onFileSaved(savedName)
             } else {
                 showSnackbar(R.string.mic_recording_error_save)
@@ -309,12 +316,28 @@ class BrowseMicRecordingManager(
         pendingResource = null
     }
 
-    private fun showSnackbar(msgRes: Int) {
-        Snackbar.make(activity.window.decorView.rootView, msgRes, Snackbar.LENGTH_LONG).show()
+    private fun showSavedSnackbar(message: String, savedPath: String?, savedName: String) {
+        val snackbar = Snackbar.make(activity.window.decorView.rootView, message, Snackbar.LENGTH_LONG)
+        if (!savedPath.isNullOrBlank()) {
+            snackbar.setAction(R.string.clip_trim_action_short) {
+                activity.startActivity(
+                    ClipTrimActivity.createIntent(
+                        context = activity,
+                        source = ClipTrimSource(
+                            sourcePath = savedPath,
+                            displayName = savedName,
+                            mediaKind = ClipMediaKind.AUDIO,
+                            canTrashOriginal = true,
+                        ),
+                    )
+                )
+            }
+        }
+        snackbar.show()
     }
 
-    private fun showSnackbar(message: String) {
-        Snackbar.make(activity.window.decorView.rootView, message, Snackbar.LENGTH_LONG).show()
+    private fun showSnackbar(msgRes: Int) {
+        Snackbar.make(activity.window.decorView.rootView, msgRes, Snackbar.LENGTH_LONG).show()
     }
 
     private fun withExt(name: String, ext: String): String {

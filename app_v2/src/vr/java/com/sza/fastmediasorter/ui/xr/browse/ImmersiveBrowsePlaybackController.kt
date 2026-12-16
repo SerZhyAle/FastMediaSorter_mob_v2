@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import javax.inject.Inject
 
@@ -36,6 +39,9 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
 ) {
 
     private var exoPlayer: ExoPlayer? = null
+    private var currentDisplayName: String = ""
+
+    var onPlaybackError: ((String) -> Unit)? = null
 
     // S1640: held as a field rather than passed as an anonymous expression, so the registration has an
     // addressee to remove in stop(). The listener never outlived the player it was added to, but a
@@ -43,6 +49,7 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
     private val playerListener = object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
             Timber.e(error, "ImmersiveBrowsePlaybackController: playback error %s", error.errorCodeName)
+            onPlaybackError?.invoke(currentDisplayName)
         }
     }
 
@@ -53,23 +60,53 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
     // points agree on projection/layout for one filename.
     private val stereoConfigResolver = VrStereoConfigResolver(stereoDetector)
 
+    fun isPlaying(): Boolean = exoPlayer?.isPlaying == true
+
+    /** Pauses active playback and returns true only when playback was actually running. */
+    fun pause(): Boolean {
+        val player = exoPlayer
+        val wasPlaying = player != null && player.isPlaying
+        if (wasPlaying) {
+            player.pause()
+        }
+        return wasPlaying
+    }
+
+    fun resume() {
+        exoPlayer?.play()
+    }
+
+    fun togglePlayPause(): Boolean {
+        val player = exoPlayer ?: return false
+        val willPlay = !player.isPlaying
+        if (willPlay) {
+            player.play()
+        } else {
+            player.pause()
+        }
+        return willPlay
+    }
+
     /**
-     * Decodes an image within the heap budget and pushes it to the main quad. [displayName] is the
-     * grid cell label, so the render config resolves from the same string the badge used.
+     * Decodes an image from a local file or content:// URI within the heap budget and pushes it to
+     * the main quad. [displayName] is the grid cell label, so the render config resolves from the
+     * same string the badge used.
      */
-    suspend fun playImage(file: File, displayName: String): Boolean {
+    suspend fun playImage(uri: Uri, displayName: String): Boolean {
         stop()
+        currentDisplayName = displayName
         runtime.setVideoSurfaceEnabled(false)
         applyRenderConfig(displayName)
-        val bitmap = decodeWithinBudget(file) ?: run {
-            Timber.w("ImmersiveBrowsePlaybackController: decode failed for %s", file.name)
-            return false
-        }
-        val bytes = copyToRgba(bitmap)
-        if (bytes != null) {
+        val bitmap = decodeImageWithinBudget(uri, displayName)
+        val bytes = bitmap?.let(::copyToRgba)
+        if (bytes != null && bitmap != null) {
             runtime.queueFrame(bytes, bitmap.width, bitmap.height)
+        } else {
+            Timber.w("ImmersiveBrowsePlaybackController: decode failed for %s", displayName)
         }
-        returnToPool(bitmap)
+        if (bitmap != null) {
+            returnToPool(bitmap)
+        }
         return bytes != null
     }
 
@@ -79,16 +116,22 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
      */
     fun playVideo(uri: Uri, displayName: String): Boolean {
         stop()
-        val surface = runtime.getVideoSurface()
+        val surface = if (isSupportedVideoScheme(uri.scheme)) runtime.getVideoSurface() else null
         if (surface == null) {
-            Timber.w("ImmersiveBrowsePlaybackController: native video surface not ready")
+            Timber.w("ImmersiveBrowsePlaybackController: video unavailable scheme=%s", uri.scheme)
             return false
         }
+        currentDisplayName = displayName
         applyRenderConfig(displayName)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
         // S1113: apply the S0772 heap-bounded LoadControl (default LoadControl over-buffers 7K on
         // the 512 MB-heap headset and stalls). Matches the flat player + DiagnosticXrActivity.
         val vrPlayer = ExoPlayer.Builder(context)
             .setLoadControl(PrefetchLoadControlFactory.build(plan = null, tag = "vr-browse"))
+            .setAudioAttributes(audioAttributes, true)
             .build()
         exoPlayer = vrPlayer.apply {
             setVideoSurface(surface)
@@ -112,10 +155,16 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
             release()
         }
         exoPlayer = null
+        currentDisplayName = ""
         // S1222: a 360/180 projection binds the sphere or hemisphere VAO (xr_session.cpp), so leaving
         // it applied would drop the browse grid inside a sphere carrying the last frame. Flat mono is
         // the state the grid was authored against.
         runtime.setRenderConfig(ProjectionType.FLAT.value, StereoLayout.MONO.value)
+    }
+
+    private fun isSupportedVideoScheme(scheme: String?): Boolean = when (scheme?.lowercase()) {
+        null, SCHEME_FILE, SCHEME_CONTENT, SCHEME_HTTP, SCHEME_HTTPS -> true
+        else -> false
     }
 
     private fun applyRenderConfig(displayName: String) {
@@ -123,18 +172,78 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
         runtime.setRenderConfig(config.projection.value, config.layout.value)
     }
 
-    private suspend fun decodeWithinBudget(file: File): Bitmap? = withContext(Dispatchers.IO) {
+    private suspend fun decodeImageWithinBudget(uri: Uri, displayName: String): Bitmap? =
+        withContext(Dispatchers.IO) {
+            when (uri.scheme?.lowercase()) {
+                SCHEME_CONTENT -> decodeContentUriWithinBudget(uri, displayName)
+                null, SCHEME_FILE -> uri.path?.let { decodeFileWithinBudget(File(it)) }
+                else -> null
+            }
+        }
+
+    private fun decodeFileWithinBudget(file: File): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-        val sample = pickSampleSize(bounds.outWidth, bounds.outHeight)
-        val opts = BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-            inSampleSize = sample
+        val decoded = if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inSampleSize = pickSampleSize(bounds.outWidth, bounds.outHeight)
+            }
+            runCatching { BitmapFactory.decodeFile(file.absolutePath, opts) }
+                .onFailure { Timber.w(it, "ImmersiveBrowsePlaybackController: decode threw for %s", file.name) }
+                .getOrNull()
+        } else {
+            null
         }
-        runCatching { BitmapFactory.decodeFile(file.absolutePath, opts) }
-            .onFailure { Timber.w(it, "ImmersiveBrowsePlaybackController: decode threw for %s", file.name) }
-            .getOrNull()
+        return decoded
+    }
+
+    private fun decodeContentUriWithinBudget(uri: Uri, displayName: String): Bitmap? {
+        val bounds = readContentBounds(uri, displayName)
+        val decoded = if (bounds != null) {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inSampleSize = pickSampleSize(bounds.outWidth, bounds.outHeight)
+            }
+            decodeContentStream(uri, displayName, opts)
+        } else {
+            null
+        }
+        return decoded
+    }
+
+    private fun readContentBounds(uri: Uri, displayName: String): BitmapFactory.Options? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val opened = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            } != null || bounds.outWidth > 0
+        } catch (e: IOException) {
+            Timber.w(e, "ImmersiveBrowsePlaybackController: bounds open failed for %s", displayName)
+            false
+        } catch (e: SecurityException) {
+            Timber.w(e, "ImmersiveBrowsePlaybackController: permission denied for %s", displayName)
+            false
+        }
+        return if (opened && bounds.outWidth > 0 && bounds.outHeight > 0) bounds else null
+    }
+
+    private fun decodeContentStream(
+        uri: Uri,
+        displayName: String,
+        opts: BitmapFactory.Options,
+    ): Bitmap? {
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, opts)
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "ImmersiveBrowsePlaybackController: stream decode failed for %s", displayName)
+            null
+        } catch (e: SecurityException) {
+            Timber.w(e, "ImmersiveBrowsePlaybackController: stream permission denied for %s", displayName)
+            null
+        }
     }
 
     // Smallest power-of-2 sample that keeps the ARGB_8888 footprint within MAX_DECODE_BYTES (S0772 OOM).
@@ -174,5 +283,9 @@ class ImmersiveBrowsePlaybackController @Inject constructor(
         const val RGBA_BYTES_PER_PIXEL = 4
         const val MAX_DECODE_BYTES = 96L * 1024L * 1024L
         const val MAX_SAMPLE = 8
+        const val SCHEME_FILE = "file"
+        const val SCHEME_CONTENT = "content"
+        const val SCHEME_HTTP = "http"
+        const val SCHEME_HTTPS = "https"
     }
 }

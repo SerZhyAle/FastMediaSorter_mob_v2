@@ -1,5 +1,5 @@
 /* ============================================================
-   SZA WEB KIT  —  sza-kit.css   (revision 2026-12-02, PAGE-STYLE 3.14)
+   SZA WEB KIT  —  sza-kit.css   (revision 2026-12-13, PAGE-STYLE 3.16)
    One design system for all SZA web properties (present & future).
    Palette: "Pine + Gold" (dark-green primary, gold secondary accent).
    Drop-in: <link rel="stylesheet" href="sza-kit.css"> OR paste into <style>.
@@ -231,6 +231,7 @@ img{max-width:100%;height:auto}
 .quickstart li::before{counter-increment:qs;content:counter(qs);position:absolute;left:0;top:0;
   width:1.35rem;height:1.35rem;border-radius:50%;background:color-mix(in srgb,var(--acc) 18%,transparent);
   color:var(--acc);font-family:var(--font-heading);font-weight:800;font-size:.72rem;display:grid;place-items:center}
+:where(html[data-theme="light"]) .quickstart li::before{color:var(--acc-strong)}
 
 /* ---------- GLASS CARDS / GRID ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1.25rem}
@@ -262,6 +263,7 @@ details.sec>summary:hover{background:var(--grp-head-hover)}
 details.sec>summary:active{background:var(--grp-head-press)}
 details.sec>summary:focus-visible{outline-offset:-3px;border-radius:0}
 .secnum{font-family:var(--font-heading);font-weight:800;font-size:.8rem;color:var(--acc);font-variant-numeric:tabular-nums;min-width:2ch;align-self:center}
+:where(html[data-theme="light"]) .secnum{color:var(--acc-strong)}
 details.sec>*:not(summary){margin:0 var(--ui-inset) .9rem}
 details.sec>summary+*{margin-top:var(--ui-inset)}
 

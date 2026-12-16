@@ -52,6 +52,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -181,10 +182,10 @@ try {
     }
 
     foreach ($stale in $existingCopies | Where-Object { $expectedNames -notcontains $_.Name }) {
-        Remove-Item -LiteralPath $stale.FullName -Force
+        Remove-FileDoItem -Path $stale.FullName -Permanent
     }
     foreach ($entry in $entries) {
-        Copy-Item -LiteralPath $entry.Path -Destination (Join-Path $targetDrawableDir "$($entry.Resource).xml") -Force
+        Copy-FileDoItem -Source $entry.Path -Destination (Join-Path $targetDrawableDir "$($entry.Resource).xml") -Replace -Permanent
     }
     # -NoNewline: the builder already ends every line, so Set-Content would add a trailing blank
     # line that -Check would then read back as permanent drift.

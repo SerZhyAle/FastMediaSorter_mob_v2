@@ -4,8 +4,9 @@
     must name one set of ids and versions.
 
 .DESCRIPTION
-    REPO-LAYOUT rule 2 makes docs/contracts/<ID>.md the pointer set, one file per contract. The
-    repository also keeps docs/contracts/README.md as the index and docs/CROSS_PROJECT_CONTRACTS.md as
+    REPO-LAYOUT 0.13 rule 2 places local contract pointers under dev/contracts/<ID>.md (declared via
+    paths.contractsDir in .sza-profile.json, with dev/contracts then docs/contracts fallback). The
+    repository also keeps <contractsDir>/README.md as the index and docs/CROSS_PROJECT_CONTRACTS.md as
     the one-page summary with the obligation each contract puts on this product - a column the pointer
     files cannot generate. Three lists of the same ids drift apart by hand: on 2026-09-24 the
     LIVE-BROADCAST pointer still read 0.9 while the summary and the catalog registry read 0.11 (S3457).
@@ -32,18 +33,19 @@
     the parenthesis names the half the caller declared optional. Without it the same situation is exit 2.
 
 .PARAMETER AllowAbsentInput
-    The caller declaring a checkout without the gitignored docs/contracts/ root acceptable for this run.
+    The caller declaring a checkout without the gitignored contract-pointers root acceptable for this run.
     `assert-fast-gates.ps1` passes it, because the GitHub Static Gates job runs on a clone that does
-    not carry docs/contracts/ (REPO-LAYOUT 0.12 rule 8). With it an absent docs/contracts/ ends
-    `assert-contract-pointers: NOT APPLICABLE (..)` with exit 0; without it the same absence is exit 2.
+    not carry dev/contracts/ or docs/contracts/ (REPO-LAYOUT 0.13 rule 8). With it an absent pointers
+    root ends `assert-contract-pointers: NOT APPLICABLE (..)` with exit 0; without it the same absence
+    is exit 2.
 
 .NOTES
     Exit codes:
       0  pointers, index, summary and registry agree on every id and version; or, with -AllowNoCatalog
          and an unreachable catalog, the in-repo half agrees and the registry half was not compared;
-         or NOT APPLICABLE when docs/contracts/ is absent under -AllowAbsentInput.
+         or NOT APPLICABLE when the pointers directory is absent under -AllowAbsentInput.
       1  a pointer, the index, the summary or the registry disagrees - each finding is printed.
-      2  could not verify: docs/contracts/ (unless -AllowAbsentInput), its README.md or the summary file is missing, no pointer
+      2  could not verify: the pointers directory (unless -AllowAbsentInput), its README.md or the summary file is missing, no pointer
          file or summary row parsed at all, or the in-repo half passed but the shared contracts catalog
          is not reachable from this machine (unless -AllowNoCatalog).
 
@@ -64,14 +66,33 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
 $name = 'assert-contract-pointers'
-$pointerDir = Join-Path $RepoRoot 'docs/contracts'
+$pointerDirRel = $null
+$profilePath = Join-Path $RepoRoot '.sza-profile.json'
+if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+    try {
+        $prof = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+        if ($prof.paths -and $prof.paths.PSObject.Properties['contractsDir'] -and
+            -not [string]::IsNullOrWhiteSpace([string]$prof.paths.contractsDir)) {
+            $normCtr = (([string]$prof.paths.contractsDir).Trim() -replace '\\', '/').Trim('/')
+            if ($normCtr) { $pointerDirRel = $normCtr }
+        }
+    } catch { }
+}
+if (-not $pointerDirRel) {
+    $pointerDirRel = if (Test-Path -LiteralPath (Join-Path $RepoRoot 'dev/contracts') -PathType Container) {
+        'dev/contracts'
+    } else {
+        'docs/contracts'
+    }
+}
+$pointerDir = Join-Path $RepoRoot ($pointerDirRel -replace '/', [IO.Path]::DirectorySeparatorChar)
 $indexPath = Join-Path $pointerDir 'README.md'
 $summaryPath = Join-Path $RepoRoot 'docs/CROSS_PROJECT_CONTRACTS.md'
 
-Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'contract-pointers'; files = 'docs/contracts,docs/CROSS_PROJECT_CONTRACTS.md' })
+Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'contract-pointers'; files = "$pointerDirRel,docs/CROSS_PROJECT_CONTRACTS.md" })
 
 if (-not (Test-Path -LiteralPath $pointerDir)) {
-    Exit-InputAbsent -Gate 'assert-contract-pointers' -Path 'docs/contracts/' `
+    Exit-InputAbsent -Gate 'assert-contract-pointers' -Path "$pointerDirRel/" `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
 
@@ -138,11 +159,11 @@ foreach ($file in $pointerFiles) {
 $indexed = @([regex]::Matches((Get-Content -LiteralPath $indexPath -Raw), '\]\((?<file>[A-Za-z0-9-]+\.md)\)') |
     ForEach-Object { $_.Groups['file'].Value } | Where-Object { $_ -ne 'README.md' } | Sort-Object -Unique)
 foreach ($file in $pointerFiles) {
-    if ($file.Name -notin $indexed) { $findings += "docs/contracts/README.md does not index $($file.Name)" }
+    if ($file.Name -notin $indexed) { $findings += "$pointerDirRel/README.md does not index $($file.Name)" }
 }
 foreach ($file in $indexed) {
     if (-not (Test-Path -LiteralPath (Join-Path $pointerDir $file))) {
-        $findings += "docs/contracts/README.md indexes $file, which does not exist"
+        $findings += "$pointerDirRel/README.md indexes $file, which does not exist"
     }
 }
 

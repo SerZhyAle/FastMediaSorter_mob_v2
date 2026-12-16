@@ -1,14 +1,23 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-  Collect, validate, and maintain delivery/stream-catalog/streams.csv.
+  Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
 
 .DESCRIPTION
+  Unified refresh mode (-RefreshCatalog) runs the complete cycle in one command: candidate discovery
+  (including the full iptv-org index by default), header + deep-signal probing with automatic slower
+  retry for transient 'unknown' verdicts, S1830-guarded pruning of confirmed 'dead' and 'geo' rows
+  ('unknown' is never prunable), incremental favicon/logo/frame-direct preview tile pack generation
+  (48 MiB pack cap, bypassing the 4,114-tile WebP sheet cap), collections rebuild, and guarded
+  release + browser route + artwork-manifest publication.
+
   Default mode discovers public broadcaster streams from direct official feeds and an approved
-  subset of the iptv-org index, normalizes
-  them to the 17-column catalog schema, de-duplicates against the existing catalog, runs a fast
-  liveness probe, writes review artifacts to the output dir, and appends the kept rows directly to
-  delivery/stream-catalog/streams.csv.
+  subset of the iptv-org index, normalizes them to the 19-column catalog schema, de-duplicates
+  against the existing catalog, runs a two-stage liveness + deep-signal probe (with slower 'unknown'
+  retry), writes review artifacts to the output dir, and appends the kept rows to streams.csv.
+
+  -Axis accepts either a PowerShell array or comma-separated tokens (e.g. -Axis genres,geo) via
+  in-body Normalize-StreamAxes validation.
 
   Preview mode keeps the old safe workflow: write artifacts only, do not touch streams.csv.
 
@@ -49,15 +58,20 @@
     genres : radio-browser community DB by exact tag (AUDIO), top by clickcount.
     geo    : radio-browser by country + iptv-org by country (under-represented regions).
     webcam : curated public 24/7 HLS webcams (weather, wildlife, beaches, zoo animals), liveness-filtered.
+    iptvindex : opt-in; every channel of the iptv-org index, no allowlist and no row cap, one playing
+             address per channel. -IptvIdPattern narrows it by channel id.
 
-  Inclusion policy: retain only a reachable stream whose broadcaster provenance is explicit:
-  direct broadcaster/public-institution feed, or an iptv-org record that passes the maintained
-  official channel-and-host allowlist. Liveness confirms playback but never proves provenance.
+  Inclusion policy (owner ruling 2026-12-13): a channel that plays belongs in the catalog, whoever
+  transmits it; one that does not play does not. The allowlist of the livetv and geo axes only keeps
+  a routine run short, it is not a condition for a row to ship.
 
 .EXAMPLE
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -RefreshCatalog -PerQuery 30 -Throttle 64
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -RefreshCatalog -DryRun -SkipIptvIndex -SkipArtwork
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -PreviewOnly
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis genres,geo -PerQuery 30
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -Axis iptvindex -IptvIdPattern '^[t-z]' -Throttle 32
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -Throttle 80
@@ -76,9 +90,8 @@
 [CmdletBinding()]
 param(
     # The S1476 axes (iptvcam..xiph, language) are opt-in only: they are not in the default set, so a
-    # routine collection run keeps its current cost and shape.
-    [ValidateSet('official', 'livetv', 'genres', 'geo', 'webcam',
-        'iptvcam', 'tfl', 'webradiodb', 'radioparadise', 'akc', 'lautfm', 'xiph', 'language')]
+    # routine collection run keeps its current cost and shape. Normalized in-body by Normalize-StreamAxes
+    # so `pwsh -File ... -Axis genres,geo` works as well as an array literal.
     [string[]]$Axis = @('official', 'livetv', 'genres', 'geo', 'webcam'),
 
     # How many laut.fm station images to pull into the artwork cache during an ingest. 0 = none.
@@ -87,6 +100,8 @@ param(
     [int]$LautFmImageBudget = 0,
 
     [int]$PerQuery = 20,
+    # Regular expression over the iptv-org channel id for the 'iptvindex' axis; empty = the whole index.
+    [string]$IptvIdPattern = '',
     [int]$LivenessTimeoutSec = 12,
     [int]$Throttle = 12,
     [switch]$SkipLiveness,
@@ -97,6 +112,14 @@ param(
     [switch]$PreviewOnly,
     [switch]$CatalogOnly,
     [switch]$PruneDead,
+    # Unified one-command refresh: discovery (including iptvindex) -> maintenance (unknown retry +
+    # S1830-guarded dead,geo prune) -> incremental artwork (frame-direct preview tile pack) -> publish.
+    [switch]$RefreshCatalog,
+    [switch]$DryRun,
+    [switch]$NoPublish,
+    [switch]$NoPrune,
+    [switch]$SkipIptvIndex,
+    [switch]$SkipArtwork,
 
     # Zip streams.csv and upload it as the delivery-so-v1 'stream-catalog.zip' release asset after the
     # run mutates (or, in catalog mode, after maintenance over) the catalog on disk.
@@ -224,6 +247,8 @@ param(
     [string]$PreviewTilePackPath = 'temp/channel-preview-tiles.zip',
     [string]$LogoTilePackPath = 'temp/stream-logo-tiles.zip',
     [int]$TilePackQuality = 80,
+    # 48 MiB read ceiling declared by StreamsPlayer (Windows) ChannelPreviewArtworkService.MaximumTilePackBytes.
+    [int]$MaxPreviewTilePackBytes = 50331648,
 
     # Explicit ffmpeg binary; empty means auto-discovery (PATH, then the usual install roots).
     [string]$FfmpegPath = '',
@@ -262,6 +287,10 @@ param(
     [int]$SignalBytes = 16384,
     [int]$SignalMinBytes = 2048,
     [int]$SignalTimeoutSec = 8,
+    # Slower retry pass for transient 'unknown' verdicts (timeouts, 5xx) in the same deep-signal run.
+    [switch]$SkipUnknownRetry,
+    [int]$UnknownRetryThrottle = 8,
+    [int]$UnknownRetryTimeoutSec = 18,
 
     [string]$ExistingCsv = 'delivery/stream-catalog/streams.csv',
     [string]$OutDir = 'temp',
@@ -312,6 +341,8 @@ $ua = 'FastMediaSorter-catalog/1.0 (+stream-candidate-collector)'
 # deep-signal or -PruneFromReport run, prune defaults to 'dead','geo' ('unknown' is refused by S1830).
 # Header-only runs stay conservative ('dead').
 $script:PruneStatusesExplicit = $PSBoundParameters.ContainsKey('PruneStatuses')
+$script:AxisExplicit = $PSBoundParameters.ContainsKey('Axis')
+$script:ThrottleExplicit = $PSBoundParameters.ContainsKey('Throttle')
 
 # A `pwsh -File` invocation cannot build an array: `-PruneStatuses dead,unknown,geo` arrives as ONE
 # string, which matches no verdict, so the prune finds nothing and reports "Nothing to prune (no rows
@@ -347,6 +378,7 @@ $Schema = @(
 # Must follow the dot-sources: Normalize-PruneStatuses is defined in StreamPublisher.Common.ps1, and
 # calling it above them aborted every run of this script under ErrorActionPreference='Stop'.
 $PruneStatuses = Normalize-PruneStatuses -Statuses $PruneStatuses
+$Axis = Normalize-StreamAxes -Axes $Axis
 
 if ($SyncBrowserRoute) {
     if ($Publish) { throw '-SyncBrowserRoute is its own mode; -Publish already writes the browser route.' }
@@ -361,215 +393,5 @@ if ($BuildCollections -and -not $Publish) {
 }
 
 if (Invoke-PublisherModeDispatch) { return }
-$all = [System.Collections.Generic.List[object]]::new()
-
-if ($Axis -contains 'official') {
-    Write-Host '* direct official broadcaster feeds ..' -ForegroundColor Yellow
-    $r = Get-OfficialTvSeeds -axis 'official'
-    Write-Host ("    official seeds: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'genres') {
-    Write-Host '* radio-browser by genre tag ..' -ForegroundColor Yellow
-    foreach ($t in $GenreTags) {
-        $r = Get-RadioBrowserStations -axis 'genres' -kind 'tag' -key $t -topicHint $t
-        Write-Host ("    {0,-12} {1,3} stations" -f $t, $r.Count)
-        $r | ForEach-Object { $all.Add($_) }
-    }
-}
-
-if ($Axis -contains 'geo') {
-    Write-Host '* radio-browser by country ..' -ForegroundColor Yellow
-    foreach ($cc in $GeoCountries) {
-        $r = Get-RadioBrowserStations -axis 'geo' -kind 'country' -key $cc -topicHint 'General'
-        Write-Host ("    {0,-6} {1,3} stations" -f $cc, $r.Count)
-        $r | ForEach-Object { $all.Add($_) }
-    }
-    Write-Host '* iptv-org by country ..' -ForegroundColor Yellow
-    $r = Get-IptvCandidates -axis 'geo' -categories @() -countries $GeoCountries
-    Write-Host ("    iptv-org geo: {0} channels" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'language') {
-    Write-Host '* radio-browser by language ..' -ForegroundColor Yellow
-    foreach ($lang in $GeoLanguages) {
-        $r = Get-RadioBrowserStations -axis 'language' -kind 'language' -key $lang -topicHint 'General'
-        Write-Host ("    {0,-12} {1,3} stations" -f $lang, $r.Count)
-        $r | ForEach-Object { $all.Add($_) }
-    }
-}
-
-if ($Axis -contains 'livetv') {
-    Write-Host '* iptv-org by category (Live TV) ..' -ForegroundColor Yellow
-    $r = Get-IptvCandidates -axis 'livetv' -categories $LiveTvCategories -countries @()
-    Write-Host ("    iptv-org livetv: {0} channels" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'webcam') {
-    Write-Host '* webcam / 24-7 seeds ..' -ForegroundColor Yellow
-    $r = Get-WebcamSeeds -axis 'webcam'
-    Write-Host ("    webcam seeds: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'iptvcam') {
-    Write-Host '* iptv-org weather / outdoor / travel / relax cams ..' -ForegroundColor Yellow
-    $r = Get-IptvWebcamCandidates -axis 'iptvcam'
-    Write-Host ("    iptv-org cams: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'tfl') {
-    Write-Host '* Transport for London traffic cameras ..' -ForegroundColor Yellow
-    $r = Get-TflJamCams -axis 'tfl'
-    Write-Host ("    TfL JamCams: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'webradiodb') {
-    Write-Host '* WebRadioDB curated station index ..' -ForegroundColor Yellow
-    $r = Get-WebRadioDbStations -axis 'webradiodb'
-    Write-Host ("    webradiodb: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'radioparadise') {
-    Write-Host '* Radio Paradise channels ..' -ForegroundColor Yellow
-    $r = Get-RadioParadiseStations -axis 'radioparadise'
-    Write-Host ("    radioparadise: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'akc') {
-    Write-Host '* AKC broadcast enumeration ..' -ForegroundColor Yellow
-    $r = Get-AkcBroadcasts -axis 'akc'
-    Write-Host ("    akc candidates: {0} (liveness decides)" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'lautfm') {
-    Write-Host '* laut.fm community stations ..' -ForegroundColor Yellow
-    $r = Get-LautFmStations -axis 'lautfm' -imageBudget $LautFmImageBudget
-    Write-Host ("    laut.fm: {0} active station(s)" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-if ($Axis -contains 'xiph') {
-    Write-Host '* Xiph public Icecast YP directory ..' -ForegroundColor Yellow
-    $r = Get-XiphYpStations -axis 'xiph'
-    Write-Host ("    xiph yp: {0}" -f $r.Count)
-    $r | ForEach-Object { $all.Add($_) }
-}
-
-Write-Host ("Raw candidates: {0}" -f $all.Count) -ForegroundColor Cyan
-
-$existing = @()
-$existingKeys = [System.Collections.Generic.HashSet[string]]::new()
-$existingUrls = [System.Collections.Generic.HashSet[string]]::new()
-if (Test-Path $ExistingCsv) {
-    $existing = @(Import-Csv -Path $ExistingCsv)
-    foreach ($e in $existing) {
-        [void]$existingUrls.Add($e.url.Trim().ToLowerInvariant())
-        $h = Get-Host2 $e.url
-        [void]$existingKeys.Add("$h|$($e.name.Trim().ToLowerInvariant())")
-    }
-    Write-Host ("Existing catalog rows: {0}" -f $existing.Count)
-}
-else {
-    Write-Warning "Existing CSV not found: $ExistingCsv (catalog will be created on apply)"
-}
-
-$batchUrls = [System.Collections.Generic.HashSet[string]]::new()
-$deduped = [System.Collections.Generic.List[object]]::new()
-foreach ($c in $all) {
-    $u = $c.url.ToLowerInvariant()
-    $h = Get-Host2 $c.url
-    $nameKey = "$h|$($c.name.ToLowerInvariant())"
-    if ($existingUrls.Contains($u) -or $existingKeys.Contains($nameKey)) { $c.dup = 'in-catalog'; continue }
-    if (-not $batchUrls.Add($u)) { $c.dup = 'in-batch'; continue }
-    $deduped.Add($c)
-}
-Write-Host ("After dedup: {0} new candidates" -f $deduped.Count) -ForegroundColor Cyan
-
-if (-not $SkipLiveness -and $deduped.Count -gt 0) {
-    $probed = Invoke-LivenessProbe -Rows @($deduped) -Activity 'Candidate liveness'
-    $deduped = [System.Collections.Generic.List[object]]::new()
-    $probed | ForEach-Object { $deduped.Add($_) }
-    $aliveCount = ($deduped | Where-Object { $_.liveness_status -eq 'alive' }).Count
-    Write-Host ("Liveness: {0}/{1} alive" -f $aliveCount, $deduped.Count) -ForegroundColor Cyan
-
-    # S0805: second-stage deep-signal gate. The header probe above only reads the playlist status, so a
-    # "pseudo-alive" channel (playlist 2xx, no segment/body) still reads 'alive' and would be appended.
-    # Re-probe just the header-alive survivors for REAL media bytes and let that verdict decide the
-    # append; header-dead/unknown rows are left untouched. -Parallel runspaces return deserialized
-    # copies, so merge the verified rows back into $deduped by URL (unique per batch after dedup).
-    if (-not $SkipDeepSignal -and $aliveCount -gt 0) {
-        $headerAlive = @($deduped | Where-Object { $_.liveness_status -eq 'alive' })
-        $verified = Invoke-SignalProbe -Rows $headerAlive -Activity 'Candidate signal'
-        $verifiedByUrl = @{}
-        foreach ($v in $verified) { $verifiedByUrl[[string]$v.url] = $v }
-        $merged = [System.Collections.Generic.List[object]]::new()
-        foreach ($row in $deduped) {
-            $u = [string]$row.url
-            if ($verifiedByUrl.ContainsKey($u)) { $merged.Add($verifiedByUrl[$u]) } else { $merged.Add($row) }
-        }
-        $deduped = $merged
-        $signalAlive = @($deduped | Where-Object { $_.liveness_status -eq 'alive' }).Count
-        $dropped = $headerAlive.Count - $signalAlive
-        Write-Host ("Deep signal: {0}/{1} header-alive carry real signal ({2} pseudo-alive dropped)" -f `
-                $signalAlive, $headerAlive.Count, $dropped) -ForegroundColor Cyan
-    }
-}
-
-if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
-$candPath = Join-Path $OutDir 'stream-candidates.csv'
-$reportPath = Join-Path $OutDir 'stream-candidates-report.csv'
-
-$sorted = $deduped | Sort-Object `
-    @{ Expression = { if ($_.liveness_status -eq 'alive') { 0 } else { 1 } } }, `
-    axis, @{ Expression = 'score'; Descending = $true }, category, topic, name
-# signal_bytes (S0805) is blank for header-only rows (never deep-probed) and carries the verified byte
-# count for the deep-signal stage, so the report shows WHY a pseudo-alive row was dropped.
-$reportColumns = $Schema + @('axis', 'score', 'liveness_status', 'http_code', 'liveness_note', 'signal_bytes', 'dup')
-Write-CsvUtf8 -Rows $sorted -Path $reportPath -Columns $reportColumns
-
-$keep = if ($SkipLiveness) { $sorted } else { $sorted | Where-Object { $_.liveness_status -eq 'alive' } }
-Write-CsvUtf8 -Rows $keep -Path $candPath -Columns $Schema
-
-Show-LivenessSummary -Rows $sorted -Title '=== Candidate liveness summary ==='
-Write-Host ''
-Write-Host ("Wrote {0} clean candidates -> {1}" -f @($keep).Count, $candPath) -ForegroundColor Green
-Write-Host ("Wrote {0} report rows    -> {1}" -f @($sorted).Count, $reportPath) -ForegroundColor Green
-
-if ($PreviewOnly) {
-    Write-Host ''
-    Write-Host 'Preview only mode: streams.csv was not changed.' -ForegroundColor Yellow
-    return
-}
-
-$rowsToAppend = @($keep | Select-Object $Schema)
-if ($rowsToAppend.Count -eq 0) {
-    Write-Host ''
-    Write-Host 'No alive new rows to append to streams.csv.' -ForegroundColor Yellow
-    return
-}
-
-$backup = Backup-IfExists -Path $ExistingCsv
-$mergedRows = @($existing) + $rowsToAppend
-# S0668: stamp favicon_index on the full merged catalog (and write the atlas) before persisting, so
-# the saved streams.csv matches the atlas just built. Default OFF -> behaviour unchanged.
-if ($WithFavicons) { Set-FaviconIndices -Rows $mergedRows -AtlasFile $AtlasPath | Out-Null }
-Write-CsvUtf8 -Rows $mergedRows -Path $ExistingCsv -Columns $Schema
-
-Write-Host ''
-if ($backup) {
-    Write-Host ("Updated catalog: +{0} row(s), now {1}; backup -> {2}" -f $rowsToAppend.Count, $mergedRows.Count, $backup) -ForegroundColor Green
-}
-else {
-    Write-Host ("Created catalog: {0} row(s) -> {1}" -f $mergedRows.Count, $ExistingCsv) -ForegroundColor Green
-}
-
-if ($Publish) { Invoke-PublishCatalog }
+$null = Invoke-CandidateDiscoveryRun -TargetAxes $Axis -DryRunMode:$PreviewOnly `
+    -SkipFavicons:(-not $WithFavicons) -SkipPublish:(-not $Publish)

@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.broadcast.BroadcastMode
@@ -16,7 +17,7 @@ import com.sza.fastmediasorter.ui.streams.DeviceBroadcastsSectionState
 /**
  * Renders the "Broadcasts of my devices" section of the streams list (S4116 phase 07): a header that opens and
  * closes it, a status line, and one row per broadcast. Rows are plain views - the list is a handful of live
- * broadcasts, never a catalog - and every one is D-pad and TalkBack reachable through its own focus.
+ * broadcasts, never a catalog - and every action is D-pad and TalkBack reachable through its own focus.
  *
  * S4626: the header is a [com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader] that the screen
  * registers with the shared collapsible-section manager, which restores the remembered state; the directory watch
@@ -28,6 +29,7 @@ class StreamDeviceBroadcastsManager(
     private val list: LinearLayout,
     private val portalLink: View,
     private val onChosen: (ExchangeDeviceBroadcast) -> Unit,
+    private val onKeep: (ExchangeDeviceBroadcast) -> Unit,
     onPortalLink: () -> Unit,
 ) {
 
@@ -46,13 +48,7 @@ class StreamDeviceBroadcastsManager(
     fun render(state: DeviceBroadcastsSectionState) {
         val listed = state.listed.takeIf { state.expanded }
         val items = listed?.items.orEmpty()
-        val statusText: Int? = when {
-            !state.expanded -> null
-            listed == null || (items.isEmpty() && listed.pending) -> R.string.streams_device_broadcasts_loading
-            items.isEmpty() -> R.string.streams_device_broadcasts_empty
-            listed.incomplete -> R.string.exchange_directory_some_unreachable
-            else -> null
-        }
+        val statusText = statusTextRes(state)
         status.isVisible = statusText != null
         statusText?.let(status::setText)
         portalLink.isVisible = state.expanded
@@ -71,11 +67,20 @@ class StreamDeviceBroadcastsManager(
             ?: context.getString(R.string.streams_device_broadcast_untitled)
         val parts = listOfNotNull(
             item.deviceName?.takeIf { it.isNotBlank() },
-            context.getString(modeLabel(item.mode)),
+            context.getString(modeLabelRes(item.mode)),
             problemLabel(item)?.let { context.getString(it) },
         )
         row.tvBroadcastDetails.text = parts.joinToString(DETAILS_SEPARATOR)
-        row.root.setOnClickListener { onChosen(item) }
+        row.broadcastRowPlayArea.setOnClickListener { onChosen(item) }
+        row.btnBroadcastKeep.isVisible = item.playable
+        row.broadcastRowPlayArea.nextFocusRightId = if (item.playable) R.id.btnBroadcastKeep else View.NO_ID
+        if (item.playable) {
+            TooltipCompat.setTooltipText(
+                row.btnBroadcastKeep,
+                context.getString(R.string.streams_device_broadcast_keep),
+            )
+            row.btnBroadcastKeep.setOnClickListener { onKeep(item) }
+        }
         return row.root
     }
 
@@ -87,14 +92,31 @@ class StreamDeviceBroadcastsManager(
         else -> null
     }
 
-    @StringRes
-    private fun modeLabel(mode: String): Int = when (mode) {
-        BroadcastMode.AUDIO_ONLY.name -> R.string.broadcast_entry_mode_audio_only
-        BroadcastMode.VIDEO_ONLY.name -> R.string.broadcast_entry_mode_video_only
-        else -> R.string.broadcast_entry_mode_video_audio
-    }
+    companion object {
+        private const val DETAILS_SEPARATOR = " - "
 
-    private companion object {
-        const val DETAILS_SEPARATOR = " - "
+        // Unreachable stores must not report "other devices are not broadcasting": absence is only proven when
+        // every store answered cleanly.
+        @StringRes
+        internal fun statusTextRes(state: DeviceBroadcastsSectionState): Int? {
+            if (!state.expanded) return null
+            val listed = state.listed
+            val items = listed?.items.orEmpty()
+            return when {
+                listed == null || (items.isEmpty() && listed.pending) -> R.string.streams_device_broadcasts_loading
+                items.isEmpty() && listed.incomplete -> R.string.exchange_directory_some_unreachable
+                items.isEmpty() -> R.string.streams_device_broadcasts_empty
+                listed.incomplete -> R.string.exchange_directory_some_unreachable
+                else -> null
+            }
+        }
+
+        // Another device's broadcast can be a PC window, screen or file, never necessarily a camera.
+        @StringRes
+        internal fun modeLabelRes(mode: String): Int = when (mode) {
+            BroadcastMode.AUDIO_ONLY.name -> R.string.broadcast_entry_mode_audio_only
+            BroadcastMode.VIDEO_ONLY.name -> R.string.streams_device_broadcast_mode_video_only
+            else -> R.string.streams_device_broadcast_mode_video_audio
+        }
     }
 }

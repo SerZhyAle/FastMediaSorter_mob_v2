@@ -33,7 +33,7 @@ $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:Prog
 
 $failures = 0
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ("fingerprint-tests-" + [guid]::NewGuid().ToString('n').Substring(0, 8))
-foreach ($dir in @('temp', 'docs', 'app_v2\src', 'wear\src', 'play', 'scripts', 'PLAN\archive')) {
+foreach ($dir in @('temp', 'docs', 'app_v2\src', 'wear\src', 'play', 'scripts', 'PLAN\DONE', 'PLAN\archive')) {
     New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
 }
 Set-Content -LiteralPath (Join-Path $root 'docs\one.md') -Value 'one' -Encoding UTF8

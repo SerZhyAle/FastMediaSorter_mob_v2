@@ -83,6 +83,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -142,7 +143,8 @@ function Add-Finding([string]$kind, [string]$message) {
     if (-not $Quiet) { Write-Host "  FAIL [$kind] $message" -ForegroundColor Red }
 }
 
-$referenceHash = (Get-FileHash -LiteralPath $referencePath -Algorithm SHA256).Hash
+$referenceHash = Get-FileDoSha256 -Path $referencePath -Upper
+$kitHashCache = @{}
 $kitLinked = $false
 
 foreach ($page in $pages) {
@@ -241,8 +243,14 @@ foreach ($page in $pages) {
         if (-not (Test-Path -LiteralPath $kitPath -PathType Leaf)) {
             Add-Finding 'KIT' "${page}: links $href, which does not exist"
         }
-        elseif ((Get-FileHash -LiteralPath $kitPath -Algorithm SHA256).Hash -ne $referenceHash) {
-            Add-Finding 'KIT' "${page}: $href differs from the catalog reference kit; replace it with the reference file"
+        else {
+            $kitKey = [IO.Path]::GetFullPath($kitPath)
+            if (-not $kitHashCache.ContainsKey($kitKey)) {
+                $kitHashCache[$kitKey] = Get-FileDoSha256 -Path $kitPath -Upper
+            }
+            if ($kitHashCache[$kitKey] -ne $referenceHash) {
+                Add-Finding 'KIT' "${page}: $href differs from the catalog reference kit; replace it with the reference file"
+            }
         }
     }
 }

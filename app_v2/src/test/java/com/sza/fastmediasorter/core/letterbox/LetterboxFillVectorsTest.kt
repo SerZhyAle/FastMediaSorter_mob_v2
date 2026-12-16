@@ -112,6 +112,22 @@ class LetterboxFillVectorsTest {
     }
 
     @Test
+    fun `b04b frame mode combines both edges`() {
+        for (case in bars.getAsJsonArray("frameModes").map { it.asJsonObject }) {
+            val name = case["name"].asString
+            val nearMode = LetterboxFillMath.barMode(colors(case.getAsJsonArray("near")))
+            val farMode = LetterboxFillMath.barMode(colors(case.getAsJsonArray("far")))
+            assertEquals("$name (near)", case["nearMode"].asString, nearMode.wireName)
+            assertEquals("$name (far)", case["farMode"].asString, farMode.wireName)
+            assertEquals(
+                "$name (frame)",
+                case["frameMode"].asString,
+                LetterboxFillMath.frameMode(nearMode, farMode).wireName,
+            )
+        }
+    }
+
+    @Test
     fun `b05 smoothing radius and box filter`() {
         for (case in bars.getAsJsonArray("smoothRadius").map { it.asJsonObject }) {
             val count = case["count"].asInt

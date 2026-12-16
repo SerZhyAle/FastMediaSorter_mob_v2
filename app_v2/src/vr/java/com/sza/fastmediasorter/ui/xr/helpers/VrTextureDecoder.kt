@@ -3,21 +3,26 @@ package com.sza.fastmediasorter.ui.xr.helpers
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import com.bumptech.glide.Glide
 import com.sza.fastmediasorter.R
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 
 /**
  * S0989: image texture decoding for the diagnostic immersive host, extracted from
  * DiagnosticXrActivity. Owns the reusable direct buffer, budget-driven sampling, Glide-pool bounded
  * decode of the bundled asset and external files, and the bitmap -> RGBA copy. All decode work runs
- * on [Dispatchers.IO].
+ * on the host's injected [ioDispatcher].
  */
-class VrTextureDecoder(private val context: Context) {
+class VrTextureDecoder(
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher,
+) {
 
     /** S0989: decoded texture returned by value so the host stays free of decode state. */
     data class Decoded(val bytes: ByteArray, val width: Int, val height: Int)
@@ -72,7 +77,7 @@ class VrTextureDecoder(private val context: Context) {
     }
 
     /** S0989: decode the bundled equirectangular asset to RGBA bytes; null on terminal failure. */
-    suspend fun decodeBundled(): Decoded? = withContext(Dispatchers.IO) {
+    suspend fun decodeBundled(): Decoded? = withContext(ioDispatcher) {
         val bitmap = decodeBundledPooled() ?: return@withContext null
         try {
             val bytes = copyBitmapToRgbaBytes(bitmap) ?: return@withContext null
@@ -86,7 +91,7 @@ class VrTextureDecoder(private val context: Context) {
     }
 
     /** S0989: decode an external image file to RGBA bytes; null on terminal failure. */
-    suspend fun decodeFile(file: File): Decoded? = withContext(Dispatchers.IO) {
+    suspend fun decodeFile(file: File): Decoded? = withContext(ioDispatcher) {
         val bitmap = decodeFilePooled(file) ?: return@withContext null
         try {
             val bytes = copyBitmapToRgbaBytes(bitmap) ?: return@withContext null
@@ -97,16 +102,87 @@ class VrTextureDecoder(private val context: Context) {
         }
     }
 
+    /** Decode a content:// image URI directly through ContentResolver within the 96 MB budget. */
+    suspend fun decodeUri(uri: Uri, label: String): Decoded? = withContext(ioDispatcher) {
+        val bitmap = decodeUriSampled(uri, label) ?: return@withContext null
+        try {
+            val bytes = copyBitmapToRgbaBytes(bitmap) ?: return@withContext null
+            Timber.d("decoded content URI %s: %dx%d", label, bitmap.width, bitmap.height)
+            Decoded(bytes, bitmap.width, bitmap.height)
+        } finally {
+            returnToPool(bitmap)
+        }
+    }
+
+    private fun decodeUriSampled(uri: Uri, label: String): Bitmap? {
+        val boundsOpts = readUriBounds(uri, label) ?: return null
+        val sample = pickSampleSizeForBudget(boundsOpts.outWidth, boundsOpts.outHeight)
+        val opts = BitmapFactory.Options().apply {
+            inMutable = true
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inSampleSize = sample
+        }
+        return decodeUriStream(uri, label, opts)
+    }
+
+    private fun readUriBounds(uri: Uri, label: String): BitmapFactory.Options? {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val opened = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            } != null || boundsOpts.outWidth > 0
+        } catch (e: IOException) {
+            Timber.w(e, "readUriBounds: open failed for %s", label)
+            false
+        } catch (e: SecurityException) {
+            Timber.w(e, "readUriBounds: permission denied for %s", label)
+            false
+        }
+        val valid = opened && boundsOpts.outWidth > 0 && boundsOpts.outHeight > 0
+        if (!valid) {
+            Timber.w("readUriBounds: bounds preflight failed for %s", label)
+        }
+        return if (valid) boundsOpts else null
+    }
+
+    private fun decodeUriStream(uri: Uri, label: String, opts: BitmapFactory.Options): Bitmap? {
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, opts)
+            }
+        } catch (oom: OutOfMemoryError) {
+            Timber.w(oom, "decodeUriStream: OOM for %s; retry at sample=%d", label, opts.inSampleSize * 2)
+            opts.inSampleSize *= 2
+            try {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, opts)
+                }
+            } catch (oom2: OutOfMemoryError) {
+                Timber.e(oom2, "decodeUriStream: OOM even at sample=%d for %s", opts.inSampleSize, label)
+                null
+            } catch (e: IOException) {
+                Timber.w(e, "decodeUriStream: retry open failed for %s", label)
+                null
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "decodeUriStream: open failed for %s", label)
+            null
+        } catch (e: SecurityException) {
+            Timber.w(e, "decodeUriStream: permission denied for %s", label)
+            null
+        }
+    }
+
     /**
      * S0290 Phase 11 Step 11.1 / ADR-5 v2 + S0960: decode the bundled equirectangular JPEG via
-     * Glide BitmapPool on Dispatchers.IO. The Glide pool is LRU, thread-safe, and already in the
+     * Glide BitmapPool on [ioDispatcher]. The Glide pool is LRU, thread-safe, and already in the
      * project. S0960: the bundled asset now goes through the same [pickSampleSizeForBudget]
      * preflight as external files (8192x4096 exceeds the 96 MB budget -> inSampleSize=2 ->
      * 4096x2048 = 32 MB) - the previous full-size 128 MB decode plus its equally sized on-heap
      * RGBA copy OOMed a warm 512 MB heap on Quest 3. On OOM with `inBitmap` (pool entry too
      * small / GC pressure), retry with a doubled sample size.
      */
-    private suspend fun decodeBundledPooled(): Bitmap? = withContext(Dispatchers.IO) {
+    private suspend fun decodeBundledPooled(): Bitmap? = withContext(ioDispatcher) {
         val sample = pickSampleSizeForBudget(BUNDLED_WIDTH, BUNDLED_HEIGHT)
         val sampledW = BUNDLED_WIDTH / sample
         val sampledH = BUNDLED_HEIGHT / sample
@@ -146,7 +222,7 @@ class VrTextureDecoder(private val context: Context) {
      * `moraine_lake_flat_mono.jpg` (7742x5327 = 165 MB) which crashed `BitmapFactory` before the
      * catch ran.
      */
-    private suspend fun decodeFilePooled(file: File): Bitmap? = withContext(Dispatchers.IO) {
+    private suspend fun decodeFilePooled(file: File): Bitmap? = withContext(ioDispatcher) {
         val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, boundsOpts)
         if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {

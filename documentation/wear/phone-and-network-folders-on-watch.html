@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.12.05 19:19</div>
+<div class="doc-stamp">26.12.16 15:21</div>
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
 
     <!-- Header Chrome -->
@@ -516,6 +516,7 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Both the watch's own storage and a network resource offer <strong>Browse</strong> beside their flat category lists. On the watch itself, <strong>Browse</strong> covers the app's own files plus anything copied over from the phone that the system's own media index never sees, and rebuilds the folder structure of your shared storage on the fly. On a network resource, <strong>Browse</strong> opens the same way over SMB, FTP or SFTP: subfolders are their own rows, tapping one shows its contents, the back gesture takes you a level up, and tapping a file opens the player. Thumbnails over FTP and SFTP load properly here too, instead of sitting on "Unavailable".</p>
+                        <p>A track from an SMB, FTP or SFTP folder starts playing after its first bytes instead of after the whole copy, over the phone's Bluetooth link too. Jump ahead and it waits for the bytes to arrive; leave the player or change the track and the copying stops.</p>
                         <figure class="doc-figure" data-shot-id="wear.local-storage-browse-entry">
                             <img src="../assets/images/wear/local-storage-browse-entry.png" alt="The watch's own storage opened through Browse into the Pictures folder, with a Holiday subfolder and two photos" class="doc-screenshot" loading="lazy" />
                             <figcaption>Browse walks folders one level at a time.</figcaption>

@@ -53,7 +53,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $journal = Join-Path $repoRoot 'PLAN\spec-catalog-archive.jsonl'
 $baselineFile = Join-Path $PSScriptRoot 'archive-artefacts-baseline.txt'
 
-Write-Host 'assert-archive-artefacts: spec archive journal vs PLAN/archive (module: none - repository scope)'
+Write-Host 'assert-archive-artefacts: spec archive journal vs PLAN/DONE (module: none - repository scope)'
 
 foreach ($required in @($journal, $baselineFile)) {
     if (-not (Test-Path -LiteralPath $required)) {

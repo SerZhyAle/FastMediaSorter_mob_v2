@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
+import com.sza.fastmediasorter.data.network.exceptions.NetworkInvalidResourceException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.FolderUnavailableException
@@ -82,6 +83,31 @@ class ResourceRepositoryImplTest {
         val result = repo.testConnection(MediaResource(name = "lost", path = "/root", type = ResourceType.LOCAL))
 
         assertTrue(result.exceptionOrNull() is FolderUnavailableException)
+    }
+
+    @Test
+    fun `testConnection rejects SFTP path without separator as NetworkInvalidResourceException`() = runTest {
+        coEvery { credentialsRepository.getByCredentialId("cred-1") } returns NetworkCredentialsEntity(
+            credentialId = "cred-1",
+            type = "SFTP",
+            server = "192.168.1.5",
+            port = 2222,
+            username = "fms",
+            encryptedPassword = "",
+        )
+        val resource = MediaResource(
+            name = "Pixel",
+            path = "sftp://192.168.1.5:2222",
+            type = ResourceType.SFTP,
+            credentialsId = "cred-1",
+        )
+
+        val result = repo.testConnection(resource)
+
+        assertTrue(result.exceptionOrNull() is NetworkInvalidResourceException)
+        coVerify(exactly = 0) {
+            smbOperations.testSftpConnection(any(), any(), any(), any(), any(), any(), any())
+        }
     }
 
     private fun entity(

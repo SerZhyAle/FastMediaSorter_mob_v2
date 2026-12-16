@@ -153,6 +153,7 @@ tips:
   - "**Want the full picture on backing up and restoring your whole resource list?** See [Sharing and backing up your resources](page:storage.sharing-and-backing-up-resources) - it covers the Windows companion, Google Drive backups and moving everything to a new phone."
   - "**Sending something you just drew or annotated?** The drawing editor's own overflow menu opens this same Send to.. list - see [Drawing and writing on pictures](page:tools.drawing-and-image-markup)."
   - "**A receiver you expected is missing?** Check its switch in step 3 first, then make sure the app it needs is actually installed."
+  - "**A link download failed?** If you have more than one saved sign-in for that site, the failure notification offers **Choose account**, so you can try again with another one."
 next_recipes:
   - title: Drawing and writing on pictures
     url: page:tools.drawing-and-image-markup
@@ -171,6 +172,6 @@ next_recipes:
     description: What a bigger copy, move or download looks like while it runs.
 ---
 
-<sub class="doc-stamp">26.11.30 20:50</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 One Send to.. menu reaches every receiver the app knows - messengers, Google Keep, Lens, Print, your paired watch and your own [resources](term:resource) - with a switch for each one, honest progress for network and cloud files, a shortcut to download by link, and a QR code to hand an SFTP server to another phone.

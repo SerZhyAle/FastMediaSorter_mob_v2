@@ -86,6 +86,10 @@ class CollapsibleSectionsManagerTest {
         override fun setExpanded(key: String, expanded: Boolean) {
             map[key] = expanded
         }
+
+        override fun clearKeysWithPrefix(prefix: String) {
+            map.keys.removeAll { it.startsWith(prefix) }
+        }
     }
 
     private companion object {

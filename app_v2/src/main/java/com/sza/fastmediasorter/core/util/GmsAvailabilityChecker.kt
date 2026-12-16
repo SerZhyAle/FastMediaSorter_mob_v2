@@ -49,17 +49,12 @@ object GmsAvailabilityChecker {
         // and there is no "update Play Services" CTA the user can actually act on. Skip the
         // check entirely so [status] stays [Status.OK] by default - this naturally suppresses
         // the BaseActivity snackbar and the GeneralSettingsFragment CTA row.
-        // [recheckFor] is intentionally NOT guarded: cloud sign-in flows that probe Credential
-        // Manager still need an honest live answer (it will simply report UNAVAILABLE on Quest).
-        if (XrDeviceProbe.isXrDevice(context)) {
-            Timber.i("GmsAvailabilityChecker: XR device detected, skipping GMS availability check")
-            return
-        }
-        // S0403: same reasoning, one step earlier - a build that does not link Play Services cannot
-        // offer the "update Play Services" CTA either, and BaseActivity raises its snackbar on ANY
-        // non-OK cached status. Leaving the cache at OK is what keeps that entry point absent.
+        // S0403: same reasoning for builds that do not link Play Services (!IS_SUPPORTED).
         // [evaluateLive] and [recheckFor] stay honest for callers that branch on the real answer.
-        if (!GmsAvailabilityProbe.IS_SUPPORTED) {
+        if (!shouldPublishCachedStatus(context)) {
+            if (XrDeviceProbe.isXrDevice(context)) {
+                Timber.i("GmsAvailabilityChecker: XR device detected, skipping GMS availability check")
+            }
             return
         }
         status = evaluate(context, minApkVersion = 0)
@@ -67,32 +62,47 @@ object GmsAvailabilityChecker {
 
     /**
      * Re-runs the availability check against a specific minimum GMS version and updates the cached
-     * [status] accordingly. Used by API-specific guards (e.g. Credential Manager sign-in) where the
-     * default version baseline is insufficient. Always live - does not consult the cache, because
-     * GMS may be updated mid-session via Play Store.
+     * [status] accordingly on devices/builds that can act on the Play Services update CTA. On XR
+     * devices and builds without Play Services, returns the live verdict without mutating [status]
+     * so BaseActivity and Settings never surface an unactionable "Update Play Services" prompt.
      */
     fun recheckFor(context: Context, minApkVersion: Int): Status {
         val result = evaluate(context, minApkVersion)
-        status = result
+        if (shouldPublishCachedStatus(context)) {
+            status = result
+        }
         return result
     }
 
     /**
      * S1644: a live answer that deliberately does NOT write [status].
      *
-     * [check] returns early on an XR device and leaves the cache at [Status.OK]; [recheckFor] is live but
-     * publishes its verdict into the same cache that [com.sza.fastmediasorter.core.ui.BaseActivity] reads
-     * to raise its update prompt - so on a device without Play Services it would offer the user a CTA
-     * they cannot act on. A caller that needs the truth for its own branch, and no side effect on anyone
-     * else's prompt, asks here.
+     * [check] returns early on an XR device and leaves the cache at [Status.OK]; [recheckFor] is live and
+     * only publishes its verdict on devices where the Play Services update prompt is actionable. A caller
+     * that needs the truth for its own branch, and no side effect on anyone else's prompt, asks here.
      */
     fun evaluateLive(context: Context): Status = evaluate(context, minApkVersion = 0)
+
+    /**
+     * Returns true when Google Play Services is installed on this device (either ready or updatable)
+     * without mutating the cached [status]. Returns false on headsets/AOSP devices without GMS and
+     * on builds that do not link Play Services.
+     */
+    fun isPlayServicesPresent(context: Context): Boolean = evaluateLive(context) != Status.UNAVAILABLE
+
+    private fun shouldPublishCachedStatus(context: Context): Boolean =
+        !XrDeviceProbe.isXrDevice(context) && GmsAvailabilityProbe.IS_SUPPORTED
 
     // S0403: the GMS call itself lives in GmsAvailabilityProbe, which has one copy per flavor
     // (src/playServicesEnabled, src/playServicesDisabled). That is the only reason this file no
     // longer names com.google.android.gms - it is otherwise unchanged.
     private fun evaluate(context: Context, minApkVersion: Int): Status =
         GmsAvailabilityProbe.evaluate(context, minApkVersion)
+
+    @androidx.annotation.VisibleForTesting
+    internal fun resetStatusForTest() {
+        status = Status.OK
+    }
 
     // The once-per-installation decision gates the Snackbar, so the file cannot be loaded later; the
     // path is reached only on a non-OK GMS status and once per process (BaseActivity.gmsWarningShown).

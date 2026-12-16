@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTicketClient
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeWireException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardAnswer
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardKeySource
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeClipboardKeys
@@ -13,18 +14,24 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeTicketPutResult
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeTicketState
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollment
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.repository.TicketChannelPutOutcome
 import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
 import com.sza.fastmediasorter.domain.repository.TicketChannelResultOutcome
+import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -45,31 +52,57 @@ class ExchangeTicketChannelRepository @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : TicketChannelRemote {
 
-    override val available: Flow<Boolean> = accounts.ticketEntry().flatMapLatest { entry ->
-        if (entry == null) {
-            flowOf(false)
-        } else {
-            flow { emit(hasQualifiedReceiver(entry)) }
-        }
-    }.distinctUntilChanged()
+    private val statusRefresh = MutableStateFlow(0L)
 
-    override suspend fun put(packetFolder: File, manifestBytes: ByteArray): TicketChannelPutOutcome {
-        val entry = accounts.ticketEntry().first() ?: return TicketChannelPutOutcome.NotOffered
+    override val status: Flow<TicketDirectChannelStatus> = combine(
+        accounts.ticketEntry().distinctUntilChanged(),
+        statusRefresh,
+    ) { entry, _ -> entry }
+        .flatMapLatest { entry ->
+            if (entry == null) {
+                flowOf<TicketDirectChannelStatus>(TicketDirectChannelStatus.NotConfigured)
+            } else {
+                flow { emit(inspectChannel(entry)) }
+            }
+        }.distinctUntilChanged()
+
+    override suspend fun refreshStatus() {
+        statusRefresh.update { it + 1L }
+    }
+
+    override val available: Flow<Boolean> =
+        status.map { it is TicketDirectChannelStatus.Ready }.distinctUntilChanged()
+
+    override suspend fun currentAccountIdentity(): String? = accounts.ticketEntry().first()?.identity
+
+    override suspend fun put(
+        packetFolder: File,
+        manifestBytes: ByteArray,
+        accountIdentity: String?,
+        onProgress: ((Long, Long) -> Unit)?,
+    ): TicketChannelPutOutcome {
+        val entry = resolveEntry(accountIdentity) ?: return TicketChannelPutOutcome.NotOffered
         return try {
-            when (val outcome = remembered(entry) { client.put(entry, packetFolder, manifestBytes, keysOf(entry)) }) {
+            val outcome = remembered(entry) {
+                client.put(entry, packetFolder, manifestBytes, keysOf(entry), onProgress)
+            }
+            when (outcome) {
                 ExchangeTicketOutcome.NotOffered -> TicketChannelPutOutcome.NotOffered
                 ExchangeTicketOutcome.Guest -> TicketChannelPutOutcome.Guest
                 ExchangeTicketOutcome.NotSealed -> TicketChannelPutOutcome.NotSealed
                 is ExchangeTicketOutcome.Done -> mapPutResult(outcome.value)
             }
+        } catch (error: DeviceExchangeWireException) {
+            Timber.w(error, "Direct ticket put was not answered as expected")
+            TicketChannelPutOutcome.Refused(error.message ?: error.javaClass.simpleName)
         } catch (error: IOException) {
             Timber.w(error, "Direct ticket put failed")
             TicketChannelPutOutcome.Unavailable(error.message ?: error.javaClass.simpleName)
         }
     }
 
-    override suspend fun readResult(packetId: String): TicketChannelResultOutcome {
-        val entry = accounts.ticketEntry().first() ?: return TicketChannelResultOutcome.Unavailable
+    override suspend fun readResult(packetId: String, accountIdentity: String?): TicketChannelResultOutcome {
+        val entry = resolveEntry(accountIdentity) ?: return TicketChannelResultOutcome.Unavailable
         return try {
             when (val outcome = remembered(entry) { client.readResult(entry, packetId, keysOf(entry)) }) {
                 ExchangeTicketOutcome.NotOffered,
@@ -82,6 +115,13 @@ class ExchangeTicketChannelRepository @Inject constructor(
             TicketChannelResultOutcome.Unavailable
         }
     }
+
+    private suspend fun resolveEntry(accountIdentity: String?): DeviceExchangeAccountEntry? =
+        if (accountIdentity == null) {
+            accounts.ticketEntry().first()
+        } else {
+            accounts.entryByIdentity(accountIdentity)?.takeIf { it.takesPartInTickets }
+        }
 
     override suspend fun readProjects(): List<TicketProject>? {
         val entry = accounts.ticketEntry().first() ?: return null
@@ -96,25 +136,40 @@ class ExchangeTicketChannelRepository @Inject constructor(
         }
     }
 
-    private suspend fun hasQualifiedReceiver(entry: DeviceExchangeAccountEntry): Boolean =
+    private suspend fun inspectChannel(entry: DeviceExchangeAccountEntry): TicketDirectChannelStatus =
         withContext(ioDispatcher) {
             runCatching {
                 val directory = accounts.directory(entry)
                 val sealing = e2e.sealing(entry, directory.devices)
                 if (sealing.self == null) {
-                    false
+                    TicketDirectChannelStatus.NoReceiver
                 } else {
                     val recipientIds = sealing.recipients.map { it.deviceId }.toSet()
-                    directory.devices.any { device ->
+                    val receivers = directory.devices.filter { device ->
                         device.deviceId != entry.deviceId &&
                             DeviceExchangeEnrollment.ROLE_TICKET_INBOX in device.roles &&
                             device.deviceId in recipientIds
                     }
+                    if (receivers.isEmpty()) {
+                        TicketDirectChannelStatus.NoReceiver
+                    } else {
+                        val byStatusAndName = compareBy<SftpRendezvousDevice>(
+                            { !it.isOnline },
+                            { it.deviceName.lowercase() },
+                        )
+                        val names = receivers
+                            .sortedWith(byStatusAndName)
+                            .map { it.deviceName.trim() }
+                            .filter { it.isNotEmpty() }
+                            .distinct()
+                        TicketDirectChannelStatus.Ready(names)
+                    }
                 }
-            }.onFailure { error ->
+            }.getOrElse { error ->
                 error.rethrowIfCancellation()
                 Timber.w(error, "Could not verify ticket-inbox receiver availability")
-            }.getOrDefault(false)
+                TicketDirectChannelStatus.Unreachable
+            }
         }
 
     private fun mapPutResult(result: ExchangeTicketPutResult): TicketChannelPutOutcome = when (result) {
@@ -135,8 +190,9 @@ class ExchangeTicketChannelRepository @Inject constructor(
         ExchangeTicketState.Received -> TicketChannelResultOutcome.Received
         is ExchangeTicketState.Answered -> TicketChannelResultOutcome.Answered(state.result)
         is ExchangeTicketState.RefusedVerdict -> TicketChannelResultOutcome.Refused(state.refusal)
-        ExchangeTicketState.Unopened,
         ExchangeTicketState.NotFound -> TicketChannelResultOutcome.NotFound
+        ExchangeTicketState.Unopened,
+        ExchangeTicketState.Unavailable -> TicketChannelResultOutcome.Unavailable
     }
 
     private fun keysOf(entry: DeviceExchangeAccountEntry) = ExchangeClipboardKeySource { devices ->

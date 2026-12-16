@@ -95,7 +95,17 @@ enum class WearAppId(val canonicalKey: String) {
      * touch lock. Shares its `canonicalKey` with the phone's program of the same name - starting it on
      * one device starts it on the other, so the two must be addressable as one program.
      */
-    SOS("sos")
+    SOS("sos"),
+
+    /**
+     * FMSAND-5642: debug-only ticket composer sub-program, sharing the phone's `ticket_composer`
+     * canonical key. Gated by `WearDebugToolsGate` so release builds omit it completely.
+     */
+    TICKET_COMPOSER("ticket_composer");
+
+    /** Debug-only programs stay hidden from release builds and release-sweep boundary checks. */
+    val isDebugOnly: Boolean
+        get() = this == TICKET_COMPOSER
 }
 
 /**

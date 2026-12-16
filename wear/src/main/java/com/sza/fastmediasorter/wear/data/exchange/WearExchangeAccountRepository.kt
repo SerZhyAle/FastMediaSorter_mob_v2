@@ -35,6 +35,7 @@ class WearExchangeAccountRepository @Inject constructor(
     private val store: WearExchangeEntryStore,
     private val profile: WearExchangeDeviceProfile,
     private val e2e: WearExchangeE2eStore,
+    private val streams: WearExchangeControlStreams,
 ) {
 
     val entries: Flow<List<WearExchangeEntry>> = store.entries
@@ -113,6 +114,7 @@ class WearExchangeAccountRepository @Inject constructor(
         enrolled: WearExchangeEnrollResult.Enrolled,
     ): WearExchangeEnrollResult = if (store.saveToken(entry.identity, enrolled.token)) {
         store.put(entry)
+        streams.restart(entry.identity)
         WearExchangeEnrollResult.Enrolled(enrolled.token, entry.deviceId, e2e.existing(entry.deviceId)?.kem)
     } else {
         WearExchangeEnrollResult.Refused(WearExchangeEnrollResult.REASON_TOKEN_NOT_STORED)

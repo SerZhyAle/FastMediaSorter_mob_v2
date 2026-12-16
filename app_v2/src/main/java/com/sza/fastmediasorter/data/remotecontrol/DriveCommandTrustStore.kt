@@ -70,8 +70,11 @@ class DriveCommandTrustStoreImpl @Inject constructor(
         }
     }
 
-    override suspend fun trusted(ownDeviceId: String): Map<String, String> =
-        read(dataStore.data.first()[key(ownDeviceId)])
+    override suspend fun trusted(ownDeviceId: String): Map<String, String> {
+        val prefs = dataStore.data.first()
+        val blocked = readIds(prefs[changedKey(ownDeviceId)])
+        return read(prefs[key(ownDeviceId)]).filterKeys { it !in blocked }
+    }
 
     override suspend fun drop(ownDeviceId: String, deviceId: String) {
         dataStore.edit { prefs ->

@@ -525,6 +525,7 @@ internal class FakeWearPreferencesRepository : WearPreferencesRepository {
     var stopwatchLastResultValue: String? = null
     var stopwatchSessionValue: String? = null
     var touristTripValue: String? = null
+    var hikingSnapshotValue: String? = null
     var autoRotationEnabledValue = false
     var appLanguageValue: String? = null
     var gameStateValue: String? = null
@@ -570,6 +571,7 @@ internal class FakeWearPreferencesRepository : WearPreferencesRepository {
     override val stopwatchLastResult: Flow<String?> = MutableStateFlow(stopwatchLastResultValue)
     override val stopwatchSession: Flow<String?> = MutableStateFlow(stopwatchSessionValue)
     override val touristTrip: Flow<String?> get() = MutableStateFlow(touristTripValue)
+    override val hikingSnapshot: Flow<String?> get() = MutableStateFlow(hikingSnapshotValue)
     override val voiceNoteSendPolicy: Flow<VoiceNoteSendPolicy> = MutableStateFlow(voiceNoteSendPolicyValue)
     override val notificationPermissionAsked: Flow<Boolean> =
         MutableStateFlow(notificationPermissionAskedValue)
@@ -670,6 +672,10 @@ internal class FakeWearPreferencesRepository : WearPreferencesRepository {
 
     override suspend fun setTouristTrip(value: String?) {
         touristTripValue = value
+    }
+
+    override suspend fun setHikingSnapshot(value: String?) {
+        hikingSnapshotValue = value
     }
 
     override suspend fun setVoiceNoteSendPolicy(policy: VoiceNoteSendPolicy) {

@@ -36,7 +36,6 @@ import java.net.Socket
 import java.security.MessageDigest
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * The clipboard client of contract DEVICE-EXCHANGE 22 items BV, BW and BY, sealed by 27 item DN, against a fake
@@ -64,9 +63,11 @@ class DeviceExchangeClipboardClientTest {
     private val self = E2eSelf(DEVICE_ID, E2eDeviceKey.generate())
     private val peer = E2eSelf(PEER_ID, E2eDeviceKey.generate())
     private val keys = ExchangeClipboardKeySource {
-        ExchangeClipboardKeys(self, listOf(E2eRecipient(PEER_ID, peer.key.publicKey))) { from, key ->
-            from == PEER_ID && key.contentEquals(peer.key.publicKey)
-        }
+        ExchangeClipboardKeys(
+            self,
+            listOf(E2eRecipient(PEER_ID, peer.key.publicKey)),
+            trust = { from, key -> from == PEER_ID && key.contentEquals(peer.key.publicKey) },
+        )
     }
 
     @After
@@ -186,14 +187,28 @@ class DeviceExchangeClipboardClientTest {
     }
 
     @Test
-    fun `a put with nobody to seal for sends nothing`() = runBlocking {
+    fun `a put with no other device in the account sends nothing and returns NoOtherDevice`() = runBlocking {
         val seen = serve(welcome()) { _, _, _ -> }
-        val nobody = ExchangeClipboardKeySource { ExchangeClipboardKeys(self, emptyList()) { _, _ -> false } }
+        val alone = ExchangeClipboardKeySource { ExchangeClipboardKeys(self, emptyList(), trust = { _, _ -> false }) }
 
         val source = ByteArrayInputStream(PAYLOAD)
-        val result = client.put(entry, fileMeta(), sha256(PAYLOAD), source, nobody) {}.result
+        val result = client.put(entry, fileMeta(), sha256(PAYLOAD), source, alone) {}.result
 
-        assertEquals(ExchangeClipboardPutResult.NoRecipient, result)
+        assertEquals(ExchangeClipboardPutResult.NoOtherDevice, result)
+        assertNull(seen.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `a put whose other devices cannot open a sealed box returns NoRecipient naming them`() = runBlocking {
+        val seen = serve(welcome()) { _, _, _ -> }
+        val uncapable = ExchangeClipboardKeySource {
+            ExchangeClipboardKeys(self, emptyList(), { _, _ -> false }, listOf("Old Laptop"))
+        }
+
+        val source = ByteArrayInputStream(PAYLOAD)
+        val result = client.put(entry, fileMeta(), sha256(PAYLOAD), source, uncapable) {}.result
+
+        assertEquals(ExchangeClipboardPutResult.NoRecipient(listOf("Old Laptop")), result)
         assertNull(seen.poll(WAIT_SECONDS, TimeUnit.SECONDS))
     }
 
@@ -257,6 +272,28 @@ class DeviceExchangeClipboardClientTest {
         assertEquals(ExchangeClipboardGetResult.Empty, client.get(entry, null, folder.newFile(), keys) {}.result)
     }
 
+    @Test
+    fun `state recognises a value sealed by this device itself as OwnValue`() = runBlocking {
+        serve(welcome()) { _, _, output ->
+            write(
+                output,
+                DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CLIPBOARD_STATE) {
+                    add("value", ownSealedValue(PAYLOAD).members)
+                },
+            )
+        }
+
+        assertEquals(ExchangeClipboardState.OwnValue, client.state(entry, keys).result)
+    }
+
+    @Test
+    fun `get recognises a value sealed by this device itself as OwnValue`() = runBlocking {
+        serve(welcome()) { _, _, output -> sendValue(output, ownSealedValue(PAYLOAD)) }
+        val target = folder.newFile()
+
+        assertEquals(ExchangeClipboardGetResult.OwnValue, client.get(entry, null, target, keys) {}.result)
+    }
+
     private class SealedValue(val members: JsonObject, val bytes: ByteArray)
 
     // What a peer device put: the box over the clear members, the segments, the server's own members outside.
@@ -278,6 +315,31 @@ class DeviceExchangeClipboardClientTest {
             addProperty("sha256", sha256(sealed))
             addProperty("storedAt", STORED_AT)
             addProperty("sourceDeviceName", "Laptop")
+            add("sealed", box)
+        }
+        return SealedValue(members, sealed)
+    }
+
+    // What this device itself put: sealed by [self] for [peer] only, so [self] has no entry in `keys`.
+    private fun ownSealedValue(clear: ByteArray): SealedValue {
+        val meta = fileMeta()
+        val (box, contentKey) = E2eSealedBox.sealWithKey(
+            DeviceExchangeClipboardClient.payloadOf(meta, sha256(clear)),
+            E2eSealedBox.CLIPBOARD_CONTEXT,
+            self,
+            listOf(E2eRecipient(PEER_ID, peer.key.publicKey)),
+        )
+        val sealed = ByteArrayOutputStream().also {
+            E2eSegmentStream.seal(clear.inputStream(), it, E2eSegmentStream.valueKey(contentKey))
+        }.toByteArray()
+        val members = JsonObject().apply {
+            addProperty("clipId", CLIP_ID)
+            addProperty("kind", "sealed")
+            addProperty("size", sealed.size)
+            addProperty("sha256", sha256(sealed))
+            addProperty("storedAt", STORED_AT)
+            addProperty("sourceDeviceId", DEVICE_ID)
+            addProperty("sourceDeviceName", "This Phone")
             add("sealed", box)
         }
         return SealedValue(members, sealed)
@@ -312,35 +374,10 @@ class DeviceExchangeClipboardClientTest {
         addProperty("revision", 1)
     }
 
-    /**
-     * Answers `hello` with [welcome] and the client's `list` with an empty directory, then hands the next envelope -
-     * none when the client closes first - to [handle] with the raw streams, and offers it to the returned queue.
-     */
     private fun serve(
         welcome: DeviceExchangeEnvelope,
         handle: (DeviceExchangeEnvelope, InputStream, OutputStream) -> Unit,
-    ): ArrayBlockingQueue<DeviceExchangeEnvelope> {
-        val seen = ArrayBlockingQueue<DeviceExchangeEnvelope>(1)
-        thread(isDaemon = true) {
-            server.accept().use { socket ->
-                val input = socket.getInputStream()
-                val output = socket.getOutputStream()
-                checkNotNull(DeviceExchangeFrameCodec.read(input))
-                DeviceExchangeFrameCodec.write(output, welcome)
-                var request = runCatching { DeviceExchangeFrameCodec.read(input, MAX_BODY) }.getOrNull()
-                if (request?.type == DeviceExchangeEnvelope.TYPE_LIST) {
-                    write(output, directory())
-                    request = runCatching { DeviceExchangeFrameCodec.read(input, MAX_BODY) }.getOrNull()
-                }
-                if (request != null) {
-                    seen.put(request)
-                    handle(request, input, output)
-                    input.read()
-                }
-            }
-        }
-        return seen
-    }
+    ): ArrayBlockingQueue<DeviceExchangeEnvelope> = FakeExchangeServer(server, directory()).serve(welcome, handle)
 
     private fun write(output: OutputStream, vararg envelopes: DeviceExchangeEnvelope) =
         envelopes.forEach { DeviceExchangeFrameCodec.write(output, it, MAX_BODY) }

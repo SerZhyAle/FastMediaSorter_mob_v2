@@ -19,6 +19,8 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.extractor.metadata.icy.IcyHeaders
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.playback.BroadcastLiveBufferProfile
+import com.sza.fastmediasorter.core.playback.BroadcastLiveEdgeCatchUpController
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
 import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
@@ -27,8 +29,10 @@ import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryDecision
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryPolicy
 import com.sza.fastmediasorter.di.PlayerStreamPlaybackEntryPoint
 import com.sza.fastmediasorter.di.StreamQualityMemoryEntryPoint
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
 import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUseCase.Playback
@@ -71,7 +75,9 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     // Setup runs inside the tracked load; cancelling it here would abort the replacement.
     releasePlayer(cancelPendingLoad = false)
 
-    val path = resolveStreamPath(requestedPath) ?: return
+    val resolved = resolveStreamPath(requestedPath) ?: return
+    val path = resolved.url
+    val liveBufferProfile = liveBufferProfileFor(resolved)
 
     // S0936: a fresh playback session starts with a full watchdog-recovery window, and a stale
     // "reconnecting" flag must not leak a RECONNECTING label into the new stream's first buffering.
@@ -97,7 +103,9 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     // start/post-rebuffer thresholds keep the S0685 values. Radio plays on a separate audio player and
     // never reaches this control, so no radio-vs-live split applies here (S0689 archived as obsolete).
     val bandwidthMeter = DefaultBandwidthMeter.Builder(context).build()
-    val loadControl = BandwidthAdaptiveLoadControl.create(bandwidthMeter)
+    // Live broadcasts follow their resolved endpoint's targetLatencyMs instead of the 2.5 s / 8 s catalog cushion.
+    val loadControl = liveBufferProfile?.createLoadControl()
+        ?: BandwidthAdaptiveLoadControl.create(bandwidthMeter)
 
     val audioAttributes = AudioAttributes.Builder()
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -137,6 +145,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     // inventory) and the post-first-frame stall signal below; applies its cap through trackSelector.
     activeStreamTrackSelector = trackSelector
     activeStreamStepDownController = if (!isRtsp) StreamQualityStepDownController() else null
+    activeBroadcastCatchUpController = liveBufferProfile?.let(::BroadcastLiveEdgeCatchUpController)
     // S0893: BandwidthAdaptiveLoadControl (this file's loadControl) is not itself a Player.Listener -
     // only the per-stream listener needs tracking here so release()/onDestroy() can remove it.
     val streamListener = streamPlaybackListener(path, player)
@@ -161,14 +170,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     } else {
         // LiveConfiguration is honoured only when the content is actually live (ignored for VOD/radio),
         // so it is safe to attach unconditionally on the auto-detected http(s) branch.
-        // Keep the broadcast at normal speed instead of changing tempo to catch up to the live edge.
-        val liveConfiguration = MediaItem.LiveConfiguration.Builder()
-            .setTargetOffsetMs(10_000)
-            .setMinOffsetMs(4_000)
-            .setMaxOffsetMs(20_000)
-            .setMinPlaybackSpeed(1.0f)
-            .setMaxPlaybackSpeed(1.0f)
-            .build()
+        val liveConfiguration = buildStreamLiveConfiguration(liveBufferProfile)
         player.setMediaItem(MediaItem.Builder().setUri(uri).setLiveConfiguration(liveConfiguration).build())
     }
     // S1144 (ADR-4/ADR-6): seat the channel's remembered track languages before prepare so the first
@@ -192,20 +194,44 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     // A user Retry from the unavailable dialog lands here through playVideo, so this is the one place a
     // new first connection begins; the watchdog's re-anchor and the error ladder re-prepare inside a session.
     streamStallRule.beginPlaybackSession()
+    BroadcastLoopbackRefusals.clearForUrl(path)
     player.prepare()
     player.playWhenReady = playWhenReady
-    Timber.i("VideoPlayerManager.playStreamVideo: prepared %s (rtsp=%s)", path, isRtsp)
+    Timber.i(
+        "VideoPlayerManager.playStreamVideo: prepared %s (rtsp=%s, broadcastTargetMs=%s)",
+        path,
+        isRtsp,
+        liveBufferProfile?.effectiveTargetMs,
+    )
 }
 
+private fun liveBufferProfileFor(resolved: Playback.Playable): BroadcastLiveBufferProfile? {
+    val targetLatencyMs = resolved.targetLatencyMs
+        ?: BroadcastPlaybackSessions.forUrl(resolved.url)?.targetLatencyMs
+    return targetLatencyMs?.let(BroadcastLiveBufferProfile::forTargetLatencyMs)
+}
+
+// Live broadcasts follow their endpoint's targetLatencyMs; ordinary channels keep the 10 s live target.
+private fun buildStreamLiveConfiguration(
+    liveBufferProfile: BroadcastLiveBufferProfile?,
+): MediaItem.LiveConfiguration = liveBufferProfile?.createLiveConfiguration()
+    ?: MediaItem.LiveConfiguration.Builder()
+        .setTargetOffsetMs(DEFAULT_LIVE_TARGET_OFFSET_MS)
+        .setMinOffsetMs(DEFAULT_LIVE_MIN_OFFSET_MS)
+        .setMaxOffsetMs(DEFAULT_LIVE_MAX_OFFSET_MS)
+        .setMinPlaybackSpeed(BroadcastLiveBufferProfile.NORMAL_PLAYBACK_SPEED)
+        .setMaxPlaybackSpeed(BroadcastLiveBufferProfile.NORMAL_PLAYBACK_SPEED)
+        .build()
+
 // The tracked load owns resolution, so rapid navigation cancels the previous endpoint walk.
-private suspend fun VideoPlayerManager.resolveStreamPath(requestedPath: String): String? {
+private suspend fun VideoPlayerManager.resolveStreamPath(requestedPath: String): Playback.Playable? {
     val playback = EntryPointAccessors.fromApplication(
         context.applicationContext,
         PlayerStreamPlaybackEntryPoint::class.java,
     ).resolvePlayerStreamUseCase()(requestedPath)
-    if (playback is Playback.Playable) return playback.url
+    if (playback is Playback.Playable) return playback
     val message = when (playback) {
-        is Playback.TrustRefused -> context.getString(R.string.stream_broadcast_trust_refused, playback.server)
+        is Playback.TrustRefused -> context.getString(R.string.stream_broadcast_untrusted)
         is Playback.NotStarted -> context.getString(R.string.stream_broadcast_wait_title)
         Playback.Expired -> context.getString(R.string.stream_broadcast_link_expired)
         else -> context.getString(R.string.stream_broadcast_ended)
@@ -273,6 +299,7 @@ private fun VideoPlayerManager.startStreamStatsSampler(
         // S1511 (ADR-3): the probe schedule rides this tick instead of arming a timer of its own - the
         // tick already starts and stops on the stream session's own boundaries.
         evaluateStreamQualityProbe(path)
+        evaluateBroadcastLiveEdgeCatchUp(player)
         val format = player.videoFormat
         StreamStatsSample(
             atMs = android.os.SystemClock.elapsedRealtime(),
@@ -301,6 +328,8 @@ internal fun VideoPlayerManager.releaseStreamDiagnostics(player: ExoPlayer) {
     // its reading closure, so an unstopped one would both leak it and log about a session that ended.
     activeStreamStatsSampler?.stop()
     activeStreamStatsSampler = null
+    stopBroadcastCatchUpMonitor()
+    activeBroadcastCatchUpController = null
     activeStreamAnalyticsListener = null
     activeStreamDiagnostics = null
     // S1128: the track selector and step-down policy are plain per-session fields (not listeners), so
@@ -610,6 +639,10 @@ private fun VideoPlayerManager.streamPlaybackListener(
                             VideoPlayerManager.StreamWaitPhase.BUFFERING
                         }
                     )
+                    if (BroadcastPlaybackSessions.forUrl(path) != null) {
+                        playerCallback.onBroadcastBuffering(path)
+                    }
+                    pauseBroadcastLiveEdgeCatchUp(sessionPlayer, isBuffering = true)
                 }
                 Player.STATE_READY -> {
                     // Reset the recovery budgets only on a confirmed READY, never on BUFFERING: a stream
@@ -628,10 +661,13 @@ private fun VideoPlayerManager.streamPlaybackListener(
                     // S1128 / S5110: notify policy of READY so genuine resolved stalls evaluate step-down
                     // and any pending seek marker is cleared. No-op on single-quality / RTSP / floor.
                     applyStreamQualityStepDown(path)
+                    activeBroadcastCatchUpController?.onReady()
+                    evaluateBroadcastLiveEdgeCatchUp(sessionPlayer)
                 }
                 Player.STATE_ENDED -> {
                     cancelStreamStallWatchdog()
                     activeStreamStepDownController?.onPlaybackReset()
+                    pauseBroadcastLiveEdgeCatchUp(sessionPlayer, isBuffering = false)
                     // S4444: a live broadcast has no natural end; its stream ending is a stop to classify.
                     if (BroadcastPlaybackSessions.forUrl(path) != null) {
                         playerCallback.onBroadcastStreamStopped(path, BroadcastStopSignal.StreamEnded)
@@ -642,6 +678,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
                 Player.STATE_IDLE -> {
                     cancelStreamStallWatchdog()
                     activeStreamStepDownController?.onPlaybackReset()
+                    pauseBroadcastLiveEdgeCatchUp(sessionPlayer, isBuffering = false)
                 }
             }
         }
@@ -651,6 +688,11 @@ private fun VideoPlayerManager.streamPlaybackListener(
             // state never returns to READY, distinguishing a genuine freeze from a normal pause/buffer.
             Timber.d("Stream isPlaying=%b path=%s", isPlaying, path)
             playerCallback.onPlaybackStateChanged(isPlaying)
+            if (isPlaying) {
+                evaluateBroadcastLiveEdgeCatchUp(sessionPlayer)
+            } else {
+                pauseBroadcastLiveEdgeCatchUp(sessionPlayer, isBuffering = false)
+            }
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -661,6 +703,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
 
         override fun onRenderedFirstFrame() {
             activeStreamStepDownController?.onFirstFrame()
+            evaluateBroadcastLiveEdgeCatchUp(sessionPlayer)
             if (streamFrameCaptureAttempted) return
             streamFrameCaptureAttempted = true
             streamFrameCaptureJob = managerScope.launch {
@@ -723,6 +766,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
                 errorCode = error.errorCode,
                 isRtsp = isRtsp,
                 isPasswordRefusal = BroadcastPlaybackPairs.isPasswordRefusal(error),
+                isFinalBroadcastRefusal = BroadcastLoopbackRefusals.refusalOf(path, error) != null,
             )
             when (val decision = retryPolicy.onFailure(failure)) {
                 is StreamVideoRetryDecision.ReAnchor -> {
@@ -787,8 +831,9 @@ private fun VideoPlayerManager.streamPlaybackListener(
  */
 private fun VideoPlayerManager.surfaceStreamFailure(path: String, error: PlaybackException) {
     val status = error.httpStatusOrNull()
-    if (isBroadcastEndStatus(status) && BroadcastPlaybackSessions.forUrl(path) != null) {
-        playerCallback.onBroadcastStreamStopped(path, BroadcastStopSignal.HttpStatus(status))
+    val endedRefusal = BroadcastLoopbackRefusals.refusalOf(path, error) == BroadcastRefusal.ENDED
+    if ((endedRefusal || isBroadcastEndStatus(status)) && BroadcastPlaybackSessions.forUrl(path) != null) {
+        playerCallback.onBroadcastStreamStopped(path, BroadcastStopSignal.HttpStatus(status ?: HTTP_GONE))
     } else {
         playerCallback.onPlaybackError(error)
     }
@@ -853,6 +898,87 @@ private fun VideoPlayerManager.updateNowPlayingTitle(title: String) {
     }
 }
 
+@UnstableApi
+private fun VideoPlayerManager.evaluateBroadcastLiveEdgeCatchUp(sessionPlayer: ExoPlayer) {
+    if (exoPlayer !== sessionPlayer) return
+    val controller = activeBroadcastCatchUpController ?: return
+    val bufferedMs = sessionPlayer.totalBufferedDuration
+    val decision = controller.evaluate(
+        bufferedDurationMs = bufferedMs,
+        isPlaying = sessionPlayer.isPlaying && sessionPlayer.playbackState == Player.STATE_READY,
+        nowMs = SystemClock.elapsedRealtime(),
+    )
+    applyBroadcastCatchUpDecision(sessionPlayer, decision, bufferedMs, controller.profile.effectiveTargetMs)
+}
+
+@UnstableApi
+private fun VideoPlayerManager.pauseBroadcastLiveEdgeCatchUp(
+    sessionPlayer: ExoPlayer,
+    isBuffering: Boolean,
+) {
+    if (exoPlayer !== sessionPlayer) return
+    val controller = activeBroadcastCatchUpController ?: return
+    val decision = if (isBuffering) {
+        controller.onBuffering(SystemClock.elapsedRealtime())
+    } else {
+        controller.onNotPlaying()
+    }
+    applyBroadcastCatchUpDecision(
+        sessionPlayer,
+        decision,
+        sessionPlayer.totalBufferedDuration,
+        controller.profile.effectiveTargetMs,
+    )
+}
+
+@UnstableApi
+private fun VideoPlayerManager.applyBroadcastCatchUpDecision(
+    sessionPlayer: ExoPlayer,
+    decision: BroadcastLiveEdgeCatchUpController.CatchUpDecision,
+    bufferedMs: Long,
+    targetMs: Long,
+) {
+    when (decision) {
+        is BroadcastLiveEdgeCatchUpController.CatchUpDecision.Engage -> {
+            sessionPlayer.setPlaybackSpeed(decision.speed)
+            Timber.i(
+                "Broadcast live-edge catch-up: speed=%.2fx buffered=%dms target=%dms",
+                decision.speed,
+                bufferedMs,
+                targetMs,
+            )
+            startBroadcastCatchUpMonitor(sessionPlayer)
+        }
+        BroadcastLiveEdgeCatchUpController.CatchUpDecision.SetNormal -> {
+            sessionPlayer.setPlaybackSpeed(BroadcastLiveEdgeCatchUpController.NORMAL_PLAYBACK_SPEED)
+            stopBroadcastCatchUpMonitor()
+            Timber.i("Broadcast live-edge catch-up: normal speed buffered=%dms", bufferedMs)
+        }
+        BroadcastLiveEdgeCatchUpController.CatchUpDecision.Continue,
+        BroadcastLiveEdgeCatchUpController.CatchUpDecision.NoChange,
+        -> Unit
+    }
+}
+
+@UnstableApi
+private fun VideoPlayerManager.startBroadcastCatchUpMonitor(sessionPlayer: ExoPlayer) {
+    activeBroadcastCatchUpJob?.cancel()
+    activeBroadcastCatchUpJob = managerScope.launch {
+        while (exoPlayer === sessionPlayer && activeBroadcastCatchUpController?.isCatchingUp == true) {
+            delay(BroadcastLiveEdgeCatchUpController.POLL_INTERVAL_MS)
+            evaluateBroadcastLiveEdgeCatchUp(sessionPlayer)
+        }
+    }
+}
+
+private fun VideoPlayerManager.stopBroadcastCatchUpMonitor() {
+    activeBroadcastCatchUpJob?.cancel()
+    activeBroadcastCatchUpJob = null
+}
+
+private const val DEFAULT_LIVE_TARGET_OFFSET_MS = 10_000L
+private const val DEFAULT_LIVE_MIN_OFFSET_MS = 4_000L
+private const val DEFAULT_LIVE_MAX_OFFSET_MS = 20_000L
 private const val BROADCAST_RTSP_TIMEOUT_MS = 3_000L
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_GONE = 410

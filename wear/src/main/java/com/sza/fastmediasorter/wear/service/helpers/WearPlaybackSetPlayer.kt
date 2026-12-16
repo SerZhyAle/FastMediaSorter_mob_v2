@@ -18,7 +18,8 @@ import com.sza.fastmediasorter.wear.domain.repository.PlaybackSetManager
  */
 class WearPlaybackSetPlayer(
     player: Player,
-    private val playbackSetManager: PlaybackSetManager
+    private val playbackSetManager: PlaybackSetManager,
+    private val onSelectFile: ((WearMediaFile) -> Unit)? = null
 ) : ForwardingPlayer(player) {
 
     override fun getAvailableCommands(): Player.Commands =
@@ -55,6 +56,11 @@ class WearPlaybackSetPlayer(
 
     private fun play(file: WearMediaFile?) {
         if (file == null) {
+            return
+        }
+        val handler = onSelectFile
+        if (handler != null) {
+            handler(file)
             return
         }
         val metadataBuilder = MediaMetadata.Builder()

@@ -45,6 +45,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'code-lock-scope.ps1')
@@ -254,7 +255,7 @@ if (-not $Apply) {
 $backupDir = Join-Path $repoRoot 'temp/S2842'
 if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
 $backup = Join-Path $backupDir "$ledgerName.pre-S2842"
-Copy-Item -LiteralPath $ledgerPath -Destination $backup -Force
+Copy-FileDoItem -Source $ledgerPath -Destination $backup -Replace -Permanent
 
 $payload = ($out -join "`n")
 if ($payload.Length -gt 0) { $payload += "`n" }
@@ -263,7 +264,7 @@ $scope = $null
 try {
     $scope = Enter-CodeLockOrExit -Path @($ledgerPath, $tmp) -Reason 'normalize-all-features-areas.ps1 -Apply'
     [System.IO.File]::WriteAllText($tmp, $payload, (New-Object System.Text.UTF8Encoding($false)))
-    Move-Item -LiteralPath $tmp -Destination $ledgerPath -Force
+    Move-FileDoItem -Source $tmp -Destination $ledgerPath -Replace -Permanent
 }
 finally { Exit-CodeLockScope -Scope $scope }
 

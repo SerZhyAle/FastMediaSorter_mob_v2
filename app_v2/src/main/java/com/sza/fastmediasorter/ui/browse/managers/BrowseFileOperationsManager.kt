@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.lifecycle.LifecycleOwner
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.transfer.CloudFileHandle
+import com.sza.fastmediasorter.domain.cloud.operationPath
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaFile
@@ -16,6 +17,7 @@ import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.hostKeyMismatch
+import com.sza.fastmediasorter.domain.usecase.isPinRefused
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferProgressSnapshot
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferRequest
@@ -87,6 +89,7 @@ class BrowseFileOperationsManager(
     interface FileOperationCallbacks {
         fun onOperationCompleted()
         fun saveUndoOperation(undoOp: UndoOperation)
+        fun clearUndoOperation() {}
         fun clearSelection()
         fun getCacheDir(): File?
         fun getExternalCacheDir(): File?
@@ -108,6 +111,10 @@ class BrowseFileOperationsManager(
          * message still shows); false leaves the static message to the caller.
          */
         fun onHostKeyMismatch(expected: String, actual: String, onDeclined: () -> Unit): Boolean = false
+
+        /** Prompts for a renewed resource PIN after a transfer stopped on PIN refusal. */
+        fun onResourcePinRefused(resourceId: Long?, onAccepted: () -> Unit, onDeclined: () -> Unit): Boolean = false
+
         fun getCurrentResource(): MediaResource?
         fun getCurrentBrowsePath(): String?
         fun navigateToFolder(path: String)
@@ -143,6 +150,9 @@ class BrowseFileOperationsManager(
     // Use formatArgs (the per-file reason text) directly as dialog details; fall back to errorRes-formatted
     // string only when no formatArgs are available. This avoids the redundant localized wrapper prefix.
     private fun showFailureError(messageRes: Int, result: FileOperationResult.Failure) {
+        if (result.isPinRefused() && callbacks.offerPinRenewal(null) { showStaticFailureError(messageRes, result) }) {
+            return
+        }
         if (offerHostKeyRepin(result.hostKeyMismatch()) { showStaticFailureError(messageRes, result) }) return
         showStaticFailureError(messageRes, result)
     }
@@ -165,6 +175,7 @@ class BrowseFileOperationsManager(
 
     private fun showPartialFirstError(result: FileOperationResult.PartialSuccess) {
         val firstError = result.errors.first()
+        if (result.isPinRefused() && callbacks.offerPinRenewal(null) { callbacks.onShowError(firstError) }) return
         if (offerHostKeyRepin(result.hostKeyMismatch()) { callbacks.onShowError(firstError) }) return
         callbacks.onShowError(firstError)
     }
@@ -238,7 +249,9 @@ class BrowseFileOperationsManager(
         val currentResource = callbacks.getCurrentResource() ?: return
         val targetPath = request.currentBrowsePath ?: return
         if (currentResource.id != request.sourceResourceId) return
-        if (callbacks.getCurrentBrowsePath() == targetPath) return
+        val currentBrowsePath = callbacks.getCurrentBrowsePath()
+        if (currentBrowsePath?.trimEnd('/') == targetPath.trimEnd('/')) return
+        if (currentBrowsePath == null && targetPath.trimEnd('/') == currentResource.path.trimEnd('/')) return
         if (lastAutoAttachPath == targetPath) return
         lastAutoAttachPath = targetPath
         callbacks.navigateToFolder(targetPath)
@@ -342,7 +355,7 @@ class BrowseFileOperationsManager(
         runCatching { dialog.dismiss() }
     }
 
-    private fun handleTerminalEvent(
+    internal fun handleTerminalEvent(
         event: BrowseFileTransferTerminalEvent,
         clearStoredMirror: Boolean,
     ) {
@@ -359,7 +372,11 @@ class BrowseFileOperationsManager(
 
         when (event) {
             is BrowseFileTransferTerminalEvent.Success -> {
-                event.undoOperation?.let(callbacks::saveUndoOperation)
+                if (event.undoOperation != null) {
+                    callbacks.saveUndoOperation(event.undoOperation)
+                } else {
+                    callbacks.clearUndoOperation()
+                }
                 callbacks.clearSelection()
                 callbacks.onOperationCompleted()
                 callbacks.onSortOperationSuccess(event.processedCount)
@@ -373,14 +390,10 @@ class BrowseFileOperationsManager(
                 )
                 event.trashFallbackNotice(context)?.let(callbacks::onShowMessage)
             }
-            is BrowseFileTransferTerminalEvent.PartialSuccess -> {
-                event.undoOperation?.let(callbacks::saveUndoOperation)
-                callbacks.clearSelection()
-                callbacks.onOperationCompleted()
-                if (event.undoOperation != null) {
-                    callbacks.onSortOperationSuccess(event.processedCount)
-                }
-                if (event.processedCount > 0 || event.skippedCount > 0) {
+            is BrowseFileTransferTerminalEvent.PartialSuccess -> callbacks.handleTerminalPartial(
+                context = context,
+                event = event,
+                showDone = {
                     showTerminalDoneMessage(
                         event.operationType,
                         event.processedCount,
@@ -389,16 +402,13 @@ class BrowseFileOperationsManager(
                         undoOffered(event.undoOperation),
                         event.destinationName,
                     )
-                }
-                event.trashFallbackNotice(context)?.let(callbacks::onShowMessage)
-                val showStatic = { callbacks.showPartialTransferFailure(context, event) }
-                if (!offerHostKeyRepin(event.hostKeyExpected, event.hostKeyActual, showStatic)) showStatic()
-            }
-            is BrowseFileTransferTerminalEvent.Failure -> {
-                val fallback = context.getString(failureMessageRes(event.operationType))
-                val showStatic = { callbacks.showTransferFailure(context, event, event.message.ifBlank { fallback }) }
-                if (!offerHostKeyRepin(event.hostKeyExpected, event.hostKeyActual, showStatic)) showStatic()
-            }
+                },
+            )
+            is BrowseFileTransferTerminalEvent.Failure -> callbacks.handleTerminalFailure(
+                context = context,
+                event = event,
+                fallbackMessage = context.getString(failureMessageRes(event.operationType)),
+            )
             is BrowseFileTransferTerminalEvent.AuthenticationRequired -> {
                 callbacks.onAuthRequest(event.provider)
             }
@@ -413,6 +423,7 @@ class BrowseFileOperationsManager(
             is BrowseFileTransferTerminalEvent.Cancelled -> {
                 // S1325: a cancelled tree leaves whatever was already written at the destination, so
                 // the message says so - "cancelled" alone reads as "nothing happened".
+                callbacks.clearUndoOperation()
                 callbacks.onShowMessage(
                     context.getString(cancelledMessageRes(event.operationType)) + " " +
                         context.getString(R.string.browse_transfer_folder_partial_state)
@@ -518,7 +529,7 @@ class BrowseFileOperationsManager(
                 if (selectedFiles.isNotEmpty()) {
                     val operation = FileOperation.Move(
                         sources = selectedFiles,
-                        destination = File(pending.destinationResource.path),
+                        destination = File(pending.destinationResource.operationPath()),
                         overwrite = pending.settings.overwriteOnMove,
                         sourceCredentialsId = pending.sourceResource.credentialsId
                     )
@@ -548,7 +559,7 @@ class BrowseFileOperationsManager(
                     }
                 }
                 if (dirItems.isNotEmpty() && dirOperationHandler != null) {
-                    val destPath = pending.destinationResource.path
+                    val destPath = pending.destinationResource.operationPath()
                     for (dir in dirItems) {
                         dirOperationHandler.executeMoveDirectory(dir.path, destPath)
                     }
@@ -658,7 +669,7 @@ class BrowseFileOperationsManager(
         }
     }
 
-    private fun handlePathOperationResult(
+    internal fun handlePathOperationResult(
         operationType: FileOperationType,
         sourceFiles: List<File>,
         destinationPath: String,
@@ -687,6 +698,7 @@ class BrowseFileOperationsManager(
             }
             is FileOperationResult.PartialSuccess -> {
                 Timber.w("executeOperationToPath: PARTIAL - ${result.processedCount}/${result.failedCount}")
+                if (result.processedCount > 0) callbacks.clearUndoOperation()
                 showDoneToast(
                     TransferDoneMessage.format(context, operationType, result.processedCount),
                     result
@@ -747,7 +759,7 @@ class BrowseFileOperationsManager(
             sourceResourceName = resource.name,
             sourceCredentialsId = resource.credentialsId,
             currentBrowsePath = currentBrowsePath,
-            destinationPath = destination.path,
+            destinationPath = destination.operationPath(),
             destinationName = destination.name,
             destinationResourceId = destination.id,
             overwriteFiles = overwriteFiles,
@@ -779,7 +791,10 @@ class BrowseFileOperationsManager(
         sourcePaths: List<String>,
         destinationParent: String,
     ) {
-        if (sourcePaths.isEmpty()) return
+        if (sourcePaths.isEmpty()) {
+            callbacks.clearUndoOperation()
+            return
+        }
         callbacks.saveUndoOperation(
             UndoOperation(
                 type = operationType,
@@ -1031,6 +1046,53 @@ class BrowseFileOperationsManager(
         destinationDialog?.dismiss()
         destinationDialog = null
     }
+}
+
+private fun BrowseFileOperationsManager.FileOperationCallbacks.offerPinRenewal(
+    resourceId: Long?,
+    onDeclined: () -> Unit,
+): Boolean = onResourcePinRefused(
+    resourceId = resourceId ?: getCurrentResource()?.id,
+    onAccepted = { onOperationCompleted() },
+    onDeclined = onDeclined,
+)
+
+private fun BrowseFileOperationsManager.FileOperationCallbacks.handleTerminalPartial(
+    context: Context,
+    event: BrowseFileTransferTerminalEvent.PartialSuccess,
+    showDone: () -> Unit,
+) {
+    if (event.undoOperation != null) {
+        saveUndoOperation(event.undoOperation)
+    } else if (event.processedCount > 0) {
+        clearUndoOperation()
+    }
+    clearSelection()
+    onOperationCompleted()
+    if (event.undoOperation != null) onSortOperationSuccess(event.processedCount)
+    if (event.processedCount > 0 || event.skippedCount > 0) showDone()
+    event.trashFallbackNotice(context)?.let(::onShowMessage)
+    val showStatic = { showPartialTransferFailure(context, event) }
+    val handledByPin = event.pinRefused && offerPinRenewal(event.pinRefusedResourceId, showStatic)
+    val handledByKey = !handledByPin &&
+        event.hostKeyExpected != null &&
+        event.hostKeyActual != null &&
+        onHostKeyMismatch(event.hostKeyExpected, event.hostKeyActual, showStatic)
+    if (!handledByPin && !handledByKey) showStatic()
+}
+
+private fun BrowseFileOperationsManager.FileOperationCallbacks.handleTerminalFailure(
+    context: Context,
+    event: BrowseFileTransferTerminalEvent.Failure,
+    fallbackMessage: String,
+) {
+    val showStatic = { showTransferFailure(context, event, event.message.ifBlank { fallbackMessage }) }
+    val handledByPin = event.pinRefused && offerPinRenewal(event.pinRefusedResourceId, showStatic)
+    val handledByKey = !handledByPin &&
+        event.hostKeyExpected != null &&
+        event.hostKeyActual != null &&
+        onHostKeyMismatch(event.hostKeyExpected, event.hostKeyActual, showStatic)
+    if (!handledByPin && !handledByKey) showStatic()
 }
 
 // The confirmation promised the trash; files the provider could not move were deleted for good, so the

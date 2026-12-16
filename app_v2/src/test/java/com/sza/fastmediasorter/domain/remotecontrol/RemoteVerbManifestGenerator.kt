@@ -14,12 +14,22 @@ import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceScreenshotRemote
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceStatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceVolumeGetRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.DeviceVolumeSetRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ExchangeStatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackNextRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackPlayPauseRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackPreviousRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackStartRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.PlaybackStopRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.QuitRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ResourceListRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleAddRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleHistoryRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleListRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleRemoveRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ScheduleRunRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ShareAddRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ShareListRemoteVerb
+import com.sza.fastmediasorter.domain.remotecontrol.verbs.ShareRemoveRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.StatusRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.verbs.VersionRemoteVerb
 
@@ -61,10 +71,46 @@ object RemoteVerbManifestGenerator {
         idempotent = false,
     )
 
+    private val broadcastList = RemoteVerbSpec(
+        name = "broadcast list",
+        summary = "List active broadcasts running from this phone.",
+        riskClass = RemoteRiskClass.SAFE,
+        confirm = RemoteConfirm.GRANT,
+        returns = listOf(
+            RemoteVerbReturn("count", RemoteArgKind.INT, "number of active broadcasts"),
+            RemoteVerbReturn("broadcasts", RemoteArgKind.STRING, "JSON array of active broadcasts"),
+        ),
+        since = RemoteVerbManifest.SINCE_EXCHANGE_VERBS,
+    )
+
+    private val broadcastStopById = RemoteVerbSpec(
+        name = "broadcast stop",
+        summary = "Stop the live broadcast of this phone, optionally matching a broadcast id.",
+        riskClass = RemoteRiskClass.SAFE,
+        confirm = RemoteConfirm.GRANT,
+        args = listOf(
+            RemoteVerbArg(
+                name = "id",
+                kind = RemoteArgKind.STRING,
+                description = "broadcast id to stop; omit to stop the active broadcast",
+                required = false,
+            ),
+        ),
+        returns = listOf(
+            RemoteVerbReturn("stopped", RemoteArgKind.BOOL, "whether a live broadcast was stopped"),
+        ),
+        exitCodes = listOf(
+            RemoteVerbExit(RemoteCommandAnswer.EXIT_OK, "done"),
+            RemoteVerbExit(RemoteCommandAnswer.EXIT_NOT_READY, "no broadcast with that id is live"),
+        ),
+        since = RemoteVerbManifest.SINCE_EXCHANGE_VERBS,
+    )
+
     val specs: List<RemoteVerbSpec> = listOf(
         CommandsRemoteVerb.SPEC,
         VersionRemoteVerb.SPEC,
         StatusRemoteVerb.SPEC,
+        ExchangeStatusRemoteVerb.SPEC,
         QuitRemoteVerb.SPEC,
         PlaybackStopRemoteVerb.SPEC,
         PlaybackPlayPauseRemoteVerb.SPEC,
@@ -74,6 +120,17 @@ object RemoteVerbManifestGenerator {
         castStop,
         broadcastStop,
         broadcastStart,
+        broadcastList,
+        broadcastStopById,
+        ResourceListRemoteVerb.SPEC,
+        ShareListRemoteVerb.SPEC,
+        ShareAddRemoteVerb.SPEC,
+        ShareRemoveRemoteVerb.SPEC,
+        ScheduleListRemoteVerb.SPEC,
+        ScheduleHistoryRemoteVerb.SPEC,
+        ScheduleRunRemoteVerb.SPEC,
+        ScheduleAddRemoteVerb.SPEC,
+        ScheduleRemoveRemoteVerb.SPEC,
         DeviceStatusRemoteVerb.SPEC,
         DeviceVolumeGetRemoteVerb.SPEC,
         DeviceVolumeSetRemoteVerb.SPEC,

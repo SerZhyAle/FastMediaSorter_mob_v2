@@ -14,8 +14,9 @@ enum class WearFaceSystemItem {
  * S3558: what one watch-face slot shows, as chosen on the phone.
  *
  * The wire id is the whole contract with the phone's publisher: `dest:<WearDestinationId>`,
- * `data:<WearComplicationKind>`, `sys:<WearFaceSystemItem>` or `none`. Enum names rather than ordinals,
- * so a value added on either side reads as unknown on the other instead of as a different option.
+ * `data:<WearComplicationKind>`, `sys:<WearFaceSystemItem>`, `hike:<WearHikingReading>` (FMSAND-5669) or
+ * `none`. Enum names rather than ordinals, so a value added on either side reads as unknown on the other
+ * instead of as a different option.
  */
 sealed interface WearFaceSlotOption {
     val wireId: String
@@ -32,6 +33,11 @@ sealed interface WearFaceSlotOption {
         override val wireId: String get() = PREFIX_SYSTEM + item.name
     }
 
+    /** FMSAND-5669: a passive hiking reading; an older watch reads the family as unknown and keeps its default. */
+    data class Hiking(val reading: WearHikingReading) : WearFaceSlotOption {
+        override val wireId: String get() = PREFIX_HIKING + reading.name
+    }
+
     data object None : WearFaceSlotOption {
         override val wireId: String get() = WIRE_NONE
     }
@@ -40,6 +46,7 @@ sealed interface WearFaceSlotOption {
         const val PREFIX_DESTINATION = "dest:"
         const val PREFIX_APP_DATA = "data:"
         const val PREFIX_SYSTEM = "sys:"
+        const val PREFIX_HIKING = "hike:"
         const val WIRE_NONE = "none"
 
         /** Null for an id this build does not know, so the caller picks the slot's own default. */
@@ -52,6 +59,8 @@ sealed interface WearFaceSlotOption {
                 enumOrNull<WearComplicationKind>(wireId.removePrefix(PREFIX_APP_DATA))?.let(::AppData)
             wireId.startsWith(PREFIX_SYSTEM) ->
                 enumOrNull<WearFaceSystemItem>(wireId.removePrefix(PREFIX_SYSTEM))?.let(::System)
+            wireId.startsWith(PREFIX_HIKING) ->
+                enumOrNull<WearHikingReading>(wireId.removePrefix(PREFIX_HIKING))?.let(::Hiking)
             else -> null
         }
 

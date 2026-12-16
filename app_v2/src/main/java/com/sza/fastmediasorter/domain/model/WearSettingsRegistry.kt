@@ -105,7 +105,9 @@ object WearSettingsRegistry {
             "panelAutoHideSeconds",
             // S3383: last on the page, because it governs two menu entries rather than anything the
             // settings list itself shows.
-            "fileDoOperationsEnabled"
+            "fileDoOperationsEnabled",
+            // FMSAND-5668: standalone Tourist preset switch in builds offering Tourist.
+            "touristDayHikePreset"
         )
     )
 
@@ -314,6 +316,17 @@ object WearSettingsRegistry {
                 "over its own file menu and its own storage. Merging the two into one value would " +
                 "make turning the operations off on the watch remove them from the phone as well, " +
                 "which is a different decision about a different surface."
+        ),
+        WearSettingScope(
+            field = "touristDayHikePreset",
+            watchPreferenceKey = null,
+            docScopeId = "wearTouristDayHikePreset",
+            valueType = TYPE_BOOLEAN,
+            ownership = WearSettingOwnership.WATCH_ONLY,
+            watchRowAnchor = "toggleTouristDayHikePreset",
+            companionRowTag = null,
+            exceptionReason = "FMSAND-5668: the phone provides the full Tourist tile editor and " +
+                "sync switch, while the watch offers a lightweight standalone Day hike preset."
         ),
         WearSettingScope(
             field = "appLanguage",

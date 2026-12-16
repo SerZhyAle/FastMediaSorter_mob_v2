@@ -3,15 +3,20 @@ package com.sza.fastmediasorter.ui.cloudfolders
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
-import com.sza.fastmediasorter.data.cloud.AuthResult
+import com.sza.fastmediasorter.data.cloud.CloudAccountClientFactory
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
 import com.sza.fastmediasorter.data.cloud.CloudFile
 import com.sza.fastmediasorter.data.cloud.CloudResult
+import com.sza.fastmediasorter.data.cloud.DropboxClient
+import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.AddResourceUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,24 +38,39 @@ class OneDriveFolderPickerViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val oneDriveClient: OneDriveRestClient = mockk()
+    private val defaultOneDriveClient: OneDriveRestClient = mockk(relaxed = true)
+    private val boundClients = mutableMapOf<String, OneDriveRestClient>()
     private val resourceRepository: ResourceRepository = mockk()
     private val settingsRepository: SettingsRepository = mockk()
     private val addResourceUseCase: AddResourceUseCase = mockk()
-    private val savedStateHandle = SavedStateHandle()
 
+    private val factory = object : CloudAccountClientFactory {
+        override fun createDropbox(): DropboxClient? = null
+        override fun createGoogleDrive(boundAccount: String): GoogleDriveRestClient? = null
+        override fun createOneDrive(boundAccount: String): OneDriveRestClient? =
+            boundClients[boundAccount.lowercase()]
+    }
+
+    private lateinit var accountClients: CloudAccountClients
     private lateinit var viewModel: OneDriveFolderPickerViewModel
 
     @Before
     fun setUp() {
-        coEvery { oneDriveClient.authenticate() } returns AuthResult.Success("test", "{}")
+        every { defaultOneDriveClient.isAuthenticated() } returns true
+        coEvery { defaultOneDriveClient.tryRestoreFromStorage() } returns true
+        accountClients = CloudAccountClients(
+            googleDriveClient = mockk(relaxed = true),
+            dropboxClient = mockk(relaxed = true),
+            oneDriveClient = defaultOneDriveClient,
+            factory = factory
+        )
         viewModel = OneDriveFolderPickerViewModel(
             context = context,
-            oneDriveClient = oneDriveClient,
+            accountClients = accountClients,
             resourceRepository = resourceRepository,
             settingsRepository = settingsRepository,
             addResourceUseCase = addResourceUseCase,
-            savedStateHandle = savedStateHandle
+            savedStateHandle = SavedStateHandle()
         )
     }
 
@@ -63,8 +83,8 @@ class OneDriveFolderPickerViewModelTest {
             )
         )
 
-        coEvery { oneDriveClient.listFolders("root") } coAnswers { slowDeferred.await() }
-        coEvery { oneDriveClient.listFolders("sub_id") } returns fastResult
+        coEvery { defaultOneDriveClient.listFolders("root") } coAnswers { slowDeferred.await() }
+        coEvery { defaultOneDriveClient.listFolders("sub_id") } returns fastResult
 
         // Initial load (root)
         viewModel.loadFolders()
@@ -90,5 +110,34 @@ class OneDriveFolderPickerViewModelTest {
         assertEquals(1, viewModel.state.value.folders.size)
         assertEquals("OneDrive Sub Folder", viewModel.state.value.folders[0].name)
         assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `loadFolders acquires bound client when extra_account_email is provided`() = runTest {
+        val secondClient: OneDriveRestClient = mockk(relaxed = true)
+        every { secondClient.isAuthenticated() } returns true
+        every { secondClient.getAccountEmail() } returns "second@outlook.com"
+        coEvery { secondClient.tryRestoreForAccount("second@outlook.com") } returns true
+        coEvery { secondClient.listFolders("root") } returns CloudResult.Success(
+            listOf(CloudFile(id = "f2", name = "Second Account Folder", path = "/", isFolder = true))
+        )
+        boundClients["second@outlook.com"] = secondClient
+
+        val boundVm = OneDriveFolderPickerViewModel(
+            context = context,
+            accountClients = accountClients,
+            resourceRepository = resourceRepository,
+            settingsRepository = settingsRepository,
+            addResourceUseCase = addResourceUseCase,
+            savedStateHandle = SavedStateHandle(mapOf("extra_account_email" to "second@outlook.com"))
+        )
+
+        boundVm.loadFolders()
+        advanceUntilIdle()
+
+        assertEquals(1, boundVm.state.value.folders.size)
+        assertEquals("Second Account Folder", boundVm.state.value.folders[0].name)
+        coVerify(exactly = 1) { secondClient.listFolders("root") }
+        coVerify(exactly = 0) { defaultOneDriveClient.listFolders(any()) }
     }
 }

@@ -1,5 +1,26 @@
 {
   "version": 1,
   "note": "S1716. Media live outside the repository, under the folder named by FMS_OCRBENCH_SCENES. Register a scene with scripts/ocrbench/fetch-real-scenes.ps1 -Register <relative path>; annotate it at ocrbench/annotations/<sceneId>.json. Never add media or credentials here.",
-  "scenes": []
+  "scenes": [
+    {
+      "sceneId": "page-comic-1200x1660",
+      "relativePath": "page-comic-1200x1660.jpg",
+      "sha256": "6ccb36eda0b9fde1ea47865490c68213708d6fedd9b2586565000e725150791f"
+    },
+    {
+      "sceneId": "page-comic-2481x3503",
+      "relativePath": "page-comic-2481x3503.jpg",
+      "sha256": "11ce0f561afd7bd8f2ddf4562072873c116628dfa1aa3d5b4f6ebc7835b03277"
+    },
+    {
+      "sceneId": "ui-desktop-1160x760",
+      "relativePath": "ui-desktop-1160x760.png",
+      "sha256": "592cdb78bfc8b6b0db5492be98b0e31edae7bf44086d2147f7a74e9aed30a5dc"
+    },
+    {
+      "sceneId": "ui-phone-1080x2400",
+      "relativePath": "ui-phone-1080x2400.png",
+      "sha256": "37d6713a312fa5187322f9b48fe9143e7e8b2fcf6200391dfb11f51c0c6f9715"
+    }
+  ]
 }

@@ -56,6 +56,9 @@ class BrowseEventHandler(
                 errorDisplayManager.showError(event.message, event.details, event.exception)
             }
             is BrowseEvent.OfferDriveChannel -> errorDisplayManager.offerDriveChannel(event)
+            is BrowseEvent.RequestResourcePin -> {
+                errorDisplayManager.offerResourcePin(event.resourceId, onAccepted = viewModel::reloadFiles)
+            }
             is BrowseEvent.ShowMessage -> {
                 Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
             }

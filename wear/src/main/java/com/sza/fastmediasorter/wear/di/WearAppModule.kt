@@ -30,6 +30,7 @@ import com.sza.fastmediasorter.wear.data.repository.WearOpenUrlOnPhoneRepository
 import com.sza.fastmediasorter.wear.data.wear.AndroidWearEnvironmentDataSource
 import com.sza.fastmediasorter.wear.data.wear.AndroidWearHardwareDataSource
 import com.sza.fastmediasorter.wear.data.wear.AndroidWearHealthDataSource
+import com.sza.fastmediasorter.wear.data.wear.AndroidWearPressureSampler
 import com.sza.fastmediasorter.wear.data.wear.AndroidWearSystemInfoDataSource
 import com.sza.fastmediasorter.wear.domain.game.GameBoardGenerator
 import com.sza.fastmediasorter.wear.domain.repository.AlbumArtRepository
@@ -49,6 +50,7 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearOpenOnPhoneRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearOpenUrlOnPhoneRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
+import com.sza.fastmediasorter.wear.domain.repository.WearPressureSampler
 import com.sza.fastmediasorter.wear.domain.repository.WearSystemInfoDataSource
 import dagger.Lazy
 import dagger.Module
@@ -119,6 +121,9 @@ object WearAppModule {
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
+            .setStuckBufferingDetectionTimeoutMs(
+                com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS
+            )
             .build()
     }
 
@@ -305,6 +310,12 @@ object WearAppModule {
     fun provideWearEnvironmentDataSource(
         impl: AndroidWearEnvironmentDataSource
     ): WearEnvironmentDataSource = impl
+
+    @Provides
+    @Singleton
+    fun provideWearPressureSampler(
+        impl: AndroidWearPressureSampler
+    ): WearPressureSampler = impl
 
     // S2142: the capability policy reads this to decide whether a MediaStore row may be written at
     // all, so it has to answer on every device - including the 28-29 band, where the answer is "no".

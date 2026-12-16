@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardSearchResult"
+    style="@style/Widget.FastMediaSorter.Item.Row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/token_spacing_4"
+    android:layout_marginBottom="@dimen/token_spacing_4"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/focus_button_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/token_spacing_12"
+        android:paddingTop="@dimen/token_spacing_8"
+        android:paddingEnd="@dimen/token_spacing_4"
+        android:paddingBottom="@dimen/token_spacing_8">
+
+        <TextView
+            android:id="@+id/tvTypeBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/token_spacing_12"
+            android:background="?attr/colorSurfaceVariant"
+            android:gravity="center"
+            android:minWidth="@dimen/token_icon_32"
+            android:paddingStart="@dimen/token_spacing_4"
+            android:paddingTop="@dimen/token_spacing_4"
+            android:paddingEnd="@dimen/token_spacing_4"
+            android:paddingBottom="@dimen/token_spacing_4"
+            android:textAllCaps="true"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge"
+            android:textStyle="bold"
+            tools:text="IMG" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvFileName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
+                android:textColor="?android:attr/textColorPrimary"
+                tools:text="IMG_20261213_102030.jpg" />
+
+            <TextView
+                android:id="@+id/tvSourceLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="start"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
+                android:textColor="?android:attr/textColorSecondary"
+                tools:text="NAS Photos / 2026/Trips" />
+
+            <TextView
+                android:id="@+id/tvFileMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail.Compact"
+                android:textColor="?android:attr/textColorSecondary"
+                tools:text="4.2 MB - 2026-12-13 - Cached" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResultMore"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:clickable="true"
+            android:contentDescription="@string/unified_search_action_more_cd"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            app:icon="@drawable/ic_more_vert"
+            app:iconTint="?attr/colorControlNormal" />
+    </LinearLayout>
+</FrameLayout>

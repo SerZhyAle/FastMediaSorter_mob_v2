@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.10 21:20</sub>
+<sub class="doc-stamp">26.12.16 10:58</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -23,26 +23,26 @@ Every resource list also has its own help page: press the `?` button or F1 insid
 
 ## Note: Feature Availability by Flavor
 
-Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), which is generated from the build itself; the XR / noLegal surface is intentionally kept as one column because it depends on headset hardware and sideload build rules.
+Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), which is generated from the build itself.
 
-| Feature | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
-|---------|----------|------|--------|--------|--------------|------|
-| Network folders (SMB, SFTP, FTP) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| Cloud storage (Google Drive, OneDrive, Dropbox) | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ |
-| Audio playback & lyrics | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ |
-| Background audio playback | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| Internet Streams (radio, HLS/DASH, RTSP) | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ |
-| Document viewer (PDF, Text) | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| EPUB reader | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| Translation & OCR | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ |
-| Image editing | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Home-screen (launcher) mode | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| Feature | Standard | Lite | Photos | Legacy | VR / XR | noLegal | FOSS |
+|---------|----------|------|--------|--------|---------|---------|------|
+| Network folders (SMB, SFTP, FTP) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Cloud storage (Google Drive, OneDrive, Dropbox) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| Audio playback & lyrics | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| Background audio playback | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| Internet Streams (radio, HLS/DASH, RTSP) | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ |
+| Document viewer (PDF, Text) | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| EPUB reader | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| Translation & OCR | ✓ | ✗ | ✗ | ✓ | ✗ | ✓ | ✗ |
+| Image editing | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Home-screen (launcher) mode | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
 
-Home-screen mode is the one row where the combined last column splits: it ships in the **noLegal** sideload build but not in the VR/XR build, where the headset provides its own home environment.
+The **VR / XR** headset builds omit Home-screen mode (the headset provides its own home environment) and omit ML Kit translation (Google's ML Kit Translation terms exclude XR headsets); **noLegal** ships both on supported devices.
 
 Two rows for audio, because these are two separate build decisions: **Lite plays local audio files** including lyrics, but stops when the app leaves the foreground - it has no background playback service. Lite has no Internet Streams screen at all, so radio and HLS/DASH/RTSP are not merely limited there, they are absent.
 
-If a feature is marked with "✗", choose the **Standard** or **XR / noLegal** build that matches your hardware and distribution path.
+If a feature is marked with "✗", choose the **Standard**, **VR / XR**, or **noLegal** build that matches your hardware and distribution path.
 
 ---
 
@@ -1195,7 +1195,7 @@ On a brand-new install there is a shortcut: tick **Use as home screen** on the f
 **The taskbar and the Start menu:**
 
 - The taskbar sits along the bottom edge and holds the Start button, the apps you used recently, the ones you pinned, and a small tray with the clock, battery, network and SIM signal.
-- Prefer it along the top? **Settings → General → System launcher settings → Taskbar → Taskbar position** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
+- Prefer it along the top? **Settings → General → System launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
 - The Start button opens the menu: open Fast Media Sorter & Organizer, your resources, add a resource, Android settings, app settings, launcher settings, edit desktop contents, and at the end restart, power off and **Exit launcher mode**. Restart and power off only work if your device lets an ordinary app do that - on most phones they will simply do nothing.
 
 **Your apps:** the app grid groups apps into sections, each with a small header. Tap a header to collapse a section you rarely open; collapsed headers tuck in next to each other, so the desktop gets shorter instead of leaving gaps. A fresh desktop splits the apps it seeds in two: a **Google** section for the Google apps you already have installed, and an **Apps** section for your own - messengers, games and whatever else you put on the device. No app lands in both. Long-press any app in the list for **Put on desktop** and **Pin to taskbar**.

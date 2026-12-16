@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.ui.remotecontrol.helpers
 
 import android.content.Context
+import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.controller.DriveCommandSendManager
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
@@ -11,17 +13,19 @@ import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 internal object RemoteDeviceWords {
 
     /** The program name of DEVICE-EXCHANGE item CX. */
-    fun program(context: Context, product: String): String {
-        val name = when (product) {
-            "fms-android", "fms-wear" -> R.string.external_control_program_fms_android
-            "fms-windows" -> R.string.external_control_program_fms_windows
-            "fms-web" -> R.string.external_control_program_fms_web
-            "streamsplayer-android", "streamsplayer-wear" -> R.string.external_control_program_streamsplayer_android
-            "streamsplayer-windows" -> R.string.external_control_program_streamsplayer_windows
-            "cyrflip-windows" -> R.string.external_control_program_cyrflip_windows
-            else -> R.string.external_control_program_other
-        }
-        return context.getString(name)
+    fun program(context: Context, product: String): String =
+        context.getString(programNameRes(product))
+
+    @StringRes
+    internal fun programNameRes(product: String): Int = when (product) {
+        "fms-android" -> R.string.external_control_program_fms_android
+        "fms-wear" -> R.string.external_control_program_fms_wear
+        "fms-windows" -> R.string.external_control_program_fms_windows
+        "fms-web" -> R.string.external_control_program_fms_web
+        "streamsplayer-android", "streamsplayer-wear" -> R.string.external_control_program_streamsplayer_android
+        "streamsplayer-windows" -> R.string.external_control_program_streamsplayer_windows
+        "cyrflip-windows" -> R.string.external_control_program_cyrflip_windows
+        else -> R.string.external_control_program_other
     }
 
     /** `transport-server` or `transport-via-gd` of WINDOW.md section 6, the carrier beside a C1 row. */
@@ -43,12 +47,46 @@ internal object RemoteDeviceWords {
         )
     }
 
+    /** DEVICE-EXCHANGE 1.34 item HN: offline presence reads lastSeen only and never falls back to updatedAt. */
+    internal fun offlineSeenMs(device: SftpRendezvousDevice): Long? = device.lastSeenMs?.takeIf { it > 0L }
+
+    /** REMOTE-CONTROL 0.22 (WINDOW.md 6): devices without command-v1 are controllers, not failed targets. */
+    @StringRes
+    internal fun offlinePresenceStringRes(device: SftpRendezvousDevice): Int =
+        if (SftpRendezvousDevice.CAPABILITY_COMMAND_V1 in device.capabilities) {
+            R.string.external_control_offline_since
+        } else {
+            R.string.external_control_last_seen
+        }
+
     fun presence(context: Context, device: SftpRendezvousDevice): String = if (device.isOnline) {
         context.getString(R.string.external_control_online)
     } else {
-        context.getString(
-            R.string.external_control_offline_since,
-            AdapterFileInfoFormatter.formatTimestamp(context, device.updatedAtMs),
-        )
+        val seenMs = offlineSeenMs(device)
+        if (seenMs != null) {
+            context.getString(
+                offlinePresenceStringRes(device),
+                AdapterFileInfoFormatter.formatTimestamp(context, seenMs),
+            )
+        } else {
+            context.getString(R.string.exchange_devices_device_offline)
+        }
     }
+
+    /** True when the remote target runs on Windows (or is unknown, so Windows sign-in advice remains helpful). */
+    fun isWindowsProduct(product: String?): Boolean =
+        product == null || product.endsWith(WINDOWS_PRODUCT_SUFFIX)
+
+    /** Controller-side class label avoiding "this device" phrasing that reads as the phone itself on C2. */
+    @StringRes
+    fun controllerClassLabel(riskClass: RemoteRiskClass): Int = when (riskClass) {
+        RemoteRiskClass.SAFE -> R.string.external_control_class_safe
+        RemoteRiskClass.READS_USER_DATA -> R.string.external_control_class_reads_user_data
+        RemoteRiskClass.WRITES_USER_DATA -> R.string.external_control_class_writes_user_data
+        RemoteRiskClass.LEAVES_MACHINE -> R.string.external_control_controller_class_leaves_machine
+        RemoteRiskClass.DEVICE_POWER -> R.string.external_control_controller_class_device_power
+        RemoteRiskClass.RUNS_CODE -> R.string.external_control_controller_class_runs_code
+    }
+
+    private const val WINDOWS_PRODUCT_SUFFIX = "-windows"
 }

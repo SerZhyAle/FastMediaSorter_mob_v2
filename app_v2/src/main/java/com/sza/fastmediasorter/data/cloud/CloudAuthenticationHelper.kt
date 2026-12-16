@@ -21,7 +21,10 @@ class CloudAuthenticationHelper @Inject constructor(
     private val dropboxClient: DropboxClient,
     private val oneDriveClient: OneDriveRestClient,
     /** Unified auth state machine - updated on every auth/restore outcome. */
-    private val authStateMachine: CloudAuthStateMachine
+    private val authStateMachine: CloudAuthStateMachine,
+    /** FMSAND-5674: the client of one account, for a request that names one. */
+    private val accountClients: CloudAccountClients,
+    private val ownerResolver: CloudOwnerAccountResolver
 ) {
 
     /**
@@ -119,6 +122,62 @@ class CloudAuthenticationHelper @Inject constructor(
 
         return result
     }
+
+    /**
+     * [executeWithAutoReauth] for a request bound to [accountKey] (FMSAND-5674). A blank key keeps the
+     * provider-level behaviour. A keyed request never falls back to another account: an auth error
+     * drops the account's client, acquires it once more and retries once, and a failed acquire ends
+     * the request with null. [CloudAuthStateMachine] is not consulted because it keeps one state per
+     * provider, so an error of one account would mark every account of the provider failed.
+     */
+    suspend fun <T> executeWithAutoReauth(
+        provider: CloudProvider,
+        accountKey: String?,
+        operation: suspend (CloudStorageClient) -> CloudResult<T>
+    ): CloudResult<T>? {
+        if (accountKey.isNullOrBlank()) return executeWithAutoReauth(provider, operation)
+        val result = readyClient(provider, accountKey)?.let { operation(it) }
+        return if (result is CloudResult.Error && isAuthError(result.message)) {
+            StructuredLogger.w("Auth error detected, re-acquiring the account client", "provider" to provider.name)
+            accountClients.release(provider, accountKey)
+            readyClient(provider, accountKey)?.let { operation(it) }
+        } else {
+            result
+        }
+    }
+
+    /** The client of one account with a live session, or null when that account needs a sign-in. */
+    suspend fun getCloudClient(provider: CloudProvider, accountKey: String?): CloudStorageClient? =
+        if (accountKey.isNullOrBlank()) getCloudClient(provider) else readyClient(provider, accountKey)
+
+    /**
+     * The account a parsed cloud location runs in: the one it names, else its owner among the stored
+     * resources ([OwnerAccount.None] is the provider's default account, [OwnerAccount.Ambiguous] means
+     * two accounts could own it).
+     */
+    suspend fun ownerAccount(info: CloudPathParser.CloudPathInfo): OwnerAccount =
+        info.accountKey?.let { OwnerAccount.Account(it) } ?: ownerResolver.accountFor(info.provider, info.fileId)
+
+    /** [executeWithAutoReauth] in the account of [info]; null, like a failed re-auth, when it cannot be told. */
+    suspend fun <T> executeWithAutoReauth(
+        info: CloudPathParser.CloudPathInfo,
+        operation: suspend (CloudStorageClient) -> CloudResult<T>
+    ): CloudResult<T>? = when (val owner = ownerAccount(info)) {
+        OwnerAccount.Ambiguous -> null
+        is OwnerAccount.Account -> executeWithAutoReauth(info.provider, owner.key, operation)
+        OwnerAccount.None -> executeWithAutoReauth(info.provider, null, operation)
+    }
+
+    /** [getCloudClient] in the account of [info]; null when that account needs a sign-in or cannot be told. */
+    suspend fun getCloudClient(info: CloudPathParser.CloudPathInfo): CloudStorageClient? =
+        when (val owner = ownerAccount(info)) {
+            OwnerAccount.Ambiguous -> null
+            is OwnerAccount.Account -> getCloudClient(info.provider, owner.key)
+            OwnerAccount.None -> getCloudClient(info.provider, null)
+        }
+
+    private suspend fun readyClient(provider: CloudProvider, accountKey: String): CloudStorageClient? =
+        (accountClients.acquire(provider, accountKey) as? CloudAccountClient.Ready)?.client
 
     private fun isAuthError(message: String): Boolean =
         AUTH_ERROR_MARKERS.any { marker -> message.contains(marker, ignoreCase = true) }

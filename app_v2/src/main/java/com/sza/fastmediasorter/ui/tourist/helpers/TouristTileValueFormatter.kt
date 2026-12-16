@@ -89,6 +89,9 @@ class TouristTileValueFormatter(
         return quantityFormatter.format(Quantity.Instant(millis), system)
     }
 
+    /** Field order and separators are the seam's decision too, the same as [clockTime]. */
+    fun calendarDate(epochMillis: Long): String = quantityFormatter.format(Quantity.Date(epochMillis), system)
+
     /** The speed detail line takes its two units as arguments - see strategic ADR-3. */
     fun speedDetail(maxSpeedKmh: Float, tripMetres: Double): String {
         val trip = tripReading(tripMetres)
@@ -114,6 +117,14 @@ class TouristTileValueFormatter(
     }
 
     fun elevation(metres: Double?): TileValue = altitude(metres)
+
+    /** FMSAND-5665: "120 m up" / "40 ft down" - the sign as a word, which a screen reader speaks plainly. */
+    fun elevationDelta(metres: Double?): String? {
+        val value = metres ?: return null
+        val reading = altitude(kotlin.math.abs(value))
+        val res = if (value >= 0.0) R.string.tourist_waypoint_elevation_up else R.string.tourist_waypoint_elevation_down
+        return context.getString(res, "${reading.value} ${reading.unit}")
+    }
 
     fun gpsAccuracy(metres: Float?): TileValue = altitude(metres?.toDouble())
 
@@ -271,7 +282,10 @@ class TouristTileValueFormatter(
     private fun decimal(value: Double, pattern: String): String =
         String.format(Locale.getDefault(), pattern, value)
 
-    data class TileValue(val value: String, val unit: String)
+    data class TileValue(val value: String, val unit: String) {
+        /** FMSAND-5666: the value and its unit as one phrase, for running text rather than a tile. */
+        fun joined(): String = if (unit.isEmpty()) value else "$value $unit"
+    }
 
     private data class TripReading(val value: Double, val unit: String, val decimals: String)
 

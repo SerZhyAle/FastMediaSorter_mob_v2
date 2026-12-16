@@ -6,4 +6,6 @@
          Keeps db-u43ocp6pqvwaiu1:// separate from the production db-dpy64e70kqobr6x://,
          preventing the Dropbox SDK security alert when both builds are installed. -->
     <string name="dropbox_app_key" translatable="false">u43ocp6pqvwaiu1</string>
+    <!-- Distinguishes .debug rows from release in share sheets, open-with pickers, and app drawers across all locales. -->
+    <string name="app_name_debug" translatable="false">Fast Media Sorter Debug</string>
 </resources>

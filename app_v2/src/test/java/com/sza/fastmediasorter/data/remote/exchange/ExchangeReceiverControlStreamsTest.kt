@@ -9,6 +9,7 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -18,6 +19,10 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -211,6 +216,151 @@ class ExchangeReceiverControlStreamsTest {
             assertTrue(sslLog.first.contains("exchange server unreachable"))
         }
 
+    @Test
+    fun `wakeReconnect and networkReconnectSignal interrupt backoff and reconnect immediately`() = runBlocking {
+        val closed = CountDownLatch(1)
+        val firstFailed = CountDownLatch(1)
+        val secondFailed = CountDownLatch(1)
+        val attempt = AtomicInteger(0)
+        val reconnectSignal = MutableStateFlow(0L)
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery { client.openAuthenticated(entry, any()) } answers {
+            when (attempt.getAndIncrement()) {
+                0 -> {
+                    firstFailed.countDown()
+                    throw ConnectException("background network blocked")
+                }
+                1 -> {
+                    secondFailed.countDown()
+                    throw ConnectException("background network still blocked")
+                }
+                else -> blockingSession(emptyList(), closed)
+            }
+        }
+        val streams = ExchangeReceiverControlStreams(
+            client = client,
+            ioDispatcher = Dispatchers.IO,
+            internetAvailable = MutableStateFlow(true),
+            networkReconnectSignal = reconnectSignal,
+        )
+        val welcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(TIMEOUT_MS) {
+                streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+            }
+        }
+        val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+        try {
+            assertTrue(firstFailed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            delay(OFFLINE_SETTLE_MS)
+            assertEquals(1, attempt.get())
+
+            streams.wakeReconnect()
+            assertTrue(
+                "wakeReconnect must interrupt backoff immediately",
+                secondFailed.await(WAKE_TIMEOUT_MS, TimeUnit.MILLISECONDS),
+            )
+            delay(OFFLINE_SETTLE_MS)
+            assertEquals(2, attempt.get())
+
+            reconnectSignal.value = 1L
+            val received = withTimeout(WAKE_TIMEOUT_MS) { welcome.await() }
+            assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, received.envelope.type)
+        } finally {
+            run.cancelAndJoin()
+            closed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    @Test
+    fun `proposes foreground keepalive and sends bye when entries become empty`() = runBlocking {
+        val closed = CountDownLatch(1)
+        val session = blockingSession(emptyList(), closed)
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery {
+            client.openAuthenticated(entry, ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
+        } returns session
+        val streams = ExchangeReceiverControlStreams(client, Dispatchers.IO)
+        val entries = MutableStateFlow(listOf(entry))
+
+        val welcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(TIMEOUT_MS) {
+                streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+            }
+        }
+        val run = launch(Dispatchers.IO) { streams.run(entries) }
+        try {
+            assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, welcome.await().envelope.type)
+            coVerify(exactly = 1) {
+                client.openAuthenticated(entry, ExchangeKeepalivePacer.FOREGROUND_PROPOSED_SECONDS)
+            }
+
+            entries.value = emptyList()
+            assertTrue(closed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            verify { session.send(match { it.type == DeviceExchangeEnvelope.TYPE_BYE }) }
+        } finally {
+            run.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun `sends initial keepalive immediately after welcome before first keepalive interval`() = runBlocking {
+        val closed = CountDownLatch(1)
+        val session = blockingSession(emptyList(), closed)
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery { client.openAuthenticated(entry, any()) } returns session
+        val streams = ExchangeReceiverControlStreams(client, Dispatchers.IO)
+
+        val welcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(TIMEOUT_MS) {
+                streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+            }
+        }
+        val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+        try {
+            assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, welcome.await().envelope.type)
+            verify(exactly = 1) { session.send(match { it.type == DeviceExchangeEnvelope.TYPE_KEEPALIVE }) }
+        } finally {
+            run.cancelAndJoin()
+            assertTrue(closed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `short-lived welcomed streams grow backoff while a stable stream resets it`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        var extraClockMs = 0L
+        val openTimes = mutableListOf<Long>()
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery { client.openAuthenticated(entry, any()) } coAnswers {
+            val attemptIndex = openTimes.size
+            openTimes += currentTime
+            if (attemptIndex == STABLE_RESET_CHECK_ATTEMPT) {
+                throw DeviceExchangeNotEnrolledException()
+            }
+            val session = mockk<DeviceExchangeSession>(relaxed = true)
+            every { session.welcome.keepaliveSeconds } returns null
+            every { session.receive() } answers {
+                if (attemptIndex == STABLE_SESSION_ATTEMPT) {
+                    extraClockMs += ExchangeKeepalivePacer.STABLE_SESSION_MS
+                }
+                null
+            }
+            session
+        }
+        val streams = ExchangeReceiverControlStreams(
+            client = client,
+            ioDispatcher = dispatcher,
+            clock = { currentTime + extraClockMs },
+        )
+
+        val run = launch(dispatcher) { streams.run(MutableStateFlow(listOf(entry))) }
+        advanceUntilIdle()
+        run.cancel()
+
+        assertEquals(EXPECTED_BACKOFF_OPEN_TIMES_MS, openTimes)
+    }
+
     // Hands out [envelopes], then blocks the read the way a socket does until the session is closed.
     private fun blockingSession(
         envelopes: List<DeviceExchangeEnvelope>,
@@ -231,6 +381,10 @@ class ExchangeReceiverControlStreamsTest {
 
     private companion object {
         const val TIMEOUT_MS = 5_000L
+        const val WAKE_TIMEOUT_MS = 1_000L
         const val OFFLINE_SETTLE_MS = 150L
+        const val STABLE_SESSION_ATTEMPT = 3
+        const val STABLE_RESET_CHECK_ATTEMPT = 4
+        val EXPECTED_BACKOFF_OPEN_TIMES_MS = listOf(0L, 2_000L, 6_000L, 14_000L, 16_000L)
     }
 }

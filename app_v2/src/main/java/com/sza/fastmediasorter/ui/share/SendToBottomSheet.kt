@@ -46,6 +46,7 @@ class SendToBottomSheet : BaseAppBottomSheet() {
     // S0681: host-supplied copy-to-resource action. When non-null, the sheet shows a pinned
     // «Select resource..» row below the receiver list; null leaves the row hidden.
     internal var onPickResource: (() -> Unit)? = null
+    internal var initialCleanShare: Boolean = false
 
     private var _binding: SheetSendToBinding? = null
     private val binding get() = _binding!!
@@ -57,10 +58,12 @@ class SendToBottomSheet : BaseAppBottomSheet() {
             content: ShareableContent,
             settings: AppSettings,
             onPickResource: (() -> Unit)? = null,
+            initialCleanShare: Boolean = false,
         ): SendToBottomSheet = SendToBottomSheet().also {
             it.content = content
             it.settings = settings
             it.onPickResource = onPickResource
+            it.initialCleanShare = initialCleanShare
         }
     }
 
@@ -81,6 +84,12 @@ class SendToBottomSheet : BaseAppBottomSheet() {
         val fileName = currentContent.displayName?.takeIf { it.isNotBlank() && currentContent.uris.size == 1 }
         binding.tvSendToFileName.isVisible = fileName != null
         binding.tvSendToFileName.text = fileName
+
+        val hasPhotos = currentContent.hasPhotoContent()
+        binding.switchCleanShare.isVisible = hasPhotos
+        if (hasPhotos) {
+            binding.switchCleanShare.isChecked = initialCleanShare
+        }
 
         val receivers = menuManager.receiversFor(requireActivity(), currentContent, currentSettings)
         val adapter = ReceiverAdapter(receivers, currentContent)
@@ -160,7 +169,8 @@ class SendToBottomSheet : BaseAppBottomSheet() {
             }
 
             b.root.setOnClickListener {
-                menuManager.dispatch(requireActivity(), target, content)
+                val stripPrivate = content.hasPhotoContent() && binding.switchCleanShare.isChecked
+                menuManager.dispatch(requireActivity(), target, content, stripPrivate)
                 dismiss()
             }
         }

@@ -50,6 +50,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $temp = if ($TempDir) { (Resolve-Path -LiteralPath $TempDir).Path } else { Join-Path $repoRoot 'temp' }
@@ -195,7 +196,7 @@ foreach ($entry in $plan) {
         if (-not (Test-Path -LiteralPath $targetDir)) {
             New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
         }
-        Move-Item -LiteralPath $entry.Item.FullName -Destination $targetDir -Force
+        Move-FileDoItem -Source $entry.Item.FullName -Destination $targetDir -Replace -Permanent
         $moved++
     } catch {
         Write-Warning "failed to move $($entry.Item.Name): $($_.Exception.Message)"

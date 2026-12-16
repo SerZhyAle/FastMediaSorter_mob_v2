@@ -73,7 +73,7 @@ steps:
     id: hide-groups
     title: Hide a whole group of places for a while
     text: |
-      If you do not use network or cloud places at all, or want them out of sight for a trip, switch them off as a group. Open **Settings**, the **General** tab, and find **Remote resources (SMB/(S)FTP/Cloud)**. There are three switches:
+      If you do not use network or cloud places at all, or want them out of sight for a trip, switch them off as a group. Open **Settings**, the **General** tab, and find **Remote resources**. There are three switches:
 
       - **Local network (Ethernet) SMB** - shared folders on your home network or NAS.
       - **Computer on the internet (S)FTP** - server folders over FTP and SFTP.
@@ -84,7 +84,7 @@ steps:
       shot_id: storage.remote-sources-toggles
       device_profile: phone
       screen_state: settings-general-remote-sources
-      alt: The Remote resources (SMB/(S)FTP/Cloud) card in the General settings with three switches for SMB, (S)FTP and cloud
+      alt: The Remote resources card in the General settings with three switches for SMB, (S)FTP and cloud
       caption: "Switch whole groups of places on or off."
       title: "Screenshot: Remote resources switches"
       desc: Settings, General tab, scrolled to the Remote resources card.
@@ -158,6 +158,6 @@ next_recipes:
     description: The phone's own folders, memory cards and USB drives.
 ---
 
-<sub class="doc-stamp">26.10.10 14:45</sub>
+<sub class="doc-stamp">26.12.16 13:00</sub>
 
 Add a shared folder on a home computer or NAS, an FTP or SFTP server, or a Google Drive, Dropbox or OneDrive folder as a resource, switch whole groups of them off, and let the app's caches keep them quick.

@@ -68,6 +68,111 @@
                         android:textAppearance="?attr/textAppearanceTitleMedium" />
                 </LinearLayout>
 
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardExchangeSignInReady"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textExchangeSignInReadyTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                        <TextView
+                            android:id="@+id/textExchangeSignInReadyHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:text="@string/exchange_signin_ready_next_step"
+                            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnExchangeSignInReadyAction"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/toolbar"
+                            android:nextFocusDown="@id/rvExchangeServers"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardExchangeRemoteControlPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textExchangeRemoteControlTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/external_control_first_signin_title"
+                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                        <TextView
+                            android:id="@+id/textExchangeRemoteControlBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:text="@string/external_control_first_signin_body"
+                            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnExchangeRemoteControlYes"
+                                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:nextFocusRight="@id/btnExchangeRemoteControlNotNow"
+                                android:nextFocusDown="@id/rvExchangeServers"
+                                android:text="@string/external_control_first_signin_yes" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnExchangeRemoteControlNotNow"
+                                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/margin_small"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/btnExchangeRemoteControlYes"
+                                android:nextFocusDown="@id/rvExchangeServers"
+                                android:text="@string/external_control_first_signin_not_now" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <TextView
                     android:id="@+id/textExchangeServersEmpty"
                     android:layout_width="match_parent"
@@ -108,9 +213,40 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:nextFocusUp="@id/rvExchangeServers"
-                    android:nextFocusDown="@+id/btnExchangePortalAddServer"
+                    android:nextFocusDown="@+id/btnExchangeExternalControl"
                     android:text="@string/exchange_devices_add_server"
                     app:icon="@drawable/ic_add" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangeExternalControl"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="@dimen/margin_small"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnExchangeAddServer"
+                    android:nextFocusDown="@+id/btnExchangeTicketComposer"
+                    android:text="@string/external_control_name"
+                    app:icon="@drawable/ic_exchange_mono" />
+
+                <!-- S5554: direct shortcut to the ticket composer from My Devices. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangeTicketComposer"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="@dimen/margin_small"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnExchangeExternalControl"
+                    android:nextFocusDown="@+id/btnExchangePortalAddServer"
+                    android:text="@string/ticket_inbox_row_title"
+                    app:icon="@drawable/ic_send_plane" />
 
                 <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of adding a server, pairing code and connection string. -->
                 <com.google.android.material.button.MaterialButton
@@ -123,7 +259,7 @@
                     android:layout_marginBottom="@dimen/margin_small"
                     android:clickable="true"
                     android:focusable="true"
-                    android:nextFocusUp="@id/btnExchangeAddServer"
+                    android:nextFocusUp="@id/btnExchangeTicketComposer"
                     android:nextFocusDown="@+id/btnExchangePortalServer"
                     android:text="@string/exchange_portal_link_my_devices" />
 

@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">Ticket einreichen</string>
-    <string name="ticket_inbox_row_subtitle">Schicke dir selbst eine Aufgabe mit Sprachnotiz, Screenshots und Logs - sie erreicht deinen Computer über dein Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Schick dir selbst eine Aufgabe mit Sprachnotiz, Screenshots und Protokollen - sie erreicht deinen Computer über dein Konto, einen freigegebenen Ordner oder Google Drive</string>
     <string name="ticket_inbox_text_hint">Was zu tun ist</string>
     <string name="ticket_inbox_project_label">Projekt</string>
     <string name="ticket_inbox_project_none">Kein Projekt - am PC einsortieren</string>
@@ -21,7 +21,7 @@
     <string name="ticket_inbox_state_queued">In der Warteschlange - wird gesendet, sobald das Netzwerk wieder da ist</string>
     <string name="ticket_inbox_state_waiting">Wartet auf Versand an Drive: %1$s</string>
     <string name="ticket_inbox_state_sent">Auf Drive - wartet auf den PC</string>
-    <string name="ticket_inbox_state_processed">verarbeitet: %1$s</string>
+    <string name="ticket_inbox_state_processed">Erfasst: %1$s</string>
     <string name="ticket_inbox_state_failed">Vom PC abgelehnt: %1$s</string>
     <string name="ticket_inbox_empty_draft">Schreibe zuerst einen Text oder hänge etwas an</string>
     <string name="ticket_inbox_queued_notice">Ticket zum Senden eingereiht</string>
@@ -44,8 +44,8 @@
     <string name="ticket_inbox_refusal_version">das Programm dort ist dafür zu alt - aktualisiere es</string>
     <string name="ticket_inbox_refusal_filing">es konnte diesmal nicht abgelegt werden - versuche es später erneut</string>
     <string name="ticket_inbox_refusal_generic">es konnte nicht gelesen werden - sende es erneut</string>
-    <string name="ticket_inbox_refusal_incomplete">nicht alle Dateien haben den PC rechtzeitig erreicht - tippe auf \"Erneut senden\" oder öffne es zum Bearbeiten</string>
-    <string name="ticket_inbox_resend">Ticket erneut senden</string>
+    <string name="ticket_inbox_refusal_incomplete">nicht alle Dateien kamen rechtzeitig auf dem PC an - tippe auf „Erneut senden“ oder öffne zum Bearbeiten</string>
+    <string name="ticket_inbox_resend">Erneut senden</string>
     <string name="ticket_inbox_restore">Ticket im Formular wiederherstellen</string>
     <string name="ticket_inbox_resent_notice">Ticket zum erneuten Senden eingereiht</string>
     <string name="ticket_inbox_resend_failed">Das Ticket konnte nicht erneut gesendet werden: %1$s</string>
@@ -57,7 +57,8 @@
     <string name="ticket_inbox_voice_caption">Aufnehmen</string>
     <string name="ticket_inbox_attach_caption">Datei</string>
     <string name="ticket_inbox_logs_caption">Protokoll</string>
-    <string name="ticket_inbox_destination_exchange_direct">Dieser Computer (Austauschkonto)</string>
+    <string name="ticket_inbox_destination_exchange_direct">Mein Computer (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">Mein Computer (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">Auf dem Server - wartet auf den Computer</string>
     <string name="ticket_inbox_state_direct_received">Vom Computer empfangen</string>
     <string name="ticket_inbox_state_direct_waiting">Wartet auf das Senden an den Computer: %1$s</string>
@@ -66,9 +67,24 @@
     <string name="ticket_inbox_direct_reason_capacity">Der Server ist gerade ausgelastet. Das Ticket bleibt auf deinem Telefon und wird erneut gesendet.</string>
     <string name="ticket_inbox_direct_reason_not_supported">Dieser Austauschserver unterstützt direkte Tickets noch nicht. Aktualisiere den Server oder wähle ein anderes Ziel.</string>
     <string name="ticket_inbox_direct_reason_guest">Ein Gastkonto kann keine direkten Tickets senden. Melde dich mit deinem eigenen Konto an oder wähle ein anderes Ziel.</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">Der Austauschserver hat das Ticket diesmal nicht angenommen. Es bleibt auf deinem Telefon und wird erneut gesendet.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Der Austauschserver war nicht erreichbar - prüfe deine Verbindung und versuche es später erneut.</string>
-    <string name="ticket_inbox_refusal_expired">das Ticket ist abgelaufen, bevor der Computer es geöffnet hat - tippe auf Erneut senden, um ein neues zu senden</string>
+    <string name="ticket_inbox_refusal_expired">das Ticket ist abgelaufen, bevor der Computer es geöffnet hat - tippe auf „Erneut senden“, um ein neues zu senden</string>
     <string name="ticket_inbox_intro">Eine Aufgabe für dich selbst: Sie wird auf deinen Computer geliefert. Um jemand anderem zu schreiben, nutze Feedback senden.</string>
     <string name="ticket_inbox_account">Google-Konto: %1$s</string>
     <string name="ticket_inbox_account_none">Noch kein Google-Konto angemeldet. Das Ticket wartet auf diesem Telefon, bis du den Zugriff auf Google Drive erlaubst.</string>
+    <string name="ticket_inbox_too_large">Die Notiz ist zu groß (Limit %1$d MB) - entferne mindestens %2$d MB an Anhängen</string>
+    <string name="ticket_inbox_too_many_files">Zu viele Dateien in dieser Notiz (Limit %1$d) - entferne mindestens %2$d</string>
+    <string name="ticket_inbox_state_processed_triage">Wartet auf das Sortieren auf dem Computer (%1$s)</string>
+    <string name="ticket_inbox_triage_label">Sortierung auf dem Computer</string>
+    <string name="ticket_inbox_refusal_not_found">Nicht erfasst - der Server bewahrt diese Notiz nicht mehr auf. Tippe auf „Erneut senden“, um sie noch einmal zu senden.</string>
+    <string name="ticket_inbox_refusal_already_filed">Diese Notiz ist auf dem Computer bereits erfasst</string>
+    <string name="ticket_inbox_refusal_already_filed_as">Diese Notiz ist bereits als %1$s erfasst</string>
+    <string name="ticket_inbox_duplicate_filed_title">Bereits erfasst</string>
+    <string name="ticket_inbox_duplicate_filed_message">Diese Notiz ist bereits als %1$s erfasst. Bearbeite den Text, wenn du eine eigene Notiz erfassen willst.</string>
+    <string name="ticket_inbox_duplicate_pending_title">Bereits in der Liste</string>
+    <string name="ticket_inbox_duplicate_pending_message">Diese Notiz wird gerade zugestellt. Ein erneutes Senden würde ein Duplikat erzeugen.</string>
+    <string name="ticket_inbox_duplicate_send_anyway">Trotzdem senden</string>
+    <string name="ticket_inbox_state_sending">Wird gesendet..</string>
+    <string name="ticket_inbox_state_sending_progress">Wird gesendet: %1$s von %2$s</string>
 </resources>

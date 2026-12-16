@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/card_corner_radius" />
+    <solid android:color="?attr/colorSurfaceVariant" />
+    <padding
+        android:bottom="@dimen/margin_small"
+        android:left="@dimen/margin_medium"
+        android:right="@dimen/margin_medium"
+        android:top="@dimen/margin_small" />
+</shape>

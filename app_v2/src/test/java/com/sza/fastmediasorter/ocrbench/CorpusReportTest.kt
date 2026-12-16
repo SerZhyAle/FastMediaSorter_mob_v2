@@ -46,12 +46,13 @@ class CorpusReportTest {
     }
 
     /**
-     * Synthetic scenes plus every real scene the manifest asks for. A registered real scene missing
-     * from the cache throws out of [RealSceneSource] and fails this test on purpose: strategic
-     * pillar 3 requires an absent dependency to stop the run rather than shrink it silently.
+     * Synthetic scenes plus every real scene the manifest asks for. A registered scene without its
+     * annotation throws out of [RealSceneSource] and fails this test on purpose: strategic pillar 3
+     * requires an absent dependency to stop the run rather than shrink it silently. An absent picture
+     * is not one here, because no axis below reads a pixel.
      */
     private fun corpus(): List<SceneAnnotation> =
-        SyntheticScene.all().map { it.annotation } + RealSceneSource.all().map { it.annotation }
+        SyntheticScene.all().map { it.annotation } + RealSceneSource.annotations()
 
     private fun scoreScene(annotation: SceneAnnotation): SceneMetrics {
         val blocks = annotation.textAreas.map { area -> standInBlock(area.box) }
@@ -131,8 +132,10 @@ class CorpusReportTest {
         appendLine("## Live box thresholds as a fraction of line height")
         appendLine()
         appendLine(
-            "Read live from `OcrBlockFilter`: MIN_BOX_WIDTH=${OcrBlockFilter.MIN_BOX_WIDTH}, " +
-                "MIN_BOX_HEIGHT=${OcrBlockFilter.MIN_BOX_HEIGHT}."
+            "Read live from `OcrBlockFilter`: MIN_BOX_WIDTH_RATIO=${OcrBlockFilter.MIN_BOX_WIDTH_RATIO}, " +
+                "MIN_BOX_HEIGHT_RATIO=${OcrBlockFilter.MIN_BOX_HEIGHT_RATIO}, " +
+                "MIN_ABSOLUTE_BOX_WIDTH=${OcrBlockFilter.MIN_ABSOLUTE_BOX_WIDTH}, " +
+                "MIN_ABSOLUTE_BOX_HEIGHT=${OcrBlockFilter.MIN_ABSOLUTE_BOX_HEIGHT}."
         )
         appendLine()
         appendLine("| scene | resolution | median line height | width threshold | height threshold |")

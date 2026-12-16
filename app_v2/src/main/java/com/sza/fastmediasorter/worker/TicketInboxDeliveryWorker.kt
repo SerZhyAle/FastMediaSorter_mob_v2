@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.worker
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
-import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -17,15 +16,10 @@ import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 /**
- * S4554: delivers the phone's ticket outbox into the Drive inbox once the network is up.
+ * S4554 / S5555: delivers the phone's ticket outbox and polls for PC verdicts on a bounded schedule.
  *
- * A packet filed offline is complete on disk already, so this work only uploads and reads back.
- *
- * Two unique works share this class. A user action (a new packet, "Check status", a Drive grant) runs an
- * immediate pass that never retries, so a later action appended behind it waits only for a running pass and
- * never for a backoff that WorkManager may stretch to 5 h. A pass that leaves packets a retry could still
- * deliver keeps the backoff chain alive; packets that wait for the user do not count, so they never set
- * the retry pace. Neither chain replaces running work, so no upload is cancelled half-way.
+ * A user action (new packet, "Check status", Drive grant) runs an immediate pass, then schedules
+ * bounded follow-up passes capped at 5 minutes while packets await upload or a PC verdict.
  */
 @HiltWorker
 class TicketInboxDeliveryWorker @AssistedInject constructor(
@@ -36,20 +30,47 @@ class TicketInboxDeliveryWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val report = deliver()
-        val retryable = report.waiting - report.blocked
-        if (inputData.getBoolean(KEY_IMMEDIATE, false)) {
-            if (retryable > 0) enqueueBackoff(applicationContext)
+        val retryable = (report.waiting - report.blocked).coerceAtLeast(0)
+        val awaitingVerdict = report.awaitingVerdict
+        val isImmediate = inputData.getBoolean(KEY_IMMEDIATE, false)
+        if (retryable == 0 && awaitingVerdict == 0) {
+            if (isImmediate) {
+                WorkManager.getInstance(applicationContext).cancelUniqueWork(BACKOFF_WORK_NAME)
+            }
             return Result.success()
         }
-        return if (retryable > 0 && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.success()
+        val nextStep = if (isImmediate || report.delivered > 0) {
+            0
+        } else {
+            (inputData.getInt(KEY_STEP, 0) + 1).coerceAtMost(MAX_SCHEDULE_STEP)
+        }
+        val delaySeconds = nextDelaySeconds(nextStep, awaitingVerdict > 0, retryable > 0)
+        val policy = if (isImmediate) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE
+        enqueueFollowUp(applicationContext, nextStep, delaySeconds, policy)
+        return Result.success()
     }
 
     companion object {
         private const val BACKOFF_WORK_NAME = "ticket_inbox_delivery"
         private const val IMMEDIATE_WORK_NAME = "ticket_inbox_delivery_now"
         private const val KEY_IMMEDIATE = "immediate"
-        private const val MAX_ATTEMPTS = 20
-        private const val BACKOFF_SECONDS = 60L
+        private const val KEY_STEP = "step"
+        private val VERDICT_DELAYS_SECONDS = longArrayOf(10L, 15L, 20L, 30L, 60L, 120L, 300L)
+        private val RETRY_DELAYS_SECONDS = longArrayOf(15L, 30L, 60L, 120L, 300L)
+        private val MAX_SCHEDULE_STEP = maxOf(VERDICT_DELAYS_SECONDS.lastIndex, RETRY_DELAYS_SECONDS.lastIndex)
+
+        internal fun nextDelaySeconds(
+            step: Int,
+            hasAwaitingVerdict: Boolean,
+            hasRetryableWaiting: Boolean,
+        ): Long = when {
+            hasAwaitingVerdict && hasRetryableWaiting -> minOf(
+                VERDICT_DELAYS_SECONDS[step.coerceIn(0, VERDICT_DELAYS_SECONDS.lastIndex)],
+                RETRY_DELAYS_SECONDS[step.coerceIn(0, RETRY_DELAYS_SECONDS.lastIndex)],
+            )
+            hasAwaitingVerdict -> VERDICT_DELAYS_SECONDS[step.coerceIn(0, VERDICT_DELAYS_SECONDS.lastIndex)]
+            else -> RETRY_DELAYS_SECONDS[step.coerceIn(0, RETRY_DELAYS_SECONDS.lastIndex)]
+        }
 
         /** A pass on the next connectivity, started by a user action. */
         fun enqueue(context: Context) {
@@ -61,14 +82,19 @@ class TicketInboxDeliveryWorker @AssistedInject constructor(
                 .enqueueUniqueWork(IMMEDIATE_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
-        // KEEP: a chain already backing off keeps its pace; the immediate pass covers the user's urgency.
-        private fun enqueueBackoff(context: Context) {
+        // APPEND_OR_REPLACE when called from inside BACKOFF_WORK_NAME keeps the running work from cancelling itself.
+        private fun enqueueFollowUp(
+            context: Context,
+            step: Int,
+            delaySeconds: Long,
+            policy: ExistingWorkPolicy,
+        ) {
             val request = OneTimeWorkRequestBuilder<TicketInboxDeliveryWorker>()
                 .setConstraints(networkConstraint())
-                .setInitialDelay(BACKOFF_SECONDS, TimeUnit.SECONDS)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
+                .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
+                .setInputData(workDataOf(KEY_STEP to step))
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(BACKOFF_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(BACKOFF_WORK_NAME, policy, request)
         }
 
         private fun networkConstraint(): Constraints =

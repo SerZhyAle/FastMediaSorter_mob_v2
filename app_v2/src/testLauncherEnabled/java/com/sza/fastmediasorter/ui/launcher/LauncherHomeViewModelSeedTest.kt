@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.launcher
 
 import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.launcher.LauncherOrientation
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarEdge
@@ -10,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -144,5 +146,43 @@ class LauncherHomeViewModelSeedTest {
 
         dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(1, cellSlot.captured.screenIndex)
+    }
+
+    @Test
+    fun `taskbarEdge switches between portrait and landscape placement on orientation change`() {
+        val settingsRepository = mockk<SettingsRepository>()
+        every { settingsRepository.getSettings() } returns flowOf(
+            AppSettings().withLauncher {
+                copy(
+                    taskbarPlacement = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_BOTTOM,
+                    taskbarPlacementLandscape = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT,
+                )
+            },
+        )
+        val viewModel = LauncherHomeViewModel(
+            visibility = mockk(relaxed = true),
+            desktopDependencies = mockk(relaxed = true),
+            taskbarDependencies = mockk(relaxed = true),
+            shortcutDependencies = mockk(relaxed = true),
+            cellMenuDependencies = mockk(relaxed = true),
+            executeCommand = mockk(relaxed = true),
+            settingsRepository = settingsRepository,
+            observeStreams = mockk(relaxed = true),
+            executeScheduledOperation = mockk(relaxed = true),
+            isCameraWallpaperAvailable = mockk(relaxed = true),
+            savedStateHandle = SavedStateHandle(),
+            resolveRouteAvailability = mockk(relaxed = true),
+            powerStateObserver = mockk(relaxed = true),
+        )
+        dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LauncherTaskbarEdge.BOTTOM, viewModel.taskbarEdge.value)
+
+        viewModel.setOrientation(LauncherOrientation.LANDSCAPE)
+        dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LauncherTaskbarEdge.LEFT, viewModel.taskbarEdge.value)
+
+        viewModel.setOrientation(LauncherOrientation.PORTRAIT)
+        dispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LauncherTaskbarEdge.BOTTOM, viewModel.taskbarEdge.value)
     }
 }

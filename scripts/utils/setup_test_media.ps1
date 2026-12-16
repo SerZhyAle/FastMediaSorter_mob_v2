@@ -46,6 +46,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 . "$PSScriptRoot\project-paths.ps1"
@@ -198,7 +199,7 @@ function Push-File {
         return
     }
     $srcPath = Join-Path $LocalMediaDir $found
-    $md5 = (Get-FileHash -LiteralPath $srcPath -Algorithm MD5).Hash.ToLowerInvariant()
+    $md5 = Get-FileDoHash -Path $srcPath -Algorithm MD5
     foreach ($folder in @('DCIM', 'Audio', 'Docs')) {
         $prefix = "$DeviceDestDir/$folder/"
         if ($Remote.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {

@@ -17,6 +17,8 @@ import com.sza.fastmediasorter.ui.exchange.ExchangeServerStatus
 /** One card per exchange account entry on the "My devices" screen (S4156 strategic 6.3). */
 class ExchangeServerCardAdapter(
     private val onOpen: (DeviceExchangeAccountEntry) -> Unit,
+    private val onSignInAgain: (DeviceExchangeAccountEntry) -> Unit,
+    private val onWhatToTry: (DeviceExchangeAccountEntry) -> Unit,
     private val onMenu: (View, DeviceExchangeAccountEntry) -> Unit,
 ) : ListAdapter<ExchangeServerCard, ExchangeServerCardAdapter.Holder>(Diff) {
 
@@ -41,7 +43,20 @@ class ExchangeServerCardAdapter(
                     context.getString(ExchangeMessageText.what(ExchangeMessage.SERVER_OFFLINE))
             }
             binding.textExchangeServerOutgoing.isVisible = entry.outgoing
+            val signInAgain = card.needsSignInAgain
+            val offline = card.isOffline
+            binding.btnExchangeServerDevices.isVisible = !signInAgain && !offline
+            binding.btnExchangeServerSignInAgain.isVisible = signInAgain
+            binding.btnExchangeServerWhatToTry.isVisible = offline
+            binding.btnExchangeServerMenu.nextFocusLeftId = when {
+                signInAgain -> R.id.btnExchangeServerSignInAgain
+                offline -> R.id.btnExchangeServerWhatToTry
+                else -> R.id.btnExchangeServerDevices
+            }
             binding.root.setOnClickListener { onOpen(entry) }
+            binding.btnExchangeServerDevices.setOnClickListener { onOpen(entry) }
+            binding.btnExchangeServerSignInAgain.setOnClickListener { onSignInAgain(entry) }
+            binding.btnExchangeServerWhatToTry.setOnClickListener { onWhatToTry(entry) }
             binding.btnExchangeServerMenu.setOnClickListener { onMenu(it, entry) }
         }
     }
@@ -57,5 +72,12 @@ class ExchangeServerCardAdapter(
         /** The address as the user typed it: IPv6 in brackets, so the port stays readable. */
         fun address(entry: DeviceExchangeAccountEntry): String =
             if (':' in entry.host) "[${entry.host}]:${entry.port}" else "${entry.host}:${entry.port}"
+
+        /** Distinguishes two accounts on the same server by naming the login alongside the server address. */
+        fun entryLabel(entry: DeviceExchangeAccountEntry): String {
+            val hostPort = address(entry)
+            val login = entry.login.trim()
+            return if (login.isNotEmpty()) "$login - $hostPort" else hostPort
+        }
     }
 }

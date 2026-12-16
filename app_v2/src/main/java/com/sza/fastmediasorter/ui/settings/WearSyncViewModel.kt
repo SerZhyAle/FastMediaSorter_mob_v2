@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.domain.usecase.EnsureWatchResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.GetPairedWatchStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.ImportWatchSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.ObserveUnitSystemUseCase
+import com.sza.fastmediasorter.domain.usecase.ObserveWearCompanionEnabledUseCase
 import com.sza.fastmediasorter.domain.usecase.SendWearBackgroundImageUseCase
 import com.sza.fastmediasorter.service.WatchListenSessionManager
 import com.sza.fastmediasorter.service.WearDataLayerPaths
@@ -166,6 +167,7 @@ class WearSyncViewModel @Inject constructor(
     private val outbound: WearOutboundUseCases,
     private val importWatchSourcesUseCase: ImportWatchSourcesUseCase,
     private val getPairedWatchStatusUseCase: GetPairedWatchStatusUseCase,
+    private val observeWearCompanionEnabledUseCase: ObserveWearCompanionEnabledUseCase,
     private val ensureWatchResourceUseCase: EnsureWatchResourceUseCase,
     private val sendWearBackgroundImageUseCase: SendWearBackgroundImageUseCase,
     private val wearFileTransferRepository: WearFileTransferRepository,
@@ -192,9 +194,15 @@ class WearSyncViewModel @Inject constructor(
     /**
      * S1885: asked when the Wear group becomes visible and when the companion switch flips, never on
      * a timer - the bridge call costs a round trip and the row is read by someone looking at it.
+     *
+     * FMSAND-5675: the settings tab asks on its optimistic emission, before DataStore holds a fresh
+     * "on", and the bridge answers no nodes while the stored switch is off - so a connected watch
+     * read "No watch on the link" until the screen was opened again. The ask waits for the stored
+     * switch, bounded so a switch that stays off still gets its answer.
      */
     fun refreshPairedWatchStatus() {
         viewModelScope.launch {
+            withTimeoutOrNull(STORED_SWITCH_WAIT_MS) { observeWearCompanionEnabledUseCase().first { it } }
             _pairedWatchStatus.value = getPairedWatchStatusUseCase()
         }
     }
@@ -951,5 +959,9 @@ class WearSyncViewModel @Inject constructor(
         // a user staring at the dialog is not left guessing. The verified round trip of 2026-08-15
         // acked well inside this window.
         private const val ACK_TIMEOUT_MS = 15_000L
+
+        // A DataStore write lands in milliseconds; the bound only matters when the stored switch
+        // never turns on, and then the row should not sit on "checking" for long.
+        private const val STORED_SWITCH_WAIT_MS = 3_000L
     }
 }

@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Falha ao iniciar sessão no Google Drive</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">O Google Play Services neste dispositivo está desatualizado, portanto, não é possível iniciar sessão no Google Drive. Atualize o Play Services na Play Store para continuar.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">Atualizar serviços do Google Play</string>
+    <string name="s5596_google_sign_in_unavailable_summary">O login do Google não está disponível neste dispositivo porque o Google Play Services não está instalado.</string>
     <string name="s0234_card_state_error_network_summary">Não foi possível iniciar sessão com o Google. Verifique sua conexão com a internet e tente novamente.</string>
     <string name="s0234_card_state_error_network_cta">Tentar novamente</string>
     <string name="s0234_card_state_error_user_cancelled_summary">Login cancelado. Toque em \"Entrar\" quando quiser tentar novamente.</string>

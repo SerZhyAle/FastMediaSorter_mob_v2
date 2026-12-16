@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 21:02</sub>
+<sub class="doc-stamp">26.12.14 09:47</sub>
 
 # Watch face - Google Play source and owner runbook
 
@@ -21,6 +21,11 @@ When the face is part of the release order, use `/skill-release-wear` Steps 3b a
 1. `.\a.ps1 wfr` (or `scripts/builders/build-watchface-release.ps1 -VersionName .. -VersionCode ..` from the campaign's stamp) builds `DOWNLOADS/FastMediaSorter_watchface_release.aab`, verifies the signature against `scripts/release/expected-signing-fingerprint.txt` and prints the versionCode. Nothing is bumped by hand.
 2. Confirm the face app's prerequisites under the [Play publishing procedure](../../scripts/release/README.md#google-play-publishing-procedure). Bind the AAB and `play/watchface/release-notes.txt` to `com.sza.fastmediasorter.watchface` and the verified `wear:production` track.
 3. Include changed `play/watchface/listing` content in the same edit and use one guarded commit.
+
+Before offering a signed watch-face APK outside Google Play, follow the
+[external APK registration check](../../scripts/release/README.md#external-apk-registration-check)
+for the staged release. The watch-face application id and every signer
+certificate must have a verified registration in the publishing state record.
 
 After the publishing edit ends, read the configured face tracks with `pwsh -NoProfile -File scripts/release/read-play-tracks.ps1 -Json -Package com.sza.fastmediasorter.watchface`. Confirm the review and public serving separately.
 
@@ -45,6 +50,6 @@ Use Play Console for form-factor setup, declarations and separately authorized r
 
 - `icon.png`, the launcher icon `watchface/src/main/res/mipmap-*/ic_watch_face_launcher.png` and the picker preview `watchface/src/main/res/drawable/preview.png` all come from one screenshot of the real face. Play rule WO-G4 (single-face apps): the icon must accurately represent the face, carry nothing the face does not draw, and be a centred round face touching the icon's edges. A drawn icon - the brand waves, later with the time added - was rejected on 2026-10-18 for not representing the face, because the face draws thin translucent lanes and the drawing showed thick bright ones.
 - Recipe: debug face (`.\a.ps1 wfd`) on the `Wear_OS_XL_Round` emulator (480x480, the face's own canvas), selected with the `DEBUG_SURFACE set-watchface` broadcast, nothing bound in the editor, clock set to 10:08 (`cmd alarm set-time`, the face's `PREVIEW_TIME`), notifications cleared so the system's unread dot is gone. `preview.png` is the capture itself; the icons are its inscribed circle with transparent corners, resized at 512 px for the store and 48/72/96/144/192 px for `mipmap-mdpi` through `mipmap-xxxhdpi`. The top bar in the capture is the face's own watch battery bar.
-- A change to the face's look means re-capturing all of them in one go, the three locale copies of `icon.png` included.
+- A change to the face's look means re-capturing all of them in one go, the three locale copies of `icon.png` included: pass the 480x480 capture to `pwsh -NoProfile -File scripts/release/derive-watchface-graphics.ps1 -Capture <path>` to regenerate `preview.png`, all five `mipmap-*/ic_watch_face_launcher.png` files, all three `play/watchface/listing/*/images/icon.png` files and the 200x200 icon tile of each `featureGraphic.png` in one pass.
 - `wearScreenshots/` - captured on the reviewed `Wear_OS_Large_Round` emulator (454x454, API 37): `01` with three buttons bound in the face editor, `02` as a store-only install shows the face, `03` always-on.
 - `featureGraphic.png` - drawn by `compose()` of `scripts/release/compose-feature-graphic.py` with the face icon, screenshot `01` as the mockup and the face headline per locale. On 2026-10-18 only its icon tile was replaced by the captured round face, over the composer's own `draw_background()`, so the headlines stayed as composed.

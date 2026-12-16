@@ -5,13 +5,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.data.db.WearDatabaseResetNotice
 import com.sza.fastmediasorter.wear.data.files.WearMediaStoreFileWriter
+import com.sza.fastmediasorter.wear.data.repository.WearSendToReceiverCatalogRepository
 import com.sza.fastmediasorter.wear.domain.files.WearFileCapabilityPolicy
+import com.sza.fastmediasorter.wear.domain.files.WearSendToReceiverFilter
 import com.sza.fastmediasorter.wear.domain.model.VoiceNote
 import com.sza.fastmediasorter.wear.domain.model.VoiceNoteSendResult
+import com.sza.fastmediasorter.wear.domain.model.WearFileOperation
 import com.sza.fastmediasorter.wear.domain.model.WearFileOperationKind
+import com.sza.fastmediasorter.wear.domain.model.WearFileOperationOutcome
+import com.sza.fastmediasorter.wear.domain.model.WearFileOperationResult
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
+import com.sza.fastmediasorter.wear.domain.model.WearSendToReceiverEntry
 import com.sza.fastmediasorter.wear.domain.repository.VoiceNoteRepository
+import com.sza.fastmediasorter.wear.domain.usecase.PerformWearFileOperationUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.SendVoiceNoteUseCase
+import com.sza.fastmediasorter.wear.ui.browse.WearFileOperationRunState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +29,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -48,7 +58,9 @@ data class VoiceNoteListUiState(
     /** S2495: the open action menu and what it may offer, or null while no menu is open. */
     val actions: VoiceNoteActions? = null,
     /** S2495: set when a rename left the note's two halves as they were, cleared once reported. */
-    val lastRenameFailed: Boolean = false
+    val lastRenameFailed: Boolean = false,
+    /** FMSAND-5670: open Send to.. receiver picker for the chosen note, or null while closed. */
+    val sendTo: VoiceNoteSendTo? = null
 )
 
 /**
@@ -61,7 +73,14 @@ data class VoiceNoteListUiState(
 data class VoiceNoteActions(
     val note: VoiceNote,
     val file: WearMediaFile,
-    val allowed: Set<WearFileOperationKind>
+    val allowed: Set<WearFileOperationKind>,
+    val receivers: List<WearSendToReceiverEntry> = emptyList()
+)
+
+/** Target file and filtered receivers for the voice-note Send to.. picker. */
+data class VoiceNoteSendTo(
+    val file: WearMediaFile,
+    val receivers: List<WearSendToReceiverEntry>
 )
 
 /**
@@ -77,15 +96,21 @@ class VoiceNoteListViewModel @Inject constructor(
     private val noteRepository: VoiceNoteRepository,
     private val sendVoiceNote: SendVoiceNoteUseCase,
     private val capabilityPolicy: WearFileCapabilityPolicy,
-    private val mediaStoreWriter: WearMediaStoreFileWriter
+    private val mediaStoreWriter: WearMediaStoreFileWriter,
+    private val performFileOperation: PerformWearFileOperationUseCase,
+    private val sendToReceiversRepository: WearSendToReceiverCatalogRepository
 ) : ViewModel() {
 
     private val sendingNoteId = MutableStateFlow<Long?>(null)
     private val lastSendResult = MutableStateFlow<VoiceNoteSendResult?>(null)
     private val resetNotice = MutableStateFlow<WearDatabaseResetNotice.PendingReset?>(null)
 
+    private val _operationRun = MutableStateFlow(WearFileOperationRunState())
+    val operationRun: StateFlow<WearFileOperationRunState> = _operationRun.asStateFlow()
+    private var operationJob: Job? = null
+
     /**
-     * The two pieces of state this screen owns itself, held as one value rather than two flows:
+     * The screen-local UI states held as one value rather than separate flows:
      * `combine` takes five sources and the note list already uses all five.
      */
     private val localState = MutableStateFlow(LocalState())
@@ -93,7 +118,8 @@ class VoiceNoteListViewModel @Inject constructor(
 
     private data class LocalState(
         val actions: VoiceNoteActions? = null,
-        val renameFailed: Boolean = false
+        val renameFailed: Boolean = false,
+        val sendTo: VoiceNoteSendTo? = null
     )
 
     // S2356: read here rather than in the provider that wrote it, because consuming the notice is
@@ -120,7 +146,8 @@ class VoiceNoteListViewModel @Inject constructor(
             lastSendResult = result,
             resetNotice = notice,
             actions = local.actions,
-            lastRenameFailed = local.renameFailed
+            lastRenameFailed = local.renameFailed,
+            sendTo = local.sendTo
         )
     }.stateIn(
         scope = viewModelScope,
@@ -160,22 +187,102 @@ class VoiceNoteListViewModel @Inject constructor(
     fun openActions(note: VoiceNote) {
         actionsJob?.cancel()
         actionsJob = viewModelScope.launch {
-            val actions = withContext(Dispatchers.IO) {
-                val mapped = note.toMediaFile()
-                val allowed =
-                    capabilityPolicy.allowedOperations(mapped.file, isNetworkSource = false) - WITHHELD_OPERATIONS
-                VoiceNoteActions(note = note, file = mapped.file, allowed = allowed)
+            val (mapped, baseAllowed) = withContext(Dispatchers.IO) {
+                val mappedNote = note.toMediaFile()
+                val allowedOps =
+                    capabilityPolicy.allowedOperations(mappedNote.file, isNetworkSource = false) - WITHHELD_OPERATIONS
+                mappedNote to allowedOps
             }
-            // Back on Main, where dismissActions runs: a dismissal that cancelled this job after the
-            // classification finished is seen here, so a dismissed menu never reappears.
-            currentCoroutineContext().ensureActive()
-            localState.update { it.copy(actions = actions) }
+            sendToReceiversRepository.observe().collect { allReceivers ->
+                currentCoroutineContext().ensureActive()
+                val receivers = WearSendToReceiverFilter.apply(allReceivers, listOf(mapped.file))
+                val allowed = if (receivers.isEmpty()) {
+                    baseAllowed - WearFileOperationKind.SEND_TO_RECEIVER
+                } else {
+                    baseAllowed + WearFileOperationKind.SEND_TO_RECEIVER
+                }
+                localState.update {
+                    it.copy(
+                        actions = VoiceNoteActions(
+                            note = note,
+                            file = mapped.file,
+                            allowed = allowed,
+                            receivers = receivers
+                        )
+                    )
+                }
+            }
         }
     }
 
     fun dismissActions() {
         actionsJob?.cancel()
         localState.update { it.copy(actions = null) }
+    }
+
+    /** Closes the actions menu and opens the Send to.. receiver list for the chosen voice note. */
+    fun openSendTo(actions: VoiceNoteActions) {
+        actionsJob?.cancel()
+        val sendTo = actions.receivers.takeIf { it.isNotEmpty() }?.let { receivers ->
+            VoiceNoteSendTo(file = actions.file, receivers = receivers)
+        }
+        localState.update { it.copy(actions = null, sendTo = sendTo) }
+    }
+
+    fun dismissSendTo() {
+        localState.update { it.copy(sendTo = null) }
+    }
+
+    /** Sends [file] to [receiverId] using the shared file-operation runner and surfaces its result dialog. */
+    fun sendToReceiver(file: WearMediaFile, receiverId: String) {
+        dismissSendTo()
+        if (_operationRun.value.running) {
+            Timber.i("Ignoring a voice note send-to: another operation is still running")
+            return
+        }
+        operationJob?.cancel()
+        operationJob = viewModelScope.launch {
+            _operationRun.value = WearFileOperationRunState(
+                running = true,
+                total = SINGLE_OPERATION_TOTAL
+            )
+            try {
+                performFileOperation(
+                    files = listOf(file),
+                    operation = WearFileOperation.SendToReceiver(receiverId),
+                    isNetworkSource = false
+                ).catch { throwable ->
+                    Timber.e(throwable, "Voice note send-to operation failed")
+                    emit(WearFileOperationResult(file.name, WearFileOperationOutcome.FAILED))
+                }.collect { result ->
+                    _operationRun.update { current ->
+                        current.copy(completed = current.completed + 1, results = current.results + result)
+                    }
+                }
+            } finally {
+                finishOperationRun(file)
+            }
+        }
+    }
+
+    private fun finishOperationRun(file: WearMediaFile) {
+        _operationRun.update { current ->
+            val answered = current.results.map { it.fileName }.toSet()
+            val cancelled = if (file.name !in answered) {
+                listOf(WearFileOperationResult(file.name, WearFileOperationOutcome.CANCELLED))
+            } else {
+                emptyList()
+            }
+            current.copy(running = false, results = current.results + cancelled)
+        }
+    }
+
+    fun cancelOperation() {
+        operationJob?.cancel()
+    }
+
+    fun dismissOperationResults() {
+        _operationRun.value = WearFileOperationRunState()
     }
 
     /**
@@ -216,20 +323,17 @@ class VoiceNoteListViewModel @Inject constructor(
     }
 
     private companion object {
+        const val SINGLE_OPERATION_TOTAL = 1
+
         /**
-         * The two operations the policy allows an app-owned file that this screen cannot yet serve.
+         * The operation the policy allows an app-owned file that this screen cannot yet serve.
          *
          * Withheld rather than offered and refused, which is the rule the capability policy already
          * applies to every unavailable action: an entry that ends in a refusal is the trust failure
          * the policy exists to prevent. Moving to the phone needs the send and the source removal
-         * sequenced behind one result, and sending to a receiver needs the receiver picker and the
-         * batch run state - both live in the browse screen's operations manager, which this list does
-         * not bind. The three a note does offer - send, rename, delete - are served here directly, so
-         * a note's delivery state and its two halves stay the note list's own business.
+         * sequenced behind one result, which stays owned by the browse screen's operations manager.
+         * The four a note offers - Send to.., send to phone, rename, delete - are served here.
          */
-        val WITHHELD_OPERATIONS = setOf(
-            WearFileOperationKind.MOVE_TO_PHONE,
-            WearFileOperationKind.SEND_TO_RECEIVER
-        )
+        val WITHHELD_OPERATIONS = setOf(WearFileOperationKind.MOVE_TO_PHONE)
     }
 }

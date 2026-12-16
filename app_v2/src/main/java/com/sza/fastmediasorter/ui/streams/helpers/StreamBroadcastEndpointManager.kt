@@ -2,12 +2,15 @@ package com.sza.fastmediasorter.ui.streams.helpers
 
 import android.content.Context
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUseCase.Playback
+import com.sza.fastmediasorter.ui.streams.StreamUnavailableDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -49,17 +52,38 @@ class StreamBroadcastEndpointManager @Inject constructor(
                 storedUrls[id] = stored
                 launch(playback.url)
             }
-            is Playback.TrustRefused -> Toast.makeText(
-                context,
-                context.getString(R.string.stream_broadcast_trust_refused, playback.server),
-                Toast.LENGTH_LONG,
-            ).show()
+            is Playback.TrustRefused -> showTrustRefused(context)
             Playback.Unreachable, Playback.Ended ->
                 Toast.makeText(context, R.string.stream_broadcast_ended, Toast.LENGTH_LONG).show()
             // S4247: a row from a link to a broadcast that has not started waits instead of reading as ended.
             is Playback.NotStarted -> onWaiting()
             Playback.Expired ->
                 Toast.makeText(context, R.string.stream_broadcast_link_expired, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /**
+     * The address a grid snapshot capture of row [id] opens, resolved by the same walk [play] uses: a sealed
+     * relay answers clear media only through its pinned loopback proxy, and the row's raw address fails TLS
+     * for the snapshot player's default trust anchors. A null answer means the walk found nothing openable
+     * (trust refused, ended, not started, expired): the capture skips calmly and the tile keeps its
+     * placeholder - trust checking is never loosened for the preview.
+     */
+    suspend fun captureUrl(id: String, url: String, endpoints: String?): String? {
+        val playback = resolvePlayback(url, endpoints, streamId = id)
+        Timber.d("FMSAND-5641: broadcast walk outcome -> %s", playback)
+        return when (playback) {
+            is Playback.Playable -> playback.url
+            else -> null
+        }
+    }
+
+    private fun showTrustRefused(context: Context) {
+        val activity = context as? AppCompatActivity
+        if (activity != null) {
+            StreamUnavailableDialog.showBroadcastRefusal(activity, R.string.stream_broadcast_untrusted)
+        } else {
+            Toast.makeText(context, R.string.stream_broadcast_untrusted, Toast.LENGTH_LONG).show()
         }
     }
 

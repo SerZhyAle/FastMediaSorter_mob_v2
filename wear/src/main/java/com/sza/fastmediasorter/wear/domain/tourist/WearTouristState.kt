@@ -62,6 +62,9 @@ data class WearTouristState(
     val hasMagneticSensor: Boolean = false,
     val hasLevelSensor: Boolean = false,
     val weather: WearTouristWeatherPayload? = null,
+    val waypoint: WearWaypointStats = WearWaypointStats(),
+    /** FMSAND-5667: full offline daylight, civil twilight, low-light cue, and turn-back snapshot. */
+    val daylight: WearDaylightStatus? = null,
 ) {
     /**
      * An approximate grant gives network and fused positions only: no satellite data, no GPS altitude,
@@ -70,3 +73,11 @@ data class WearTouristState(
     val isApproximateLocationOnly: Boolean
         get() = hasLocationPermission && !hasPreciseLocationPermission
 }
+
+/** FMSAND-5665: the active saved spot and the way back to it; [reading] is null until a fix arrives. */
+data class WearWaypointStats(
+    val active: WearSavedSpot? = null,
+    val reading: WearBacktrackReading? = null,
+    val liveCount: Int = 0,
+    val isFull: Boolean = false,
+)

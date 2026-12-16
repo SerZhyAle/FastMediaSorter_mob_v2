@@ -61,6 +61,10 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         }
         val entries = acceptedEntries(parsed)
         val skipped = parsed.size - entries.size
+        val ignoredHeaders = parsed.sumOf { it.ignoredHeaderCount }
+        if (ignoredHeaders > 0) {
+            Timber.i("Stream playlist import: ignored %d invalid HTTP header directive(s)", ignoredHeaders)
+        }
 
         if (entries.isEmpty()) return@withContext ImportResult.Empty
 
@@ -73,13 +77,21 @@ class ImportStreamPlaylistUseCase @Inject constructor(
                 mediaKind = classifier.classify(entry.url),
                 sourceOrigin = "IMPORTED",
                 sortIndex = 0,
-                addedAt = now
+                addedAt = now,
+                // USER-PLAYLIST 0.15 section 12 item 1: group-title maps to category on new rows;
+                // existing stored rows stay untouched because addAllIgnoringDuplicates never overwrites.
+                category = entry.groupTitle,
             )
         }
         val inserted = repository.addAllIgnoringDuplicates(sources)
         // Counts the sources this import actually added (duplicates ignored), accumulated all-time.
         statsSink.record(StatsEvent.PlaylistImported(count = inserted.toLong()))
-        ImportResult.Success(inserted, duplicate = sources.size - inserted, skipped = skipped)
+        ImportResult.Success(
+            inserted = inserted,
+            duplicate = sources.size - inserted,
+            skipped = skipped,
+            ignoredHeaders = ignoredHeaders,
+        )
     }
 
     /**
@@ -172,9 +184,15 @@ class ImportStreamPlaylistUseCase @Inject constructor(
     sealed interface ImportResult {
         /**
          * [duplicate] counts accepted addresses the catalog already held, [skipped] counts lines dropped
-         * before the write: an invalid address, or a second spelling of one inside the same file.
+         * before the write: an invalid address, or a second spelling of one inside the same file, and
+         * [ignoredHeaders] counts malformed `#EXTVLCOPT` header directives rejected without aborting import.
          */
-        data class Success(val inserted: Int, val duplicate: Int = 0, val skipped: Int = 0) : ImportResult
+        data class Success(
+            val inserted: Int,
+            val duplicate: Int = 0,
+            val skipped: Int = 0,
+            val ignoredHeaders: Int = 0,
+        ) : ImportResult
         data object Empty : ImportResult
         data object HlsManifest : ImportResult
         data object UnsupportedFormat : ImportResult

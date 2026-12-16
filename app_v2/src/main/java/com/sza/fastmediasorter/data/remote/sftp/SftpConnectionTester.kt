@@ -6,7 +6,11 @@ import com.jcraft.jsch.JSchException
 import com.jcraft.jsch.Session
 import com.jcraft.jsch.UserInfo
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelProxy
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRouter
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.TlsExchangeConnector
 import com.sza.fastmediasorter.utils.SshFingerprintNormalizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,12 +32,16 @@ object SftpConnectionTester {
      * Test password-based SFTP connection. Returns [Result.success] with presented host key
      * fingerprint or [Result.failure] on any error.
      */
+    @Suppress("LongParameterList")
     suspend fun testConnection(
         host: String,
         port: Int = 22,
         username: String,
         password: String,
-        expectedFingerprint: String? = null
+        expectedFingerprint: String? = null,
+        connector: ExchangeConnector = TlsExchangeConnector(),
+        router: ExchangeTunnelRouter? = null,
+        client: DeviceExchangeAccountClient? = null,
     ): Result<String?> = withContext(Dispatchers.IO) {
         var testSession: Session? = null
         var testChannel: ChannelSftp? = null
@@ -41,7 +49,13 @@ object SftpConnectionTester {
         try {
             val testJsch = JSch()
             testSession = testJsch.getSession(username, host, port)
-            ExchangeTunnelProxy.attachIfTunnel(testSession, host)
+            ExchangeTunnelProxy.attachIfTunnel(
+                session = testSession,
+                host = host,
+                connector = connector,
+                router = router,
+                client = client,
+            )
             testSession.setPassword(password)
 
             testSession.userInfo = object : UserInfo {
@@ -83,13 +97,17 @@ object SftpConnectionTester {
     }
 
     /** Test public-key SFTP connection. [passphrase] is required only for encrypted keys. */
+    @Suppress("LongParameterList")
     suspend fun testConnectionWithPrivateKey(
         host: String,
         port: Int = 22,
         username: String,
         privateKey: String,
         passphrase: String? = null,
-        expectedFingerprint: String? = null
+        expectedFingerprint: String? = null,
+        connector: ExchangeConnector = TlsExchangeConnector(),
+        router: ExchangeTunnelRouter? = null,
+        client: DeviceExchangeAccountClient? = null,
     ): Result<String?> = withContext(Dispatchers.IO) {
         var testSession: Session? = null
         var testChannel: ChannelSftp? = null
@@ -103,7 +121,13 @@ object SftpConnectionTester {
             }
 
             testSession = testJsch.getSession(username, host, port)
-            ExchangeTunnelProxy.attachIfTunnel(testSession, host)
+            ExchangeTunnelProxy.attachIfTunnel(
+                session = testSession,
+                host = host,
+                connector = connector,
+                router = router,
+                client = client,
+            )
 
             if (passphrase != null) {
                 testSession.userInfo = object : UserInfo {

@@ -124,7 +124,7 @@ if (-not (Test-Path -LiteralPath $discoveryRoot -PathType Container)) {
 }
 $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path
 
-# Frozen or foreign trees. PLAN/archive/ and dev/archive/ are read-only evidence (Rule 4) that
+# Frozen or foreign trees. PLAN/DONE/ (legacy PLAN/archive/) and dev/archive/ are read-only evidence (Rule 4) that
 # describes the tree as it was - the 2026-09-06 measurement found two dot-sources to paths that no
 # longer exist in there, and neither is fixable or should be. Anything under a build/ segment is
 # generated output, and V1/v2_6/spec_v2 are the read-only legacy checkouts.
@@ -132,7 +132,7 @@ $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path
 # there and its target are equally absent from a fresh clone: nothing can fail to parse that was ever
 # delivered, and staging a PLAN or dev attachment would force-add a file into an ignored tree.
 $script:ExcludedFirstSegments = @('temp', 'PLAN', 'dev', 'V1', 'v2_6', 'spec_v2', '.git', '.gradle', 'node_modules', '.claude', '.agents')
-$script:ExcludedPrefixes = @('dev/archive/', 'PLAN/archive/')
+$script:ExcludedPrefixes = @('dev/archive/', 'PLAN/DONE/', 'PLAN/archive/')
 
 function Test-PathExcluded([string]$RelativeForward) {
     $first = ($RelativeForward -split '/')[0]

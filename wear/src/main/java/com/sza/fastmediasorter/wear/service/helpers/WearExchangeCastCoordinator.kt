@@ -118,7 +118,7 @@ class WearExchangeCastCoordinator @Inject constructor(
 
     // The service reports what it plays; once it stopped playing this cast - the owner's stop, the stream's end -
     // the cast is over here too, and the proxy and the control streams it kept up are released.
-    private fun onPlaybackSession(session: WearBackgroundSession?) {
+    private suspend fun onPlaybackSession(session: WearBackgroundSession?) {
         val playing = current ?: return
         if (session?.mediaUri == playing.url) {
             playing.seen = true
@@ -127,7 +127,7 @@ class WearExchangeCastCoordinator @Inject constructor(
         }
     }
 
-    private fun perform(actions: List<WearExchangeCastAction>) {
+    private suspend fun perform(actions: List<WearExchangeCastAction>) {
         actions.forEach { action ->
             when (action) {
                 is WearExchangeCastAction.Answer -> answer(action)
@@ -139,7 +139,7 @@ class WearExchangeCastCoordinator @Inject constructor(
         }
     }
 
-    private fun answer(action: WearExchangeCastAction.Answer) {
+    private suspend fun answer(action: WearExchangeCastAction.Answer) {
         val envelope = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_CAST_ANSWER) {
             addProperty(KEY_BROADCAST_ID, action.offer.broadcastId)
             addProperty(KEY_ACCEPTED, action.accepted)
@@ -151,7 +151,7 @@ class WearExchangeCastCoordinator @Inject constructor(
         if (!action.accepted) endpoints.remove(action.offer.broadcastId)
     }
 
-    private fun ask(offer: WearExchangeCastOffer) {
+    private suspend fun ask(offer: WearExchangeCastOffer) {
         val id = offer.broadcastId
         if (notifier.ask(id, offer.title)) {
             expiries.remove(id)?.cancel()
@@ -173,7 +173,7 @@ class WearExchangeCastCoordinator @Inject constructor(
         if (!action.keepsEndpoint) endpoints.remove(action.broadcastId)
     }
 
-    private fun play(offer: WearExchangeCastOffer) {
+    private suspend fun play(offer: WearExchangeCastOffer) {
         val endpoint = endpoints[offer.broadcastId] ?: return
         current?.let { stopPlaying(it.broadcastId) }
         val bridge = try {

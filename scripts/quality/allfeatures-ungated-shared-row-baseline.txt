@@ -1,5 +1,5 @@
 # S4633: ids of ungated ledger records whose flavors set equals a row several flags share. Debt set, shrink-only: an id leaves as its record gains a gate (-FeatGate / patch.ps1 -Gate) or its set is corrected. Writer: assert-allfeatures-sync.ps1 -UpdateBaseline.
-# Reason (2026-11-15): S4634: S4621 settings page rail record removed - feature reverted on owner order 2026-11-15
+# Reason (2026-12-13): FMSAND-5597: ENABLE_TRANSLATION dropped vr/xr and now shares [legacy,noLegal,standard] with SUPPORT_BROADCAST_SOURCE, moving 27 pre-existing ungated rows from single-flag to shared-row baseline
 audio-player.animated-equalizer-bars-backdrop
 audio-player.audio-focus-management
 audio-player.background-audio-service
@@ -18,15 +18,35 @@ audio-player.sleep-timer
 audio-player.vinyl-record-playback-indicator
 audio-player.wave-and-particle-backdrop
 audio-player.youtube-music-search-handoff
+broadcast.broadcast-control-re-entry
+broadcast.broadcast-lens-choice-remembered
+broadcast.broadcast-screen-collapsible-groups-and-list-selectors
+broadcast.broadcast-settings-survive-a-backup-restore
+broadcast.broadcast-share-row-caption-fits-without-mid-word
+broadcast.broadcast-torch-and-bright-frame
+broadcast.camera-broadcast-orientation-and-aspect
 broadcast.camera-broadcast-with-the-screen-off
+broadcast.deliberate-broadcast-end-viewers-can-tell-from-a
+broadcast.exchange-auto-publish
+broadcast.guest-grant
+broadcast.instant-first-picture-for-new-viewers
+broadcast.landscape-fullscreen-live-picture
 broadcast.lens-choice-survives-a-rotation-during-a-live
 broadcast.link-before-start
+broadcast.link-password-dialog-shows-the-live-protection
+broadcast.live-control-buttons-even-grid-at-large-font
+broadcast.live-indicator-elapsed-time
+broadcast.live-mode-and-lens-switch-full-screen-broadcast
+broadcast.password-protected-broadcast-through-the-exchange-server
+broadcast.phone-live-broadcast-over-lan
+broadcast.phone-screen-broadcast
+broadcast.ready-file-broadcast
+broadcast.unified-broadcast-screen
 capture.screen-video-recording-from-the-programs-block-whole
 documents.epub-missing-image-placeholder
 documents.rtl-mirrored-paging-buttons
 extensions-on-demand.bulk-install-all-uninstall-all
 extensions-on-demand.download-decline-handling
-extensions-on-demand.downloadable-extensions-manager-screen
 extensions-on-demand.downloaded-extension-persistence
 extensions-on-demand.extension-download-progress-tracking
 extensions-on-demand.flavor-scoped-extension-visibility
@@ -197,7 +217,9 @@ launcher.widget-placement-makes-room-and-explains-a-refusal
 launcher.youtube-channel-window
 media-browsing.office-and-pdf-document-handoff
 media-browsing.paired-phone-browse-pagination
+media-browsing.wear-paired-phone-resource-dedup
 media-browsing.zip-archive-extraction-with-password
+network-cloud.broadcast-announce-via-google-drive
 network-cloud.clipboard-on-the-exchange-server
 network-cloud.device-exchange-my-devices
 network-cloud.embedded-sftp-server
@@ -215,7 +237,6 @@ network-cloud.portal-scenario-page-links
 network-cloud.sftp-host-key-pin-every-connection
 network-cloud.sftp-server-access-from-anywhere-via-exchange-server
 network-cloud.sftp-server-lifetime-and-pause-reason
-network-cloud.unified-network-file-cache
 network-cloud.unreachable-media-message
 network-monitor.tools-and-resource-speed-dashboard-entry
 network-monitor.wear-network-monitor-tile-layout
@@ -257,6 +278,8 @@ player.stereo-balance-presets
 power-policy.low-battery-animation-restore
 programs-tools.notes-program
 programs-tools.notes-send-to-keep
+programs.broadcast-settings-section
+programs.phone-live-audio-broadcast
 resources.filter-by-paired-watch-resource-type
 screen-capture.configurable-screenshot-save-destination
 screen-capture.edge-gesture-crop-and-share
@@ -274,6 +297,7 @@ screen-capture.system-share-after-capture
 screen-capture.take-a-screenshot-from-the-app-operations-settings
 settings-navigation.edge-gesture-dialog-survives-rotation
 settings-navigation.exchange-resources-schedules-and-accounts-in-the-settings
+settings-navigation.in-app-help-broadcast-control-page
 settings-navigation.launcher-mode
 settings-navigation.wear-toggle-caption-mid-word-break-fix
 settings.permissions-overlay-focus-trap
@@ -332,6 +356,7 @@ streams.panel-hide-from-entry-menu
 streams.per-channel-stream-track-memory
 streams.persist-last-frame-thumbnail
 streams.persistent_audio_default_on
+streams.phone-camera-broadcast-lens-choice-and-camera-mute
 streams.pinned-main-split-collapsible-sections
 streams.player-viewed-frame-thumbnail
 streams.playlist-import-hls-refusal-and-normalized-dedupe
@@ -412,7 +437,6 @@ wear-os.barometer-trip-navigation-and-environment-readings-in-the
 wear-os.broadcast-audio-from-the-watch
 wear-os.broadcast-endpoint-failover
 wear-os.broadcast-stable-address
-wear-os.clipboard-on-the-exchange-server-from-the-watch
 wear-os.coloured-plates-on-watch-shortcut-tiles
 wear-os.companion-header-sync-and-operations-group
 wear-os.complication-provider-type-registration

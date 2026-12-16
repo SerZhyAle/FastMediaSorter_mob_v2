@@ -8,8 +8,14 @@ import com.sza.fastmediasorter.data.cloud.CloudListingPageCache
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDeniedException
+import com.sza.fastmediasorter.data.network.exceptions.NetworkConnectionLostException
+import com.sza.fastmediasorter.data.network.exceptions.NetworkErrorClassifier
+import com.sza.fastmediasorter.data.network.exceptions.NetworkTimeoutException
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.network.exceptions.ScanTimeoutException
+import com.sza.fastmediasorter.data.network.exceptions.WifiRequiredException
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
+import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.SftpTunnelAddress.forLog
@@ -68,34 +74,43 @@ class SftpMediaScanner @Inject constructor(
         emptiedBySize.set(null)
         try {
             // Parse path format: sftp://server:port/remotePath
-            val connectionInfo = parseSftpPath(path, credentialsId) ?: run {
+            val initialConnectionInfo = parseSftpPath(path, credentialsId) ?: run {
                 Timber.w("Invalid SFTP path format: $path")
                 return@withContext emptyList()
             }
 
-            val clientInfo = SftpClient.SftpConnectionInfo(
-                host = connectionInfo.host,
-                port = connectionInfo.port,
-                username = connectionInfo.username,
-                password = connectionInfo.password,
-                privateKey = connectionInfo.privateKey,
-                passphrase = connectionInfo.password.ifEmpty { null }
+            val initialClientInfo = SftpClient.SftpConnectionInfo(
+                host = initialConnectionInfo.host,
+                port = initialConnectionInfo.port,
+                username = initialConnectionInfo.username,
+                password = initialConnectionInfo.password,
+                privateKey = initialConnectionInfo.privateKey,
+                passphrase = initialConnectionInfo.password.ifEmpty { null }
             )
 
-            // List files in remote path (throttled to avoid network overload)
-            val resourceKey = "sftp://${connectionInfo.host}:${connectionInfo.port}"
-            val filesResult = listWithWatchdog(connectionInfo.host) {
-                ConnectionThrottleManager.withThrottle(
-                    protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
-                    resourceKey = resourceKey,
-                    highPriority = false
-                ) {
-                    sftpClient.listFiles(clientInfo, connectionInfo.remotePath, recursive = scanSubdirectories)
+            // List files in remote path (throttled to avoid network overload), retrying another endpoint if dead.
+            val attempt = listWithEndpointFallback(initialConnectionInfo, initialClientInfo) { info, client ->
+                val resourceKey = "sftp://${info.host}:${info.port}"
+                listWithWatchdog(info.host) {
+                    ConnectionThrottleManager.withThrottle(
+                        protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
+                        resourceKey = resourceKey,
+                        highPriority = false
+                    ) {
+                        sftpClient.listFiles(client, info.remotePath, recursive = scanSubdirectories)
+                    }
                 }
             }
+            val connectionInfo = attempt.connectionInfo
+            val clientInfo = attempt.clientInfo
+            val filesResult = attempt.result
 
             if (filesResult.isFailure) {
                 val e = filesResult.exceptionOrNull() ?: IOException("Unknown SFTP error")
+                PinRefusedFinder.find(e)?.let { refused ->
+                    Timber.w("Failed to list SFTP files (PIN refused): ${refused.message}")
+                    throw refused
+                }
                 Timber.e("Failed to list SFTP files: ${e.message}")
                 throw IOException("SFTP error: ${e.message}", e)
             }
@@ -198,8 +213,10 @@ class SftpMediaScanner @Inject constructor(
                 }
             }
 
-            if (mediaFiles.isEmpty() && sizeRejectedCount > 0) {
-                emptiedBySize.set(countKey(path, supportedTypes, scanSubdirectories) to sizeRejectedCount)
+            if (sizeFilter != null && mediaFiles.isEmpty()) {
+                emptiedBySize.set(
+                    countKey(path, supportedTypes, scanSubdirectories, showHiddenFiles) to sizeRejectedCount
+                )
             }
             mediaFiles
         } catch (e: CancellationException) {
@@ -265,7 +282,14 @@ class SftpMediaScanner @Inject constructor(
                 showHiddenFiles
             )
             val allMediaFiles = listingCache.getOrLoad(listingKey, reuseMaxAgeMs) {
-                listMatchingFiles(connectionInfo, clientInfo, supportedTypes, sizeFilter)
+                listMatchingFiles(
+                    connectionInfo,
+                    clientInfo,
+                    supportedTypes,
+                    sizeFilter,
+                    scanSubdirectories,
+                    showHiddenFiles,
+                )
             }
 
             val start = offset.coerceAtMost(allMediaFiles.size)
@@ -287,34 +311,48 @@ class SftpMediaScanner @Inject constructor(
     }
 
     /** Lists the folder once and keeps only the files the page filters accept, in listing order. */
+    @Suppress("LongParameterList")
     private suspend fun listMatchingFiles(
-        connectionInfo: SftpConnectionInfo,
-        clientInfo: SftpClient.SftpConnectionInfo,
+        initialConnectionInfo: SftpConnectionInfo,
+        initialClientInfo: SftpClient.SftpConnectionInfo,
         supportedTypes: Set<MediaType>,
-        sizeFilter: SizeFilter?
+        sizeFilter: SizeFilter?,
+        scanSubdirectories: Boolean,
+        showHiddenFiles: Boolean,
     ): List<MediaFile> {
-        // List files in remote path (throttled to avoid network overload)
-        val resourceKey = "sftp://${connectionInfo.host}:${connectionInfo.port}"
-        val filesResult = listWithWatchdog(connectionInfo.host) {
-            ConnectionThrottleManager.withThrottle(
-                protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
-                resourceKey = resourceKey,
-                highPriority = false
-            ) {
-                sftpClient.listFiles(clientInfo, connectionInfo.remotePath)
+        // List files in remote path (throttled to avoid network overload), retrying another endpoint if dead.
+        val attempt = listWithEndpointFallback(initialConnectionInfo, initialClientInfo) { info, client ->
+            val resourceKey = "sftp://${info.host}:${info.port}"
+            listWithWatchdog(info.host) {
+                ConnectionThrottleManager.withThrottle(
+                    protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
+                    resourceKey = resourceKey,
+                    highPriority = false
+                ) {
+                    sftpClient.listFiles(client, info.remotePath, recursive = scanSubdirectories)
+                }
             }
         }
+        val connectionInfo = attempt.connectionInfo
+        val clientInfo = attempt.clientInfo
+        val filesResult = attempt.result
         if (filesResult.isFailure) {
             val e = filesResult.exceptionOrNull() ?: IOException("Unknown SFTP error")
+            PinRefusedFinder.find(e)?.let { refused ->
+                Timber.w("Failed to list SFTP files (paged, PIN refused): ${refused.message}")
+                throw refused
+            }
             Timber.e("Failed to list SFTP files (paged): ${e.message}")
             throw IOException("SFTP error: ${e.message}", e)
         }
         val isAllFilesMode = supportedTypes.size >= 7
         return filesResult.getOrNull().orEmpty().mapNotNull { listing ->
             val fileName = listing.path.substringAfterLast('/')
+            val hidden = !showHiddenFiles && fileName.startsWith(".")
             val mediaType = MediaTypeUtils.getMediaTypeForAllFiles(fileName, isAllFilesMode)
             // listFiles in recursive mode already excludes directories; the check is a guard.
-            if (listing.isDirectory || mediaType == null || mediaType !in supportedTypes) {
+            val ignored = listing.isDirectory || TrashFolderContract.matchesTrashSegment(fileName) || hidden
+            if (ignored || mediaType == null || mediaType !in supportedTypes) {
                 null
             } else {
                 toPagedMediaFile(connectionInfo, clientInfo, listing, mediaType, sizeFilter)
@@ -377,7 +415,7 @@ class SftpMediaScanner @Inject constructor(
         try {
             // A count asked right beside a listing of the same folder is answered from that listing.
             // A page of exactly COUNT_LIMIT files means there are likely more (shown as ">1000").
-            takeEmptiedScanCount(path, supportedTypes, sizeFilter, scanSubdirectories) ?: scanPage(
+            takeEmptiedScanCount(path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles) ?: scanPage(
                 path, supportedTypes, sizeFilter, offset = 0, limit = COUNT_LIMIT, credentialsId,
                 scanSubdirectories, showHiddenFiles, reuseMaxAgeMs = COUNT_REUSE_MAX_AGE_MS
             ).files.size
@@ -398,22 +436,27 @@ class SftpMediaScanner @Inject constructor(
         path: String,
         supportedTypes: Set<MediaType>,
         sizeFilter: SizeFilter?,
-        scanSubdirectories: Boolean
+        scanSubdirectories: Boolean,
+        showHiddenFiles: Boolean,
     ): Int? {
         val remembered = emptiedBySize.get() ?: return null
         val answers = (sizeFilter == null || sizeFilter == UNBOUNDED_SIZE) &&
-            remembered.first == countKey(path, supportedTypes, scanSubdirectories)
+            remembered.first == countKey(path, supportedTypes, scanSubdirectories, showHiddenFiles)
         return if (answers && emptiedBySize.compareAndSet(remembered, null)) remembered.second else null
     }
 
-    // Hidden-file visibility is fixed in the key: a count request does not carry the choice the scan applied.
-    private fun countKey(path: String, supportedTypes: Set<MediaType>, scanSubdirectories: Boolean) =
+    private fun countKey(
+        path: String,
+        supportedTypes: Set<MediaType>,
+        scanSubdirectories: Boolean,
+        showHiddenFiles: Boolean,
+    ) =
         CloudListingPageCache.Key(
             path,
             supportedTypes,
             sizeFilter = null,
             scanSubdirectories = scanSubdirectories,
-            showHiddenFiles = false
+            showHiddenFiles = showHiddenFiles,
         )
 
     override suspend fun listDirectoryContents(
@@ -423,36 +466,43 @@ class SftpMediaScanner @Inject constructor(
         credentialsId: String?,
         showHiddenFiles: Boolean
     ): List<MediaFile> = withContext(Dispatchers.IO) {
+        emptiedBySize.set(null)
         try {
-            val connectionInfo = parseSftpPath(path, credentialsId) ?: run {
+            val initialConnectionInfo = parseSftpPath(path, credentialsId) ?: run {
                 Timber.w("Invalid SFTP path format: $path")
                 return@withContext emptyList()
             }
 
-            val clientInfo = SftpClient.SftpConnectionInfo(
-                host = connectionInfo.host,
-                port = connectionInfo.port,
-                username = connectionInfo.username,
-                password = connectionInfo.password,
-                privateKey = connectionInfo.privateKey,
-                passphrase = connectionInfo.password.ifEmpty { null }
+            val initialClientInfo = SftpClient.SftpConnectionInfo(
+                host = initialConnectionInfo.host,
+                port = initialConnectionInfo.port,
+                username = initialConnectionInfo.username,
+                password = initialConnectionInfo.password,
+                privateKey = initialConnectionInfo.privateKey,
+                passphrase = initialConnectionInfo.password.ifEmpty { null }
             )
 
-            // List files in remote path (throttled to avoid network overload)
-            val resourceKey = "sftp://${connectionInfo.host}:${connectionInfo.port}"
-            val filesResult = ConnectionThrottleManager.withThrottle(
-                protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
-                resourceKey = resourceKey,
-                highPriority = false
-            ) {
-                // includeDirectories=true so directory entries appear in the listing for the browse UI
-                sftpClient.listFiles(
-                    clientInfo,
-                    connectionInfo.remotePath,
-                    recursive = false,
-                    includeDirectories = true
-                )
+            // List files in remote path (throttled to avoid network overload), retrying another endpoint if dead.
+            val attempt = listWithEndpointFallback(initialConnectionInfo, initialClientInfo) { info, client ->
+                val key = "sftp://${info.host}:${info.port}"
+                ConnectionThrottleManager.withThrottle(
+                    protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
+                    resourceKey = key,
+                    highPriority = false
+                ) {
+                    // includeDirectories=true so directory entries appear in the listing for the browse UI
+                    sftpClient.listFiles(
+                        client,
+                        info.remotePath,
+                        recursive = false,
+                        includeDirectories = true
+                    )
+                }
             }
+            val connectionInfo = attempt.connectionInfo
+            val clientInfo = attempt.clientInfo
+            val resourceKey = "sftp://${connectionInfo.host}:${connectionInfo.port}"
+            val filesResult = attempt.result
 
             if (filesResult.isFailure) {
                 val e = filesResult.exceptionOrNull() ?: IOException("Unknown SFTP error")
@@ -463,9 +513,11 @@ class SftpMediaScanner @Inject constructor(
             val isAllFilesMode = supportedTypes.size >= 7
             val listings = filesResult.getOrNull().orEmpty()
             val childCounts = countChildrenConcurrently(listings, showHiddenFiles, resourceKey) { dirPath ->
-                sftpClient.listFiles(clientInfo, dirPath, recursive = false)
+                sftpClient.listFiles(clientInfo, dirPath, recursive = false, includeDirectories = true)
             }
-            listings.mapNotNull { listing ->
+            var regularFileCount = 0
+            var sizeRejectedCount = 0
+            val result = listings.mapNotNull { listing ->
                 val fileName = listing.path.substringAfterLast('/')
 
                 // Skip hidden files if not requested
@@ -503,6 +555,7 @@ class SftpMediaScanner @Inject constructor(
                     val mediaType = MediaTypeUtils.getMediaTypeForAllFiles(fileName, isAllFilesMode)
                     if (mediaType != null && supportedTypes.contains(mediaType)) {
                         if (sizeFilter == null || MediaTypeUtils.isFileSizeInRange(listing.size, mediaType, sizeFilter)) {
+                            regularFileCount++
                             val fullPath = "sftp://${connectionInfo.host}:${connectionInfo.port}${listing.path}"
                             val safeFields = MediaFileIntegrity.sanitize(
                                 name = fileName,
@@ -520,6 +573,7 @@ class SftpMediaScanner @Inject constructor(
                                 metadataState = safeFields.metadataState
                             )
                         } else {
+                            sizeRejectedCount++
                             null
                         }
                     } else {
@@ -531,6 +585,13 @@ class SftpMediaScanner @Inject constructor(
                 compareBy<MediaFile> { !it.isDirectory }
                     .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
             )
+            if (sizeFilter != null && regularFileCount == 0) {
+                emptiedBySize.set(
+                    countKey(path, supportedTypes, scanSubdirectories = false, showHiddenFiles = showHiddenFiles) to
+                        sizeRejectedCount
+                )
+            }
+            result
         } catch (e: CancellationException) {
             Timber.d("SFTP directory listing cancelled for path: $path")
             throw e
@@ -604,6 +665,8 @@ class SftpMediaScanner @Inject constructor(
             SftpConnectionInfo(
                 host = host,
                 port = port,
+                rawHost = rawHost,
+                rawPort = rawPort,
                 username = credentials.username,
                 password = credentials.password,
                 privateKey = credentials.decryptedSshPrivateKey,
@@ -614,37 +677,6 @@ class SftpMediaScanner @Inject constructor(
             Timber.e(e, "Error parsing SFTP path: $path")
             null
         }
-    }
-
-    /**
-     * Child counts of the subdirectories the listing will show, keyed by remote path. One listing
-     * per subdirectory is inherent to the count; running them concurrently keeps a wide folder from
-     * paying every round trip in sequence, and the throttle still bounds the parallelism.
-     */
-    private suspend fun countChildrenConcurrently(
-        listings: List<SftpFileListing>,
-        showHiddenFiles: Boolean,
-        resourceKey: String,
-        list: suspend (String) -> Result<List<SftpFileListing>>
-    ): Map<String, Int> = coroutineScope {
-        listings
-            .filter { entry ->
-                val name = entry.path.substringAfterLast('/')
-                entry.isDirectory && (showHiddenFiles || !name.startsWith(".")) &&
-                    !TrashFolderContract.matchesTrashSegment(name)
-            }
-            .map { entry ->
-                async {
-                    val result = ConnectionThrottleManager.withThrottle(
-                        protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
-                        resourceKey = resourceKey,
-                        highPriority = false
-                    ) { list(entry.path) }
-                    entry.path to (result.getOrNull()?.size ?: 0)
-                }
-            }
-            .awaitAll()
-            .toMap()
     }
 
     /**
@@ -683,14 +715,29 @@ class SftpMediaScanner @Inject constructor(
         }
     }
 
-    private data class SftpConnectionInfo(
-        val host: String,
-        val port: Int,
-        val username: String,
-        val password: String,
-        val privateKey: String?,
-        val remotePath: String
-    )
+    private suspend fun listWithEndpointFallback(
+        initialInfo: SftpConnectionInfo,
+        initialClientInfo: SftpClient.SftpConnectionInfo,
+        list: suspend (SftpConnectionInfo, SftpClient.SftpConnectionInfo) -> Result<List<SftpFileListing>>,
+    ): ListingAttempt {
+        val firstResult = list(initialInfo, initialClientInfo)
+        val failure = firstResult.exceptionOrNull()
+        return if (failure == null || !isRetryableEndpointFailure(failure)) {
+            ListingAttempt(initialInfo, initialClientInfo, firstResult)
+        } else {
+            val failed = HostPort(initialInfo.host, initialInfo.port)
+            val fallback = endpointResolver.resolveAfterFailure(initialInfo.rawHost, initialInfo.rawPort, failed)
+            if (fallback == null || fallback == failed) {
+                val annotated = endpointResolver.annotateFailure(initialInfo.host, initialInfo.port, failure)
+                val finalResult = if (annotated === failure) firstResult else Result.failure(annotated)
+                ListingAttempt(initialInfo, initialClientInfo, finalResult)
+            } else {
+                val retryInfo = initialInfo.copy(host = fallback.host, port = fallback.port)
+                val retryClientInfo = initialClientInfo.copy(host = fallback.host, port = fallback.port)
+                ListingAttempt(retryInfo, retryClientInfo, list(retryInfo, retryClientInfo))
+            }
+        }
+    }
 
     private companion object {
         // Above the 30 s JSch SO_TIMEOUT and the ~30 s keep-alive window so cleaner library-level
@@ -710,3 +757,57 @@ class SftpMediaScanner @Inject constructor(
         )
     }
 }
+
+private suspend fun countChildrenConcurrently(
+    listings: List<SftpFileListing>,
+    showHiddenFiles: Boolean,
+    resourceKey: String,
+    list: suspend (String) -> Result<List<SftpFileListing>>
+): Map<String, Int> = coroutineScope {
+    listings
+        .filter { entry ->
+            val name = entry.path.substringAfterLast('/')
+            entry.isDirectory && (showHiddenFiles || !name.startsWith(".")) &&
+                !TrashFolderContract.matchesTrashSegment(name)
+        }
+        .map { entry ->
+            async {
+                val result = ConnectionThrottleManager.withThrottle(
+                    protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
+                    resourceKey = resourceKey,
+                    highPriority = false
+                ) { list(entry.path) }
+                val count = result.getOrNull().orEmpty().count { child ->
+                    val childName = child.path.substringAfterLast('/')
+                    (showHiddenFiles || !childName.startsWith(".")) &&
+                        !TrashFolderContract.matchesTrashSegment(childName)
+                }
+                entry.path to count
+            }
+        }
+        .awaitAll()
+        .toMap()
+}
+
+private fun isRetryableEndpointFailure(failure: Throwable): Boolean {
+    val classified = NetworkErrorClassifier.classifySilently(failure)
+    return classified is NetworkTimeoutException ||
+        (classified is NetworkConnectionLostException && classified !is WifiRequiredException)
+}
+
+private data class ListingAttempt(
+    val connectionInfo: SftpConnectionInfo,
+    val clientInfo: SftpClient.SftpConnectionInfo,
+    val result: Result<List<SftpFileListing>>,
+)
+
+private data class SftpConnectionInfo(
+    val host: String,
+    val port: Int,
+    val rawHost: String,
+    val rawPort: Int,
+    val username: String,
+    val password: String,
+    val privateKey: String?,
+    val remotePath: String
+)

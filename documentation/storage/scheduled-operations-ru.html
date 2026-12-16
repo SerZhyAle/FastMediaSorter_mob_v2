@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.11.10 13:24</div>
+<div class="doc-stamp">26.12.16 15:21</div>
     <a class="doc-skip-link" href="#main-content">Перейти к содержимому</a>
 
     <!-- Header Chrome -->
@@ -439,6 +439,7 @@ layout: null
                         <p>На экран <strong>Запланированные операции с файлами</strong> ведут несколько удобных путей:</p>
                         <ul><li><span class="doc-menu-path"><span class="doc-menu-path-item">Настройки</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Управление</span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Запланированные операции с файлами</span></span> - «Управление операциями и журнал запусков».</li><li>Меню встроенных программ и панель быстрого доступа, где модуль расписания находится среди остальных <span class="doc-link-term" data-term="program">программ</span>.</li><li><span class="doc-link-term" data-term="widget">Виджет</span> <strong>Запланированные операции</strong> на домашнем экране Android.</li><li>В <span class="doc-link-term" data-term="file-browser">файловом браузере</span>: верхнее <span class="doc-menu-path"><span class="doc-menu-path-item"><span class="doc-link-term" data-term="three-dots-menu">меню с тремя точками</span></span><span class="doc-menu-path-sep">→</span><span class="doc-menu-path-item">Автоматизация..</span></span> - экран откроется с уже подставленной текущей папкой в качестве источника.</li></ul>
                         <p>Вверху экрана переключатель <strong>Использовать операции по расписанию</strong> («Копирование, перемещение, удаление в фоне») активирует или полностью отключает всю службу.</p>
+                        <p>Разобрать папку вперемешку проще с <strong>правилами автосортировки</strong> (на этом экране, а также в меню папки и в программах). Начните с шаблона - <strong>Сортировать по типу медиа</strong>, <strong>Сортировать фото по году и месяцу</strong>, <strong>Отделить скриншоты</strong> - или задайте свои правила по типу, имени, размеру или возрасту файла: переместить или скопировать в папку. <strong>Просмотр и запуск</strong> заранее показывает, что произойдёт, позволяет исключить отдельные файлы и потом всё отменить; к уже занятому имени добавляется номер. <strong>Расписание..</strong> запускает правила по таймеру, а в резервную копию настроек они тоже входят.</p>
                         <figure class="doc-figure" data-shot-id="storage.scheduled-ops-screen">
                             <img src="../assets/images/storage/scheduled-ops-screen.png" alt="Экран «Запланированные операции с файлами» с главным тумблером, двумя операциями в списке и кнопкой «Добавить»" class="doc-screenshot" loading="lazy" />
                             <figcaption>Экран управления запланированными операциями с файлами.</figcaption>
@@ -472,14 +473,10 @@ layout: null
                     <div class="doc-step-body">
                         <ul><li><strong>Типы файлов</strong> - <strong>Все файлы (вкл. немедиа)</strong>, <strong>Изображения (вкл. GIF)</strong>, <strong>Аудио</strong>, <strong>Видео</strong> или <strong>Документы (PDF, EPUB, текст, Office)</strong>. Выбор «Все файлы» автоматически снимает остальные флажки. Как минимум один пункт должен быть активен.</li><li><strong>Временной фильтр</strong> - <strong>Все</strong>, <strong>Новые с прошлого запуска</strong>, <strong>Новые за последний час</strong> или <strong>Новые за последние сутки</strong>. Вариант <strong>Новые с прошлого запуска</strong> идеально подходит для сценария «копировать только то, что появилось со вчерашнего дня».</li><li><strong>Время начала</strong> - время первого запуска задачи.</li><li><strong>Повторять каждые</strong> - периодичность повтора в часах и минутах (исходный интервал см. в <a href="../../docs/SETTINGS_REFERENCE-ru.html" class="doc-link">справочнике настроек</a>). Минимальный интервал составляет 15 минут; нулевой интервал автоматически корректируется на 1 час.</li></ul>
                         <p>Ниже строка <strong>Следующий запуск:</strong> динамически показывает точное расчетное время следующего срабатывания.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.scheduled-operations-which-files"
-                             data-device-profile="phone"
-                             data-screen-state="storage-scheduled-operations-which-files"
-                             data-alt="Экран Fast Media Sorter & Organizer: Выбор типов файлов и расписания"
-                             data-caption="Выбор типов файлов и расписания."
-                             data-title="Скриншот: Выбор типов файлов и расписания"
-                             data-desc="Интерфейс приложения для шага: Выбор типов файлов и расписания (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.scheduled-operations-which-files">
+                            <img src="../assets/images/storage/scheduled-operations-which-files.png" alt="Экран Fast Media Sorter & Organizer: Выбор типов файлов и расписания" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Выбор типов файлов и расписания.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -492,14 +489,10 @@ layout: null
                     <div class="doc-step-body">
                         <ul><li><strong>Перезаписывать существующие файлы</strong> - заменять одноимённые файлы в месте назначения (при выключенном тумблере такие файлы безопасно пропускаются).</li><li><strong>Отключить уведомления</strong> - выполнять фоновую работу бесшумно, без появления уведомлений в шторке.</li></ul>
                         <p>Нажмите <strong>Сохранить операцию</strong>. При первой настройке приложение может предложить <strong>Разрешить работу в фоновом режиме</strong>: «На некоторых устройствах система может останавливать фоновые службы. Для надёжной работы операций по расписанию разрешите приложению работу без оптимизации батареи». Нажмите <strong>Открыть настройки</strong> и выдайте разрешение, иначе система может «усыпить» задачу при выключенном экране.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.scheduled-operations-options-save"
-                             data-device-profile="phone"
-                             data-screen-state="storage-scheduled-operations-options-save"
-                             data-alt="Экран Fast Media Sorter & Organizer: Дополнительные параметры и сохранение"
-                             data-caption="Дополнительные параметры и сохранение."
-                             data-title="Скриншот: Дополнительные параметры и сохранение"
-                             data-desc="Интерфейс приложения для шага: Дополнительные параметры и сохранение (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.scheduled-operations-options-save">
+                            <img src="../assets/images/storage/scheduled-operations-options-save.png" alt="Экран Fast Media Sorter & Organizer: Дополнительные параметры и сохранение" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Дополнительные параметры и сохранение.</figcaption>
+                        </figure>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 Перемещение и удаление требуют доступа ко всем файлам

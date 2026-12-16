@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketCodec
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketFile
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketLimitException
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
@@ -46,21 +47,32 @@ class TicketOutboxStore @Inject constructor(
 
     /** Copy [draft] into a new packet folder; every attachment is streamed through SHA-256. */
     suspend fun stage(draft: TicketDraft): StagedTicketPacket {
+        val text = draft.text.trim()
+        val textBytes = if (text.isNotEmpty()) "$text\n".toByteArray(Charsets.UTF_8) else null
+        checkDraftLimits(textBytes, draft.attachments)
         val packetId = UUID.randomUUID().toString().replace("-", "")
         val folder = File(root, packetId).apply { mkdirs() }
         try {
             val files = mutableListOf<TicketPacketFile>()
-            val text = draft.text.trim()
-            if (text.isNotEmpty()) {
-                files += writeEntry(folder, TicketPacketManifest.TEXT_FILE_NAME, TEXT_MIME, TicketAttachmentRole.TEXT) {
-                    "$text\n".byteInputStream(Charsets.UTF_8)
-                }
+            var writtenBytes = 0L
+            if (textBytes != null) {
+                val written = writeEntry(
+                    folder,
+                    TicketPacketManifest.TEXT_FILE_NAME,
+                    TEXT_MIME,
+                    TicketAttachmentRole.TEXT,
+                    writtenBytes
+                ) { textBytes.inputStream() }
+                files += written
+                writtenBytes += written.size
             }
             draft.attachments.forEach { attachment ->
                 val name = uniqueName(safeName(attachment.displayName), files.map { it.name })
-                files += writeEntry(folder, name, attachment.mimeType, attachment.role) {
+                val written = writeEntry(folder, name, attachment.mimeType, attachment.role, writtenBytes) {
                     openAttachmentStream(attachment.uri, attachment.displayName)
                 }
+                files += written
+                writtenBytes += written.size
             }
             val sender = identity.current()
             val manifest = TicketPacketManifest(
@@ -80,7 +92,8 @@ class TicketOutboxStore @Inject constructor(
                 project = draft.project,
                 state = TicketOutboxState.QUEUED,
                 destination = draft.destination,
-                origin = draft.origin
+                origin = draft.origin,
+                exchangeAccountIdentity = draft.exchangeAccountIdentity,
             )
             writeState(folder, entry, files)
             File(folder, TicketPacketManifest.MANIFEST_FILE_NAME)
@@ -129,23 +142,75 @@ class TicketOutboxStore @Inject constructor(
     }
 
     /**
+     * S5555: returns the newest non-failed outbox entry matching [draft]'s destination, project,
+     * trimmed text, and attachment file names so the composer can warn before staging a duplicate.
+     */
+    fun findMatchingActive(draft: TicketDraft): TicketOutboxEntry? {
+        val draftText = draft.text.trim()
+        val draftAttachmentNames = expectedAttachmentNames(draft.attachments)
+        return list()
+            .asSequence()
+            .filter { packet ->
+                packet.entry.state != TicketOutboxState.FAILED &&
+                    packet.entry.destination == draft.destination &&
+                    packet.entry.project == draft.project
+            }
+            .firstOrNull { packet ->
+                readPacketText(packet.folder) == draftText &&
+                    packetAttachmentNames(packet) == draftAttachmentNames
+            }
+            ?.entry
+    }
+
+    private fun expectedAttachmentNames(attachments: List<TicketAttachmentSource>): List<String> {
+        val taken = mutableListOf<String>()
+        return attachments.map { attachment ->
+            uniqueName(safeName(attachment.displayName), taken).also { taken += it }
+        }
+    }
+
+    private fun packetAttachmentNames(packet: StagedTicketPacket): List<String> =
+        packet.manifest.files
+            .filterNot { it.name == TicketPacketManifest.TEXT_FILE_NAME }
+            .map { it.name }
+
+    private fun readPacketText(folder: File): String {
+        val textFile = File(folder, TicketPacketManifest.TEXT_FILE_NAME)
+        val manifestFile = File(folder, TicketPacketManifest.MANIFEST_FILE_NAME)
+        return when {
+            textFile.isFile -> textFile.readText(Charsets.UTF_8).trim()
+            manifestFile.isFile -> runCatching {
+                val manifestJson = JSONObject(manifestFile.readText(Charsets.UTF_8))
+                if (manifestJson.isNull(KEY_TEXT)) "" else manifestJson.optString(KEY_TEXT).trim()
+            }.getOrDefault("")
+            else -> ""
+        }
+    }
+
+    /**
      * S5090: clone a staged packet under a new packetId so the PC watcher treats it as a new arrival
      * instead of skipping it against `failed/` or `done/`. Old files remain untouched until the new
      * manifest is completely committed.
      */
-    suspend fun restage(packetId: String): StagedTicketPacket {
+    suspend fun restage(packetId: String, fallbackAccountIdentity: String? = null): StagedTicketPacket {
         val oldFolder = resolveValidPacketFolder(packetId)
         val manifestJson = JSONObject(File(oldFolder, TicketPacketManifest.MANIFEST_FILE_NAME).readText(Charsets.UTF_8))
         val oldState = JSONObject(File(oldFolder, STATE_FILE).readText(Charsets.UTF_8))
         val oldEntry = entryOf(packetId, oldState)
         val fileSpecs = readManifestFileSpecs(manifestJson)
         verifyOldPayloadsPresent(oldFolder, fileSpecs)
+        checkRestageLimits(oldFolder, fileSpecs)
         val newPacketId = UUID.randomUUID().toString().replace("-", "")
         val newFolder = File(root, newPacketId).apply { mkdirs() }
         try {
+            var writtenBytes = 0L
             val files = fileSpecs.map { spec ->
                 val source = File(oldFolder, spec.name)
-                writeEntry(newFolder, spec.name, spec.mimeType, spec.role) { source.inputStream() }
+                val written = writeEntry(newFolder, spec.name, spec.mimeType, spec.role, writtenBytes) {
+                    source.inputStream()
+                }
+                writtenBytes += written.size
+                written
             }
             val sender = identity.current()
             val newManifest = TicketPacketManifest(
@@ -159,12 +224,18 @@ class TicketOutboxStore @Inject constructor(
                 projects = readOptionalProjects(manifestJson),
                 text = readOptionalText(manifestJson)
             )
+            val boundAccount = if (oldEntry.destination == TicketDestination.ExchangeDirect) {
+                oldEntry.exchangeAccountIdentity ?: fallbackAccountIdentity
+            } else {
+                null
+            }
             val newEntry = oldEntry.copy(
                 packetId = newPacketId,
                 createdAtEpochMs = newManifest.createdAtEpochMs,
                 state = TicketOutboxState.QUEUED,
                 tickets = emptyList(),
-                failure = null
+                failure = null,
+                exchangeAccountIdentity = boundAccount,
             )
             writeState(newFolder, newEntry, files)
             File(newFolder, TicketPacketManifest.MANIFEST_FILE_NAME)
@@ -192,6 +263,43 @@ class TicketOutboxStore @Inject constructor(
                 throw IOException("staged file ${spec.name} is no longer on this device")
             }
         }
+    }
+
+    private fun checkDraftLimits(textBytes: ByteArray?, attachments: List<TicketAttachmentSource>) {
+        val fileCount = (if (textBytes != null) 1 else 0) + attachments.size
+        if (fileCount > TicketPacketManifest.MAX_FILES) {
+            throw TicketPacketLimitException.TooManyFiles(fileCount, TicketPacketManifest.MAX_FILES)
+        }
+        var knownBytes = textBytes?.size?.toLong() ?: 0L
+        attachments.forEach { attachment ->
+            val size = attachment.sizeBytes ?: resolveAttachmentSize(attachment.uri)
+            if (size != null && size > 0L) knownBytes += size
+        }
+        if (knownBytes > TicketPacketManifest.MAX_TOTAL_BYTES) {
+            throw TicketPacketLimitException.TooLarge(knownBytes, TicketPacketManifest.MAX_TOTAL_BYTES)
+        }
+    }
+
+    private fun checkRestageLimits(oldFolder: File, fileSpecs: List<RestageFileSpec>) {
+        if (fileSpecs.size > TicketPacketManifest.MAX_FILES) {
+            throw TicketPacketLimitException.TooManyFiles(fileSpecs.size, TicketPacketManifest.MAX_FILES)
+        }
+        val totalBytes = fileSpecs.sumOf { File(oldFolder, it.name).length() }
+        if (totalBytes > TicketPacketManifest.MAX_TOTAL_BYTES) {
+            throw TicketPacketLimitException.TooLarge(totalBytes, TicketPacketManifest.MAX_TOTAL_BYTES)
+        }
+    }
+
+    private fun resolveAttachmentSize(uriString: String): Long? {
+        val uri = Uri.parse(uriString)
+        if (uri.scheme == FILE_SCHEME) {
+            return uri.path?.let(::File)?.takeIf(File::isFile)?.length()
+        }
+        return runCatching {
+            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+        }.onFailure { Timber.d("Ticket attachment size unavailable: ${it.javaClass.simpleName}") }
+            .getOrNull()
+            ?.takeIf { it >= 0L }
     }
 
     private fun openAttachmentStream(uriString: String, displayName: String): InputStream {
@@ -319,7 +427,8 @@ class TicketOutboxStore @Inject constructor(
             failure = state.optString(KEY_FAILURE).ifEmpty { null },
             destination = destinationOf(state),
             origin = runCatching { TicketOrigin.valueOf(state.optString(KEY_ORIGIN)) }
-                .getOrDefault(TicketOrigin.FEEDBACK)
+                .getOrDefault(TicketOrigin.FEEDBACK),
+            exchangeAccountIdentity = state.optString(KEY_EXCHANGE_ACCOUNT).ifEmpty { null },
         )
     }
 
@@ -351,7 +460,12 @@ class TicketOutboxStore @Inject constructor(
         // A Drive packet carries no destination key at all, as an S4554 packet never did, and reads back as Drive.
         when (val destination = entry.destination) {
             is TicketDestination.Folder -> json.put(KEY_INBOX_RESOURCE, destination.resourceId)
-            TicketDestination.ExchangeDirect -> json.put(KEY_DESTINATION, DESTINATION_EXCHANGE_DIRECT)
+            TicketDestination.ExchangeDirect -> {
+                json.put(KEY_DESTINATION, DESTINATION_EXCHANGE_DIRECT)
+                if (!entry.exchangeAccountIdentity.isNullOrBlank()) {
+                    json.put(KEY_EXCHANGE_ACCOUNT, entry.exchangeAccountIdentity)
+                }
+            }
             TicketDestination.Drive -> Unit
         }
         // Only the composer's packets carry the key, so a feedback packet's state stays byte-identical.
@@ -378,6 +492,7 @@ class TicketOutboxStore @Inject constructor(
         name: String,
         mimeType: String,
         role: TicketAttachmentRole,
+        alreadyWrittenBytes: Long,
         open: () -> InputStream
     ): TicketPacketFile {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -389,6 +504,10 @@ class TicketOutboxStore @Inject constructor(
                 while (true) {
                     val read = input.read(buffer)
                     if (read < 0) break
+                    val nextTotal = alreadyWrittenBytes + size + read
+                    if (nextTotal > TicketPacketManifest.MAX_TOTAL_BYTES) {
+                        throw TicketPacketLimitException.TooLarge(nextTotal, TicketPacketManifest.MAX_TOTAL_BYTES)
+                    }
                     digest.update(buffer, 0, read)
                     output.write(buffer, 0, read)
                     size += read
@@ -417,8 +536,54 @@ class TicketOutboxStore @Inject constructor(
         text.lineSequence().firstOrNull { it.isNotBlank() }?.take(MAX_TITLE_CHARS)
             ?: files.firstOrNull()?.name.orEmpty()
 
+    /** S5554: remembers the composer's last chosen destination across opens without touching outbox packets. */
+    fun readLastDestination(): TicketDestination? {
+        val file = File(context.filesDir, LAST_DESTINATION_FILE)
+        if (!file.isFile) return null
+        return try {
+            val json = JSONObject(file.readText(Charsets.UTF_8))
+            when (json.optString(KEY_DESTINATION)) {
+                DESTINATION_DRIVE -> TicketDestination.Drive
+                DESTINATION_EXCHANGE_DIRECT -> TicketDestination.ExchangeDirect
+                DESTINATION_FOLDER ->
+                    if (json.has(KEY_INBOX_RESOURCE)) {
+                        TicketDestination.Folder(json.getLong(KEY_INBOX_RESOURCE))
+                    } else {
+                        null
+                    }
+                else -> null
+            }
+        } catch (error: IOException) {
+            Timber.w(error, "Could not read saved ticket destination")
+            null
+        } catch (error: org.json.JSONException) {
+            Timber.w(error, "Could not parse saved ticket destination")
+            null
+        }
+    }
+
+    /** S5554: persists the composer's chosen destination atomically outside `ticket_outbox/`. */
+    fun writeLastDestination(destination: TicketDestination) {
+        val json = JSONObject()
+        when (destination) {
+            TicketDestination.Drive -> json.put(KEY_DESTINATION, DESTINATION_DRIVE)
+            TicketDestination.ExchangeDirect -> json.put(KEY_DESTINATION, DESTINATION_EXCHANGE_DIRECT)
+            is TicketDestination.Folder -> {
+                json.put(KEY_DESTINATION, DESTINATION_FOLDER)
+                json.put(KEY_INBOX_RESOURCE, destination.resourceId)
+            }
+        }
+        context.filesDir.mkdirs()
+        val temp = File(context.filesDir, "$LAST_DESTINATION_FILE.tmp")
+        temp.writeText(json.toString(), Charsets.UTF_8)
+        val target = File(context.filesDir, LAST_DESTINATION_FILE)
+        if (target.exists()) target.delete()
+        if (!temp.renameTo(target)) throw IOException("cannot write saved ticket destination")
+    }
+
     companion object {
         const val ROOT_DIR = "ticket_outbox"
+        private const val LAST_DESTINATION_FILE = "ticket_composer_destination.json"
         private const val STATE_FILE = "state.json"
         private const val KEY_CREATED = "createdAtEpochMs"
         private const val KEY_TITLE = "title"
@@ -430,8 +595,11 @@ class TicketOutboxStore @Inject constructor(
         private const val KEY_FILES = "files"
         private const val KEY_INBOX_RESOURCE = "inboxResourceId"
         private const val KEY_DESTINATION = "destination"
+        private const val DESTINATION_DRIVE = "drive"
+        private const val DESTINATION_FOLDER = "folder"
         private const val DESTINATION_EXCHANGE_DIRECT = "exchange-direct"
         private const val KEY_ORIGIN = "origin"
+        private const val KEY_EXCHANGE_ACCOUNT = "exchangeAccountIdentity"
         private const val KEY_NAME = "name"
         private const val KEY_MIME_TYPE = "mimeType"
         private const val KEY_ROLE = "role"

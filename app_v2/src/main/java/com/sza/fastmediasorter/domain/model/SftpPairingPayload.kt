@@ -60,8 +60,12 @@ data class SftpPairingPayload(
         fun isPairingPayload(raw: String): Boolean =
             raw.trim().let { it.startsWith(PREFIX) || it.startsWith(PREFIX_V2) }
 
-        /** Null for anything that is not a complete, well-formed pairing code. */
-        fun decode(raw: String): SftpPairingPayload? {
+        /**
+         * Null for anything that is not a complete, well-formed pairing code. [allowEmptyHosts] is for
+         * exchange directory `access.descriptor` records (DEVICE-EXCHANGE 6.2 item O), where the record
+         * itself names the tunnel to the device and resource even when `h=` is empty.
+         */
+        fun decode(raw: String, allowEmptyHosts: Boolean = false): SftpPairingPayload? {
             val trimmed = raw.trim()
             val prefix = listOf(PREFIX, PREFIX_V2).firstOrNull(trimmed::startsWith) ?: return null
             val fields = trimmed.removePrefix(prefix).split(FIELD_SEPARATOR).mapNotNull { field ->
@@ -70,26 +74,32 @@ data class SftpPairingPayload(
             }.toMap()
             val direct = decodeDirect(fields)
             // The v1 reading never changes (contract section 8), so a v1 code ignores the v2 keys.
-            return when {
+            val payload = when {
                 direct == null -> null
                 prefix == PREFIX -> direct
                 else -> decodeAnywhere(direct, fields)
             }
+            return payload?.takeIf { it.isComplete(allowEmptyHosts) }
         }
 
         private fun decodeDirect(fields: Map<String, String>): SftpPairingPayload? {
-            val hosts = fields[KEY_HOSTS].orEmpty().split(HOST_SEPARATOR).map { it.urlDecodedOrNull() }
+            val rawHosts = fields[KEY_HOSTS] ?: return null
+            val decodedHosts = if (rawHosts.isEmpty()) {
+                emptyList()
+            } else {
+                rawHosts.split(HOST_SEPARATOR).map { it.urlDecodedOrNull() }
+            }
             val password = fields[KEY_PASSWORD]?.urlDecodedOrNull()
-            // A malformed percent sequence means the code was damaged or is not ours.
-            val damaged = null in hosts || (fields[KEY_PASSWORD] != null && password == null)
-            val payload = SftpPairingPayload(
-                hosts = hosts.filterNotNull().filter(String::isNotBlank),
+            // A malformed percent sequence or an empty element inside a non-empty host list means damaged.
+            val damaged = decodedHosts.any { it.isNullOrBlank() } ||
+                (fields[KEY_PASSWORD] != null && password == null)
+            return SftpPairingPayload(
+                hosts = decodedHosts.filterNotNull(),
                 port = fields[KEY_PORT]?.toIntOrNull() ?: 0,
                 username = fields[KEY_USER]?.urlDecodedOrNull().orEmpty(),
                 password = password,
                 hostKeyFingerprint = fields[KEY_FINGERPRINT]?.urlDecodedOrNull().orEmpty(),
-            )
-            return payload.takeIf { !damaged && it.isComplete() }
+            ).takeUnless { damaged }
         }
 
         // The exchange endpoint and the share id only make sense together: one without the other
@@ -107,9 +117,11 @@ data class SftpPairingPayload(
                 .takeIf { valid }
         }
 
-        private fun SftpPairingPayload.isComplete(): Boolean =
-            hosts.isNotEmpty() && port in 1..MAX_PORT && username.isNotBlank() &&
+        private fun SftpPairingPayload.isComplete(allowEmptyHosts: Boolean): Boolean {
+            val hostsOk = hosts.isNotEmpty() || allowEmptyHosts || isAnywhere
+            return hostsOk && port in 1..MAX_PORT && username.isNotBlank() &&
                 hostKeyFingerprint.startsWith(FINGERPRINT_PREFIX)
+        }
 
         /** `host:port`, an IPv6 literal in brackets (`[2001:db8::1]:443`). */
         fun isHostPort(value: String): Boolean {

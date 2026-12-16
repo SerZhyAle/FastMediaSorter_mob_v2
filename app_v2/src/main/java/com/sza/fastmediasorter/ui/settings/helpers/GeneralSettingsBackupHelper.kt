@@ -42,7 +42,15 @@ class GeneralSettingsBackupHelper(
     private val exportResourcesLauncher: ActivityResultLauncher<String>,
     private val importResourcesLauncher: ActivityResultLauncher<Array<String>>,
 ) {
-    fun setupBackupButtons() {
+    fun setupBackupButtons(googleDriveBackupAvailable: Boolean = true) {
+        if (!googleDriveBackupAvailable) {
+            (binding.flowSettingsBackup.parent as? View)?.visibility = View.GONE
+            binding.btnBackup.visibility = View.GONE
+            binding.btnRestore.visibility = View.GONE
+            binding.iconHelpBackupInfo.visibility = View.GONE
+            binding.layoutBackupInfo.visibility = View.GONE
+            return
+        }
         binding.btnBackup.setOnClickListener { backupViewModel.startBackup() }
         binding.btnRestore.setOnClickListener { backupViewModel.startRestore() }
         binding.iconHelpBackupInfo.setOnClickListener {

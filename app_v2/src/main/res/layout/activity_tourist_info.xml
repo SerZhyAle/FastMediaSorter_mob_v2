@@ -350,6 +350,80 @@
                     android:text="@string/tourist_stopwatch_action_open_full"
                     tools:text="Open stopwatch" />
             </LinearLayout>
+            <!-- FMSAND-5665: save and list buttons of the Saved spot tile; hidden for every other tile. -->
+            <LinearLayout
+                
+android:id="@+id/layoutHeroWaypoints"
+                
+android:layout_width="match_parent"
+                
+android:layout_height="wrap_content"
+                
+android:layout_marginTop="@dimen/margin_small"
+                
+android:gravity="center"
+                
+android:orientation="horizontal"
+                
+android:visibility="gone"
+                
+tools:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    
+android:id="@+id/btnWaypointSave"
+                    
+style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+                    
+android:layout_width="wrap_content"
+                    
+android:layout_height="wrap_content"
+                    
+android:layout_marginEnd="@dimen/margin_small"
+                    
+android:focusable="true"
+                    
+app:icon="@drawable/ic_pin"
+                    
+android:text="@string/tourist_action_save_spot" />
+
+                <com.google.android.material.button.MaterialButton
+                    
+android:id="@+id/btnWaypointList"
+                    
+style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
+                    
+android:layout_width="wrap_content"
+                    
+android:layout_height="wrap_content"
+                    
+android:focusable="true"
+                    
+app:icon="@drawable/ic_pin_outline"
+                    
+android:text="@string/tourist_action_saved_spots" />
+            </LinearLayout>
+            <!-- FMSAND-5667: quick Lights shortcut on the focused Sun Time card during dusk/night (<30 min daylight). -->
+            <LinearLayout
+                android:id="@+id/layoutHeroSunLights"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:layout_marginBottom="@dimen/margin_small"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                tools:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSunLights"
+                    style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:focusable="true"
+                    app:icon="@drawable/ic_camera_flash_on"
+                    android:text="@string/tourist_action_lights" />
+            </LinearLayout>
             <TextView
                 android:id="@+id/tvHeroSecondaryDetail"
                 android:layout_width="match_parent"
@@ -371,6 +445,21 @@
         android:paddingStart="@dimen/margin_normal"
         android:paddingEnd="@dimen/margin_normal"
         android:paddingBottom="@dimen/margin_normal" />
+
+    <!-- FMSAND-5668: shown when at least one offered tile is hidden by user configuration. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnHiddenTilesFooter"
+        style="@style/Widget.FastMediaSorter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="@dimen/margin_normal"
+        android:focusable="true"
+        android:text="@string/tourist_customize_tiles_title"
+        android:visibility="gone"
+        app:icon="@drawable/ic_tune"
+        tools:text="10 tiles hidden - Customize"
+        tools:visibility="visible" />
     </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
@@ -388,7 +477,7 @@
             android:id="@+id/flowActionButtons"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:constraint_referenced_ids="btnOpenMap,btnShareLocation,btnResetTrip,btnSos"
+            app:constraint_referenced_ids="btnOpenMap,btnShareLocation,btnSaveSpot,btnResetTrip,btnHikeLog,btnSos"
             app:flow_wrapMode="chain"
             app:flow_horizontalStyle="packed"
             app:flow_horizontalBias="0.5"
@@ -416,12 +505,31 @@
             android:text="@string/tourist_action_share_location" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveSpot"
+            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            app:icon="@drawable/ic_pin"
+            android:text="@string/tourist_action_save_spot" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnResetTrip"
             style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:icon="@drawable/ic_restore_defaults"
             android:text="@string/tourist_action_reset_trip" />
+
+        <!-- FMSAND-5666: the Hike Log sits beside the reset that fills it. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHikeLog"
+            style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            app:icon="@drawable/ic_history"
+            android:text="@string/tourist_hike_action_log" />
 
         <!-- S3216: the distress signal, last in the column and the only filled button among the four -
              the other three act on a location and this one calls for help, so it must not read as one

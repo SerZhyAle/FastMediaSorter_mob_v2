@@ -59,6 +59,31 @@ class LauncherDesktopViewportWidthTest {
         assertEquals(0f, width, DELTA)
     }
 
+    @Test
+    fun `viewportContentHeightDp subtracts vertical padding and returns zero when unmeasured`() {
+        assertEquals(
+            0f,
+            LauncherDesktopGeometryManager.viewportContentHeightDp(null, verticalPaddingPx = 0, density = 2f),
+            DELTA,
+        )
+        assertEquals(
+            700f,
+            LauncherDesktopGeometryManager.viewportContentHeightDp(
+                measuredOuterHeightPx = 1440,
+                verticalPaddingPx = 40,
+                density = 2f,
+            ),
+            DELTA,
+        )
+    }
+
+    @Test
+    fun `wholeRowsForViewportDp counts only complete rows fitting inside the viewport`() {
+        assertEquals(0, LauncherGridGeometry.wholeRowsForViewportDp(0f, 64f))
+        assertEquals(10, LauncherGridGeometry.wholeRowsForViewportDp(690f, 64f))
+        assertEquals(1, LauncherGridGeometry.wholeRowsForViewportDp(30f, 64f))
+    }
+
     private companion object {
         const val DELTA = 0.01f
     }

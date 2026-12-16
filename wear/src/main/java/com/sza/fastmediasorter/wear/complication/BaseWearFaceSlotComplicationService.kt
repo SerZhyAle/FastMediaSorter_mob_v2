@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.wear.MainActivity
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.data.wear.WatchBatteryReportSender
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
+import com.sza.fastmediasorter.wear.domain.capability.offersTouristProgram
 import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSlots
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSystemItem
@@ -68,6 +69,10 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
     @Inject
     lateinit var watchBatteryReportSender: Lazy<WatchBatteryReportSender>
 
+    // Lazy: only a slot holding a hiking reading needs the barometer and the Tourist stores behind it.
+    @Inject
+    lateinit var hikingBuilder: Lazy<WearHikingComplicationDataBuilder>
+
     /** 1-based, as the face's slotId is. */
     protected abstract val slot: Int
 
@@ -97,7 +102,16 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
             is WearFaceSlotPlan.ScreenOff -> screenOffData(plan)
             is WearFaceSlotPlan.Battery -> batteryData(plan)
             is WearFaceSlotPlan.Date -> dateData()
+            // FMSAND-5669: the readings belong to Tourist, which the store edition withholds; a stored
+            // hiking choice there stays blank rather than open a program the build does not have.
+            is WearFaceSlotPlan.Hiking ->
+                if (capabilities.offersTouristProgram()) hikingData(plan) else NoDataComplicationData()
         }
+    }
+
+    private suspend fun hikingData(plan: WearFaceSlotPlan.Hiking): ComplicationData {
+        val builder = withContext(Dispatchers.IO) { hikingBuilder.get() }
+        return builder.build(plan.reading, tapRequestCode)
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
@@ -112,6 +126,7 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
             is WearFaceSlotPlan.ScreenOff -> plan.icon
             is WearFaceSlotPlan.Battery -> plan.icon
             WearFaceSlotPlan.Date -> null
+            is WearFaceSlotPlan.Hiking -> WearHikingReadingFormatter.iconOf(plan.reading)
         }
         return shortText(PREVIEW_TEXT, getString(R.string.app_name), icon, tapIntent = null)
     }

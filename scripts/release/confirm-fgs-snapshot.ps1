@@ -69,6 +69,7 @@ if ($Help) {
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($VersionCode -le 0) {
     Write-Host 'confirm-fgs-snapshot: COULD NOT VERIFY (-VersionCode is required)' -ForegroundColor Red
@@ -91,10 +92,10 @@ $featuresPending = Join-Path $releaseDir "$snapshotStem.pending.txt"
 $featuresConfirmed = Join-Path $releaseDir "$snapshotStem.txt"
 if (Test-Path -LiteralPath $featuresPending -PathType Leaf) {
     if (Test-Path -LiteralPath $featuresConfirmed -PathType Leaf) {
-        Remove-Item -LiteralPath $featuresPending -Force
+        Remove-FileDoItem -Path $featuresPending -Permanent
     }
     else {
-        Move-Item -LiteralPath $featuresPending -Destination $featuresConfirmed
+        Move-FileDoItem -Source $featuresPending -Destination $featuresConfirmed -Replace -Permanent
         Write-Host "confirm-fgs-snapshot: required-features snapshot confirmed -> $featuresConfirmed" -ForegroundColor Green
     }
 }
@@ -114,7 +115,7 @@ $hasPending = Test-Path -LiteralPath $pendingPath -PathType Leaf
 $hasConfirmed = Test-Path -LiteralPath $confirmedPath -PathType Leaf
 
 if ($hasConfirmed) {
-    if ($hasPending) { Remove-Item -LiteralPath $pendingPath -Force }
+    if ($hasPending) { Remove-FileDoItem -Path $pendingPath -Permanent }
     Write-Host "confirm-fgs-snapshot: PASS (versionCode $VersionCode already confirmed: $confirmedPath)" -ForegroundColor Green
     exit 0
 }
@@ -134,7 +135,7 @@ if ([long]$snap.versionCode -ne $VersionCode) {
     exit 2
 }
 
-Move-Item -LiteralPath $pendingPath -Destination $confirmedPath
+Move-FileDoItem -Source $pendingPath -Destination $confirmedPath -Replace -Permanent
 $typeList = if (@($snap.types).Count -gt 0) { @($snap.types) -join ', ' } else { '(none)' }
 Write-Host "confirm-fgs-snapshot: PASS (versionCode $VersionCode confirmed; types: $typeList -> $confirmedPath)" -ForegroundColor Green
 exit 0

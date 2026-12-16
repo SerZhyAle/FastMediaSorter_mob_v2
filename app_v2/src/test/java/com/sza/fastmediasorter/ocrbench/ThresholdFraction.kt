@@ -25,9 +25,9 @@ object ThresholdFraction {
         val widthPx: Int,
         val heightPx: Int,
         val medianLineHeight: Measured<Double>,
-        /** [OcrBlockFilter.MIN_BOX_WIDTH] over the median line height. */
+        /** [OcrBlockFilter.effectiveMinWidthPx] over the median line height. */
         val widthFraction: Measured<Double>,
-        /** [OcrBlockFilter.MIN_BOX_HEIGHT] over the median line height. */
+        /** [OcrBlockFilter.effectiveMinHeightPx] over the median line height. */
         val heightFraction: Measured<Double>,
     )
 
@@ -38,13 +38,14 @@ object ThresholdFraction {
             return SceneFraction(annotation.sceneId, annotation.widthPx, annotation.heightPx, absent, absent, absent)
         }
         val median = median(heights.map { it.toDouble() })
+        val medianFloat = median.toFloat()
         return SceneFraction(
             sceneId = annotation.sceneId,
             widthPx = annotation.widthPx,
             heightPx = annotation.heightPx,
             medianLineHeight = Measured.Value(median),
-            widthFraction = Measured.Value(OcrBlockFilter.MIN_BOX_WIDTH / median),
-            heightFraction = Measured.Value(OcrBlockFilter.MIN_BOX_HEIGHT / median),
+            widthFraction = Measured.Value(OcrBlockFilter.effectiveMinWidthPx(medianFloat) / median),
+            heightFraction = Measured.Value(OcrBlockFilter.effectiveMinHeightPx(medianFloat) / median),
         )
     }
 

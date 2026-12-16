@@ -276,9 +276,9 @@
     <string name="setting_mic_recording_destination_default_recordings">За замовчуванням: папка Recordings (Music на Android 11 і нижче)</string>
     <string name="setting_screen_recording_destination_default_movies">За замовчуванням: папка Movies</string>
     <string name="drive_channel_enabled_title">Файли через Google Drive</string>
-    <string name="drive_channel_enabled_subtitle">Надсилати й отримувати файли між своїми пристроями через ваш Google Drive і анонсувати їм ваші трансляції, без сервера обміну</string>
+    <string name="drive_channel_enabled_subtitle">Надсилати й отримувати файли, анонсувати трансляції та керувати своїми пристроями через ваш Google Drive, без сервера обміну</string>
     <string name="drive_channel_background_title">Перевіряти через Google Drive у фоні</string>
-    <string name="drive_channel_background_subtitle">Кожні 15 хвилин, щоб інші ваші пристрої могли відкрити спільні теки цього телефона, поки застосунок закрито</string>
+    <string name="drive_channel_background_subtitle">Кожні 15 хвилин, щоб інші ваші пристрої могли відкривати спільні теки цього телефона або надсилати команди, поки застосунок закрито</string>
     <string name="drive_channel_row_from">Від %1$s</string>
     <string name="drive_channel_row_for_device">Для %1$s</string>
     <string name="drive_channel_row_for_any">Для будь-якого мого пристрою</string>

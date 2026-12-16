@@ -111,7 +111,8 @@ class DataTransferDialogFragment : DialogFragment() {
         view.rowKindFavorites.isVisible = TransferDataKind.FAVORITES in kinds
         view.rowKindStreams.isVisible = TransferDataKind.PINNED_STREAMS in kinds
         view.rowKindResources.isVisible = TransferDataKind.RESOURCES in kinds
-        val driveOffered = TransferMedium.GOOGLE_DRIVE in menuManager.availableMedia()
+        val driveOffered = TransferMedium.GOOGLE_DRIVE in menuManager.availableMedia() &&
+            com.sza.fastmediasorter.core.util.GmsAvailabilityChecker.isPlayServicesPresent(requireContext())
         view.btnExportToDrive.isVisible = driveOffered
         view.btnImportFromDrive.isVisible = driveOffered
         // The focus chain must not point at a hidden view: with Drive gone the file buttons become

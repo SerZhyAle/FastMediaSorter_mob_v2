@@ -52,6 +52,7 @@ class DeviceExchangeAccountStoreTest {
             features = listOf("directory", "clipboard"),
             accountKind = "member",
             pinnedKey = KEY,
+            serverVersion = "26.12.14.1429",
         )
         store.put(full)
 

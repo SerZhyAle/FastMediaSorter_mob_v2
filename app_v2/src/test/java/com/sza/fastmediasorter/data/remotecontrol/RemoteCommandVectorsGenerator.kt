@@ -16,15 +16,18 @@ import com.sza.fastmediasorter.data.security.e2e.FixedRandom
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandAnswerManager
 import com.sza.fastmediasorter.domain.remotecontrol.DecideRemoteCommandUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
-import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentPrompter
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerVerbUpdate
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
@@ -40,22 +43,39 @@ internal class InMemoryRemoteControlRepository : RemoteControlRepository {
         listening.value = on
     }
 
-    override suspend fun grant(deviceId: String, deviceName: String) {
-        grants.value = grants.value + RemoteControllerGrant(deviceId, deviceName)
+    override suspend fun grant(deviceId: String, deviceName: String, transport: RemoteTransport) {
+        grants.value = grants.value + RemoteControllerGrant(deviceId, deviceName, transport = transport)
     }
 
-    override suspend fun revoke(deviceId: String) {
-        grants.value = grants.value.filterNot { it.deviceId == deviceId }
+    override suspend fun revoke(deviceId: String, transport: RemoteTransport) {
+        val key = RemoteControllerKey(deviceId, transport)
+        grants.value = grants.value.filterNot { it.key == key }
     }
 
-    override suspend fun setClassMode(deviceId: String, riskClass: RemoteRiskClass, mode: RemoteConsentMode?) {
-        grants.value = grants.value.map { grant ->
-            when {
-                grant.deviceId != deviceId -> grant
-                mode == null -> grant.copy(classes = grant.classes - riskClass)
-                else -> grant.copy(classes = grant.classes + (riskClass to mode))
-            }
+    override suspend fun revokeCarrier(transport: RemoteTransport) {
+        grants.value = grants.value.filterNot { it.transport == transport }
+    }
+
+    override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) {
+        val byKey = grants.value.associateBy(RemoteControllerGrant::key).toMutableMap()
+        updates.forEach { update ->
+            val updated = RemoteCommandGrantTable.applyVerbUpdates(
+                byKey[update.key],
+                update.deviceId,
+                update.deviceName,
+                update.changes,
+                emptyList(),
+                update.transport,
+            )
+            if (updated == null) byKey.remove(update.key) else byKey[update.key] = updated
         }
+        grants.value = byKey.values.toList()
+    }
+
+    override suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) {
+        val byKey = grants.value.associateBy(RemoteControllerGrant::key).toMutableMap()
+        snapshots.forEach { (key, snap) -> if (snap == null) byKey.remove(key) else byKey[key] = snap }
+        grants.value = byKey.values.toList()
     }
 
     override suspend fun findAnswered(controllerId: String, requestId: String) = ring["$controllerId/$requestId"]?.first

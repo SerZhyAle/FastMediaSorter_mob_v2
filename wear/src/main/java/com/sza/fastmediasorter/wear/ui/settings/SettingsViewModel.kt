@@ -8,8 +8,6 @@ import com.sza.fastmediasorter.wear.BuildConfig
 import com.sza.fastmediasorter.wear.data.wear.WatchSyncEvents
 import com.sza.fastmediasorter.wear.data.wear.WearLogReportClient
 import com.sza.fastmediasorter.wear.data.wear.WearLogReportOutcome
-import com.sza.fastmediasorter.wear.domain.capability.WearGeometryDefaults
-import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.model.PowerSavingTrigger
 import com.sza.fastmediasorter.wear.domain.model.VoiceNoteSendPolicy
 import com.sza.fastmediasorter.wear.domain.model.WearBackgroundMode
@@ -21,6 +19,8 @@ import com.sza.fastmediasorter.wear.domain.model.WearPortalLinks
 import com.sza.fastmediasorter.wear.domain.model.WearViewMode
 import com.sza.fastmediasorter.wear.domain.repository.WearOpenUrlOnPhoneRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
+import com.sza.fastmediasorter.wear.domain.repository.WearSettingsCapabilities
+import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTilePreset
 import com.sza.fastmediasorter.wear.domain.usecase.ObserveWearGeometryModeUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ReportWearSettingsUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.SetStreamsSectionEnabledUseCase
@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -69,6 +70,7 @@ private const val INDEX_GEOMETRY_MODE = 20
  * the dim-clock flow that sat at 21, so this index moved down with its list position.
  */
 private const val INDEX_FILEDO_OPERATIONS = 21
+private const val INDEX_TOURIST_DAY_HIKE_PRESET = 22
 
 /**
  * ViewModel for Settings screen.
@@ -83,9 +85,12 @@ class SettingsViewModel @Inject constructor(
     private val openUrlOnPhoneRepository: WearOpenUrlOnPhoneRepository,
     private val setStreamsSectionEnabled: SetStreamsSectionEnabledUseCase,
     private val observeGeometryMode: ObserveWearGeometryModeUseCase,
-    private val geometryDefaults: WearGeometryDefaults,
-    private val capabilities: WearRestrictedCapabilities
+    private val wearCapabilities: WearSettingsCapabilities,
 ) : ViewModel() {
+
+    private val geometryDefaults get() = wearCapabilities.geometryDefaults
+    private val capabilities get() = wearCapabilities.restricted
+    private val touristTileConfigRepository get() = wearCapabilities.touristTileConfig
 
     // S3362: build-time answers, so they are seeded once here rather than combined as a flow. Every
     // settings screen reads them from this one state, which is also the only state the four screens
@@ -96,7 +101,8 @@ class SettingsViewModel @Inject constructor(
             buildNumber = BuildConfig.VERSION_CODE.toString(),
             offersMediaAccess = capabilities.offersMediaAccess,
             offersVoiceRecording = capabilities.offersVoiceRecording,
-            offersContentTransfer = capabilities.offersContentTransfer
+            offersContentTransfer = capabilities.offersContentTransfer,
+            offersHealthFeatures = capabilities.offersHealthFeatures,
         )
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -117,6 +123,9 @@ class SettingsViewModel @Inject constructor(
     val phonePortalState: StateFlow<WearPortalLinkState> = _phonePortalState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            touristTileConfigRepository.ensureLoaded()
+        }
         loadSettings()
         observeSettingsErrors()
     }
@@ -177,7 +186,8 @@ class SettingsViewModel @Inject constructor(
         // S2773: the RESOLVED view, not the stored choice - the row has to show what the watch is laid
         // out with from the moment it is installed, and the stored choice is null until first touched.
         observeGeometryMode(),
-        preferencesRepository.fileDoOperationsEnabled
+        preferencesRepository.fileDoOperationsEnabled,
+        touristTileConfigRepository.config.map { it.activePreset == WearTouristTilePreset.DAY_HIKE },
     )
 
     private fun loadSettings() {
@@ -206,6 +216,7 @@ class SettingsViewModel @Inject constructor(
                 val colorScheme = values[INDEX_COLOR_SCHEME] as WearColorScheme
                 val geometryMode = values[INDEX_GEOMETRY_MODE] as WearGeometryMode
                 val fileDoOperations = values[INDEX_FILEDO_OPERATIONS] as Boolean
+                val touristDayHikePreset = values[INDEX_TOURIST_DAY_HIKE_PRESET] as Boolean
                 _uiState.value.copy(
                     backgroundMode = background,
                     colorScheme = colorScheme,
@@ -231,6 +242,7 @@ class SettingsViewModel @Inject constructor(
                     geometryMode = geometryMode,
                     offersGeometryModeSwitch = geometryDefaults.offersModeSwitch,
                     fileDoOperationsEnabled = fileDoOperations,
+                    touristDayHikePresetEnabled = touristDayHikePreset,
                     isLoading = false
                 )
             }.collect { combinedState ->
@@ -491,6 +503,18 @@ class SettingsViewModel @Inject constructor(
     fun setVoiceNoteSendPolicy(policy: VoiceNoteSendPolicy) {
         viewModelScope.launch {
             preferencesRepository.setVoiceNoteSendPolicy(policy)
+        }
+    }
+
+    /** FMSAND-5668: switches the watch Tourist dashboard between Day hike and All tiles. */
+    fun toggleTouristDayHikePreset() {
+        viewModelScope.launch {
+            val target = if (_uiState.value.touristDayHikePresetEnabled) {
+                WearTouristTilePreset.ALL_TILES
+            } else {
+                WearTouristTilePreset.DAY_HIKE
+            }
+            touristTileConfigRepository.setPreset(target)
         }
     }
 }

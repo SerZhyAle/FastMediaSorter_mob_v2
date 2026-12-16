@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.remotecontrol.controller
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandAnswerManager
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteArgKind
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
@@ -139,6 +140,47 @@ class RemoteManifestParserTest {
             RemoteCommandAnswer.STATUS_FAILED to RemoteSentCommand.REASON_TIMEOUT,
             SendRemoteCommandUseCase.recordOf(RemoteSendOutcome.TimedOut),
         )
+    }
+
+    @Test
+    fun `returns member is parsed from remote or top level when present`() {
+        val data = JsonParser.parseString(
+            """{"commands":[
+                {"name":"device restart","risk":"device-power","remote":{"confirm":"grant","returns":"after-sign-in"}},
+                {"name":"device lock","risk":"device-power","remote":{"confirm":"grant"}}
+            ]}""",
+        ).asJsonObject
+
+        val verbs = RemoteManifestParser.parse(data)
+
+        assertEquals(RemoteTargetVerb.RETURNS_AFTER_SIGN_IN, verbs.first().returns)
+        assertNull(verbs.last().returns)
+    }
+
+    @Test
+    fun `parseManifest reads cliVersion, supportsLang, remote title, access, arg title, and strips local args`() {
+        val data = JsonParser.parseString(
+            """{
+                "cliVersion":"1.2",
+                "commands":[
+                    {"name":"commands","risk":"safe","args":[{"name":"lang","kind":"string"}],
+                     "remote":{"confirm":"grant","access":"always"}},
+                    {"name":"playback-start","risk":"safe",
+                     "args":[{"name":"url","kind":"string","title":"Stream address"},{"name":"json","kind":"bool"}],
+                     "remote":{"confirm":"grant","title":"Start stream","access":"ask"}}
+                ]
+            }""",
+        ).asJsonObject
+
+        val manifest = RemoteManifestParser.parseManifest(data)
+
+        assertEquals("1.2", manifest.cliVersion)
+        assertTrue(manifest.supportsLang)
+        val play = manifest.verbs.last()
+        assertEquals("Start stream", play.remoteTitle)
+        assertEquals(RemoteAccessLevel.ASK, play.access)
+        assertEquals(listOf("url"), play.args.map { it.name })
+        assertEquals("Stream address", play.args.single().title)
     }
 
     private fun powerServerWait(args: JsonObject): Long =

@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     Generates the offline in-app help pages (CONTEXT-HELP 0.1) and their portal copies from one source per surface.
@@ -135,6 +135,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot '../lib/site-addresses.ps1')
 . (Join-Path $PSScriptRoot '../lib/doc-stamp.ps1')
@@ -284,11 +285,11 @@ function Write-TextFile {
 function Copy-FileIfChanged {
     param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
     if (Test-Path -LiteralPath $Destination -PathType Leaf) {
-        if ((Get-FileHash -LiteralPath $Source).Hash -eq (Get-FileHash -LiteralPath $Destination).Hash) { return $false }
+        if ((Get-FileDoSha256 -Path $Source -Upper) -eq (Get-FileDoSha256 -Path $Destination -Upper)) { return $false }
     }
     $dir = Split-Path -Parent $Destination
     if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
-    Copy-Item -LiteralPath $Source -Destination $Destination -Force
+    Copy-FileDoItem -Source $Source -Destination $Destination -Replace -Permanent
     return $true
 }
 
@@ -996,7 +997,10 @@ function Sync-RegistryHelpExclusions {
     # Returns the number of rows now derived, or -1 when there is nothing to sync.
     $defaultPortal = [System.IO.Path]::GetFullPath((Join-Path $script:Cfg.Root 'documentation/help'))
     if (-not $script:Cfg.OutPortal.TrimEnd('\', '/').Equals($defaultPortal.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase)) { return -1 }
-    $registryPath = Join-Path $script:Cfg.Root 'docs/DOCUMENT_REGISTRY.jsonl'
+    $registryPath = Join-Path $script:Cfg.Root 'dev/DOCUMENT_REGISTRY.jsonl'
+    if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) {
+        $registryPath = Join-Path $script:Cfg.Root 'docs/DOCUMENT_REGISTRY.jsonl'
+    }
     if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) { return -1 }
     $records = Read-JsonlRecords -Path (Join-Path $script:Cfg.Root 'docs/site-redirects.jsonl')
     $helpPaths = Get-HelpPagePaths -SiteRoot $script:Cfg.Root
@@ -1030,7 +1034,7 @@ function Invoke-DiskCheck {
     }
     foreach ($destination in $script:ImageCopies.Keys) {
         if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $destination) is not on disk"); continue }
-        if ((Get-FileHash -LiteralPath $script:ImageCopies[$destination]).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
+        if ((Get-FileDoSha256 -Path $script:ImageCopies[$destination] -Upper) -ne (Get-FileDoSha256 -Path $destination -Upper)) {
             $findings.Add("STALE-FILE $(& $relativeTo $destination) differs from its screenshot")
         }
     }

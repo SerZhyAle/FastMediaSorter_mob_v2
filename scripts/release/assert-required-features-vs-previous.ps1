@@ -168,6 +168,7 @@ if ($Help) {
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if (-not $WorkDir) {
@@ -358,7 +359,7 @@ function Get-BundleBadging {
     }
 
     $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $WorkDir $Label))
-    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $dir -Permanent -IgnoreErrors
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     $scratch = [System.Collections.Generic.List[string]]::new()
 
@@ -398,7 +399,7 @@ function Get-BundleBadging {
     if ($LASTEXITCODE -ne 0) { $out.Problem = "aapt2 dump badging failed for $Label (exit $LASTEXITCODE): $($text.Trim())"; return $out }
     # The dump is the evidence the release keeps; the APKs it came from are rebuilt on demand.
     [System.IO.File]::WriteAllText((Join-Path $dir 'badging.txt'), $text)
-    Remove-Item -LiteralPath $scratch.ToArray() -Force -ErrorAction SilentlyContinue
+    foreach ($scratchFile in $scratch.ToArray()) { Remove-FileDoItem -Path $scratchFile -Permanent -IgnoreErrors }
     $out.Text = $text
     return $out
 }

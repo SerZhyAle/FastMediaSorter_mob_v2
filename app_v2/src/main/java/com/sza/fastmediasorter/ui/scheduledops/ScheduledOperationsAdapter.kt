@@ -64,6 +64,7 @@ class ScheduledOperationsAdapter(
                 ScheduledOpType.ARCHIVE -> R.drawable.ic_archive
                 ScheduledOpType.WATCH_MESSAGE -> R.drawable.ic_watch
                 ScheduledOpType.FILL_FREE_SPACE -> R.drawable.ic_storage
+                ScheduledOpType.AUTO_SORT_RULES -> R.drawable.ic_sort
             }
             b.ivOpTypeIcon.setImageResource(iconRes)
 

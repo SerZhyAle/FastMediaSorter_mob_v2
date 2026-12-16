@@ -213,9 +213,12 @@ foreach ($slice in $slices) {
                         $ticketText = Get-TicketText $action
                         # The class name, not the file name: a ticket names `Foo` or `Foo.kt` alike.
                         # A file gone from the tree was deleted by some ticket - nothing is left to land.
+                        # Matched as a whole identifier: a substring test lands `Player` on any ticket
+                        # that names `PlayerActivity`, and a short stem on the ticket id prefix itself.
                         $stem = [IO.Path]::GetFileNameWithoutExtension($f.Groups[2].Value)
                         $stillThere = Test-Path -LiteralPath (Join-Path $RepoRoot $f.Groups[2].Value) -PathType Leaf
-                        if ($null -ne $ticketText -and $stillThere -and -not $ticketText.Contains($stem)) {
+                        $stemRx = '(?<![A-Za-z0-9_])' + [regex]::Escape($stem) + '(?![A-Za-z0-9_])'
+                        if ($null -ne $ticketText -and $stillThere -and -not [regex]::IsMatch($ticketText, $stemRx)) {
                             $unlanded.Add("$id $($f.Groups[2].Value):$($f.Groups[3].Value) -> $action ($([string]$byId[$action].status))")
                         }
                     }

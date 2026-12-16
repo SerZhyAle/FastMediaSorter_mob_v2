@@ -6,6 +6,7 @@ import com.google.gson.GsonBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.serialization.InstantTypeAdapter
 import com.sza.fastmediasorter.data.repository.wear.SharedPreferencesWearSettingsMirrorStore
+import com.sza.fastmediasorter.domain.model.PairedWatchStatus
 import com.sza.fastmediasorter.domain.model.UnitSystem
 import com.sza.fastmediasorter.domain.model.WatchScreenshotOutcome
 import com.sza.fastmediasorter.domain.model.WearSettingsPayload
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.domain.usecase.EnsureWatchResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.GetPairedWatchStatusUseCase
 import com.sza.fastmediasorter.domain.usecase.ImportWatchSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.ObserveUnitSystemUseCase
+import com.sza.fastmediasorter.domain.usecase.ObserveWearCompanionEnabledUseCase
 import com.sza.fastmediasorter.domain.usecase.PushWearSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.PushWearStreamPinsUseCase
 import com.sza.fastmediasorter.domain.usecase.SendPlaybackCommandUseCase
@@ -76,6 +78,7 @@ class WearSyncViewModelTest {
     private lateinit var requestWatchScreenshotUseCase: RequestWatchScreenshotUseCase
     private lateinit var importWatchSourcesUseCase: ImportWatchSourcesUseCase
     private lateinit var getPairedWatchStatusUseCase: GetPairedWatchStatusUseCase
+    private lateinit var observeWearCompanionEnabledUseCase: ObserveWearCompanionEnabledUseCase
     private lateinit var ensureWatchResourceUseCase: EnsureWatchResourceUseCase
     private lateinit var sendWearBackgroundImageUseCase: SendWearBackgroundImageUseCase
     private lateinit var wearFileTransferRepository: WearFileTransferRepository
@@ -120,6 +123,8 @@ class WearSyncViewModelTest {
 
         importWatchSourcesUseCase = mockk(relaxed = true)
         getPairedWatchStatusUseCase = mockk(relaxed = true)
+        observeWearCompanionEnabledUseCase = mockk()
+        every { observeWearCompanionEnabledUseCase() } returns flowOf(true)
         ensureWatchResourceUseCase = mockk(relaxed = true)
         sendWearBackgroundImageUseCase = mockk(relaxed = true)
         wearFileTransferRepository = mockk(relaxed = true)
@@ -139,6 +144,7 @@ class WearSyncViewModelTest {
             outbound = outbound,
             importWatchSourcesUseCase = importWatchSourcesUseCase,
             getPairedWatchStatusUseCase = getPairedWatchStatusUseCase,
+            observeWearCompanionEnabledUseCase = observeWearCompanionEnabledUseCase,
             ensureWatchResourceUseCase = ensureWatchResourceUseCase,
             sendWearBackgroundImageUseCase = sendWearBackgroundImageUseCase,
             wearFileTransferRepository = wearFileTransferRepository,
@@ -407,5 +413,40 @@ class WearSyncViewModelTest {
             assertEquals(LastWatchScreenshot(9_000L, null), viewModel.lastWatchScreenshot.value)
             assertTrue(events.isEmpty())
             collectJob.cancel()
+        }
+
+    @Test
+    fun `FMSAND-5675 the paired-watch ask waits until the companion switch is stored on`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val storedSwitch = MutableStateFlow(false)
+            every { observeWearCompanionEnabledUseCase() } returns storedSwitch
+            coEvery { getPairedWatchStatusUseCase() } returns PairedWatchStatus.Connected("Watch")
+            val viewModel = createViewModel()
+            runCurrent()
+
+            viewModel.refreshPairedWatchStatus()
+            runCurrent()
+            assertEquals(PairedWatchStatus.Unknown, viewModel.pairedWatchStatus.value)
+
+            storedSwitch.value = true
+            runCurrent()
+            assertEquals(PairedWatchStatus.Connected("Watch"), viewModel.pairedWatchStatus.value)
+        }
+
+    @Test
+    fun `FMSAND-5675 a companion switch that is never stored on is still answered after the bound`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            every { observeWearCompanionEnabledUseCase() } returns MutableStateFlow(false)
+            coEvery { getPairedWatchStatusUseCase() } returns PairedWatchStatus.NotConnected
+            val viewModel = createViewModel()
+            runCurrent()
+
+            viewModel.refreshPairedWatchStatus()
+            runCurrent()
+            assertEquals(PairedWatchStatus.Unknown, viewModel.pairedWatchStatus.value)
+
+            advanceTimeBy(3_001L)
+            runCurrent()
+            assertEquals(PairedWatchStatus.NotConnected, viewModel.pairedWatchStatus.value)
         }
 }

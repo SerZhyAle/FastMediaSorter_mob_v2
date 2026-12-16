@@ -29,9 +29,8 @@ import java.nio.file.attribute.UserPrincipalNotFoundException
  * applies to the next login without restarting the server. The supplier gets the session's user name:
  * a grant login (contract ANYWHERE-ACCESS item L) is served only the folder its grant names.
  *
- * Two SAF limits are accepted rather than hidden (strategic spec section 3): a listing costs one
- * provider query per child, so very large folders list slowly; and a provider that serves a pipe
- * instead of a file cannot seek, so resuming a transfer at an offset fails on it.
+ * One SAF limit is accepted rather than hidden: a provider that serves a pipe instead of a file cannot
+ * seek, so resuming a transfer at an offset fails on it.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 class SftpSafFileSystemFactory(
@@ -83,8 +82,8 @@ class SftpSafFileSystem(
 
 /**
  * A path in [SftpSafFileSystem]. [cachedNode] is set on the entries a directory listing produces, so
- * the attribute read the SFTP subsystem makes for every listed entry does not walk the tree again -
- * on SAF each step of that walk is a provider query.
+ * the attribute reads the SFTP subsystem makes for every listed entry are answered by the listing's own
+ * row: resolving the path again would look its folder up once per entry.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 class SftpSafPath(

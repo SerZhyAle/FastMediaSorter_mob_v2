@@ -76,6 +76,9 @@ internal fun ServerClipboardGetChip(
                 OpenInChip(enabled = openIn.enabled, failedAppLabel = openIn.failedAppLabel, onClick = openIn.onClick)
             }
         }
+        if (server.available && !server.receiving) {
+            InfoLine(stringResource(R.string.wear_server_clipboard_send_hint))
+        }
     }
 }
 

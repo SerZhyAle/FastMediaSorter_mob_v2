@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer VR Edition"
 permalink: /docs/VR_EDITION.html
 ---
 
-<sub class="doc-stamp">26.10.21 15:56</sub>
+<sub class="doc-stamp">26.12.13 18:37</sub>
 
 # Fast Media Sorter & Organizer VR Edition
 
@@ -36,7 +36,7 @@ Everything else works the same - file operations (copy, move, delete, rename), s
 
 2. **Full immersion, `vr` and `noLegal`:** on a Quest or other OpenXR headset, opening 3D content through the player's VR badge, Browse's "Open in VR Cinema" menu item, or the "Test Immersive" button in Settings starts a dedicated OpenXR session with real per-eye rendering for SBS/OU/180/360 content. A HUD strip in the headset carries the transport, a seek bar, volume, stereo depth and the audio and subtitle tracks; the thumbstick seeks, and grip with the thumbstick steps between files. **A** or **X**, or the strip's **EXIT** button, returns to the flat screen at the same position.
 
-**Browsing inside the headset:** the immersive session has its own browse window, so you are not limited to the one file that opened it. Choosing **"Open in VR Cinema"** on a *resource* (rather than on a single file) opens that resource as a tile grid in front of you. Aim the controller ray at a tile and pull the trigger, or walk the grid with the thumbstick: folders open in place, and a video or 3D image starts in the immersive player without ever dropping back to the flat screen. Tiles carry previews, and 3D images are classified by the same SBS/OU/equirectangular detection the flat player uses.
+**Browsing inside the headset:** the immersive session has its own browse window, so you are not limited to the one file that opened it. Choosing **"Open in VR Cinema"** on a *local folder resource* (stored on the headset) opens that resource as a tile grid in front of you. Aim the controller ray or hand pointer at a tile and pull the trigger or pinch, or walk the grid with the thumbstick: folders open in place, and a video or 3D image starts in the immersive player without ever dropping back to the flat screen. Tiles carry previews, 3D images are classified by the same SBS/OU/equirectangular detection the flat player uses, and header **UP** / **EXIT** buttons plus a lower-third **GRID / PLAY-PAUSE / HIDE / EXIT** playback strip keep navigation reachable in both controller and hand-tracking modes. Network and cloud folders stay in the flat panel (network and cloud photos can still enter immersive view through the flat player's VR badge).
 
 ## Supported Content
 

@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeCastResult
 import com.sza.fastmediasorter.domain.model.ExchangeCastRules
 import com.sza.fastmediasorter.domain.model.ExchangeCastTarget
 import com.sza.fastmediasorter.domain.model.ExchangeEndpointPair
+import com.sza.fastmediasorter.domain.player.BackgroundPlaybackActivity
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamBroadcastUseCase
@@ -31,6 +32,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -63,7 +66,7 @@ import javax.inject.Singleton
 // Both halves of cast meet here on purpose: they share the outgoing entry's control stream.
 @Suppress("LongParameterList")
 @Singleton
-class ExchangeCastCoordinator @Inject constructor(
+class ExchangeCastCoordinator internal constructor(
     private val tunnel: SftpServerTunnelManager,
     private val announcer: ExchangeBroadcastAnnouncer,
     private val accounts: DeviceExchangeAccountRepository,
@@ -77,11 +80,47 @@ class ExchangeCastCoordinator @Inject constructor(
     private val remoteControl: RemoteControlRepository,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val playbackActive: StateFlow<Boolean> = BackgroundPlaybackActivity.active,
+    initialForeground: Boolean = false,
 ) {
+
+    @Inject
+    constructor(
+        tunnel: SftpServerTunnelManager,
+        announcer: ExchangeBroadcastAnnouncer,
+        accounts: DeviceExchangeAccountRepository,
+        settings: SettingsRepository,
+        capabilities: CapabilityAvailability,
+        parser: BroadcastDescriptorParser,
+        importBroadcast: ImportStreamBroadcastUseCase,
+        notifier: ExchangeCastNotifier,
+        sealed: ExchangeSealedContentOpener,
+        receivers: ExchangeReceiverControlStreams,
+        remoteControl: RemoteControlRepository,
+        @ApplicationScope scope: CoroutineScope,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ) : this(
+        tunnel = tunnel,
+        announcer = announcer,
+        accounts = accounts,
+        settings = settings,
+        capabilities = capabilities,
+        parser = parser,
+        importBroadcast = importBroadcast,
+        notifier = notifier,
+        sealed = sealed,
+        receivers = receivers,
+        remoteControl = remoteControl,
+        scope = scope,
+        ioDispatcher = ioDispatcher,
+        playbackActive = BackgroundPlaybackActivity.active,
+        initialForeground = false,
+    )
 
     private val started = AtomicBoolean(false)
     private val machine = ExchangeCastReceiverMachine()
     private val machineLock = Mutex()
+    private val inForeground = MutableStateFlow(initialForeground)
 
     /** The streams may be held for remote commands alone; a cast is acted on only while Streams is on. */
     @Volatile
@@ -106,7 +145,12 @@ class ExchangeCastCoordinator @Inject constructor(
             .map { app -> app.enableStreams && capabilities.isStreamsAvailable() }
             .distinctUntilChanged()
         // Listening for remote commands is one more reason to hold the receive-only streams, in this process only.
-        val holdStreams = combine(streamsOn, remoteControl.listening) { streams, listening -> streams || listening }
+        // Per DEVICE-EXCHANGE item BM, drop idle background streams unless playback, share, or broadcast holds them.
+        val wantStreams = combine(streamsOn, remoteControl.listening) { streams, listening -> streams || listening }
+        val canHoldStreams = combine(inForeground, playbackActive, tunnel.hasActiveProducer) { fg, playing, producing ->
+            fg || playing || producing
+        }
+        val holdStreams = combine(wantStreams, canHoldStreams) { want, canHold -> want && canHold }
             .distinctUntilChanged()
         scope.launch { streamsOn.collect { castsOn = it } }
         scope.launch {
@@ -123,6 +167,18 @@ class ExchangeCastCoordinator @Inject constructor(
         }
         scope.launch(ioDispatcher) { tunnel.controlEvents.collect { onControl(null, it) } }
         scope.launch(ioDispatcher) { receivers.events.collect { onControl(it.entry, it.envelope) } }
+    }
+
+    /** Wakes any control-stream reconnect loop sleeping in backoff when the app returns to the foreground. */
+    fun onForeground() {
+        inForeground.value = true
+        tunnel.wakeReconnect()
+        receivers.wakeReconnect()
+    }
+
+    /** Marks the app backgrounded so idle control streams send bye immediately instead of waiting for expiry. */
+    fun onBackground() {
+        inForeground.value = false
     }
 
     /** [origin] is the entry of the receive-only stream [envelope] was read on; null for the tunnel. */

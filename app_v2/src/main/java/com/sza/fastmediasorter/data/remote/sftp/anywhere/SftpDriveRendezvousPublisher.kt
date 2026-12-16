@@ -44,12 +44,14 @@ import javax.inject.Singleton
  * Google account pays one silent token lookup per interval and nothing else.
  */
 @Singleton
+@Suppress("LongParameterList")
 class SftpDriveRendezvousPublisher @Inject constructor(
     private val store: GoogleDriveSftpRendezvousDataSource,
     private val identityStore: SftpServerIdentityStore,
     private val settings: SftpServerSettingsStore,
     private val ids: SftpRendezvousIdentityStore,
     private val composer: DriveDeviceRecordComposer,
+    private val shareNameResolver: SftpShareNameResolver,
     @ApplicationScope private val appScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -105,22 +107,27 @@ class SftpDriveRendezvousPublisher @Inject constructor(
         while (currentCoroutineContext().isActive) {
             val now = System.currentTimeMillis()
             val shared = settings.driveAccessShared.first()
-            val current = Publication(shared, if (shared) addresses() else emptyList())
+            val name = shareNameResolver.resolve()
+            val current = Publication(shared, if (shared) addresses() else emptyList(), name)
             val due = lastAttemptMs == null || now - lastAttemptMs >= ANNOUNCE_INTERVAL_MS
             val changed = published != null && current != published
             val asked = published != null && wasAsked(deviceId, handled)
             if (due || changed || asked) {
-                published = current.takeIf { announce(owner, deviceId, binding.resourceId, port, it, now) }
+                published = current.takeIf {
+                    announce(owner, deviceId, binding.resourceId, fingerprint, port, it, now)
+                }
                 lastAttemptMs = now
             }
             delay(POLL_INTERVAL_MS)
         }
     }
 
+    @Suppress("LongParameterList")
     private suspend fun announce(
         owner: Long,
         deviceId: String,
         resourceId: String,
+        fingerprint: String,
         port: Int,
         publication: Publication,
         now: Long,
@@ -134,11 +141,13 @@ class SftpDriveRendezvousPublisher @Inject constructor(
             resourceId = resourceId,
             deviceId = deviceId,
             kind = SftpRendezvousResource.KIND_SFTP_SHARE,
-            name = Build.MODEL.orEmpty(),
+            name = publication.name,
             descriptor = descriptor,
             updatedAtMs = now,
             writtenAtMs = now,
             ttlSeconds = RECORD_TTL_SECONDS,
+            hostKeyFingerprint = fingerprint,
+            identityRoot = WHOLE_SERVER_ROOT,
         )
         return store.writeResource(resource)
             .onSuccess { Timber.i("SftpDriveRendezvousPublisher: published %d endpoint(s)", publication.hosts.size) }
@@ -224,10 +233,13 @@ class SftpDriveRendezvousPublisher @Inject constructor(
         return fresh.isNotEmpty()
     }
 
-    /** What the last successful announce put on Drive: whether `access` went with it, and its endpoints. */
-    private data class Publication(val shared: Boolean, val hosts: List<String>)
+    /** What the last successful announce put on Drive: whether `access` went with it, its endpoints and its name. */
+    private data class Publication(val shared: Boolean, val hosts: List<String>, val name: String)
 
     companion object {
+        // The published resource is the whole server: every served folder sits under its root (item BA).
+        private const val WHOLE_SERVER_ROOT = "/"
+
         // Start values; the rung 3 device test measures battery against discovery delay before they freeze.
         // The announce interval stays at most a third of the TTL, as amendment 0.12 C of the contract asks.
         const val POLL_INTERVAL_MS = 2 * 60 * 1_000L

@@ -65,7 +65,7 @@
         -->
         <activity
             android:name="com.sza.fastmediasorter.ui.xr.DiagnosticXrActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|navigation|uiMode|smallestScreenSize|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|smallestScreenSize|density"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="false"
@@ -94,7 +94,7 @@
         -->
         <activity
             android:name="com.sza.fastmediasorter.ui.xr.ImmersiveBrowseActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|navigation|uiMode|smallestScreenSize|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|smallestScreenSize|density"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="false"

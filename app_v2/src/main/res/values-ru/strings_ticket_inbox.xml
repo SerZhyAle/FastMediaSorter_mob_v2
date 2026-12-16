@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">Создать тикет</string>
-    <string name="ticket_inbox_row_subtitle">Отправьте себе задачу с голосовой заметкой, скриншотами и логами - она придёт на ваш компьютер через ваш Google Диск</string>
+    <string name="ticket_inbox_row_subtitle">Отправьте себе задачу с голосовой заметкой, скриншотами и логами - она придёт на ваш компьютер через аккаунт обмена, общую папку или Google Диск</string>
     <string name="ticket_inbox_text_hint">Что нужно сделать</string>
     <string name="ticket_inbox_project_label">Проект</string>
     <string name="ticket_inbox_project_none">Без проекта - разобрать на ПК</string>
@@ -19,7 +19,7 @@
     <string name="ticket_inbox_state_queued">В очереди - уйдёт, как только появится сеть</string>
     <string name="ticket_inbox_state_waiting">Ждёт отправки на Диск: %1$s</string>
     <string name="ticket_inbox_state_sent">На Диске - ждёт ПК</string>
-    <string name="ticket_inbox_state_processed">обработан: %1$s</string>
+    <string name="ticket_inbox_state_processed">Оформлена: %1$s</string>
     <string name="ticket_inbox_state_failed">ПК отклонил: %1$s</string>
     <string name="ticket_inbox_empty_draft">Сначала напишите текст или прикрепите файл</string>
     <string name="ticket_inbox_queued_notice">Тикет поставлен в очередь на отправку</string>
@@ -44,7 +44,7 @@
     <string name="ticket_inbox_refusal_filing">на этот раз не удалось оформить - попробуйте позже</string>
     <string name="ticket_inbox_refusal_generic">не удалось прочитать - отправьте ещё раз</string>
     <string name="ticket_inbox_refusal_incomplete">не все файлы успели дойти до ПК - нажмите «Отправить снова» или откройте тикет</string>
-    <string name="ticket_inbox_resend">Повторить попытку отправки тикета</string>
+    <string name="ticket_inbox_resend">Отправить снова</string>
     <string name="ticket_inbox_restore">Восстановить тикет в форму</string>
     <string name="ticket_inbox_resent_notice">Тикет снова поставлен в очередь на отправку</string>
     <string name="ticket_inbox_resend_failed">Не удалось отправить тикет снова: %1$s</string>
@@ -56,7 +56,8 @@
     <string name="ticket_inbox_voice_caption">Запись</string>
     <string name="ticket_inbox_attach_caption">Файл</string>
     <string name="ticket_inbox_logs_caption">Лог</string>
-    <string name="ticket_inbox_destination_exchange_direct">Этот компьютер (аккаунт обмена)</string>
+    <string name="ticket_inbox_destination_exchange_direct">Мой компьютер (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">Мой компьютер (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">На сервере - ждёт компьютер</string>
     <string name="ticket_inbox_state_direct_received">Получен компьютером</string>
     <string name="ticket_inbox_state_direct_waiting">Ждёт отправки на компьютер: %1$s</string>
@@ -65,9 +66,24 @@
     <string name="ticket_inbox_direct_reason_capacity">Сервер сейчас занят. Тикет остаётся на телефоне и будет отправлен снова.</string>
     <string name="ticket_inbox_direct_reason_not_supported">Этот сервер обмена пока не поддерживает прямые тикеты. Обновите сервер или выберите другое назначение.</string>
     <string name="ticket_inbox_direct_reason_guest">Гостевой аккаунт не может отправлять прямые тикеты. Войдите в свой аккаунт или выберите другое назначение.</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">Сервер обмена в этот раз не принял тикет. Тикет остаётся на телефоне и будет отправлен снова.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Не удалось связаться с сервером обмена - проверьте подключение и попробуйте позже.</string>
-    <string name="ticket_inbox_refusal_expired">срок действия тикета истёк до того, как компьютер его открыл - нажмите «Отправить ещё раз»</string>
+    <string name="ticket_inbox_refusal_expired">срок действия тикета истёк до того, как компьютер его открыл - нажмите «Отправить снова»</string>
     <string name="ticket_inbox_intro">Задача для себя: она доставляется на ваш компьютер. Чтобы написать кому-то другому, используйте «Отправить отзыв».</string>
     <string name="ticket_inbox_account">Аккаунт Google: %1$s</string>
     <string name="ticket_inbox_account_none">Вход в аккаунт Google ещё не выполнен. Тикет подождёт на телефоне, пока вы не разрешите доступ к Google Диску.</string>
+    <string name="ticket_inbox_too_large">Заметка слишком большая (лимит %1$d МБ) - уберите хотя бы %2$d МБ вложений</string>
+    <string name="ticket_inbox_too_many_files">Слишком много файлов в заметке (лимит %1$d) - уберите хотя бы %2$d</string>
+    <string name="ticket_inbox_state_processed_triage">Ждёт разбора на компьютере (%1$s)</string>
+    <string name="ticket_inbox_triage_label">Разбор на компьютере</string>
+    <string name="ticket_inbox_refusal_not_found">Не оформлена - сервер больше не хранит эту заметку. Нажмите «Отправить снова».</string>
+    <string name="ticket_inbox_refusal_already_filed">Эта заметка уже оформлена на компьютере</string>
+    <string name="ticket_inbox_refusal_already_filed_as">Эта заметка уже оформлена как %1$s</string>
+    <string name="ticket_inbox_duplicate_filed_title">Уже оформлена</string>
+    <string name="ticket_inbox_duplicate_filed_message">Эта заметка уже оформлена как %1$s. Измените текст, если хотите оформить отдельную заметку.</string>
+    <string name="ticket_inbox_duplicate_pending_title">Уже в списке</string>
+    <string name="ticket_inbox_duplicate_pending_message">Эта заметка уже отправляется. Повторная отправка создаст дубликат.</string>
+    <string name="ticket_inbox_duplicate_send_anyway">Отправить всё равно</string>
+    <string name="ticket_inbox_state_sending">Отправляется..</string>
+    <string name="ticket_inbox_state_sending_progress">Отправляется: %1$s из %2$s</string>
 </resources>

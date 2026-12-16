@@ -32,7 +32,7 @@
     and one more way to bury a regression under -UpdateBaseline.
 
     Scope is live planning output plus the skeletons that generate it: PLAN/**.md and
-    .claude/templates/*.md. PLAN/archive/ is excluded on purpose (S2037 ADR-2): an
+    .claude/templates/*.md. PLAN/DONE/ (legacy PLAN/archive/) is excluded on purpose (S2037 ADR-2): an
     archived phase file is the record of what a closed ticket planned, and rewriting it
     erases that record to satisfy a form nobody reproduces from there.
 
@@ -123,7 +123,7 @@ function Get-OffendingRows {
 }
 
 $planFiles = @(Get-ChildItem -LiteralPath $planRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '[\\/]archive[\\/]' })
+    Where-Object { $_.FullName -notmatch '[\\/](archive|DONE)[\\/]' })
 $templateFiles = @(Get-ChildItem -LiteralPath $templateRoot -Filter '*.md' -File -ErrorAction SilentlyContinue)
 $files = @($planFiles) + @($templateFiles)
 

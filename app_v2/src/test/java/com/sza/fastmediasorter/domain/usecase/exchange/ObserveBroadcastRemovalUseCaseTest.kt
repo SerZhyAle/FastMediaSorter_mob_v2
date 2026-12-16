@@ -2,12 +2,16 @@ package com.sza.fastmediasorter.domain.usecase.exchange
 
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcast
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcasts
+import com.sza.fastmediasorter.domain.model.ExchangeDirectoryListing
+import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ObserveBroadcastRemovalUseCaseTest {
@@ -71,6 +75,22 @@ class ObserveBroadcastRemovalUseCaseTest {
         val onlyTheOther = listing(ID, entry = ENTRY_B, listed = setOf(ENTRY_A, ENTRY_B))
 
         assertEquals(listOf(false, true), boundStates(ENTRY_A, listed, onlyTheOther))
+    }
+
+    @Test
+    fun unreachableDriveAlone_doesNotMarkBroadcastDirectoryIncomplete() {
+        val driveOnlyUnreachable = ExchangeDirectoryListing(
+            devices = emptyList(),
+            listedSources = setOf(ENTRY_A),
+            unreachableSources = setOf(ExchangeDirectorySource.DRIVE_SOURCE),
+            pending = false,
+        )
+        val serverUnreachable = driveOnlyUnreachable.copy(
+            unreachableSources = setOf(ExchangeDirectorySource.DRIVE_SOURCE, ENTRY_B),
+        )
+
+        assertFalse(ObserveDeviceBroadcastsUseCase.toBroadcasts(driveOnlyUnreachable).incomplete)
+        assertTrue(ObserveDeviceBroadcastsUseCase.toBroadcasts(serverUnreachable).incomplete)
     }
 
     private fun listing(

@@ -13,7 +13,8 @@ fun transferProtocolKeyFor(path: String): String = when {
     path.startsWith("smb://") -> "smb"
     path.startsWith("sftp://") -> "sftp"
     path.startsWith("ftp://") -> "ftp"
-    path.startsWith("cloud://") -> "cloud"
+    // Accept legacy single-slash cloud:/ alongside cloud:// (matches CloudOperationStrategy).
+    path.startsWith("cloud://") || path.startsWith("cloud:/") -> "cloud"
     // Must precede the local fallback - a document-tree address is not a filesystem path.
     path.startsWith("content:") -> "saf"
     else -> "local"

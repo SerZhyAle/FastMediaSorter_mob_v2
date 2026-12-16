@@ -19,17 +19,18 @@ class DropboxTransferredSecretRestorer @Inject constructor(
 
     override suspend fun restore(payload: Map<String, String>) {
         val credentialsJson = payload[TransferredCredentialPayload.CREDENTIALS]
-        val accountEmail = payload[TransferredCredentialPayload.EMAIL]
+        val accountEmail = payload[TransferredCredentialPayload.EMAIL]?.takeIf { it.isNotBlank() }
+        val accountId = payload[TransferredCredentialPayload.ACCOUNT_ID]?.takeIf { it.isNotBlank() }
         if (credentialsJson.isNullOrBlank()) {
             Timber.i("Transferred Dropbox entry carries no credential; nothing to restore")
             return
         }
-        if (credentialsManager.loadStoredCredentials(accountEmail) != null) {
+        if (credentialsManager.loadStoredCredentials(accountId ?: accountEmail) != null) {
             // A credential established on this device outranks one carried from the old one.
             Timber.i("Dropbox already signed in on this device; keeping the local credential")
             return
         }
-        credentialsManager.saveCredentials(credentialsJson, accountEmail)
+        credentialsManager.saveCredentials(credentialsJson, accountEmail, accountId)
         Timber.i("Restored the transferred Dropbox credential")
     }
 }

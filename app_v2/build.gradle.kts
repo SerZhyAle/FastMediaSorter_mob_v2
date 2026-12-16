@@ -607,10 +607,19 @@ val isXrNativeBuildRequested = providers.gradleProperty("fms.xrNative").orNull?.
     t.contains("nolegal") || t.contains("vr") || t.contains("xr")
 }
 
+fun projectSecretsDir(): File {
+    val root = System.getenv("SZA_SECRETS_ROOT")?.takeIf { it.isNotBlank() }
+        ?: File(System.getProperty("user.home"), ".sza/secrets").path
+    return File(root, "FastMediaSorter_mob_v2")
+}
+
 fun findRootSecretFile(vararg relativePaths: String): File? =
     relativePaths
         .asSequence()
-        .map(rootProject::file)
+        .flatMap { rel ->
+            val fileName = File(rel).name
+            sequenceOf(File(projectSecretsDir(), fileName), rootProject.file(rel))
+        }
         .firstOrNull(File::exists)
 
 fun resolveSiblingPath(baseFile: File, rawPath: String): File {
@@ -1083,7 +1092,9 @@ android {
             buildConfigField("boolean", "SUPPORT_DOCUMENTS", "true")
             buildConfigField("boolean", "ENABLE_ANIMATIONS", "true")
             buildConfigField("boolean", "ENABLE_EPUB", "true")
-            buildConfigField("boolean", "ENABLE_TRANSLATION", "true")
+            // ML Kit Translation terms forbid XR headsets (LicensedDeviceClass.MLKIT_TRANSLATION_ALLOWED),
+            // so vr drops the ML Kit dependencies and binds the no-op translation seam in src/vrOnly.
+            buildConfigField("boolean", "ENABLE_TRANSLATION", "false")
             buildConfigField("boolean", "ENABLE_PERSISTENT_AUDIO_PLAYBACK", "true")
             buildConfigField("boolean", "SUPPORTS_DEFAULT_PLAYER", "true")
             buildConfigField("boolean", "SUPPORT_VR_PLAYER", "false")
@@ -1144,7 +1155,9 @@ android {
             buildConfigField("boolean", "SUPPORT_DOCUMENTS", "true")
             buildConfigField("boolean", "ENABLE_ANIMATIONS", "true")
             buildConfigField("boolean", "ENABLE_EPUB", "true")
-            buildConfigField("boolean", "ENABLE_TRANSLATION", "true")
+            // ML Kit Translation terms forbid XR headsets (LicensedDeviceClass.MLKIT_TRANSLATION_ALLOWED),
+            // so xr shares the no-op translation seam in src/vrOnly and drops ML Kit dependencies.
+            buildConfigField("boolean", "ENABLE_TRANSLATION", "false")
             buildConfigField("boolean", "ENABLE_PERSISTENT_AUDIO_PLAYBACK", "true")
             buildConfigField("boolean", "SUPPORTS_DEFAULT_PLAYER", "true")
             buildConfigField("boolean", "SUPPORT_VR_PLAYER", "false")
@@ -1445,8 +1458,7 @@ android {
             // S0403: vr has no Wear companion -> mount the wearStub no-op (no Play Services Wearable).
             kotlin.directories.add("src/wearStub/java")
             kotlin.directories.add("src/ocrEnabled/java")
-            kotlin.directories.add("src/translationEnabled/java")
-            kotlin.directories.add("src/translationMlKit/java")
+            // ML Kit Translation is forbidden on XR headsets; vr binds NoOp translation in src/vrOnly.
             kotlin.directories.add("src/vrOnly/java")
             // S0404: vr has its own OpenXR shell and the headset's system launcher - no Android
             // launcher mode here (strategic ADR-1). Mount the no-op capability contract.
@@ -1473,8 +1485,7 @@ android {
             kotlin.directories.add("src/castEnabled/java")
             kotlin.directories.add("src/wearStub/java")
             kotlin.directories.add("src/ocrEnabled/java")
-            kotlin.directories.add("src/translationEnabled/java")
-            kotlin.directories.add("src/translationMlKit/java")
+            // ML Kit Translation is forbidden on XR headsets; xr shares NoOp translation in src/vrOnly.
             // The store-VR twins (capability id, bundled deliverable sets, document catalog). Code only:
             // src/vrOnly/AndroidManifest.xml is the Meta release manifest and is never injected here.
             kotlin.directories.add("src/vrOnly/java")
@@ -1782,8 +1793,9 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             } else if (requiresReleaseSigning) {
                 throw GradleException(
-                    "Release signing is requested, but .secrets/keystore.properties is missing " +
-                    "(root keystore.properties is still accepted as a fallback). " +
+                    "Release signing is requested, but keystore.properties is missing in " +
+                    "${projectSecretsDir().path} (SZA_SECRETS_ROOT; legacy .secrets/keystore.properties " +
+                    "or root keystore.properties is still accepted as a fallback). " +
                     "Create keystore.properties with keyAlias/keyPassword/storeFile/storePassword and ensure storeFile exists."
                 )
             }
@@ -2242,11 +2254,20 @@ androidComponents {
         if (flavorName == "vr") {
             variant.sources.manifests.addStaticManifestFile("src/vrOnly/AndroidManifest.xml")
         }
-        // S0555: Meta's uploader refuses MANAGE_MEDIA, so src/vrOnly strips it and the permission
-        // registry must not offer a row the vr build cannot hold. Mirrors the injection just above.
+        // S0555: Meta's uploader refuses MANAGE_MEDIA, WRITE_SETTINGS and ACCESS_NOTIFICATION_POLICY, so
+        // src/vrOnly strips them and the permission registry must not offer a row the vr build cannot hold.
+        // Mirrors the injection just above.
         variant.buildConfigFields?.put(
             "DECLARES_MANAGE_MEDIA",
             BuildConfigField("boolean", flavorName != "vr", "S0555: MANAGE_MEDIA is declared in this variant"),
+        )
+        variant.buildConfigFields?.put(
+            "DECLARES_WRITE_SETTINGS",
+            BuildConfigField("boolean", flavorName != "vr", "WRITE_SETTINGS is declared in this variant"),
+        )
+        variant.buildConfigFields?.put(
+            "DECLARES_NOTIFICATION_POLICY",
+            BuildConfigField("boolean", flavorName != "vr", "ACCESS_NOTIFICATION_POLICY is declared in this variant"),
         )
 
         // S0559: the shared confirmable-capture engine manifest (consent activity + mediaProjection
@@ -2433,7 +2454,10 @@ if (isNoLegalBuild) {
                     // 2026-12-10 (pre-release refresh, release 51): bumped 2026.11.23 → 2026.12.6, the
                     // latest PyPI stable; no extractor fix is nightly-only (nightly 2026.12.09.232724), so
                     // stable stays the channel. Needs an on-device link-download to verify extraction.
-                    install("yt-dlp==2026.12.6")
+                    // 2026-12-16 (pre-release refresh, release 52): bumped 2026.12.6 → 2026.12.12, the
+                    // latest PyPI stable; no extractor fix is nightly-only (nightly 2026.12.14.235905), so
+                    // stable stays the channel. Needs an on-device link-download to verify extraction.
+                    install("yt-dlp==2026.12.12")
                 }
             }
         }
@@ -2706,10 +2730,6 @@ dependencies {
     // Play Core SplitInstall dependency is needed.
     "noLegalImplementation"(libs.mlkit.translate)
     "noLegalImplementation"(libs.mlkit.language.id)
-    "vrImplementation"(libs.mlkit.translate)
-    "xrImplementation"(libs.mlkit.translate)
-    "vrImplementation"(libs.mlkit.language.id)
-    "xrImplementation"(libs.mlkit.language.id)
     "standardImplementation"(libs.mlkit.translate)
     "standardImplementation"(libs.mlkit.language.id)
     "legacyImplementation"(libs.mlkit.translate)

@@ -18,22 +18,6 @@ class TouristWeatherTileContentBuilder(
     private val formatter: TouristTileValueFormatter,
 ) {
 
-    fun sunTime(state: TouristDashboardState): TouristTileContent {
-        val sunrise = formatter.clockTime(state.sunriseMillis)
-        val sunset = formatter.clockTime(state.sunsetMillis)
-        return tileContent(
-            context,
-            if (state.isDaylight) R.drawable.ic_sunset else R.drawable.ic_sunrise,
-            R.string.tourist_tile_sun_time,
-            TileValue(
-                if (state.isDaylight) sunset else sunrise,
-                string(if (state.isDaylight) R.string.tourist_sunset else R.string.tourist_sunrise),
-            ),
-            context.getString(R.string.tourist_detail_sun_time, sunrise, sunset),
-            R.color.tourist_tile_bg_sun_time,
-        )
-    }
-
     fun weather(state: TouristDashboardState): TouristTileContent = tileContent(
         context,
         conditionIcon(state.weatherCondition),

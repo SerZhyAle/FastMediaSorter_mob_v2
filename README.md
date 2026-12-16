@@ -84,13 +84,13 @@ Fast Media Sorter & Organizer is a complete shell for an Android device - home s
 
 > *Honesty notes: the calculator and archiver are basic (evaluate-from-text / ZIP extraction), not full replacements. Settings backup covers the app's own setup, not full-device backup. The VR player is VR-edition only.*
 
-## What's New in v2.61.2111.238 (December 2026)
+## What's New in v2.61.2161.649 (December 2026)
 
 **New:**
-Control of your other devices, Network Monitor, single and batch file rename, synced lyrics and a now-playing bar, Notes checklists with auto-save, a multi-participant stopwatch with a widget, gamepad, remote and keyboard button remapping, live preview in image editing, zoom and page navigation in PDF and EPUB, downloading shared links without a question each time, stream domain filter and signal-loss retry, D-pad focus and landscape layouts for TV and tablets, watch home sections and view modes, a watch face battery slot for watch and phone.
+One search across all your folders, auto-sort rules, side-by-side photo comparison, photo details with privacy cleanup and audio tags, clip trimming, Tourist saved spots with a return arrow, hike log, daylight countdown and custom tiles, a reworked External control with per-command access, a livelier My devices screen, files from your other devices, several OneDrive accounts, a starter desktop that fits the screen, one-tap broadcasts with live previews, watch music that starts while copying, voice notes to the server clipboard.
 
 **Fixed:**
-Schedules after time zone and clock changes, selections and dialogs lost on a background restart, unexplained transfer failures, unavailable folders and missing media access left unmarked, start with full storage, broken network PNG thumbnails, re-saved text files losing their name, dialogs cut at large text sizes, mixed-direction file names, Dropbox uploads above 150 MiB.
+Cloud files using another account, Dropbox accounts with one e-mail getting mixed up, Google options on devices without Play Services, endless retries on full or ended broadcasts, hidden errors in account dialogs, vague certificate and clipboard messages, failed link downloads with no way to switch account, unclear reachability in External control, a re-added watch being slow to reconnect.
 
 [Full release notes →](docs/WHATS_NEW.md)
 

@@ -1,38 +1,12 @@
-# S1627 - identities already untranslated when the thirteen-locale rule was introduced.
+# S1627 - identities exempt from the thirteen-locale rule because their gap predates it.
 #
-# Generated 2026-08-14 with:
+# Empty since 2026-12-13: FMSAND-1626 cleared the last of the 19 entries frozen on 2026-08-14.
+# Keep the file. assert-new-lexemes-translated.ps1 answers "cannot verify" (exit 2) without it.
+#
+# One "module|set|file|key" per line. list-new-lexemes.ps1 subtracts the set from its report, and it
+# subtracts a listed key whatever the reason it is untranslated: an entry that stays here after its
+# key was translated hides the key again when the English text is reworded. Delete an entry as soon
+# as list-new-lexemes.ps1 reports it as stale.
+#
+# Do not add an entry to pass the release gate - translate the key. Bootstrap command:
 #   pwsh -NoProfile -File scripts/utils/list-new-lexemes.ps1 -BaselinePath <absent> -Quiet
-#
-# One "set|file|key" per line. list-new-lexemes.ps1 subtracts this set, so a gap that existed
-# before the rule cannot be reported as a new one. Anything not listed here is new.
-#
-# All 19 entries are the same defect: the English phrasing leaves a format placeholder standing
-# alone, the external translator renders "%1$s" as a word, and the import guard rejects the line.
-# S1626 owns these keys. Do not expect them to clear soon: as of 2026-08-14 that ticket is
-# BlockExternal, because the obvious rule was measured and refused to hold - a placeholder standing
-# at a string edge occurs in 55.6% of the rejected bodies and 57.0% of the surviving ones, so it
-# does not discriminate, and no English body may be rewritten on a hypothesis that predicts nothing.
-# A candidate rule can only be validated by sending reformulated bodies through the same machine
-# translator, so this set clears through a probe in a future bulk round, not through an edit anyone
-# can make today. A key that does clear should be deleted from this file - list-new-lexemes.ps1
-# reports such an entry as stale rather than failing on it.
-# S1550 shrinks the neighbouring set - layout literals marked translatable="false" - which never
-# reaches the export and therefore never appears here.
-#
-# Do not hand-edit entries. Regenerate with the command above.
-app_v2|main|strings_file_operations.xml|addresource_quick_sort_full_message
-app_v2|main|strings_file_operations.xml|delete_files_confirmation
-app_v2|main|strings_link_auth.xml|s0155_pick_account_title
-app_v2|main|strings_reader.xml|text_note_save_success_remote
-app_v2|main|strings_scheduled.xml|scheduled_op_schedule_summary
-app_v2|main|strings_video_player.xml|playback_resumed_from
-app_v2|main|strings.xml|auth_offer_dialog_message
-app_v2|main|strings.xml|browse_empty_filtered_out
-app_v2|main|strings.xml|delivery_offer_message
-app_v2|main|strings.xml|launcher_gadget_map_actions_at
-app_v2|main|strings.xml|network_monitor_result_resource_ok
-app_v2|main|strings.xml|network_monitor_result_subnet_scan
-app_v2|main|strings.xml|panel_remove_channel_message
-app_v2|main|strings.xml|removable_volume_button_label
-app_v2|main|strings.xml|s0117_batch_dialog_more_failures
-app_v2|main|strings.xml|sleep_timer_hours

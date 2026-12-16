@@ -2003,9 +2003,7 @@
     "shippedIn": [
       "legacy",
       "noLegal",
-      "standard",
-      "vr",
-      "xr"
+      "standard"
     ],
     "allFlavors": false,
     "transitive": false,
@@ -2027,9 +2025,7 @@
     "shippedIn": [
       "legacy",
       "noLegal",
-      "standard",
-      "vr",
-      "xr"
+      "standard"
     ],
     "allFlavors": false,
     "transitive": false,

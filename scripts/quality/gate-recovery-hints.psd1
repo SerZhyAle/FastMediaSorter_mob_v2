@@ -489,6 +489,6 @@
 
     'docs-screenshots-clean' = @{
         Repro = 'pwsh -NoProfile -File scripts/quality/assert-docs-screenshots-clean.ps1 -Gate -Files "<your,pngs>"'
-        Fix   = 'A changed PNG under documentation/assets/images/ carries debug-build marks (version overlay, -DEBUG suffix, Debug logs and test tools, Chucker, or debug launcher icon). Recapture the frame from standardRelease (com.sza.fastmediasorter) using scripts/docs/capture-docs-screenshots.ps1.'
+        Fix   = 'A changed PNG under documentation/assets/images/ or docs/howto/screenshots/ is blank or carries debug-build marks. Recapture the intended visible screen from standardRelease (com.sza.fastmediasorter) and replace the PNG. For blank frames, check that the capture contains the displayed app content.'
     }
 }

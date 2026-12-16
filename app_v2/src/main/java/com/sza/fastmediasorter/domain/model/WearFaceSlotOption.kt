@@ -8,6 +8,7 @@ enum class WearFaceSlotOptionGroup {
     WATCH_SECTIONS,
     WATCH_PROGRAMS,
     APP_DATA,
+    HIKING_READINGS,
     SYSTEM,
     NONE,
 }
@@ -18,7 +19,8 @@ enum class WearFaceSlotOptionGroup {
  * [wireId] is the value the watch receives and persists, so it is a contract with the watch module and
  * never changes once shipped - renaming a constant here is free, renaming its [wireId] strands every
  * watch that already stored the old one. A `dest:` id names a watch destination by its
- * `WearDestinationId` constant, so the watch resolves it without a second table.
+ * `WearDestinationId` constant, so the watch resolves it without a second table; a `hike:` id names a
+ * watch `WearHikingReading` constant the same way (FMSAND-5669).
  */
 enum class WearFaceSlotOption(val wireId: String, val group: WearFaceSlotOptionGroup) {
     DEST_RESOURCES("dest:RESOURCES", WearFaceSlotOptionGroup.WATCH_SECTIONS),
@@ -46,6 +48,10 @@ enum class WearFaceSlotOption(val wireId: String, val group: WearFaceSlotOptionG
     DATA_FAVOURITES_COUNT("data:FAVOURITES_COUNT", WearFaceSlotOptionGroup.APP_DATA),
     DATA_LAST_RESOURCE("data:LAST_RESOURCE", WearFaceSlotOptionGroup.APP_DATA),
     DATA_NOW_PLAYING("data:NOW_PLAYING", WearFaceSlotOptionGroup.APP_DATA),
+    HIKE_SUN("hike:SUN", WearFaceSlotOptionGroup.HIKING_READINGS),
+    HIKE_PRESSURE("hike:PRESSURE", WearFaceSlotOptionGroup.HIKING_READINGS),
+    HIKE_ALTITUDE("hike:ALTITUDE", WearFaceSlotOptionGroup.HIKING_READINGS),
+    HIKE_TRIP_DISTANCE("hike:TRIP_DISTANCE", WearFaceSlotOptionGroup.HIKING_READINGS),
     SYS_BATTERY("sys:BATTERY", WearFaceSlotOptionGroup.SYSTEM),
     SYS_DATE("sys:DATE", WearFaceSlotOptionGroup.SYSTEM),
     SYS_NEXT_ALARM("sys:NEXT_ALARM", WearFaceSlotOptionGroup.SYSTEM),

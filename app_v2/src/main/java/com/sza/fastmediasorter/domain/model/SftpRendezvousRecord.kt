@@ -29,6 +29,8 @@ data class SftpRendezvousDevice(
     val capabilities: List<String> = emptyList(),
     /** 27 item DF: `kem` of the device's published `e2eKey`, null when it has none or one of an unknown version. */
     val e2eKem: String? = null,
+    /** Server-authored `lastSeen` timestamp from `directory`/`changed` frames; null on Drive records. */
+    val lastSeenMs: Long? = null,
 ) : SftpRendezvousRecord {
 
     val isOnline: Boolean get() = presence == PRESENCE_ONLINE

@@ -54,4 +54,11 @@ interface WearMiniAppPreferences {
     /** S4146: the Tourist trip and its pressure samples, opaque here - WearTripSnapshotCodec owns the format. */
     val touristTrip: Flow<String?>
     suspend fun setTouristTrip(value: String?)
+
+    /**
+     * FMSAND-5669: the last Tourist position and passive pressure samples, opaque here -
+     * WearHikingSnapshotCodec owns the format.
+     */
+    val hikingSnapshot: Flow<String?>
+    suspend fun setHikingSnapshot(value: String?)
 }

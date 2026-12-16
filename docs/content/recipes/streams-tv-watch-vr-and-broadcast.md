@@ -103,6 +103,10 @@ steps:
       - **Type it**: a phone without a camera can add the address printed under the QR code by hand, as described in [adding your own streams](page:streams.custom-m3u-playlists).
 
       You see **Broadcast channel added**, and the broadcast appears in your list. It is marked as live, and the player keeps close to the live moment, so what you hear is what is happening now. If the broadcasting phone later gets a new address on the network, adding it again updates the same channel: **Broadcast updated with its new address**.
+
+      **Your own devices need no code at all.** The **Broadcasts of my devices** section lists what they are sending, marked **Video only** or **Video + audio** where there is picture; a tap plays one at once without adding a channel, and **Save as channel** keeps it.
+
+      If a broadcast cannot be joined - no free places left, a connection that cannot be trusted, or it has already ended - the player says so straight away in plain words, without retrying over and over and without showing server addresses.
     image_bookmark:
       shot_id: streams.import-broadcast-dialog
       device_profile: phone
@@ -159,6 +163,6 @@ next_recipes:
     description: The basics of playing a channel on the phone.
 ---
 
-<sub class="doc-stamp">26.12.05 07:46</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Take a live [channel](term:channel) to the TV with [Chromecast](term:chromecast), to your [watch](term:watch) or into a [VR headset](term:vr-headset), and add a friend's [Live Broadcast](term:live-broadcast) to your Streams with a QR code, a link or a file.

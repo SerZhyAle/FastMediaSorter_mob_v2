@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.remotecontrol.controller
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.sza.fastmediasorter.core.util.JitteredBackoff
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealing
@@ -19,19 +20,27 @@ import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
 import com.sza.fastmediasorter.domain.model.transfer.CrossDeviceQueueSnapshot
 import com.sza.fastmediasorter.domain.model.transfer.DriveCommandPackets
 import com.sza.fastmediasorter.domain.model.transfer.DriveCommandParty
+import com.sza.fastmediasorter.domain.model.transfer.DriveConsentRequired
+import com.sza.fastmediasorter.domain.model.transfer.DriveDailyLimit
 import com.sza.fastmediasorter.domain.model.transfer.DrivePacketNames
+import com.sza.fastmediasorter.domain.model.transfer.DriveSignInRequired
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
+import com.sza.fastmediasorter.domain.transfer.DriveChannelSettings
 import com.sza.fastmediasorter.domain.transfer.DriveQueueSnapshots
 import com.sza.fastmediasorter.domain.transfer.PollDemand
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -55,6 +64,7 @@ class DriveCommandOutbound(
 class DriveCommandSendManager internal constructor(
     private val repository: CrossDeviceTransferRepository,
     private val snapshots: DriveQueueSnapshots,
+    private val settings: DriveChannelSettings,
     private val trustStore: DriveCommandTrustStore,
     private val keyStore: DeviceExchangeE2eKeyStore,
     private val identity: LocalDeviceIdentitySource,
@@ -65,10 +75,11 @@ class DriveCommandSendManager internal constructor(
     constructor(
         repository: CrossDeviceTransferRepository,
         snapshots: DriveQueueSnapshots,
+        settings: DriveChannelSettings,
         trustStore: DriveCommandTrustStore,
         keyStore: DeviceExchangeE2eKeyStore,
         identity: LocalDeviceIdentitySource
-    ) : this(repository, snapshots, trustStore, keyStore, identity, E2eRandom.secure)
+    ) : this(repository, snapshots, settings, trustStore, keyStore, identity, E2eRandom.secure)
 
     suspend fun exchange(outbound: DriveCommandOutbound): RemoteSendOutcome {
         if (!DrivePacketNames.isSafePacketId(outbound.requestId)) return RemoteSendOutcome.NotSent
@@ -100,6 +111,7 @@ class DriveCommandSendManager internal constructor(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun send(
         outbound: DriveCommandOutbound,
         self: LocalDeviceIdentity,
@@ -122,19 +134,31 @@ class DriveCommandSendManager internal constructor(
         )
         val ttlSeconds = CrossDevicePacketExpiry.COMMAND_REQUEST_TTL_SECONDS
         val answered = CompletableDeferred<RemoteSendOutcome>()
+        val consumed = AtomicBoolean(false)
         // The queue keeps only the last listing, so the watcher is in place before the request is written.
         val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
-            snapshots.snapshots.collect { snapshot -> resultOf(snapshot, outbound, sender)?.let(answered::complete) }
+            snapshots.snapshots.collect { snapshot ->
+                resultOf(snapshot, outbound, sender, consumed)?.let(answered::complete)
+            }
         }
         try {
             // The demand holds the poll at its active interval for the whole wait (item CQ, rule 24).
             snapshots.acquire(PollDemand.ACTIVE).use {
                 val published = repository.publishPacket(manifest, emptyList()).isSuccess
-                when {
-                    !published -> RemoteSendOutcome.NotSent
-                    else -> withTimeoutOrNull(waitMillis(ttlSeconds, outbound.extraWaitSeconds)) {
+                if (!published) return@use RemoteSendOutcome.NotSent
+                // When the Drive channel switch is off, the shared coordinator returns null; poll the queue
+                // directly for the life of this wait so a person who tapped a device still gets its answer.
+                val directPoller = launch {
+                    settings.enabled.collectLatest { enabled ->
+                        if (!enabled) pollDirectly(outbound, sender, answered, consumed)
+                    }
+                }
+                try {
+                    withTimeoutOrNull(waitMillis(ttlSeconds, outbound.extraWaitSeconds)) {
                         answered.await()
                     } ?: RemoteSendOutcome.TimedOut
+                } finally {
+                    directPoller.cancel()
                 }
             }
         } finally {
@@ -142,17 +166,46 @@ class DriveCommandSendManager internal constructor(
         }
     }
 
+    private suspend fun pollDirectly(
+        outbound: DriveCommandOutbound,
+        sender: E2eSelf,
+        answered: CompletableDeferred<RemoteSendOutcome>,
+        consumed: AtomicBoolean,
+    ) {
+        val backoff = JitteredBackoff()
+        var waitMs = DIRECT_POLL_INTERVAL_MS
+        while (!answered.isCompleted) {
+            delay(waitMs)
+            val result = repository.listQueue()
+            result.getOrNull()?.let { snapshot ->
+                resultOf(snapshot, outbound, sender, consumed)?.let(answered::complete)
+            }
+            if (answered.isCompleted) return
+            waitMs = when (result.exceptionOrNull()) {
+                null -> DIRECT_POLL_INTERVAL_MS.also { backoff.reset() }
+                is DriveSignInRequired, is DriveConsentRequired -> {
+                    answered.complete(RemoteSendOutcome.NotSent)
+                    return
+                }
+                // Listings go on under the daily upload limit; only uploads are capped.
+                is DriveDailyLimit -> DIRECT_POLL_INTERVAL_MS
+                else -> backoff.nextDelayMs()
+            }
+        }
+    }
+
     private suspend fun resultOf(
         snapshot: CrossDeviceQueueSnapshot,
         outbound: DriveCommandOutbound,
-        sender: E2eSelf
+        sender: E2eSelf,
+        consumed: AtomicBoolean,
     ): RemoteSendOutcome? {
         val entry = snapshot.entries.firstOrNull {
             it.manifest.payloadKind == CrossDevicePayloadKind.COMMAND_RESULT &&
                 it.manifest.inReplyTo == outbound.requestId &&
                 it.manifest.senderDeviceId == outbound.targetDeviceId &&
                 it.manifest.targetDeviceId == sender.deviceId
-        } ?: return null
+        }?.takeIf { consumed.compareAndSet(false, true) } ?: return null
         // The controller owns the deletion of a received result, opened or not (item HJ).
         repository.deletePacket(entry).onFailure { error ->
             error.rethrowIfCancellation()
@@ -185,6 +238,8 @@ class DriveCommandSendManager internal constructor(
         internal fun waitMillis(ttlSeconds: Long, extraWaitSeconds: Long = 0L): Long =
             TimeUnit.SECONDS.toMillis(ttlSeconds + WAIT_ALLOWANCE_SECONDS + extraWaitSeconds.coerceAtLeast(0L))
 
+        private const val DIRECT_POLL_SECONDS = 10L
+        internal val DIRECT_POLL_INTERVAL_MS: Long = TimeUnit.SECONDS.toMillis(DIRECT_POLL_SECONDS)
         private const val WAIT_ALLOWANCE_SECONDS = 900L
         private const val MILLIS_PER_MINUTE = 60_000L
 

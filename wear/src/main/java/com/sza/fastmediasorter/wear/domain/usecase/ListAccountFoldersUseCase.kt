@@ -5,8 +5,10 @@ import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntryStore
 import com.sza.fastmediasorter.wear.domain.model.NetworkSourceMerge
 import com.sza.fastmediasorter.wear.domain.model.WearAccountFolderRow
+import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import java.io.IOException
 import javax.inject.Inject
 
@@ -16,6 +18,12 @@ class ListAccountFoldersUseCase @Inject constructor(
     private val directoryClient: WearExchangeDirectoryClient,
     private val repository: NetworkSourceRepository,
 ) {
+
+    /** Stream failure currently held for [entryIdentity], or null when live or unfailed. */
+    fun failure(entryIdentity: String): Flow<WearExchangeMessage?> = directoryClient.failure(entryIdentity)
+
+    /** Current stream failure for [entryIdentity], if not live. */
+    fun currentFailure(entryIdentity: String): WearExchangeMessage? = directoryClient.currentFailure(entryIdentity)
 
     /** The entry [entryIdentity] names, or null once it was removed while its list was open. */
     suspend fun entry(entryIdentity: String): WearExchangeEntry? =

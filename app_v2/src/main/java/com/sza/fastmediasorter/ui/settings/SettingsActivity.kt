@@ -38,6 +38,8 @@ import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager
 import com.sza.fastmediasorter.ui.common.input.FocusDirection
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
+import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
+import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.fragments.BaseSettingsFragment
 import com.sza.fastmediasorter.ui.settings.fragments.MediaSettingsFragment
@@ -160,6 +162,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
         /** The incoming-links rows inside the System apps group on the Operations tab. */
         const val SECTION_INCOMING_LINKS = "incoming_links"
+
+        /** The "Access from anywhere" group on the General tab, which holds the exchange connection. */
+        const val SECTION_EXCHANGE = "exchange"
         private const val PREFS_NAME = "settings_state"
         private const val KEY_LAST_TAB_POSITION = "last_tab_position"
         private const val KEY_SEARCH_OPEN = "search_open"
@@ -215,6 +220,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 putExtra(EXTRA_EXPAND_SECTION, SECTION_INCOMING_LINKS)
             }
 
+        /** Opens the exchange group; the External control window offers it while no exchange is connected. */
+        fun openExchangeSectionIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                putExtra(EXTRA_INITIAL_TAB, TAB_GENERAL)
+                putExtra(EXTRA_EXPAND_SECTION, SECTION_EXCHANGE)
+            }
+
         /**
          * S1088: open Settings on the General tab, where the System-launcher enable toggle + launcher-settings
          * entry now live (the Operations "System launcher" group was removed).
@@ -241,6 +253,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 )
             )
         }
+
+        internal fun opensDirectlyFromSearch(viewId: Int): Boolean =
+            viewId == R.id.row_my_devices || viewId == R.id.btnOpenExternalControl
     }
 
     override fun shouldEnableEdgeToEdge(): Boolean = false
@@ -849,6 +864,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
     private fun onSearchResultSelected(item: SettingsSearchIndex) {
         closeSearchOverlay()
+        if (opensDirectlyFromSearch(item.viewId)) {
+            when (item.viewId) {
+                R.id.row_my_devices -> MyDevicesActivity.start(this)
+                R.id.btnOpenExternalControl -> startActivity(ExternalControlActivity.intent(this))
+            }
+            return
+        }
         binding.viewPager.currentItem = item.destination.tabIndex
 
         binding.viewPager.post { navigateToTarget(item, retryCount = 0) }

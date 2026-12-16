@@ -7,6 +7,7 @@ $FaviconThrottle = 1
 $DomainFallback = $false
 $FfmpegPath = ''
 $PreviewFrameDir = $TestDrive
+. (Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1')
 . $modulePath
 
 Describe 'StreamPublisher.Artwork' {
@@ -28,6 +29,98 @@ Describe 'StreamPublisher.Artwork' {
         try { Assert-AtlasBudget -Path $path -Tiles 16 } catch { $threw = $true }
         $threw | Should Be $true
         Test-Path $path | Should Be $false
+    }
+
+    It 'enforces the 48 MiB preview tile pack ceiling and restores backup when over cap' {
+        $packPath = Join-Path $TestDrive 'preview-pack-cap.zip'
+        $backupPath = Join-Path $TestDrive 'preview-pack-cap.zip.bak'
+        [System.IO.File]::WriteAllBytes($packPath, (New-Object byte[] 1024))
+        { Assert-PreviewTilePackBudget -Path $packPath -Tiles 10 -MaxBytes 1024 } | Should Not Throw
+
+        [System.IO.File]::WriteAllBytes($backupPath, [byte[]]@(1, 2, 3))
+        [System.IO.File]::WriteAllBytes($packPath, (New-Object byte[] 1025))
+        $threw = $false
+        try { Assert-PreviewTilePackBudget -Path $packPath -Tiles 10 -MaxBytes 1024 -RestoreFrom $backupPath } catch { $threw = $true }
+        $threw | Should Be $true
+        (Get-Item -LiteralPath $packPath).Length | Should Be 3
+    }
+
+    It 'builds channel-preview-tiles.zip directly from cached frames without creating a sprite sheet' {
+        Add-Type -AssemblyName System.Drawing
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $frameDir = Join-Path $TestDrive 'direct-frames'
+        New-Item -ItemType Directory -Path $frameDir -Force | Out-Null
+
+        $oldFrameDir = $PreviewFrameDir
+        $oldCacheOnly = $PreviewFromCacheOnly
+        $oldRefresh = $RefreshPreviewFrames
+        $oldThrottle = $PreviewThrottle
+        $oldTimeout = $PreviewCaptureTimeoutSec
+        $oldQuality = $TilePackQuality
+        $oldMaxPack = $MaxPreviewTilePackBytes
+        try {
+            $PreviewFrameDir = $frameDir
+            $PreviewFromCacheOnly = $true
+            $RefreshPreviewFrames = $false
+            $PreviewThrottle = 2
+            $PreviewCaptureTimeoutSec = 5
+            $TilePackQuality = 80
+            $MaxPreviewTilePackBytes = 50331648
+
+            $rows = @(
+                [pscustomobject]@{ url = 'https://direct.example.test/one.m3u8'; media_kind = 'VIDEO' },
+                [pscustomobject]@{ url = 'https://direct.example.test/two.m3u8'; media_kind = 'VIDEO' }
+            )
+            foreach ($idx in 0, 1) {
+                $png = Get-PreviewFrameFile -Url $rows[$idx].url -Dir $frameDir
+                $bmp = [System.Drawing.Bitmap]::new(240, 135)
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                try {
+                    $g.Clear($(if ($idx -eq 0) { [System.Drawing.Color]::DarkBlue } else { [System.Drawing.Color]::DarkGreen }))
+                    $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+                }
+                finally {
+                    $g.Dispose()
+                    $bmp.Dispose()
+                }
+            }
+
+            $outZip = Join-Path $TestDrive 'channel-preview-tiles-direct.zip'
+            $coordsPath = Join-Path $TestDrive 'channel-preview-coords-direct.json'
+            $sheetCheck = Join-Path $TestDrive 'channel-preview-atlas.webp'
+            $count = Build-ChannelPreviewTilePackFromFrames -Rows $rows -OutZip $outZip -CoordsFile $coordsPath -Quality 80
+            $count | Should Be 2
+            Test-Path -LiteralPath $sheetCheck | Should Be $false
+
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($outZip)
+            try {
+                (@($zip.Entries | ForEach-Object { $_.FullName }) -join ',') | Should Be '0,1'
+                foreach ($entry in $zip.Entries) {
+                    $entry.CompressedLength | Should Be $entry.Length
+                    $ms = [System.IO.MemoryStream]::new()
+                    $es = $entry.Open()
+                    try { $es.CopyTo($ms) } finally { $es.Dispose() }
+                    $bytes = $ms.ToArray()
+                    $ms.Dispose()
+                    [System.Text.Encoding]::ASCII.GetString($bytes, 0, 4) | Should Be 'RIFF'
+                    [System.Text.Encoding]::ASCII.GetString($bytes, 8, 4) | Should Be 'WEBP'
+                }
+            }
+            finally { $zip.Dispose() }
+
+            $coords = Get-Content -LiteralPath $coordsPath -Raw | ConvertFrom-Json
+            $coords.'https://direct.example.test/one.m3u8' | Should Be 0
+            $coords.'https://direct.example.test/two.m3u8' | Should Be 1
+        }
+        finally {
+            $PreviewFrameDir = $oldFrameDir
+            $PreviewFromCacheOnly = $oldCacheOnly
+            $RefreshPreviewFrames = $oldRefresh
+            $PreviewThrottle = $oldThrottle
+            $PreviewCaptureTimeoutSec = $oldTimeout
+            $TilePackQuality = $oldQuality
+            $MaxPreviewTilePackBytes = $oldMaxPack
+        }
     }
 }
 

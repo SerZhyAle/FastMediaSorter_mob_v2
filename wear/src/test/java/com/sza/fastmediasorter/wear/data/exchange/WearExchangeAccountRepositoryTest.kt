@@ -31,7 +31,8 @@ class WearExchangeAccountRepositoryTest {
     private val client = mockk<WearExchangeAccountClient>()
     private val profile = WearExchangeDeviceProfile("Galaxy Watch", "2.6.0")
     private val e2e = FakeWearExchangeE2eStore()
-    private val repository = WearExchangeAccountRepository(client, store, profile, e2e)
+    private val streams = mockk<WearExchangeControlStreams>(relaxed = true)
+    private val repository = WearExchangeAccountRepository(client, store, profile, e2e, streams)
 
     @Test
     fun `the first entry is enrolled with a fresh id, stored with its token and made outgoing`() = runBlocking {
@@ -46,6 +47,7 @@ class WearExchangeAccountRepositoryTest {
         assertEquals(PIN, held.pinnedCertificate)
         assertTrue(held.outgoing)
         assertEquals(TOKEN, store.token(held.identity))
+        verify(exactly = 1) { streams.restart(held.identity) }
     }
 
     @Test
@@ -73,6 +75,7 @@ class WearExchangeAccountRepositoryTest {
         val renewed = store.all().first { it.deviceId == HELD_ID }
         assertFalse(renewed.outgoing)
         assertEquals(PIN, renewed.pinnedCertificate)
+        verify(exactly = 1) { streams.restart(renewed.identity) }
     }
 
     @Test
@@ -111,6 +114,7 @@ class WearExchangeAccountRepositoryTest {
 
         assertEquals(WearExchangeEnrollResult.Refused("bad-credentials"), repository.enroll(join()))
         assertTrue(store.all().isEmpty())
+        verify(exactly = 0) { streams.restart(any()) }
     }
 
     @Test

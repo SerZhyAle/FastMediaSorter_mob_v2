@@ -31,7 +31,7 @@ exclude:
   - play/
   - store_assets/
   - maestro/
-  - logs/
+  - publishing/
   - temp/
   - build/
   - gradle/
@@ -57,7 +57,7 @@ exclude:
   # Developer-only and unpublished docs (S1268 F10); keeps docs/media-exchange-portal/diagrams/ and
   # docs/V2_Specification.md published, and keeps docs/BUILD_AND_VERIFICATION.html as a retired stub.
   - docs/content/
-  - docs/contracts/
+  - dev/contracts/
   - docs/media-exchange-portal/labels/
   - docs/project-statistics/
   - docs/release/
@@ -85,7 +85,6 @@ exclude:
   - docs/docs-screenshots-manifest.jsonl
   - docs/DOCUMENT_REGISTRY_GUIDE.md
   - docs/DOCUMENT_REGISTRY_SCHEMA.md
-  - docs/DOCUMENT_REGISTRY.jsonl
   - docs/DOCUMENTATION_AREA_ASSIGNMENTS.md
   - docs/DOCUMENTATION_ILLUSTRATION_GUIDE.md
   - docs/DOCUMENTATION_IMAGE_BOOKMARKS.md

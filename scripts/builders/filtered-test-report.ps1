@@ -40,6 +40,8 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # build-output-holder.ps1 and gradle-run-verdict.ps1 next to it.
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Get-FilteredTestReportCandidateDir {
     <#
         Every directory a filtered unit run of this task could have reported into. Returned as a set
@@ -105,7 +107,7 @@ function Remove-StaleFilteredTestReport {
     foreach ($dir in @(Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
         if ($dir.LastWriteTime -ge $cutoff) { continue }
         try {
-            Remove-Item -LiteralPath $dir.FullName -Recurse -Force -ErrorAction Stop
+            Remove-FileDoItem -Path $dir.FullName -Permanent
             $removed++
         }
         catch {
@@ -213,7 +215,7 @@ function Copy-TestReportFile {
             $null = New-Item -ItemType Directory -Path $destination -Force
         }
         foreach ($file in $Files) {
-            Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $destination $file.Name) -Force
+            Copy-FileDoItem -Source $file.FullName -Destination (Join-Path $destination $file.Name) -Replace -Permanent
         }
         return [pscustomobject]@{
             Outcome = 'Harvested'

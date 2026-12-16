@@ -34,6 +34,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $projectRoot = $PSScriptRoot | Split-Path | Split-Path
 
 # The pins compiled into DeliverableDescriptorCatalog.kt. Keep both sides equal:
@@ -99,7 +100,7 @@ $mismatch = $false
 foreach ($soName in $expected.Keys) {
     $path = $extracted[$soName]
     $size = (Get-Item -LiteralPath $path).Length
-    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+    $hash = Get-FileDoSha256 -Path $path
     $pin = $expected[$soName]
     Write-Host ("{0,-14} {1,12:N0} bytes  {2}" -f $soName, $size, $hash) -ForegroundColor Cyan
     if ($size -ne $pin.Size) {
@@ -126,7 +127,7 @@ foreach ($soName in $expected.Keys) {
     $bare = [System.IO.Path]::GetFileNameWithoutExtension($soName)
     $assetName = "$Abi-$bare-$Rev.so"
     $assetPath = Join-Path $stagingDir $assetName
-    Copy-Item -LiteralPath $extracted[$soName] -Destination $assetPath -Force
+    Copy-FileDoItem -Source $extracted[$soName] -Destination $assetPath -Replace -Permanent
 
     Write-Host ("Uploading {0} .." -f $assetName) -ForegroundColor Cyan
     # No --clobber: a published revision is permanent, because installs already

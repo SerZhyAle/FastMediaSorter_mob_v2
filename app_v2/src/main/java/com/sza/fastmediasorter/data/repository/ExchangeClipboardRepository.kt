@@ -66,7 +66,12 @@ class ExchangeClipboardRepository @Inject constructor(
 
     private fun keysOf(entry: DeviceExchangeAccountEntry) = ExchangeClipboardKeySource { devices ->
         val sealing = e2e.sealing(entry, devices)
-        sealing.self?.let { self -> ExchangeClipboardKeys(self, sealing.recipients, sealing::trusts) }
+        val otherDeviceNames = devices
+            .filter { it.deviceId != entry.deviceId }
+            .map { it.deviceName.ifBlank { it.deviceId } }
+        sealing.self?.let { self ->
+            ExchangeClipboardKeys(self, sealing.recipients, sealing::trusts, otherDeviceNames)
+        }
     }
 
     private suspend fun sha256Of(source: InputStream, size: Long): String {

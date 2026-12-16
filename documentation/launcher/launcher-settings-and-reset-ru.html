@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.12.03 10:20</div>
+<div class="doc-stamp">26.12.16 15:21</div>
     <a class="doc-skip-link" href="#main-content">Перейти к содержимому</a>
 
     <!-- Header Chrome -->
@@ -447,7 +447,7 @@ layout: null
                         <h2 class="doc-step-title">Сброс рабочего стола к начальному состоянию</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>В группе <strong>Система</strong> нажмите кнопку <strong>Сбросить настройки лаунчера</strong>. После подтверждения диалога компоновка рабочего стола, закрепленные значки панели задач, история недавних программ, параметры лаунчера и обои вернутся к состоянию сразу после установки. Ваши ресурсы, избранное и общие настройки приложения останутся нетронутыми.</p>
+                        <p>В группе <strong>Система</strong> нажмите кнопку <strong>Сбросить настройки лаунчера</strong>. После подтверждения диалога компоновка рабочего стола, история недавних программ, параметры лаунчера и обои вернутся к состоянию сразу после установки. Значки, которые вы закрепили на панели задач, остаются; если их не было, вернутся стартовые. Ваши ресурсы, избранное и общие настройки приложения останутся нетронутыми.</p>
                         <figure class="doc-figure" data-shot-id="launcher.settings-reset-button">
                             <img src="../assets/images/launcher/settings-reset-button.png" alt="Группа Система в настройках лаунчера с кнопкой Сбросить настройки лаунчера и окном подтверждения" class="doc-screenshot" loading="lazy" />
                             <figcaption>Кнопка «Сбросить настройки лаунчера» в группе «Система».</figcaption>
@@ -474,6 +474,7 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Первоначальный рабочий стол (как и стол после сброса) автоматически формируется под обнаруженный <span class="doc-link-term" data-term="device-profile">профиль устройства</span>: автомагнитола, планшет, ТВ, смартфон или цифровая фоторамка получают собственный порядок секций и состав элементов, а сторонние программы добавляются только при их фактическом наличии. На смартфонах по умолчанию задается плотность 1.5, двухстрочная панель задач и верхний статус-бар; на планшетах и ТВ - более просторная компоновка с автоматической сортировкой. При наличии сервисов Google Play секция <strong>Google</strong> добавляет проверенные сервисы (Play Маркет, Chrome, Gmail, Поиск, Фото, Диск, Карты, YouTube, YouTube Music, Календарь) сразу за вашей медиатекой. Первый блок виджетов также подбирается индивидуально: интерактивная карта для авто или YouTube для планшета.</p>
+                        <p>Стартовое оформление тоже зависит от типа устройства, а значки панели задач и точки страниц подбираются по размеру клетки рабочего стола, поэтому выглядят соразмерно и на маленьком телефоне, и на большом экране.</p>
                         <div class="doc-img-bookmark" hidden
                              data-shot-id="launcher.reset-fresh-desktop-seed"
                              data-device-profile="phone"
@@ -508,14 +509,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>В режиме редактирования стола перетаскивание заголовка секции перемещает всю секцию вместе со всеми вложенными ячейками. Меню <strong>Действия с секцией</strong> (содержащее <strong>Переименовать секцию</strong>, <strong>Сортировать секцию</strong> и <strong>Удалить секцию</strong>) также предлагает команды <strong>Переместить выше</strong> и <strong>Переместить ниже</strong> для удобного управления с клавиатуры, пульта или через TalkBack, и пункт <strong>Убрать только заголовок</strong>, который снимает один заголовок и оставляет его ярлыки (см. <a href="desktop-folders-and-pages-ru.html" class="doc-link">Организация рабочего стола</a>).</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="launcher.launcher-settings-and-reset-reorder-sections"
-                             data-device-profile="phone"
-                             data-screen-state="launcher-launcher-settings-and-reset-reorder-sections"
-                             data-alt="Экран Fast Media Sorter & Organizer: Перемещение секций целиком"
-                             data-caption="Перемещение секций целиком."
-                             data-title="Скриншот: Перемещение секций целиком"
-                             data-desc="Интерфейс приложения для шага: Перемещение секций целиком (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="launcher.launcher-settings-and-reset-reorder-sections">
+                            <img src="../assets/images/launcher/launcher-settings-and-reset-reorder-sections.png" alt="Экран Fast Media Sorter & Organizer: Перемещение секций целиком" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Перемещение секций целиком.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -527,33 +524,21 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Иконки рабочего стола, меню выбора гаджетов и функций содержат светлые и темные варианты, сохраняя контрастность при любой <span class="doc-link-term" data-term="color-theme">цветовой теме</span>. Параметр <strong>Прозрачность фона виджетов</strong> в группе <strong>Внешний вид</strong> регулирует плотность подложки карточек, подписей, заголовков и панели «Пуск» от <strong>0% (Прозрачный)</strong> до <strong>100% (Непрозрачный)</strong> (по умолчанию <strong>25%</strong>). Смена системной темы во время редактирования стола не сбивает режим настройки.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="launcher.launcher-settings-and-reset-legible-surfaces"
-                             data-device-profile="phone"
-                             data-screen-state="launcher-launcher-settings-and-reset-legible-surfaces"
-                             data-alt="Экран Fast Media Sorter & Organizer: Контрастные значки и настраиваемая прозрачность"
-                             data-caption="Контрастные значки и настраиваемая прозрачность."
-                             data-title="Скриншот: Контрастные значки и настраиваемая прозрачность"
-                             data-desc="Интерфейс приложения для шага: Контрастные значки и настраиваемая прозрачность (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="launcher.launcher-settings-and-reset-legible-surfaces">
+                            <img src="../assets/images/launcher/launcher-settings-and-reset-legible-surfaces.png" alt="Экран Fast Media Sorter & Organizer: Контрастные значки и настраиваемая прозрачность" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Контрастные значки и настраиваемая прозрачность.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
                 <!-- Step 8 -->
-                <div class="doc-step" id="web-portal">
+                <div class="doc-step" id="web-portal" data-figure-exempt="vendor-ui">
                     <div class="doc-step-header">
                         <span class="doc-step-badge">8</span>
                         <h2 class="doc-step-title">Интерактивное руководство онлайн</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Пункт справки в настройках лаунчера открывает интерактивное онлайн-руководство на вашем языке со скриншотами и специализированными советами для смартфонов, планшетов и автомагнитол.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="launcher.launcher-settings-and-reset-web-portal"
-                             data-device-profile="phone"
-                             data-screen-state="launcher-launcher-settings-and-reset-web-portal"
-                             data-alt="Экран Fast Media Sorter & Organizer: Интерактивное руководство онлайн"
-                             data-caption="Интерактивное руководство онлайн."
-                             data-title="Скриншот: Интерактивное руководство онлайн"
-                             data-desc="Интерфейс приложения для шага: Интерактивное руководство онлайн (phone)."></div>
+                        <p>Откройте <a href="../../docs/launcher/index-ru.html" class="doc-link">онлайн-руководство по лаунчеру</a> в браузере - оно содержит пошаговый обзор рабочего стола на вашем языке со скриншотами и специализированными советами для смартфонов, планшетов и автомагнитол.</p>
                     </div>
                 </div>
 
@@ -568,6 +553,7 @@ layout: null
                         <li><strong>Сброс удалил добавленный вручную ярлык?</strong> Автоматически восстанавливаются системные и закрепленные внешние ярлыки - добавьте персональные папки снова через меню добавления (см. <a href="desktop-grid-and-icons-ru.html" class="doc-link">Рабочий стол лаунчера</a>).</li>
                         <li><strong>Заголовок секции трудно прочесть на ярком фото?</strong> Заголовки снабжены контуром; при необходимости увеличьте значение параметра <strong>Прозрачность фона виджетов</strong>.</li>
                         <li><strong>Управляете с клавиатуры или пульта ТВ?</strong> См. <a href="../general/keyboard-dpad-tv-navigation-ru.html" class="doc-link">Навигация с клавиатуры, D-pad и Android TV</a>.</li>
+                        <li><strong>Ссылки, которыми поделились, скачиваются сразу.</strong> Поделитесь ссылкой и выберите <strong>Загрузить медиафайл(ы)</strong>. Если хочется ещё и класть ссылку на рабочий стол, включите <strong>Предлагать размещать на рабочий стол входящие ссылки</strong> в группе <strong>Рабочий стол</strong> - по умолчанию это выключено.</li>
                     </ul>
                 </div>
 

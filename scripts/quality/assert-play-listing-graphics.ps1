@@ -61,6 +61,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $publisher = Join-Path $repoRoot 'scripts/release/publish-play-listing.py'
@@ -120,14 +121,25 @@ foreach ($type in $declared.Keys) {
     }
 }
 
+$dirHashCache = @{}
 foreach ($set in $mirrorSets) {
     $present = @()
     foreach ($relative in $set.Paths) {
         $full = Join-Path $repoRoot $relative
         if (Test-Path -LiteralPath $full) {
+            $parentDir = Split-Path -Parent $full
+            if (-not $dirHashCache.ContainsKey($parentDir)) {
+                $dirHashCache[$parentDir] = Get-FileDoDirSha256Map -Path $parentDir -Upper
+            }
+            $absKey = [IO.Path]::GetFullPath($full)
+            $fileHash = if ($dirHashCache[$parentDir].ContainsKey($absKey)) {
+                $dirHashCache[$parentDir][$absKey]
+            } else {
+                Get-FileDoSha256 -Path $full -Upper
+            }
             $present += [pscustomobject]@{
                 Path = $relative
-                Hash = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash
+                Hash = $fileHash
             }
         }
     }

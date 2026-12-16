@@ -70,13 +70,14 @@ class ManageExchangeAccountsUseCase @Inject constructor(
         secret: String,
         pairingCode: Boolean,
         acceptedPin: String?,
+        pinFromString: Boolean = false,
     ): DeviceExchangeEnrollResult {
         val credential = if (pairingCode) {
             DeviceExchangeCredential.PairingCode(secret)
         } else {
             DeviceExchangeCredential.Password(secret)
         }
-        return accounts.enroll(endpoint, login, acceptedPin, credential, enrollment())
+        return accounts.enroll(endpoint, login, acceptedPin, credential, enrollment(), pinFromString)
     }
 
     /**
@@ -90,6 +91,7 @@ class ManageExchangeAccountsUseCase @Inject constructor(
         invitation: String?,
         invitationPassword: String?,
         acceptedPin: String?,
+        pinFromString: Boolean = false,
     ): DeviceExchangeEnrollResult {
         val credential = if (invitation != null) {
             DeviceExchangeInvitation.OneTime(invitation)
@@ -97,7 +99,7 @@ class ManageExchangeAccountsUseCase @Inject constructor(
             DeviceExchangeInvitation.SharedPassword(requireNotNull(invitationPassword))
         }
         val secret = DeviceExchangeCredential.Password(password)
-        return accounts.register(endpoint, login, acceptedPin, secret, credential, enrollment())
+        return accounts.register(endpoint, login, acceptedPin, secret, credential, enrollment(), pinFromString)
     }
 
     suspend fun changePassword(
@@ -169,6 +171,8 @@ class ManageExchangeAccountsUseCase @Inject constructor(
                 // Item AC: declared ahead of use, so turning the notes option on later needs no second enrollment;
                 // a device with it off is addressed by boxes it never reads, which loses nothing.
                 notes = mediaCapabilities.supportsDocuments,
+                // 1.36 item HT: phone builds accept targeted sealed file deliveries into incoming/.
+                fileInbox = true,
             ),
             receiver = if (receiver) {
                 SftpRendezvousCodec.receiverBody(ExchangeCastRules.phoneReceiver(BroadcastMode.entries.map { it.name }))

@@ -145,6 +145,46 @@ class ExchangeDirectoryRulesTest {
     }
 
     @Test
+    fun `a newer Drive record without access does not overwrite a server record with access`() {
+        val server = source(
+            SERVER,
+            resources = listOf(resource("r1", "pc", "lab-family", updatedAt = 100, descriptor = "FMSSFTP2:working")),
+        )
+        val drive = source(
+            ExchangeDirectorySource.DRIVE_SOURCE,
+            resources = listOf(resource("r1", "pc", "lab-family", updatedAt = 200, descriptor = null)),
+        )
+
+        val listing = ExchangeDirectoryRules.listing(listOf(server), drive, emptySet(), emptySet())
+
+        assertEquals("FMSSFTP2:working", listing.resource(SERVER, "r1")?.record?.descriptor)
+    }
+
+    @Test
+    fun `a Drive record matching a server resource identity is deduplicated with its device`() {
+        val fp = "SHA256:" + "A".repeat(43)
+        val serverResource = resource("r-srv", "srv-dev", "lab-family", descriptor = "FMSSFTP2:working").copy(
+            hostKeyFingerprint = fp,
+            identityRoot = "/",
+        )
+        val driveResource = resource("r-drv", "drv-dev", "lab-family", descriptor = null).copy(
+            hostKeyFingerprint = fp,
+            identityRoot = "/",
+        )
+        val server = source(SERVER, devices = listOf(device("srv-dev")), resources = listOf(serverResource))
+        val drive = source(
+            ExchangeDirectorySource.DRIVE_SOURCE,
+            devices = listOf(device("drv-dev")),
+            resources = listOf(driveResource),
+        )
+
+        val listing = ExchangeDirectoryRules.listing(listOf(server), drive, emptySet(), emptySet())
+
+        assertEquals(listOf("srv-dev"), listing.devices.map { it.deviceId })
+        assertEquals(null, listing.resource(ExchangeDirectorySource.DRIVE_SOURCE, "r-drv"))
+    }
+
+    @Test
     fun `a store that could not be read never declares a record gone`() {
         val listing = ExchangeDirectoryRules.listing(
             listOf(ExchangeDirectorySource.unreachable(SERVER)),

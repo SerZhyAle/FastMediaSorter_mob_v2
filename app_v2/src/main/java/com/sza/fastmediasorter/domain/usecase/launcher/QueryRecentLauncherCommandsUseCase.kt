@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import android.content.Context
+import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.data.local.db.LauncherLaunchStatsDao
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
@@ -47,12 +48,13 @@ class QueryRecentLauncherCommandsUseCase @Inject constructor(
         ) { recentCommands, statsList, pinnedList ->
             val pinnedCommands = pinnedList.map { it.second }.toSet()
             val statsMap = statsList.associateBy { it.target }
-            recentCommands
+            val ranked = recentCommands
                 .filter { command -> command !in pinnedCommands }
                 .sortedWith(
                     compareByDescending<LauncherCellCommand> { statsMap[it.encode()]?.launchCount ?: 0 }
                         .thenByDescending { statsMap[it.encode()]?.lastLaunchedAt ?: 0L }
                 )
+            stabilizeClipboardPair(ranked)
                 .mapNotNull { resolve(it) }
                 .take(limit)
         }.flowOn(Dispatchers.IO)
@@ -103,5 +105,25 @@ class QueryRecentLauncherCommandsUseCase @Inject constructor(
         is LauncherCellCommand.Feature -> resolveRouteAvailability(command.routeKey).isLaunchable
         is LauncherCellCommand.FeatureSection -> resolveRouteAvailability(command.routeKey).isLaunchable
         else -> true
+    }
+
+    // Keeps "Send" before "Get" as one adjacent pair whenever both appear in recents, so two similar
+    // clipboard icons never swap spots after a press and trick the user into overwriting their clipboard.
+    private fun stabilizeClipboardPair(commands: List<LauncherCellCommand>): List<LauncherCellCommand> {
+        val sendIndex = commands.indexOf(CLIPBOARD_SEND)
+        val getIndex = commands.indexOf(CLIPBOARD_GET)
+        if (sendIndex < 0 || getIndex < 0) return commands
+        val remaining = commands.filterTo(ArrayList(commands.size)) {
+            it != CLIPBOARD_SEND && it != CLIPBOARD_GET
+        }
+        val insertAt = minOf(minOf(sendIndex, getIndex), remaining.size)
+        remaining.add(insertAt, CLIPBOARD_GET)
+        remaining.add(insertAt, CLIPBOARD_SEND)
+        return remaining
+    }
+
+    private companion object {
+        val CLIPBOARD_SEND = LauncherCellCommand.Feature(InternalRouteCatalog.KEY_CLIPBOARD_SEND)
+        val CLIPBOARD_GET = LauncherCellCommand.Feature(InternalRouteCatalog.KEY_CLIPBOARD_GET)
     }
 }

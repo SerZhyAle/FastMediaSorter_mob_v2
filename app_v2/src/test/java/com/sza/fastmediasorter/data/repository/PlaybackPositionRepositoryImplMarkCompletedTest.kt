@@ -18,7 +18,7 @@ class PlaybackPositionRepositoryImplMarkCompletedTest {
     @Before
     fun setUp() {
         mockDao = mockk(relaxed = true)
-        repo = PlaybackPositionRepositoryImpl(mockDao)
+        repo = PlaybackPositionRepositoryImpl(mockDao, mockk(relaxed = true))
     }
 
     @Test

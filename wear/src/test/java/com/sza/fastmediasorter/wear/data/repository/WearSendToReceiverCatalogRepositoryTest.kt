@@ -21,8 +21,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * S4227 ADR-1 and S4230 ADR-1: the watch's own receivers follow the phone's list and never enter it, and a resource
- * the watch cannot write to is not among them.
+ * S4227 ADR-1 and S4230 ADR-1: the server clipboard leads the list when eligible, the phone's list is never mutated,
+ * and writable watch resources follow it while read-only or locked ones stay hidden.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WearSendToReceiverCatalogRepositoryTest {
@@ -54,12 +54,12 @@ class WearSendToReceiverCatalogRepositoryTest {
     }
 
     @Test
-    fun `an eligible entry adds the receiver after the phone receivers`() = runTest {
+    fun `an eligible entry puts the server clipboard before the phone receivers`() = runTest {
         val catalog = catalog()
         eligible.value = true
 
         assertEquals(
-            listOf("com.mail/.Compose", WearSendToReceiverCatalogRepository.SERVER_CLIPBOARD_RECEIVER_ID),
+            listOf(WearSendToReceiverCatalogRepository.SERVER_CLIPBOARD_RECEIVER_ID, "com.mail/.Compose"),
             catalog.observe().value.map { it.id },
         )
     }
@@ -115,15 +115,15 @@ class WearSendToReceiverCatalogRepositoryTest {
     }
 
     @Test
-    fun `the order is phone then clipboard then resources`() = runTest {
+    fun `the order is clipboard then phone then resources`() = runTest {
         val catalog = catalog()
         eligible.value = true
         networkSources.value = listOf(source("nas", "NAS"))
 
         assertEquals(
             listOf(
-                "com.mail/.Compose",
                 WearSendToReceiverCatalogRepository.SERVER_CLIPBOARD_RECEIVER_ID,
+                "com.mail/.Compose",
                 WearSendToReceiverCatalogRepository.RESOURCE_RECEIVER_PREFIX + "nas",
             ),
             catalog.observe().value.map { it.id },

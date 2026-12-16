@@ -13,21 +13,28 @@ class LauncherTaskbarPinnedAppMenuManager(
 
     private var window: ListPopupWindow? = null
 
-    /** Keeps the two taskbar-specific actions separate from the fuller all-apps menu. */
-    fun show(anchor: View, command: LauncherCellCommand, position: Int): Boolean {
+    /** Keeps the two taskbar-specific actions separate from the fuller all-apps menu, naming [title] at top. */
+    fun show(anchor: View, command: LauncherCellCommand, position: Int, title: String? = null): Boolean {
         if (!anchor.isAttachedToWindow || position < 0) return false
         dismiss()
         val context = anchor.context
-        val rows = listOf(
-            LauncherAppMenuRow.Action(
-                context.getString(R.string.launcher_taskbar_pinned_action_launch),
-                R.drawable.ic_open_in_browse,
-            ) { launchCommand(command) },
-            LauncherAppMenuRow.Action(
-                context.getString(R.string.launcher_taskbar_pinned_action_unpin),
-                R.drawable.ic_clear,
-            ) { unpin(position) },
-        )
+        val rows = buildList {
+            if (!title.isNullOrBlank()) {
+                add(LauncherAppMenuRow.Header(title))
+            }
+            add(
+                LauncherAppMenuRow.Action(
+                    context.getString(R.string.launcher_taskbar_pinned_action_launch),
+                    R.drawable.ic_open_in_browse,
+                ) { launchCommand(command) },
+            )
+            add(
+                LauncherAppMenuRow.Action(
+                    context.getString(R.string.launcher_taskbar_pinned_action_unpin),
+                    R.drawable.ic_clear,
+                ) { unpin(position) },
+            )
+        }
         val popup = ListPopupWindow(context).apply {
             anchorView = anchor
             isModal = true
@@ -37,8 +44,9 @@ class LauncherTaskbarPinnedAppMenuManager(
             )
             setAdapter(LauncherAppShortcutAdapter(context, rows))
             setOnItemClickListener { _, _, rowPosition, _ ->
+                val action = rows.getOrNull(rowPosition) as? LauncherAppMenuRow.Action ?: return@setOnItemClickListener
                 dismiss()
-                rows[rowPosition].onSelected()
+                action.onSelected()
             }
             setOnDismissListener { window = null }
         }

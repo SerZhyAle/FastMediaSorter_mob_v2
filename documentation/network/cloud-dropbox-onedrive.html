@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.10.10 14:45</div>
+<div class="doc-stamp">26.12.16 15:21</div>
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
 
     <!-- Header Chrome -->
@@ -431,6 +431,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>In the resource list tap <strong>Add</strong>, then <strong>Cloud Storage</strong>, and choose <strong>Dropbox</strong> on the <strong>Select Cloud Provider</strong> screen. Dropbox's own sign-in window opens; approve it there, and the app shows "Signed in: " with your account. A folder picker - Dropbox's own - opens next so you can choose the folder to add.</p>
                         <p>Each folder becomes its own <span class="doc-link-term" data-term="resource">resource</span> in the resource list. Tap <strong>Dropbox</strong> again later, once you are already signed in, and a dialog offers <strong>Select Folder</strong> to add another one or <strong>Sign out</strong> to end the session; <strong>Cancel</strong> just backs out.</p>
+                        <p>Dropbox accounts are told apart by Dropbox's own account id, not the e-mail, so two accounts or workspaces that share one address stay separate, and the account picker names a team account's team. Folders you added earlier keep opening without a new sign-in.</p>
                     </div>
                 </div>
 
@@ -443,14 +444,11 @@ layout: null
                     <div class="doc-step-body">
                         <p>Tap <strong>Add</strong>, then <strong>Cloud Storage</strong>, and choose <strong>OneDrive</strong>. Microsoft's sign-in window opens; approve it, and the app shows "Signed in: " with your account. Tap <strong>Select Folder</strong> and pick the OneDrive folder you want - it opens as a resource of its own, exactly like a Dropbox or Google Drive folder does.</p>
                         <p>The same already-signed-in dialog appears if you tap <strong>OneDrive</strong> again: <strong>Select Folder</strong> for another one, <strong>Sign out</strong> to end the session.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.cloud-onedrive-select-folder"
-                             data-device-profile="phone"
-                             data-screen-state="onedrive-select-folder-picker"
-                             data-alt="The Select Folder screen for OneDrive, showing the signed-in account's folder tree with one folder highlighted"
-                             data-caption="Pick the OneDrive folder you want to see in the app."
-                             data-title="Screenshot: OneDrive Select Folder"
-                             data-desc="Add Resource, Cloud Storage, OneDrive chosen and signed in, Select Folder screen open with a folder tree, one subfolder highlighted."></div>
+                        <p>You can keep several OneDrive accounts signed in at once, and signing out of one leaves the others alone.</p>
+                        <figure class="doc-figure" data-shot-id="network.cloud-onedrive-select-folder">
+                            <img src="../assets/images/network/cloud-onedrive-select-folder.png" alt="The Select Folder screen for OneDrive, showing the signed-in account's folder tree with one folder highlighted" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Pick the OneDrive folder you want to see in the app.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -462,14 +460,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Close the sign-in window before finishing and the app says "Dropbox authentication canceled" or "OneDrive authentication canceled" - nothing is added, and you can just try again. A sign-in that fails outright is reported as "Dropbox authentication failed" or "OneDrive authentication failed" rather than a bare error, and if a folder you already added stops answering, the app names it: "Connection failed: " with the reason.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.cloud-dropbox-onedrive-sign-in-problems"
-                             data-device-profile="phone"
-                             data-screen-state="network-cloud-dropbox-onedrive-sign-in-problems"
-                             data-alt="Fast Media Sorter & Organizer screen showing What the app says when a sign-in does not go through"
-                             data-caption="What the app says when a sign-in does not go through."
-                             data-title="Screenshot: What the app says when a sign-in does not go through"
-                             data-desc="App UI demonstrating What the app says when a sign-in does not go through (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="network.cloud-dropbox-onedrive-sign-in-problems">
+                            <img src="../assets/images/network/cloud-dropbox-onedrive-sign-in-problems.png" alt="Fast Media Sorter & Organizer screen showing What the app says when a sign-in does not go through" class="doc-screenshot" loading="lazy" />
+                            <figcaption>What the app says when a sign-in does not go through.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -485,6 +479,7 @@ layout: null
                         <li><strong>Looking for Google Drive?</strong> It gets its own page, with account binding and the cross-device transfer queue that rides on it - see <a href="cloud-google-drive.html" class="doc-link">Google Drive Integration</a>.</li>
                         <li><strong>Adding network folders and cloud storage in general</strong> is covered from the top in <a href="../storage/network-and-cloud-sources.html" class="doc-link">Adding network folders and cloud storage as sources</a>.</li>
                         <li><strong>Want one shared box for all your own devices?</strong> The <a href="../../docs/media-exchange-portal/clouds.html" class="doc-link">media exchange portal</a> shows how Google Drive, Dropbox and OneDrive sit next to the other ways of moving media between your devices.</li>
+                        <li><strong>Several accounts of one cloud?</strong> Each folder stays with the account it was added from: browsing, copying, moving, deleting, thumbnails and playback all use that account, and if it is signed out you are asked to sign in to that one rather than quietly getting another.</li>
                     </ul>
                 </div>
 

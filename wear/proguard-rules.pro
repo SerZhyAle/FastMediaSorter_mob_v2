@@ -227,3 +227,13 @@
 -keepclassmembernames enum com.sza.fastmediasorter.wear.domain.tourist.WearElevationSource {
     <fields>;
 }
+# FMSAND-5665: the watch saved-spot store and the sync payload carry these enums by name.
+-keepclassmembernames enum com.sza.fastmediasorter.wear.domain.tourist.WearSpotAltitudeSource {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.wear.domain.tourist.WearSpotAltitudeReference {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.wear.domain.tourist.WearSpotOrigin {
+    <fields>;
+}

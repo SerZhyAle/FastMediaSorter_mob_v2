@@ -4,17 +4,19 @@ import com.sza.fastmediasorter.core.xr.VrProfileSettingsSync
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetApplier
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetCsvDataSource
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import javax.inject.Inject
 
 /**
  * Applies the owner-authored device-profile preset to the current settings.
  *
- * The matrix lives in `assets/device_profile_presets.csv` (one row per [com.sza.fastmediasorter.domain.model.AppSettings]
- * field, one column per profile). Only non-empty cells are overrides; an empty cell keeps the
+ * The matrix lives in `assets/device_profile_presets.csv` (one row per [AppSettings] field, one column
+ * per profile). Only non-empty cells are overrides; an empty cell keeps the
  * current value (on a fresh install that equals the code default - the intended "empty = default"
  * semantic). VR-capable flavors may still align the global 3D/VR toggle with the selected profile
  * even when the CSV column itself is empty.
@@ -71,10 +73,7 @@ class ApplyProfilePresetUseCase @Inject constructor(
             // so the old manual "skip if nothing changed" branch is no longer needed.
             var changed = false
             settingsRepository.updateSettings { current ->
-                val presetUpdated = overrides.entries.fold(current) { acc, (field, raw) ->
-                    presetApplier.applyOverride(acc, field, raw)
-                }
-                val updated = vrProfileSettingsSync.align(profileType, presetUpdated)
+                val updated = vrProfileSettingsSync.align(profileType, foldOverrides(current, overrides))
                 changed = updated != current
                 updated
             }
@@ -89,7 +88,22 @@ class ApplyProfilePresetUseCase @Inject constructor(
         }
     }
 
+    /**
+     * FMSAND-5678: the settings a fresh install holds once Welcome applied the current profile - factory
+     * defaults with the profile's overrides folded in and the VR alignment on top. Computed, never
+     * written: the launcher reset takes its own settings group from here and leaves every other field
+     * as the user has it.
+     */
+    suspend fun freshInstallSettingsForCurrentProfile(): AppSettings {
+        val profileType = profileRepository.getCurrentProfile().first().type
+        val overrides = presetDataSource.load()[profileType].orEmpty()
+        return vrProfileSettingsSync.align(profileType, foldOverrides(AppSettings(), overrides))
+    }
+
     /** Records that [presetVersion] was applied to the currently-saved device profile. */
     suspend fun markPresetApplied(presetVersion: Int): Result<Unit> =
         profileRepository.updatePresetApplied(presetVersion)
+
+    private fun foldOverrides(base: AppSettings, overrides: Map<String, String>): AppSettings =
+        overrides.entries.fold(base) { acc, (field, raw) -> presetApplier.applyOverride(acc, field, raw) }
 }

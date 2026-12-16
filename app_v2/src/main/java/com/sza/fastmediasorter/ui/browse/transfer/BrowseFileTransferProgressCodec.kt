@@ -23,6 +23,9 @@ object BrowseFileTransferProgressCodec {
     private const val KEY_SKIPPED_COUNT = "browse_transfer_skipped_count"
     private const val KEY_SKIPPED_NAMES = "browse_transfer_skipped_names"
     private const val KEY_DESTINATION_NAME = "browse_transfer_destination_name"
+    private const val KEY_PIN_REFUSED = "browse_transfer_pin_refused"
+    private const val KEY_PIN_REFUSED_RESOURCE_ID = "browse_transfer_pin_refused_resource_id"
+    private const val NO_RESOURCE_ID = -1L
 
     private const val KIND_PROGRESS = "progress"
     private const val KIND_SUCCESS = "success"
@@ -78,12 +81,16 @@ object BrowseFileTransferProgressCodec {
             skippedCount = event.skippedCount,
             skippedNames = event.skippedNames,
             destinationName = event.destinationName,
+            pinRefused = event.pinRefused,
+            pinRefusedResourceId = event.pinRefusedResourceId,
         )
         is BrowseFileTransferTerminalEvent.Failure -> workDataOf(
             KEY_KIND to KIND_FAILURE,
             KEY_WORK_ID to event.workId,
             KEY_OPERATION_TYPE to event.operationType.name,
             KEY_MESSAGE to event.message,
+            KEY_PIN_REFUSED to event.pinRefused,
+            KEY_PIN_REFUSED_RESOURCE_ID to (event.pinRefusedResourceId ?: NO_RESOURCE_ID),
         )
         is BrowseFileTransferTerminalEvent.AuthenticationRequired -> workDataOf(
             KEY_KIND to KIND_AUTH,
@@ -104,6 +111,7 @@ object BrowseFileTransferProgressCodec {
         )
     }
 
+    @Suppress("LongParameterList")
     private fun encodeOutcomeFallback(
         kind: String,
         event: BrowseFileTransferTerminalEvent,
@@ -111,6 +119,8 @@ object BrowseFileTransferProgressCodec {
         skippedCount: Int,
         skippedNames: List<String>,
         destinationName: String?,
+        pinRefused: Boolean = false,
+        pinRefusedResourceId: Long? = null,
     ): Data = workDataOf(
         KEY_KIND to kind,
         KEY_WORK_ID to event.workId,
@@ -119,6 +129,8 @@ object BrowseFileTransferProgressCodec {
         KEY_SKIPPED_COUNT to skippedCount,
         KEY_SKIPPED_NAMES to skippedNames.take(TransferSkipSummary.MAX_LISTED_NAMES).toTypedArray(),
         KEY_DESTINATION_NAME to destinationName,
+        KEY_PIN_REFUSED to pinRefused,
+        KEY_PIN_REFUSED_RESOURCE_ID to (pinRefusedResourceId ?: NO_RESOURCE_ID),
     )
 
     fun decodeTerminalFallback(data: Data): BrowseFileTransferTerminalEvent? {
@@ -144,11 +156,17 @@ object BrowseFileTransferProgressCodec {
                 skippedCount = data.getInt(KEY_SKIPPED_COUNT, 0),
                 skippedNames = data.getStringArray(KEY_SKIPPED_NAMES)?.toList().orEmpty(),
                 destinationName = data.getString(KEY_DESTINATION_NAME),
+                pinRefused = data.getBoolean(KEY_PIN_REFUSED, false),
+                pinRefusedResourceId = data.getLong(KEY_PIN_REFUSED_RESOURCE_ID, NO_RESOURCE_ID)
+                    .takeIf { it != NO_RESOURCE_ID },
             )
             KIND_FAILURE -> BrowseFileTransferTerminalEvent.Failure(
                 workId = workId,
                 operationType = operationType,
                 message = data.getString(KEY_MESSAGE).orEmpty(),
+                pinRefused = data.getBoolean(KEY_PIN_REFUSED, false),
+                pinRefusedResourceId = data.getLong(KEY_PIN_REFUSED_RESOURCE_ID, NO_RESOURCE_ID)
+                    .takeIf { it != NO_RESOURCE_ID },
             )
             KIND_AUTH -> BrowseFileTransferTerminalEvent.AuthenticationRequired(
                 workId = workId,

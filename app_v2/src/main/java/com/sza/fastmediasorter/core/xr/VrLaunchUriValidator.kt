@@ -19,7 +19,9 @@ internal fun validateVideoLaunchUri(
     val lower = uri.lowercase()
     return when (sourceKind) {
         VrLaunchSourceKind.LOCAL_FILE -> {
-            val isLocal = uri.startsWith("file://") || uri.startsWith("/")
+            val isLocal = uri.startsWith("file://") ||
+                uri.startsWith("/") ||
+                uri.startsWith("content://")
             if (isLocal) null else VrLaunchUnavailableReason.InvalidUri
         }
 

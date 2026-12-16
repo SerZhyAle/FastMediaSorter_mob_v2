@@ -6,9 +6,6 @@ import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.memory.MemoryProbe
 import com.sza.fastmediasorter.core.memory.MemoryProfileCoordinator
 import com.sza.fastmediasorter.core.playback.RecentDecoderFailureTracker
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
@@ -18,6 +15,7 @@ import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.usecase.PrepareCloudPlaybackStreamUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCase
 import com.sza.fastmediasorter.ui.player.helpers.PanelStereoSingleEyeNotifier
 import dagger.Lazy
@@ -43,9 +41,7 @@ data class VideoPlayerNetworkDependencies(
     val sftpClient: Lazy<SftpClient>,
     val endpointResolver: SftpEndpointResolver,
     val ftpClient: Lazy<FtpClient>,
-    val googleDriveClient: Lazy<GoogleDriveRestClient>,
-    val oneDriveClient: Lazy<OneDriveRestClient>,
-    val dropboxClient: Lazy<DropboxClient>,
+    val prepareCloudPlaybackStream: Lazy<PrepareCloudPlaybackStreamUseCase>,
 )
 
 data class VideoPlayerStoreDependencies(

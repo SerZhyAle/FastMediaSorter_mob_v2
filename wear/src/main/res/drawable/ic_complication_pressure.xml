@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FMSAND-5669: the barometer hiking face slot - proposed ICON-SET feature.air-pressure (two arrows pressing
+     on air lines; a gauge with a needle is feature.speedometer); monochrome. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M7,3h2v4h2.5L8,10.5 4.5,7H7V3zM15,3h2v4h2.5L16,10.5 12.5,7H15V3z" />
+    <path
+        android:pathData="M3,15q2.25,-2 4.5,0t4.5,0t4.5,0t4.5,0M3,20q2.25,-2 4.5,0t4.5,0t4.5,0t4.5,0"
+        android:strokeWidth="2"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round" />
+</vector>

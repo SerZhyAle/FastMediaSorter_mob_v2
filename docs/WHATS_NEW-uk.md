@@ -5,13 +5,56 @@ description: "Список змін Fast Media Sorter & Organizer: що дода
 permalink: /docs/WHATS_NEW-uk.html
 ---
 
-<sub class="doc-stamp">26.12.11 12:40</sub>
+<sub class="doc-stamp">26.12.16 17:00</sub>
 
 <a id="що-нового-у-fastmediasorter-v2"></a>
 
 # Що нового у Fast Media Sorter & Organizer
 
-**Поточний реліз: 2.61.2111.238** (грудень 2026)
+**Поточний реліз: 2.61.2161.649** (грудень 2026)
+
+> Зміни з версії 2.61.2111.238
+
+---
+
+## Що нового
+
+- **Пошук файлів** - один пошук по телефону, мережі та хмарах. <!-- af: media-browsing.unified-cross-source-search -->
+- **Правила автосортування** - розкладайте по-своєму, з переглядом і скасуванням. <!-- af: file-operations.auto-sorting-rules-for-folders -->
+- **Порівняння фото** - два поруч, спільний зум, краще лишається. <!-- af: image-gif-viewer.side-by-side-photo-comparison -->
+- **Відомості про фото** - правка, очищення, надсилання без геомітки, теги музики. <!-- af: file-operations.photo-metadata-editor-privacy-strip-and-audio-tags -->
+- **Обрізання кліпу** - ріжте відео та аудіо просто з плеєра. <!-- af: media-player.quick-video-and-audio-clip-trim -->
+- **Місця в «Туристі»** - запам'ятайте точку й поверніться за стрілкою, без мережі. <!-- af: programs-tools.tourist-saved-spots-and-return-arrow -->
+- **Турист** - журнал походів, відлік до заходу сонця, свої плитки. <!-- af: programs-tools.tourist-safe-trip-reset-hike-log-and-summary, programs-tools.daylight-countdown-last-light-and-turn-back-time, programs-tools.tourist-dashboard-tile-customization-and-presets -->
+- **Зовнішнє керування** - команди одним дотиком: «Не можна», «Спитати», «Завжди». <!-- af: network-cloud.external-control-two-view-one-press-panel, network-cloud.external-control-command-access-table, network-cloud.external-control-wording-and-navigation, network-cloud.external-control-google-drive-controllers-and-per-carrier, network-cloud.exchange-function-remote-verbs-and-first-sign-in -->
+- **Мої пристрої** - живий стан сервера, «Увійти знову», пункт у «Пуску». <!-- af: network-cloud.live-server-status-and-check-ladder-on-my, network-cloud.exchange-row-sign-in-again-and-dialogs, settings-navigation.my-devices-entry-in-start-menu-and-direct, network-cloud.my-devices-list-entry-title-program-names-and -->
+- **Файли з ваших пристроїв** - надходять у папку вхідних зі сповіщенням. <!-- af: network-cloud.exchange-file-inbox-receiver -->
+- **OneDrive** - кілька облікових записів одночасно лишаються в системі. <!-- af: network-cloud.onedrive-multiple-live-accounts -->
+- **Лаунчер** - новий робочий стіл за розміром екрана, панель уже заповнена. <!-- af: launcher.starter-desktop-fitted-to-the-device-screen, launcher.starter-taskbar-pins-top-row-pinned-shortcuts-and, launcher.device-type-launcher-look-and-proportional-chrome -->
+- **Трансляції** - свої ефіри одним дотиком, живі прев'ю, менша затримка. <!-- af: streams.device-broadcast-one-tap-play, streams.broadcast-tile-live-preview, streams.target-latency-live-broadcast-buffering-and-live-edge -->
+- **Плейлисти** - під час імпорту назви груп стають категоріями каналів. <!-- af: streams.playlist-import-rich-attributes-and-headers -->
+- **Доступ з телефону** - порт і пароль переїхали в «Для інших застосунків». <!-- af: network-cloud.phone-sharing-keeps-port-and-sign-in-under -->
+- **Годинник: музика** - мережеві треки грають, поки ще копіюються. <!-- af: wear-os.network-track-plays-while-copied, wear-os.audio-next-track-prefetch -->
+- **Годинник: голосові нотатки** - надсилайте їх у буфер обміну сервера. <!-- af: wear-os.watch-send-to-server-clipboard-from-dictaphone-list, wear-os.clipboard-on-the-exchange-server-from-the-watch -->
+
+## Що виправлено
+
+- Хмарні файли відкриваються під обліковим записом своєї теки. <!-- af: network-cloud.cloud-files-follow-resource-account -->
+- Облікові записи Dropbox з однією поштою більше не змішуються. <!-- af: network-cloud.dropbox-account-identity-by-account-id -->
+- Без сервісів Google Play пункти Google приховано. <!-- af: network-cloud.graceful-google-sign-in-gating-without-play-services -->
+- Заповнена або завершена трансляція повідомляє про це без повторів. <!-- af: streams.plain-word-broadcast-refusal-dialogs-without-retries -->
+- Помилки у вікнах облікового запису видно зверху, без гортання. <!-- af: network-cloud.exchange-dialog-refusal-visibility-titles-and-stability -->
+- Проблеми із сертифікатом пояснюються, обидва відбитки - у «Подробицях». <!-- af: network-cloud.certificate-changed-fingerprints-and-inline-re-verify-on, network-cloud.first-contact-exchange-string-certificate-mismatch-refusal -->
+- Буфер обміну через сервер зрозуміло повідомляє, що сталося. <!-- af: network-cloud.exchange-clipboard-answers-and-dock-order -->
+- Невдале завантаження за посиланням пропонує інший обліковий запис. <!-- af: sharing.account-picker-recovery-on-failed-link-download -->
+- Зовнішнє керування чесно показує, чи досяжний телефон. <!-- af: network-cloud.external-control-reachability-honesty, sharing.controller-only-offline-presence-wording -->
+- Команди для комп'ютерів з Windows тепер вашою мовою. <!-- af: network-cloud.external-control-windows-command-words-and-confirmation -->
+- «З моїх пристроїв» показує назви тек та офлайн-стан. <!-- af: network-cloud.from-my-devices-list-clarity-and-device-tap -->
+- Заново доданий годинник одразу підключається до сервера. <!-- af: wear-os.watch-exchange-server-connection-state-and-immediate-reconnect -->
+
+---
+
+## Попередній реліз: 2.61.2111.238 (грудень 2026)
 
 > Зміни з версії 2.61.2040.130
 

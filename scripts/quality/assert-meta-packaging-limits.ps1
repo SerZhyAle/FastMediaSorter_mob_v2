@@ -17,7 +17,10 @@
   headtracking declared but not required, com.oculus.supportedDevices, debuggable off,
   and a MAIN+LAUNCHER activity that sets excludeFromRecents and carries no
   com.oculus.intent.category.VR - that category on the launch activity is what makes
-  a listing immersive rather than 2D.
+  a listing immersive rather than 2D. It also refuses what Meta's uploader refuses: a
+  requested permission from MetaProhibitedPermissions or MetaUploaderRefusedPermissions,
+  LEANBACK_LAUNCHER or a missing focusaware flag on the launch activity, and a manifest
+  that declares no GLES version.
 
   Exit codes:
     0 - every measurement ran and passes (the -ObbPath measurement runs only when -ObbPath is
@@ -75,7 +78,8 @@ $maxObb = $thresholds['MetaMaxObbBytes']
 $requiredAbi = $thresholds['MetaRequiredAbi']
 $minScheme = $thresholds['MetaMinSignatureScheme']
 $companionScheme = $thresholds['MetaCompanionSignatureScheme']
-$manifestKeys = @('MetaMinSdkLow', 'MetaMinSdkHigh', 'MetaTargetSdkLow', 'MetaTargetSdkHigh', 'MetaSupportedDevices')
+$manifestKeys = @('MetaMinSdkLow', 'MetaMinSdkHigh', 'MetaTargetSdkLow', 'MetaTargetSdkHigh', 'MetaSupportedDevices',
+    'MetaProhibitedPermissions', 'MetaUploaderRefusedPermissions')
 $pairs = @(@('MetaMaxApkBytes', $maxApk), @('MetaMaxObbBytes', $maxObb), @('MetaRequiredAbi', $requiredAbi),
     @('MetaMinSignatureScheme', $minScheme), @('MetaCompanionSignatureScheme', $companionScheme))
 $pairs += @($manifestKeys | ForEach-Object { , @($_, $thresholds[$_]) })
@@ -318,6 +322,16 @@ else {
             if (Test-TrueValue $required) { $manifestFail.Add('headtracking required=true is the immersive value, not the 2D one') }
         }
 
+        $refused = @($thresholds['MetaProhibitedPermissions']) + @($thresholds['MetaUploaderRefusedPermissions'])
+        $requested = @(@(Find-Nodes $manifest 'uses-permission') + @(Find-Nodes $manifest 'uses-permission-sdk-23') |
+                ForEach-Object { $_.Attrs['name'] } | Sort-Object -Unique)
+        $hits = @($requested | Where-Object { $_ -like 'android.permission.*' -and $refused -contains ($_ -replace '^android\.permission\.', '') })
+        Write-Host "[meta] permissions: $($requested.Count) requested, $($hits.Count) on Meta's refusal list of $($refused.Count)"
+        foreach ($hit in $hits) { $manifestFail.Add("$hit is requested and Meta refuses the upload for it") }
+
+        $gles = @(Find-Nodes $manifest 'uses-feature') | Where-Object { $_.Attrs['glEsVersion'] } | Select-Object -First 1
+        if (-not $gles) { $manifestFail.Add('no uses-feature declares glEsVersion') }
+
         $application = @(Find-Nodes $manifest 'application') | Select-Object -First 1
         $devices = @(Find-Nodes $application 'meta-data') |
             Where-Object { $_.Attrs['name'] -eq 'com.oculus.supportedDevices' } | Select-Object -First 1
@@ -343,6 +357,11 @@ else {
             Write-Host "[meta] launch activity: $name excludeFromRecents=$($launcher.Attrs['excludeFromRecents']) vrCategory=$vrCategory"
             if (-not (Test-TrueValue $launcher.Attrs['excludeFromRecents'])) { $manifestFail.Add("launch activity $name does not set excludeFromRecents=true") }
             if ($vrCategory) { $manifestFail.Add("launch activity $name carries com.oculus.intent.category.VR - the listing would be immersive, not 2D") }
+            if (@(Find-Nodes $launcher 'category') | Where-Object { $_.Attrs['name'] -eq 'android.intent.category.LEANBACK_LAUNCHER' }) {
+                $manifestFail.Add("launch activity $name carries LEANBACK_LAUNCHER")
+            }
+            $focus = @(Find-Nodes $launcher 'meta-data') | Where-Object { $_.Attrs['name'] -eq 'com.oculus.vr.focusaware' } | Select-Object -First 1
+            if (-not $focus -or -not (Test-TrueValue $focus.Attrs['value'])) { $manifestFail.Add("launch activity $name does not set com.oculus.vr.focusaware=true") }
         }
 
         if ($manifestFail.Count -eq 0) {

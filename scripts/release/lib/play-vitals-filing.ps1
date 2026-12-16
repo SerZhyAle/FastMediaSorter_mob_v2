@@ -195,7 +195,7 @@ function ConvertTo-PlayVitalsSpec {
     if ($text.StartsWith('# ')) { $titleAt = -1 }
     if ($titleAt -ge 0) { $text = $text.Substring($titleAt + 1) }
     $title = "Android vitals: красная полоса - $($Finding.Metric), $($Finding.Scope)"
-    $text = $text.Replace('<Sxxxx>', $Id).Replace('<short-name>', $Name).Replace('<Название фичи>', $title)
+    $text = $text.Replace('<FMSAND-####>', $Id).Replace('<short-name>', $Name).Replace('<Название фичи>', $title)
     $text = $text -replace '(?m)^\*\*Priority:\*\*.*$', '**Priority:** 90'
     $text = $text -replace '(?m)^\*\*Tier:\*\*.*$', '**Tier:** 2 - Easy (ad-hoc)'
     $text = $text -replace '(?m)^\*\*Roadmap entry:\*\*.*$', "**Roadmap entry:** Ad-hoc - filed by watch-play-vitals.ps1 (S2917) on $Today"

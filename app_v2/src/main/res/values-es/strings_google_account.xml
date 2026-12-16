@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">El inicio de sesión en Google Drive falló.</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">Los Servicios de Google Play en este dispositivo están desactualizados, por lo que no se puede completar el inicio de sesión en Google Drive. Actualiza los Servicios de Google Play desde la Play Store para continuar.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">Actualizar Play Services</string>
+    <string name="s5596_google_sign_in_unavailable_summary">El inicio de sesión de Google no está disponible en este dispositivo porque los Servicios de Google Play no están instalados.</string>
     <string name="s0234_card_state_error_network_summary">No se pudo iniciar sesión en Google. Comprueba tu conexión a internet e inténtalo de nuevo.</string>
     <string name="s0234_card_state_error_network_cta">Reintentar</string>
     <string name="s0234_card_state_error_user_cancelled_summary">Inicio de sesión cancelado. Pulsa Iniciar sesión cuando quieras volver a intentarlo.</string>

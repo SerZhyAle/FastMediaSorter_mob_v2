@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.exchange.ExchangeClipboardActivity
+import com.sza.fastmediasorter.ui.search.UnifiedSearchActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.wear.WatchListenLaunchActivity
 
@@ -47,6 +48,7 @@ object InternalRouteCatalog {
     const val KEY_OCR = "ocr"
     const val KEY_STREAMS = "streams"
     const val KEY_FAVORITES = "favorites"
+    const val KEY_UNIFIED_SEARCH = "unified_search"
     const val KEY_BROADCAST = "broadcast"
     const val KEY_QUICK_CAMERA = "quick_camera"
     const val KEY_QUICK_VOICE = "quick_voice"
@@ -108,6 +110,7 @@ object InternalRouteCatalog {
     const val KEY_CONTINUE_READING = "continue_reading"
     const val KEY_RANDOM_MUSIC = "random_music"
     const val KEY_SCHEDULED_TASKS = "scheduled_tasks"
+    const val KEY_AUTO_SORT_RULES = "auto_sort_rules"
 
     private val routes: List<Route> = listOf(
         Route(
@@ -267,6 +270,12 @@ object InternalRouteCatalog {
             intent = AppLaunchPanelRouteIntents::favorites,
         ),
         Route(
+            key = KEY_UNIFIED_SEARCH,
+            labelRes = R.string.unified_search_title,
+            iconRes = R.drawable.ic_search,
+            intent = UnifiedSearchActivity::createShortcutIntent,
+        ),
+        Route(
             key = KEY_BROADCAST,
             labelRes = R.string.broadcast_menu_label,
             iconRes = R.drawable.ic_live_broadcast,
@@ -404,6 +413,12 @@ object InternalRouteCatalog {
             labelRes = R.string.widget_scheduled_tasks_label,
             iconRes = R.drawable.ic_widget_scheduled_tasks,
             intent = AppLaunchPanelRouteIntents::scheduledTasks,
+        ),
+        Route(
+            key = KEY_AUTO_SORT_RULES,
+            labelRes = R.string.auto_sort_rules_title,
+            iconRes = R.drawable.ic_sort,
+            intent = AppLaunchPanelRouteIntents::autoSortRules,
         ),
     )
 

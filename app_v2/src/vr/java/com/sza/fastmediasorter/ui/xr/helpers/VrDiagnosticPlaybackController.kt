@@ -175,6 +175,7 @@ class VrDiagnosticPlaybackController(
             // only the line that assumed the address was a file had to stop assuming it.
             val mediaItem = when (source) {
                 is VrPlaybackSource.LocalFile -> MediaItem.fromUri(Uri.fromFile(source.file))
+                is VrPlaybackSource.ContentUri -> MediaItem.fromUri(Uri.parse(source.uri))
                 is VrPlaybackSource.NetworkStream -> MediaItem.fromUri(source.uri)
             }
             setMediaItem(mediaItem)

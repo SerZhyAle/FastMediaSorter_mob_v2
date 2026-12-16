@@ -7,10 +7,12 @@ import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchException
 import com.jcraft.jsch.Session
 import com.jcraft.jsch.SftpException
+import com.jcraft.jsch.SftpProgressMonitor
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeConnection
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeTunnelClient
 import com.sza.fastmediasorter.wear.data.exchange.WearFolderIdentity
 import com.sza.fastmediasorter.wear.data.exchange.WearResourcePinStore
+import com.sza.fastmediasorter.wear.data.network.RemoteFileStream
 import com.sza.fastmediasorter.wear.data.network.WearEndpointResolver
 import com.sza.fastmediasorter.wear.data.network.WearSftpRoute
 import com.sza.fastmediasorter.wear.domain.files.WearFileNameConflictResolver
@@ -39,6 +41,8 @@ private const val CONNECT_TIMEOUT_MS = 30_000
 
 /** SFTP reports modification time in whole seconds; the rest of the module works in millis. */
 private const val MILLIS_PER_SECOND = 1000L
+private const val MAX_WALK_DEPTH = 16
+private const val MAX_RECURSIVE_FILES = 5_000
 
 /** S4228: the root proof is a keyboard-interactive exchange; the other two stay as the fallback order. */
 private const val ROOT_PROOF_AUTHENTICATIONS = "keyboard-interactive,password,publickey"
@@ -61,7 +65,7 @@ class SftpDataSource @Inject constructor(
         // handed down, so the listing and the uri cannot name different endpoints of one group.
         val route = endpointResolver.route(sourceIn)
         val source = route.source
-        return listEntriesResolved(route, path).mapIndexed { index, entry ->
+        return listFilesRecursiveResolved(route, path).mapIndexed { index, entry ->
             WearMediaFile(
                 id = index.toLong(),
                 name = entry.name,
@@ -109,32 +113,118 @@ class SftpDataSource @Inject constructor(
             try {
                 session = openSession(route)
                 channel = openChannel(session)
-
-                val entries = channel.ls(path) as? Vector<*>
-                    ?: error("SFTP ls returned null for path=$path")
-
-                entries.filterIsInstance<ChannelSftp.LsEntry>()
-                    .filterNot { it.filename == SELF_ENTRY || it.filename == PARENT_ENTRY }
-                    .map { entry ->
-                        toNetworkEntry(
-                            path = path,
-                            name = entry.filename,
-                            isDirectory = entry.attrs.isDir,
-                            sizeBytes = entry.attrs.size,
-                            modifiedEpochSeconds = entry.attrs.mTime.toLong()
-                        )
-                    }
+                listChannelEntries(channel, path)
             } finally {
                 runCatching { channel?.disconnect() }
                 runCatching { session?.disconnect() }
             }
         }
 
+    private suspend fun listFilesRecursiveResolved(route: WearSftpRoute, path: String): List<WearNetworkEntry> =
+        withContext(Dispatchers.IO) {
+            var session: Session? = null
+            var channel: ChannelSftp? = null
+            try {
+                session = openSession(route)
+                channel = openChannel(session)
+                collectFilesRecursive(path) { dirPath -> listChannelEntries(channel, dirPath) }
+            } finally {
+                runCatching { channel?.disconnect() }
+                runCatching { session?.disconnect() }
+            }
+        }
+
+    private fun listChannelEntries(channel: ChannelSftp, path: String): List<WearNetworkEntry> {
+        val entries = channel.ls(path) as? Vector<*>
+            ?: error("SFTP ls returned null for path=$path")
+        return entries.filterIsInstance<ChannelSftp.LsEntry>()
+            .filterNot { it.filename == SELF_ENTRY || it.filename == PARENT_ENTRY }
+            .map { entry ->
+                toNetworkEntry(
+                    path = path,
+                    name = entry.filename,
+                    isDirectory = entry.attrs.isDir,
+                    sizeBytes = entry.attrs.size,
+                    modifiedEpochSeconds = entry.attrs.mTime.toLong()
+                )
+            }
+    }
+
+    internal fun collectFilesRecursive(
+        rootPath: String,
+        listLevel: (String) -> List<WearNetworkEntry>,
+    ): List<WearNetworkEntry> {
+        val files = mutableListOf<WearNetworkEntry>()
+        val queue = ArrayDeque<Pair<String, Int>>()
+        val visited = HashSet<String>()
+        visited.add(rootPath.trimEnd('/').ifEmpty { "/" })
+        queue.addLast(rootPath to 0)
+
+        while (queue.isNotEmpty() && files.size < MAX_RECURSIVE_FILES) {
+            val (dirPath, depth) = queue.removeFirst()
+            readRecursiveLevel(dirPath, depth, listLevel)
+                .filterNot { it.name.startsWith(".") }
+                .forEach { entry ->
+                    if (entry.isDirectory) {
+                        val normalized = entry.path.trimEnd('/').ifEmpty { "/" }
+                        if (depth < MAX_WALK_DEPTH && visited.add(normalized)) {
+                            queue.addLast(entry.path to (depth + 1))
+                        }
+                    } else if (files.size < MAX_RECURSIVE_FILES) {
+                        files.add(entry)
+                    }
+                }
+        }
+        return files
+    }
+
+    private fun readRecursiveLevel(
+        dirPath: String,
+        depth: Int,
+        listLevel: (String) -> List<WearNetworkEntry>,
+    ): List<WearNetworkEntry> = if (depth == 0) {
+        listLevel(dirPath)
+    } else {
+        try {
+            listLevel(dirPath)
+        } catch (e: SftpException) {
+            Timber.w(e, "SFTP recursive walk skipping unreadable subfolder: %s", dirPath)
+            emptyList()
+        } catch (e: IOException) {
+            Timber.w(e, "SFTP recursive walk I/O failure in subfolder: %s", dirPath)
+            emptyList()
+        }
+    }
+
     /**
      * Open a file for reading. The caller owns the returned stream and closes it; the channel and
      * the session are torn down with it.
      */
     suspend fun getFileStream(sourceIn: NetworkSource, path: String): Result<InputStream> =
+        openForReading(sourceIn, path) { channel, session ->
+            val stream = channel.get(path) ?: error("SFTP get returned null for path=$path")
+            streamClosingSession(stream, channel, session)
+        }
+
+    /**
+     * FMSAND-4490: [getFileStream] for a copy that is played while it runs - it knows the length the server states for
+     * the file, and closing it early drops the session instead of draining what is still on its way.
+     */
+    suspend fun getSizedFileStream(sourceIn: NetworkSource, path: String): Result<RemoteFileStream> =
+        openForReading(sourceIn, path) { channel, session ->
+            val size = StatedSize()
+            val stream = channel.get(path, size) ?: error("SFTP get returned null for path=$path")
+            RemoteFileStream(streamClosingSession(stream, channel, session), size.bytes) {
+                runCatching { channel.disconnect() }
+                runCatching { session.disconnect() }
+            }
+        }
+
+    private suspend fun <T : InputStream> openForReading(
+        sourceIn: NetworkSource,
+        path: String,
+        open: (ChannelSftp, Session) -> T
+    ): Result<T> =
         handingOffCloseable { handOff ->
             withContext(Dispatchers.IO) {
                 val route = endpointResolver.route(sourceIn)
@@ -145,10 +235,7 @@ class SftpDataSource @Inject constructor(
                     channel = openChannel(session)
                     Timber.d("Opening SFTP file: $path")
 
-                    val stream = channel.get(path)
-                        ?: error("SFTP get returned null for path=$path")
-
-                    Result.success(handOff.track(streamClosingSession(stream, channel, session)))
+                    Result.success(handOff.track(open(channel, session)))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: JSchException) {
@@ -269,7 +356,7 @@ class SftpDataSource @Inject constructor(
         channel: ChannelSftp?,
         session: Session?,
         path: String
-    ): Result<InputStream> {
+    ): Result<Nothing> {
         Timber.e(cause, "Failed to open SFTP file stream for path=$path")
         runCatching { channel?.disconnect() }
         runCatching { session?.disconnect() }
@@ -361,6 +448,22 @@ class SftpDataSource @Inject constructor(
             }
         }
     }
+}
+
+/** FMSAND-4490: JSch asks for the file's size before its first read and tells it to a progress monitor alone. */
+private class StatedSize : SftpProgressMonitor {
+
+    /** Null when the server states none: JSch then reports 0, which is not the length of a track. */
+    var bytes: Long? = null
+        private set
+
+    override fun init(op: Int, src: String?, dest: String?, max: Long) {
+        bytes = max.takeIf { it > 0 }
+    }
+
+    override fun count(count: Long): Boolean = true
+
+    override fun end() = Unit
 }
 
 /**

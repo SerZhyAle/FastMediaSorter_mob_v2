@@ -13,7 +13,8 @@
                               record, and the per-locale definition files
       - docs-crosslinks       (S2945) page and root landing links against the published site (S3705)
       - docs-screenshots      (S2977) every referenced image exists and carries alt text
-      - docs-screenshots-clean (S4993) changed documentation PNGs carry no debug-build marks
+      - docs-screenshots-clean (S4993) changed documentation and how-to PNGs are checked for blank
+                              frames and debug-build marks
       - docs-search           (S2970) search index shape, sample queries, responsive stylesheet
       - docs-external-content (S3410) Markdown recipes, snippets and the HTML generated from them
       - docs-portal-ui-ux     (S3533) portal UI/UX, responsive styles, search client and link integrity
@@ -75,7 +76,8 @@ $runsPortalPages = Test-AnyChangedFile '^(docs/media-exchange-portal/|scripts/do
 $argvPortalPages = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-portal-pages.ps1"))
 $internalDocLinkFiles = @($changedFiles | ForEach-Object { "$_".Replace('\', '/') } | Where-Object { $_ -match '^(docs|dev)/.*\.md$' })
 $argvInternalDocLinks = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-internal-doc-links.ps1"), '-Quiet', '-Files', ($internalDocLinkFiles -join ','))
-$docsScreenshotPngFiles = @($changedFiles | ForEach-Object { "$_".Replace('\', '/') } | Where-Object { $_ -match '^documentation/assets/images/.*\.png$' })
+$docsScreenshotPngFiles = @($changedFiles | ForEach-Object { "$_".Replace('\', '/') } |
+    Where-Object { $_ -match '^(documentation/assets/images|docs/howto/screenshots)/.*\.png$' })
 $argvDocsScreenshotsClean = @('-NoProfile', '-File', (Join-Path $root 'scripts/quality/assert-docs-screenshots-clean.ps1'), '-Gate', '-Quiet', '-Files', ($docsScreenshotPngFiles -join ','))
 
 # Started together so the children overlap; each Invoke-Gate below joins its own.
@@ -178,12 +180,12 @@ else {
     Skip-Step "internal-doc-links" "not applicable - no changed Markdown file under docs/ or dev/"
 }
 
-# S4993: fatal - changed documentation/assets/images/*.png files must carry no debug-build marks.
+# Only the explicitly changed screenshots need a scan during ticket closure.
 if ($docsScreenshotPngFiles.Count -gt 0) {
     Invoke-Gate "docs-screenshots-clean" { Invoke-GateChild @argvDocsScreenshotsClean }
 }
 else {
-    Skip-Step "docs-screenshots-clean" "not applicable - no changed documentation/assets/images/*.png file"
+    Skip-Step "docs-screenshots-clean" "not applicable - no changed PNG under documentation/assets/images/ or docs/howto/screenshots/"
 }
 
 # Each label is written out, never looped over: assert-gate-hints-sync.ps1 pairs a hint with a

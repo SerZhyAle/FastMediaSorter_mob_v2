@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.11.10 13:24</div>
+<div class="doc-stamp">26.12.16 15:21</div>
     <a class="doc-skip-link" href="#main-content">Перейти до вмісту</a>
 
     <!-- Header Chrome -->
@@ -449,6 +449,7 @@ layout: null
                         <p>До одного й того самого екрана <strong>Операції над файлами за розкладом</strong> ведуть кілька шляхів:</p>
                         <ul><li><strong>Налаштування</strong>, вкладка <strong>Управління</strong>, рядок <strong>Операції над файлами за розкладом</strong> - «Керування операціями та історія запусків».</li><li>Меню програм і панель швидкого доступу, де програма операцій за розкладом стоїть серед інших <span class="doc-link-term" data-term="program">програм</span>.</li><li><span class="doc-link-term" data-term="widget">Віджет</span> <strong>Операції за розкладом</strong> на головному екрані Android.</li><li>У <span class="doc-link-term" data-term="file-browser">браузері файлів</span>: <span class="doc-link-term" data-term="three-dots-menu">меню з трьома крапками</span>, <strong>Автоматизація..</strong> - екран відкриється з уже вибраною поточною папкою як джерелом.</li></ul>
                         <p>Угорі екрана перемикач <strong>Використовувати операції за розкладом</strong> - «Копіювання, переміщення, видалення у фоні» - вмикає чи вимикає всю функцію.</p>
+                        <p>Розібрати теку впереміш простіше з <strong>правилами автосортування</strong> (на цьому екрані, а також у меню теки та в програмах). Почніть із шаблону - <strong>Сортувати за типом медіа</strong>, <strong>Сортувати фото за роком і місяцем</strong>, <strong>Відокремити скриншоти</strong> - або задайте власні правила за типом, іменем, розміром чи віком файлу: перемістити або скопіювати в теку. <strong>Перегляд і запуск</strong> заздалегідь показує, що станеться, дає змогу виключити окремі файли й потім усе скасувати; до вже зайнятого імені додається номер. <strong>Розклад..</strong> запускає правила за таймером, а в резервну копію налаштувань вони теж входять.</p>
                         <figure class="doc-figure" data-shot-id="storage.scheduled-ops-screen">
                             <img src="../assets/images/storage/scheduled-ops-screen.png" alt="Екран Операції над файлами за розкладом із перемикачем Використовувати операції за розкладом, двома операціями у списку та кнопкою Додати" class="doc-screenshot" loading="lazy" />
                             <figcaption>Екран операцій над файлами за розкладом.</figcaption>
@@ -482,14 +483,10 @@ layout: null
                     <div class="doc-step-body">
                         <ul><li><strong>Типи файлів</strong> - <strong>Усі файли (включаючи немедіафайли)</strong>, <strong>Зображення (включаючи GIF)</strong>, <strong>Аудіо</strong>, <strong>Відео</strong> або <strong>Документи (PDF, EPUB, текст, Office)</strong>. Позначення <strong>Усі файли</strong> знімає позначки з інших. Принаймні один тип має лишатися позначеним.</li><li><strong>Фільтр часу</strong> - <strong>Усі</strong>, <strong>Нові з попередньої операції</strong>, <strong>Нові за годину</strong> або <strong>Нові за добу</strong>. <strong>Нові з попередньої операції</strong> підходить для сценарію «копіювати лише те, що з'явилося з учора».</li><li><strong>Починаючи з</strong> - час першого запуску.</li><li><strong>Кожні</strong> - як часто повторювати, у годинах і хвилинах (початковий інтервал див. у <a href="../../docs/SETTINGS_REFERENCE-uk.html" class="doc-link">довіднику налаштувань</a>). Найкоротший інтервал - 15 хвилин; інтервал 0 годин 0 хвилин виправляється на 1 годину.</li></ul>
                         <p>Нижче <strong>Наступний запуск о:</strong> показує, коли завдання почнеться, і оновлюється при зміні часу.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.scheduled-operations-which-files"
-                             data-device-profile="phone"
-                             data-screen-state="storage-scheduled-operations-which-files"
-                             data-alt="Екран Fast Media Sorter & Organizer: Виберіть, які файли і коли"
-                             data-caption="Виберіть, які файли і коли."
-                             data-title="Знімок екрана: Виберіть, які файли і коли"
-                             data-desc="Інтерфейс застосунку для кроку: Виберіть, які файли і коли (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.scheduled-operations-which-files">
+                            <img src="../assets/images/storage/scheduled-operations-which-files.png" alt="Екран Fast Media Sorter & Organizer: Виберіть, які файли і коли" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Виберіть, які файли і коли.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -502,14 +499,10 @@ layout: null
                     <div class="doc-step-body">
                         <ul><li><strong>Перезаписувати існуючі файли</strong> - якщо файл із такою самою назвою вже є в призначенні, замінити його. Якщо вимкнено, такі файли пропускаються.</li><li><strong>Не показувати сповіщення</strong> - виконувати без сповіщень.</li></ul>
                         <p>Торкніться <strong>Зберегти в список операцій</strong>. Уперше застосунок може попросити <strong>Дозволити роботу у фоні</strong>: «На деяких пристроях система може зупиняти фонові задачі. Для надійної роботи за розкладом рекомендується дозволити роботу застосунку у фоні.» Торкніться <strong>Відкрити налаштування</strong> і дозвольте - інакше на деяких телефонах завдання зупиняється, поки екран вимкнений.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.scheduled-operations-options-save"
-                             data-device-profile="phone"
-                             data-screen-state="storage-scheduled-operations-options-save"
-                             data-alt="Екран Fast Media Sorter & Organizer: Задайте останні деталі та збережіть"
-                             data-caption="Задайте останні деталі та збережіть."
-                             data-title="Знімок екрана: Задайте останні деталі та збережіть"
-                             data-desc="Інтерфейс застосунку для кроку: Задайте останні деталі та збережіть (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="storage.scheduled-operations-options-save">
+                            <img src="../assets/images/storage/scheduled-operations-options-save.png" alt="Екран Fast Media Sorter & Organizer: Задайте останні деталі та збережіть" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Задайте останні деталі та збережіть.</figcaption>
+                        </figure>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 Переміщення і видалення потребують повного доступу

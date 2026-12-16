@@ -94,8 +94,7 @@ class PlayerFileOperationsManager @Inject constructor(
         this.isNetworkSource = isNetworkSource
         this.networkSourceId = networkSourceId
 
-        _allowedOperations = combine(currentFile) { files ->
-            val file = files[0]
+        _allowedOperations = combine(currentFile, sendToReceiversRepository.observe()) { file, _ ->
             if (file == null) {
                 emptySet()
             } else {

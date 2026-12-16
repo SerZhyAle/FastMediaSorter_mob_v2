@@ -23,6 +23,8 @@ steps:
       In the resource list tap **Add**, then **Cloud Storage**, and choose **Dropbox** on the **Select Cloud Provider** screen. Dropbox's own sign-in window opens; approve it there, and the app shows "Signed in: " with your account. A folder picker - Dropbox's own - opens next so you can choose the folder to add.
 
       Each folder becomes its own [resource](term:resource) in the resource list. Tap **Dropbox** again later, once you are already signed in, and a dialog offers **Select Folder** to add another one or **Sign out** to end the session; **Cancel** just backs out.
+
+      Dropbox accounts are told apart by Dropbox's own account id, not the e-mail, so two accounts or workspaces that share one address stay separate, and the account picker names a team account's team. Folders you added earlier keep opening without a new sign-in.
     figure_exempt: vendor-ui
     figure_exempt_reason: "Dropbox OAuth sign-in authorization page in external browser/WebView (third-party vendor UI)"
   - number: 2
@@ -32,6 +34,8 @@ steps:
       Tap **Add**, then **Cloud Storage**, and choose **OneDrive**. Microsoft's sign-in window opens; approve it, and the app shows "Signed in: " with your account. Tap **Select Folder** and pick the OneDrive folder you want - it opens as a resource of its own, exactly like a Dropbox or Google Drive folder does.
 
       The same already-signed-in dialog appears if you tap **OneDrive** again: **Select Folder** for another one, **Sign out** to end the session.
+
+      You can keep several OneDrive accounts signed in at once, and signing out of one leaves the others alone.
     image_bookmark:
       shot_id: network.cloud-onedrive-select-folder
       device_profile: phone
@@ -60,6 +64,7 @@ tips:
   - "**Looking for Google Drive?** It gets its own page, with account binding and the cross-device transfer queue that rides on it - see [Google Drive Integration](page:network.cloud-google-drive)."
   - "**Adding network folders and cloud storage in general** is covered from the top in [Adding network folders and cloud storage as sources](page:storage.network-and-cloud-sources)."
   - "**Want one shared box for all your own devices?** The [media exchange portal](../../docs/media-exchange-portal/clouds.html) shows how Google Drive, Dropbox and OneDrive sit next to the other ways of moving media between your devices."
+  - "**Several accounts of one cloud?** Each folder stays with the account it was added from: browsing, copying, moving, deleting, thumbnails and playback all use that account, and if it is signed out you are asked to sign in to that one rather than quietly getting another."
 next_recipes:
   - title: Google Drive Integration
     url: page:network.cloud-google-drive
@@ -78,6 +83,6 @@ next_recipes:
     description: The full backup and restore picture for your settings and resources.
 ---
 
-<sub class="doc-stamp">26.10.10 14:45</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Sign in to Dropbox and OneDrive to add their folders as resources next to your local and Google Drive ones, with the same simple sign-in, sign-out and plain-spoken error messages for both [cloud providers](term:cloud-provider).

@@ -21,6 +21,7 @@ internal object VrLaunchPlaylistFactory {
     private const val MIN_NAVIGABLE_SIZE = 2
 
     private const val FILE_URI_PREFIX = "file://"
+    private const val CONTENT_URI_PREFIX = "content://"
 
     private val NOT_NAVIGABLE: Pair<List<VrPlaylistEntry>, Int> = emptyList<VrPlaylistEntry>() to -1
 
@@ -35,7 +36,11 @@ internal object VrLaunchPlaylistFactory {
         // single-entry list is the thing S1233 exists to stop dressing up as a playlist.
         if (index < 0 || navigable.size < MIN_NAVIGABLE_SIZE) return NOT_NAVIGABLE
         val entries = navigable.map { file ->
-            VrPlaylistEntry(fileUriString = file.toLaunchUriString(), mediaType = file.toVrMediaType())
+            VrPlaylistEntry(
+                fileUriString = file.toLaunchUriString(),
+                mediaType = file.toVrMediaType(),
+                displayTitle = file.name,
+            )
         }
         return entries to index
     }
@@ -45,7 +50,7 @@ internal object VrLaunchPlaylistFactory {
     private fun MediaFile.isImmersiveNavigable(): Boolean =
         !isDirectory &&
             (type == MediaType.IMAGE || type == MediaType.VIDEO) &&
-            (path.startsWith("/") || path.startsWith(FILE_URI_PREFIX))
+            (path.startsWith("/") || path.startsWith(FILE_URI_PREFIX) || path.startsWith(CONTENT_URI_PREFIX))
 
     /** Safe because [isImmersiveNavigable] has already reduced the set to IMAGE and VIDEO. */
     private fun MediaFile.toVrMediaType(): VrMediaType =

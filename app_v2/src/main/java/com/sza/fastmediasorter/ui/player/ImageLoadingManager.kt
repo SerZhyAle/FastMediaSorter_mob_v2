@@ -669,36 +669,10 @@ class ImageLoadingManager(
         loadFullSize: Boolean,
         isSlideshowActive: Boolean = false
     ) {
-        // Detect cloud provider from URL scheme authority (cloud://dropbox/, cloud://googledrive/, etc.)
-        val provider = when {
-            path.startsWith("cloud://googledrive", ignoreCase = true) || path.startsWith("cloud://google_drive", ignoreCase = true) -> CloudProvider.GOOGLE_DRIVE
-            path.startsWith("cloud://onedrive", ignoreCase = true) -> CloudProvider.ONEDRIVE
-            path.startsWith("cloud://dropbox", ignoreCase = true) -> CloudProvider.DROPBOX
-            else -> CloudProvider.GOOGLE_DRIVE // default fallback
-        }
-
-        // Extract file ID from cloud path For Google Drive/OneDrive: cloud://google_drive/FILE_ID -> FILE_ID For Dropbox: cloud:/dropbox/folder/file.jpg -> /folder/file.jpg
-        val fileId = when (provider) {
-            CloudProvider.DROPBOX -> {
-                // Dropbox needs full path starting with /
-                val afterScheme = path.substringAfter("cloud://dropbox")
-                val cleanPath = afterScheme.trimStart('/')
-                "/$cleanPath"
-            }
-            else -> {
-                // Google Drive and OneDrive use file ID (last segment)
-                path.substringAfterLast("/")
-            }
-        }
-
-        // Always load full image in player (never thumbnail)
-        // Resolution limiting is done via Glide's override() if needed
-        val thumbnailData = CloudThumbnailData(
-            fileId = fileId,
-            thumbnailUrl = currentFile.thumbnailUrl ?: "",
-            loadFullImage = true, // Always load full image in player
-            cloudProvider = provider
-        )
+        // Provider, account and file id come from the location: Google Drive and OneDrive use the id in
+        // the last segment, Dropbox the rooted path. Always load the full image in the player (never a
+        // thumbnail); resolution limiting is done via Glide's override() if needed.
+        val thumbnailData = CloudThumbnailData.forLocation(path, currentFile.thumbnailUrl, loadFullImage = true)
 
         val isGif = currentFile.type == MediaType.GIF || path.endsWith(".gif", ignoreCase = true)
 

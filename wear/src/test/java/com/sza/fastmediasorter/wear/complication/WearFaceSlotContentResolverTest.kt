@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSlotOption
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSystemItem
+import com.sza.fastmediasorter.wear.domain.model.WearHikingReading
 import com.sza.fastmediasorter.wear.tile.tileShortcutIconFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,6 +67,13 @@ class WearFaceSlotContentResolverTest {
     }
 
     @Test
+    fun `every hiking reading plans to its hiking slot`() {
+        WearHikingReading.entries.forEach { reading ->
+            assertEquals(WearFaceSlotPlan.Hiking(reading), plan("hike:${reading.name}"))
+        }
+    }
+
+    @Test
     fun `none draws nothing`() {
         assertEquals(WearFaceSlotPlan.Blank, plan("none"))
     }
@@ -75,10 +83,12 @@ class WearFaceSlotContentResolverTest {
         val options = WearDestinationId.entries.map { WearFaceSlotOption.Destination(it) } +
             WearComplicationKind.entries.map { WearFaceSlotOption.AppData(it) } +
             WearFaceSystemItem.entries.map { WearFaceSlotOption.System(it) } +
+            WearHikingReading.entries.map { WearFaceSlotOption.Hiking(it) } +
             WearFaceSlotOption.None
         options.forEach { option -> assertEquals(option, WearFaceSlotOption.fromWireId(option.wireId)) }
 
-        listOf("dest:", "dest:calculator", "sys:WEATHER", "data:STEPS", "NONE", "", null).forEach { id ->
+        val unknown = listOf("dest:", "dest:calculator", "sys:WEATHER", "data:STEPS", "hike:UNKNOWN", "NONE", "", null)
+        unknown.forEach { id ->
             assertNull(id, WearFaceSlotOption.fromWireId(id))
         }
     }

@@ -175,8 +175,9 @@
     2 - no online device
     3 - automatic selection is ambiguous or cannot claim a device
     4 - target package not installed (for app verbs)
-    5 - a destructive verb was refused: `clear` (removed), or `wipe-data`/`uninstall` without -Yes.
-        Nothing was executed on the device
+    5 - a destructive verb was refused: `clear` (removed), `wipe-data`/`uninstall` without -Yes,
+        or a protected device serial declared in `.sza-profile.json` `android.protectedSerials`
+        (or `SZA_PROTECTED_DEVICE_SERIALS`). Nothing was executed on the device
     6 - `pull`: the remote path does not exist on the device. Distinct from 7 because "the file was
         never written" and "the transfer failed" call for different next moves
     7 - the underlying adb command returned non-zero. For the three tree verbs it also covers the
@@ -220,6 +221,12 @@
 
   Human output: one verdict line per verb (plus the data the verb produces).
   Machine output (with -Json): a single JSON object on stdout, all human noise suppressed.
+
+.PARAMETER Shared
+  Delegate the verb to the shared portfolio Android testing tool (`scripts/devtest/android-device.ps1`,
+  CANONR-0428 / `HARNESS-PROFILE` 0.27 rule 20). Shared-only verbs (`ready`, `start`, `type`, `screen`,
+  `picture`, `restore`) delegate automatically. Project-only verbs (`hid-*`) and watch launch overrides
+  (`-GeometryMode`, `-ScreenDp`) stay on `adb.ps1` and refuse under `-Shared`.
 
 .EXAMPLE
   pwsh -NoProfile -File scripts/devtest/adb.ps1 devices
@@ -387,7 +394,9 @@ param(
     [switch]$NoRestore,
     # hid-attach / hid-press / hid-detach: which virtual input device (S5391, S5520).
     [ValidateSet('gamepad', 'keyboard', 'mouse')]
-    [string]$Kind
+    [string]$Kind,
+    # Delegate supported verbs to scripts/devtest/android-device.ps1 (CANONR-0428 / FMSAND-5619).
+    [switch]$Shared
 )
 
 $ErrorActionPreference = 'Stop'
@@ -417,6 +426,7 @@ $WEAR_MAIN_ACTIVITY = 'com.sza.fastmediasorter.wear.MainActivity'
 . (Join-Path $PSScriptRoot 'lib/device-state-journal.ps1')
 . (Join-Path $PSScriptRoot 'lib/animation-scales.ps1')
 . (Join-Path $PSScriptRoot 'lib/virtual-hid.ps1')
+. (Join-Path $PSScriptRoot 'lib/shared-android-bridge.ps1')
 
 # ---------- result shape ----------
 
@@ -963,6 +973,8 @@ function Get-DisplayShape {
 # ---------- verbs ----------
 
 try {
+$null = Invoke-AdbSharedDelegation -DevtestRoot $PSScriptRoot -Verb $Verb -BoundParameters $PSBoundParameters -SharedRequested ([bool]$Shared)
+
 switch ($Verb.ToLowerInvariant()) {
 
     'help' {
@@ -1003,7 +1015,8 @@ switch ($Verb.ToLowerInvariant()) {
         Write-Host "  push       send a file: -Local <path> -Remote <path>" -ForegroundColor White
         Write-Host "  shell      passthrough -Cmd <adb shell command>" -ForegroundColor White
         Write-Host ""
-        Write-Host "Common options: -DeviceId <id> -Release -Package <id> -OutDir <dir> -Json" -ForegroundColor Gray
+        Write-Host "Common options: -DeviceId <id> -Release -Package <id> -OutDir <dir> -Json -Shared" -ForegroundColor Gray
+        Write-Host "Shared portfolio tool: scripts/devtest/android-device.ps1 (also via -Shared or verbs ready/start/type/screen/picture/restore)" -ForegroundColor Gray
         exit 0
     }
 
@@ -1126,8 +1139,10 @@ switch ($Verb.ToLowerInvariant()) {
     # (2026-08-11, the owner's working phone wiped). See S1572.
     'wipe-data' {
         $id  = Select-Device
+        $script:result.device = $id
+        Assert-ProtectedSerial -DevtestRoot $PSScriptRoot -Id $id -ActionName 'wipe-data'
         $pkg = Resolve-Package $id
-        $script:result.device = $id; $script:result.package = $pkg
+        $script:result.package = $pkg
         if (-not $Yes) {
             Fail 5 "wipe-data refused: this erases $pkg data, runtime grants and onboarding on $id, and cannot be undone. Re-run with -Yes if that is what you want, or use logcat-clear to empty the log buffer."
         }
@@ -1227,8 +1242,10 @@ switch ($Verb.ToLowerInvariant()) {
 
     'uninstall' {
         $id  = Select-Device
+        $script:result.device = $id
+        Assert-ProtectedSerial -DevtestRoot $PSScriptRoot -Id $id -ActionName 'uninstall'
         $pkg = Resolve-Package $id
-        $script:result.device = $id; $script:result.package = $pkg
+        $script:result.package = $pkg
         if (-not $Yes) {
             Fail 5 "uninstall refused: this removes $pkg and everything it stored on $id, and cannot be undone. Re-run with -Yes if that is what you want."
         }

@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.dialog.helpers.FileInfoAudioDisplayHelper
 import com.sza.fastmediasorter.ui.dialog.helpers.FileInfoFileSectionHelper
 import com.sza.fastmediasorter.ui.dialog.helpers.FileInfoLaunchManager
+import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ class FileInfoDialog(
 ) : Dialog(context) {
 
     private lateinit var binding: DialogFileInfoBinding
+    var onMetadataChanged: (() -> Unit)? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var audioDisplayHelper: FileInfoAudioDisplayHelper? = null
     private val metadataHelper = com.sza.fastmediasorter.core.util.MediaMetadataHelper(
@@ -91,8 +93,9 @@ class FileInfoDialog(
         displayFileInfo()
         
         scope.launch {
-            if (mediaFile.type == MediaType.AUDIO && audioDisplayHelper != null) {
-                audioDisplayHelper!!.displayDetailed(mediaFile)
+            val audioHelper = audioDisplayHelper
+            if (mediaFile.type == MediaType.AUDIO && audioHelper != null) {
+                audioHelper.displayDetailed(mediaFile)
             } else {
                 val details = metadataHelper.getDetailedInfo(mediaFile)
                 updateDetailedInfo(details)
@@ -129,6 +132,52 @@ class FileInfoDialog(
                     onProgressDialogReady = { /* dialog is shown by manager */ },
                     onFinished = { dismiss() }
                 )
+            }
+        }
+
+        val supportsMetadataEdit = mediaFile.type == MediaType.IMAGE || mediaFile.type == MediaType.AUDIO
+        binding.btnEditMetadata.visibility = if (supportsMetadataEdit) View.VISIBLE else View.GONE
+        if (supportsMetadataEdit) {
+            binding.btnEditMetadata.setOnClickListener {
+                MediaMetadataEditDialog(
+                    context = context,
+                    files = listOf(mediaFile),
+                    isResourceReadOnly = mediaFile.attributes?.readOnly == true,
+                    onSaved = {
+                        reloadMetadataAfterEdit()
+                        onMetadataChanged?.invoke()
+                    },
+                ).showBoundToHost(context)
+            }
+        }
+    }
+
+    private fun reloadMetadataAfterEdit() {
+        binding.tvExifDateTime.visibility = View.GONE
+        binding.tvExifGPS.visibility = View.GONE
+        binding.tvExifCamera.visibility = View.GONE
+        binding.tvExifISO.visibility = View.GONE
+        binding.tvExifAperture.visibility = View.GONE
+        binding.tvExifExposure.visibility = View.GONE
+        binding.tvExifFocalLength.visibility = View.GONE
+        binding.tvAudioTitle?.visibility = View.GONE
+        binding.tvAudioArtist?.visibility = View.GONE
+        binding.tvAudioAlbum?.visibility = View.GONE
+
+        scope.launch {
+            val audioHelper = audioDisplayHelper
+            if (mediaFile.type == MediaType.AUDIO && audioHelper != null) {
+                audioHelper.displayDetailed(mediaFile)
+            } else {
+                val details = metadataHelper.getDetailedInfo(mediaFile)
+                updateDetailedInfo(details)
+                if (mediaFile.type == MediaType.IMAGE && details.dateTimeTaken != null) {
+                    binding.tvExifDateTime.text = context.getString(
+                        R.string.exif_datetime_label,
+                        formatDate(details.dateTimeTaken),
+                    )
+                    binding.tvExifDateTime.visibility = View.VISIBLE
+                }
             }
         }
     }

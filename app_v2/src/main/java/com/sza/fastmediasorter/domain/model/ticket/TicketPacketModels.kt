@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.model.ticket
 
+import java.io.IOException
 import java.util.Locale
 
 /**
@@ -149,7 +150,9 @@ data class TicketOutboxEntry(
     val failure: String? = null,
     val destination: TicketDestination = TicketDestination.Drive,
     // A state.json without the key predates the composer, and every such packet is the feedback form's.
-    val origin: TicketOrigin = TicketOrigin.FEEDBACK
+    val origin: TicketOrigin = TicketOrigin.FEEDBACK,
+    /** S5555: exchange account identity pinned at staging/upload so account switches never reroute a note. */
+    val exchangeAccountIdentity: String? = null,
 ) {
     /** The folder resource this packet is bound for, null for every other destination. */
     val inboxResourceId: Long?
@@ -161,9 +164,21 @@ data class TicketOutboxEntry(
             destination == TicketDestination.Drive &&
             failure == NOT_SIGNED_IN_FAILURE
 
+    /** S5555: waiting on a user fix (consent, size/limit, account switch), so automatic polling will not help. */
+    val isUserBlocked: Boolean
+        get() = state == TicketOutboxState.WAITING && failure in USER_BLOCKED_FAILURES
+
     companion object {
         // Persisted in state.json, so the text is part of the on-disk format and must not be reworded.
         const val NOT_SIGNED_IN_FAILURE = "Google Drive is not signed in"
+
+        // S4909: only user action (Drive grant, reducing packet size, or switching account/server) clears these.
+        val USER_BLOCKED_FAILURES = setOf(
+            NOT_SIGNED_IN_FAILURE,
+            TicketDirectFailureCodes.LIMIT_REACHED,
+            TicketDirectFailureCodes.GUEST,
+            TicketDirectFailureCodes.NOT_SUPPORTED,
+        )
     }
 }
 
@@ -175,4 +190,32 @@ object TicketDirectFailureCodes {
     const val NOT_SUPPORTED = "not-supported"
     const val GUEST = "guest"
     const val UNAVAILABLE = "unavailable"
+    const val NOT_ACCEPTED = "not-accepted"
+    const val PACKET_NOT_FOUND = "PacketNotFound"
+}
+
+/** S5553: the draft exceeds INBOX-PACKET limits (200 MiB or 50 files) and must not be staged. */
+sealed class TicketPacketLimitException(message: String) : IOException(message) {
+    class TooLarge(
+        val totalBytes: Long,
+        val maxBytes: Long = TicketPacketManifest.MAX_TOTAL_BYTES,
+    ) : TicketPacketLimitException("packet exceeds $maxBytes bytes ($totalBytes bytes)") {
+        val maxMb: Int get() = (maxBytes / BYTES_PER_MIB).toInt()
+        val excessMb: Int
+            get() {
+                val excess = (totalBytes - maxBytes).coerceAtLeast(1L)
+                return ((excess + BYTES_PER_MIB - 1L) / BYTES_PER_MIB).toInt()
+            }
+    }
+
+    class TooManyFiles(
+        val fileCount: Int,
+        val maxFiles: Int = TicketPacketManifest.MAX_FILES,
+    ) : TicketPacketLimitException("packet exceeds $maxFiles files ($fileCount files)") {
+        val excessFiles: Int get() = (fileCount - maxFiles).coerceAtLeast(1)
+    }
+
+    companion object {
+        private const val BYTES_PER_MIB = 1024L * 1024L
+    }
 }

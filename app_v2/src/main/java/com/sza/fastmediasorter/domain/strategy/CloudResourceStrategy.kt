@@ -44,7 +44,7 @@ class CloudResourceStrategy(
     }
 
     override fun normalizeBeforeSave(formData: ResourceFormData): ResourceFormData {
-        val normalizedPath = formData.path.trim().replace(Regex("/+"), "/")
+        val normalizedPath = normalizeCloudResourcePath(formData.path)
         return formData.copy(
             name = formData.name.trim(),
             path = normalizedPath,
@@ -53,6 +53,17 @@ class CloudResourceStrategy(
             username = "",
             password = ""
         )
+    }
+
+    private fun normalizeCloudResourcePath(raw: String): String {
+        val trimmed = raw.trim()
+        val schemeMatch = CLOUD_SCHEME_REGEX.find(trimmed)
+        return if (schemeMatch != null) {
+            val rest = trimmed.substring(schemeMatch.value.length).replace(MULTI_SLASH_REGEX, "/")
+            "cloud://$rest"
+        } else {
+            trimmed.replace(MULTI_SLASH_REGEX, "/")
+        }
     }
 
     override fun fieldSchema(): List<ResourceFieldSchema> {
@@ -72,5 +83,11 @@ class CloudResourceStrategy(
             ResourceFieldSchema(ResourceFieldKey.ACCESS_PIN, required = false),
             ResourceFieldSchema(ResourceFieldKey.SLIDESHOW_INTERVAL, required = false)
         )
+    }
+
+    private companion object {
+        // Preserve cloud:// and repair legacy cloud:/ on save instead of collapsing to single slash.
+        val CLOUD_SCHEME_REGEX = Regex("^cloud:/+", RegexOption.IGNORE_CASE)
+        val MULTI_SLASH_REGEX = Regex("/+")
     }
 }

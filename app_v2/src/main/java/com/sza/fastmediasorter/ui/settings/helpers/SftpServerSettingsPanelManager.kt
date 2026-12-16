@@ -69,6 +69,10 @@ class SftpServerSettingsPanelManager(
 
     // The code the QR image shows now: a tap on the button of the code already shown hides it.
     private var shownCode: String? = null
+    private var otherAppsExpanded: Boolean = false
+    private var passwordVisible: Boolean = false
+    private var lastUsername: String? = null
+    private var lastPassword: String? = null
 
     private val exchangePanel =
         SftpExchangeSettingsPanelManager(fragment, binding, manageSftpServer, manageExchangeProducer)
@@ -92,6 +96,11 @@ class SftpServerSettingsPanelManager(
         }
         exchangePanel.bind()
         return true
+    }
+
+    /** A search result can point at a control inside the "For other apps" fold, which no section header opens. */
+    fun revealForSearch(ancestorIds: List<Int>) {
+        if (R.id.containerSftpServerOtherApps in ancestorIds) showOtherApps(true)
     }
 
     /** The system folder picker, asking for a grant that survives a restart. */
@@ -150,6 +159,11 @@ class SftpServerSettingsPanelManager(
             launchInView { manageSftpServer.regeneratePassword() }
             notifyApplyIfRunning()
         }
+        binding.btnSftpServerOtherAppsToggle.setOnClickListener { showOtherApps(!otherAppsExpanded) }
+        binding.btnSftpServerTogglePassword.setOnClickListener {
+            passwordVisible = !passwordVisible
+            renderCredentialsText()
+        }
     }
 
     /**
@@ -190,9 +204,11 @@ class SftpServerSettingsPanelManager(
     private fun statusText(config: SftpServerConfig, state: SftpServerState): String = when (state) {
         SftpServerState.Stopped -> context.getString(R.string.settings_sftp_server_status_off)
         SftpServerState.Starting -> context.getString(R.string.settings_sftp_server_status_starting)
-        is SftpServerState.Running -> state.addresses.firstOrNull()
-            ?.let { context.getString(R.string.settings_sftp_server_status_running, "$it:${state.port}") }
-            ?: context.getString(R.string.settings_sftp_server_status_no_network)
+        is SftpServerState.Running -> if (state.addresses.isNotEmpty()) {
+            context.getString(R.string.settings_sftp_server_status_running_plain)
+        } else {
+            context.getString(R.string.settings_sftp_server_status_no_network)
+        }
         is SftpServerState.Failed -> failureText(state.reason, config.port)
         is SftpServerState.Paused -> context.getString(R.string.settings_sftp_server_status_paused)
     }
@@ -207,21 +223,65 @@ class SftpServerSettingsPanelManager(
         SftpServerFailure.START_FAILED -> context.getString(R.string.settings_sftp_server_failure_generic)
     }
 
+    private fun showOtherApps(expanded: Boolean) {
+        otherAppsExpanded = expanded
+        binding.containerSftpServerOtherApps.isVisible = expanded
+    }
+
+    /** These two failure texts tell the person to change the port or the key, and both sit inside the fold. */
+    private fun SftpServerState.namesFoldedControl(): Boolean =
+        this is SftpServerState.Failed &&
+            (reason == SftpServerFailure.PORT_IN_USE || reason == SftpServerFailure.NO_CREDENTIAL)
+
     private fun renderCredentials(state: SftpServerState) {
         val running = state is SftpServerState.Running
-        binding.textSftpServerCredentials.isVisible = running
+        if (state.namesFoldedControl()) showOtherApps(true)
         credentialsJob?.cancel()
-        if (!running) return
+        if (!running) {
+            passwordVisible = false
+            lastUsername = null
+            lastPassword = null
+            binding.textSftpServerAddress.isVisible = false
+            binding.textSftpServerCredentials.isVisible = false
+            binding.btnSftpServerTogglePassword.isVisible = false
+            return
+        }
+        val address = state.addresses.firstOrNull()?.let { "$it:${state.port}" }
+        binding.textSftpServerAddress.isVisible = address != null
+        if (address != null) {
+            binding.textSftpServerAddress.text = context.getString(R.string.settings_sftp_other_apps_address, address)
+        }
+        binding.textSftpServerCredentials.isVisible = true
         credentialsJob = launchInView {
             val credentials = manageSftpServer.clientCredentials()
-            binding.textSftpServerCredentials.text = when (credentials.password) {
-                null -> context.getString(R.string.settings_sftp_server_credentials_key, credentials.username)
-                else -> context.getString(
-                    R.string.settings_sftp_server_credentials_password,
-                    credentials.username,
-                    credentials.password,
-                )
+            lastUsername = credentials.username
+            lastPassword = credentials.password
+            renderCredentialsText()
+        }
+    }
+
+    private fun renderCredentialsText() {
+        val username = lastUsername ?: return
+        val password = lastPassword
+        binding.textSftpServerCredentials.text = formatCredentials(
+            username = username,
+            password = password,
+            revealed = passwordVisible,
+            formatPassword = { user, pass ->
+                context.getString(R.string.settings_sftp_server_credentials_password, user, pass)
+            },
+            formatKey = { user ->
+                context.getString(R.string.settings_sftp_server_credentials_key, user)
+            },
+        )
+        binding.btnSftpServerTogglePassword.isVisible = password != null
+        if (password != null) {
+            val labelRes = if (passwordVisible) {
+                R.string.settings_sftp_server_hide_password
+            } else {
+                R.string.settings_sftp_server_show_password
             }
+            binding.btnSftpServerTogglePassword.setText(labelRes)
         }
     }
 
@@ -356,4 +416,19 @@ class SftpServerSettingsPanelManager(
         fragment.viewLifecycleOwner.lifecycleScope.launch { block() }
 
     private fun touchTargetPx(): Int = context.resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+
+    companion object {
+        const val MASKED_PASSWORD = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+
+        fun formatCredentials(
+            username: String,
+            password: String?,
+            revealed: Boolean,
+            formatPassword: (String, String) -> String,
+            formatKey: (String) -> String,
+        ): String = when (password) {
+            null -> formatKey(username)
+            else -> formatPassword(username, if (revealed) password else MASKED_PASSWORD)
+        }
+    }
 }

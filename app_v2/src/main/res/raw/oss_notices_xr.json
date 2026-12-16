@@ -1925,54 +1925,6 @@
     "note": null
   },
   {
-    "coordinate": "com.google.mlkit:language-id",
-    "modules": [
-      "app_v2"
-    ],
-    "name": "ML Kit Language Identification",
-    "spdx": "ML Kit Terms of Service",
-    "licenseUrl": "https://developers.google.com/ml-kit/terms",
-    "sourceUrl": "https://developers.google.com/ml-kit/language/identification",
-    "oss": false,
-    "shippedIn": [
-      "legacy",
-      "noLegal",
-      "standard",
-      "vr",
-      "xr"
-    ],
-    "allFlavors": false,
-    "transitive": false,
-    "via": null,
-    "bundled": false,
-    "downloaded": false,
-    "note": null
-  },
-  {
-    "coordinate": "com.google.mlkit:translate",
-    "modules": [
-      "app_v2"
-    ],
-    "name": "ML Kit Translation",
-    "spdx": "ML Kit Terms of Service",
-    "licenseUrl": "https://developers.google.com/ml-kit/terms",
-    "sourceUrl": "https://developers.google.com/ml-kit/language/translation",
-    "oss": false,
-    "shippedIn": [
-      "legacy",
-      "noLegal",
-      "standard",
-      "vr",
-      "xr"
-    ],
-    "allFlavors": false,
-    "transitive": false,
-    "via": null,
-    "bundled": false,
-    "downloaded": false,
-    "note": "Provider-managed on-device translation models downloaded through Google Play / ML Kit trusted SDK integrity path; ML Kit terms forbid extracting or rehosting models outside the SDK."
-  },
-  {
     "coordinate": "com.google.zxing:core",
     "modules": [
       "app_v2",
@@ -2439,14 +2391,14 @@
     "sourceUrl": "https://github.com/bcgit/bc-java",
     "oss": true,
     "shippedIn": [
-      "foss",
-      "legacy",
-      "lite",
-      "noLegal",
-      "photos",
       "standard",
+      "noLegal",
+      "lite",
+      "photos",
+      "legacy",
       "vr",
-      "xr"
+      "xr",
+      "foss"
     ],
     "allFlavors": true,
     "transitive": true,
@@ -2467,14 +2419,14 @@
     "sourceUrl": "https://github.com/bcgit/bc-java",
     "oss": true,
     "shippedIn": [
-      "standard",
-      "noLegal",
-      "lite",
-      "photos",
+      "foss",
       "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
       "vr",
-      "xr",
-      "foss"
+      "xr"
     ],
     "allFlavors": true,
     "transitive": true,

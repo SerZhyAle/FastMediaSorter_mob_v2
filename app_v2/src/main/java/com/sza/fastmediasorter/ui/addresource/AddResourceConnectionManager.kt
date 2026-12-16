@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.ui.cloudfolders.DropboxFolderPickerActivity
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog
@@ -32,6 +33,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -47,6 +49,9 @@ internal class AddResourceConnectionManager(
     private val smbForm get() = activity.forms.smb
     private val sftpForm get() = activity.forms.sftp
     private val cloudForm get() = activity.forms.cloud
+
+    private var dropboxStatusJob: Job? = null
+    private var oneDriveStatusJob: Job? = null
 
     private val identityRepository: GoogleIdentityRepository by lazy {
         EntryPointAccessors.fromApplication(
@@ -85,6 +90,7 @@ internal class AddResourceConnectionManager(
                 is UnifiedCloudAuthManager.AuthEvent.Success -> {
                     // S0473: a cloud source connected successfully.
                     statsSink.record(StatsEvent.SourceConnected())
+                    updateProviderStatusConnected(event.provider, event.accountEmail)
                     Toast.makeText(
                         activity,
                         activity.getString(R.string.connected_as, event.accountEmail),
@@ -92,7 +98,7 @@ internal class AddResourceConnectionManager(
                     ).show()
                     when (event.provider) {
                         CloudProvider.GOOGLE_DRIVE -> navigateToGoogleDriveFolderPicker(event.accountEmail)
-                        CloudProvider.DROPBOX -> navigateToDropboxFolderPicker(event.accountEmail)
+                        CloudProvider.DROPBOX -> navigateToDropboxFolderPicker(event.accountKey)
                         CloudProvider.ONEDRIVE -> navigateToOneDriveFolderPicker(event.accountEmail)
                     }
                 }
@@ -124,18 +130,22 @@ internal class AddResourceConnectionManager(
     // ========== Cloud Status ==========
 
     fun updateCloudStorageStatus() {
-        // Google Drive can now be backed either by the primary identity-domain account or by a
-        // browser-authenticated Quest/XR account stored for Drive-specific reuse.
-        val boundEmail = (identityRepository.state.value as? PrimaryGoogleAccountState.Bound)?.account?.email
-            ?: browserAuthManager.peekStoredAccountEmail()
-        cloudForm.tvGoogleDriveStatus.isVisible = true
-        cloudForm.tvGoogleDriveStatus.text = if (boundEmail != null) {
-            activity.getString(R.string.connected_as, boundEmail)
-        } else {
-            activity.getString(R.string.not_connected)
+        val googleDriveAvailable =
+            com.sza.fastmediasorter.core.util.GmsAvailabilityChecker.isPlayServicesPresent(activity)
+        cloudForm.cardGoogleDrive.isVisible = googleDriveAvailable
+        if (googleDriveAvailable) {
+            val boundEmail = (identityRepository.state.value as? PrimaryGoogleAccountState.Bound)?.account?.email
+                ?: browserAuthManager.peekStoredAccountEmail()
+            cloudForm.tvGoogleDriveStatus.isVisible = true
+            cloudForm.tvGoogleDriveStatus.text = if (boundEmail != null) {
+                activity.getString(R.string.connected_as, boundEmail)
+            } else {
+                activity.getString(R.string.not_connected)
+            }
         }
 
-        activity.lifecycleScope.launch {
+        dropboxStatusJob?.cancel()
+        dropboxStatusJob = activity.lifecycleScope.launch {
             try {
                 val restored = dropboxClient.get().tryRestoreFromStorage()
                 cloudForm.tvDropboxStatus.text = if (restored) {
@@ -158,12 +168,15 @@ internal class AddResourceConnectionManager(
             }
         }
 
-        activity.lifecycleScope.launch {
+        oneDriveStatusJob?.cancel()
+        oneDriveStatusJob = activity.lifecycleScope.launch {
             try {
-                cloudForm.tvOneDriveStatus.text = if (oneDriveClient.get().isAuthenticated()) {
-                    val testResult = oneDriveClient.get().testConnection()
+                val client = oneDriveClient.get()
+                val restored = client.isAuthenticated() || client.tryRestoreFromStorage()
+                cloudForm.tvOneDriveStatus.text = if (restored) {
+                    val testResult = client.testConnection()
                     if (testResult is CloudResult.Success) {
-                        val email = oneDriveClient.get().getAccountEmail() ?: "Unknown"
+                        val email = client.getAccountEmail() ?: "Unknown"
                         Timber.d("OneDrive connected: $email")
                         activity.getString(R.string.connected_as, email)
                     } else {
@@ -181,6 +194,17 @@ internal class AddResourceConnectionManager(
         }
     }
 
+    private fun updateProviderStatusConnected(provider: CloudProvider, accountEmail: String) {
+        val cloud = activity.forms.cloudOrNull ?: return
+        if (!cloud.root.isVisible) return
+        val statusText = activity.getString(R.string.connected_as, accountEmail)
+        when (provider) {
+            CloudProvider.GOOGLE_DRIVE -> cloud.tvGoogleDriveStatus.text = statusText
+            CloudProvider.DROPBOX -> cloud.tvDropboxStatus.text = statusText
+            CloudProvider.ONEDRIVE -> cloud.tvOneDriveStatus.text = statusText
+        }
+    }
+
     // ========== Google Drive ==========
 
     private fun navigateToGoogleDriveFolderPicker(accountEmail: String? = null) {
@@ -194,9 +218,9 @@ internal class AddResourceConnectionManager(
 
     // ========== Dropbox ==========
 
-    private fun navigateToDropboxFolderPicker(accountEmail: String? = null) {
-        val intent = Intent(activity, com.sza.fastmediasorter.ui.cloudfolders.DropboxFolderPickerActivity::class.java)
-            .apply { accountEmail?.let { putExtra("extra_account_email", it) } }
+    private fun navigateToDropboxFolderPicker(accountKey: String? = null) {
+        val intent = Intent(activity, DropboxFolderPickerActivity::class.java)
+            .apply { accountKey?.let { putExtra(DropboxFolderPickerActivity.EXTRA_ACCOUNT_KEY, it) } }
         activity.startActivity(intent)
     }
 
@@ -217,7 +241,7 @@ internal class AddResourceConnectionManager(
         else -> null
     }
 
-    fun showAccountPicker(providerName: String, accounts: List<String>) {
+    fun showAccountPicker(providerName: String, accounts: List<CloudAccountChoice>) {
         // No stored accounts yet -> the picker would contain only "Add new account".
         // Skip the redundant one-item dialog and start interactive sign-in directly
         // (the auth flow itself drives the native account picker / browser OAuth per platform).
@@ -225,7 +249,7 @@ internal class AddResourceConnectionManager(
             providerFromName(providerName)?.let { unifiedAuthManager.startInteractiveSignIn(activity, it) }
             return
         }
-        val options = accounts.toMutableList().also { it.add(activity.getString(R.string.add_new_account)) }
+        val options = accounts.map { it.label } + activity.getString(R.string.add_new_account)
         val titleRes = when (providerName) {
             CloudProvider.GOOGLE_DRIVE.name -> R.string.google_drive
             CloudProvider.ONEDRIVE.name -> R.string.onedrive
@@ -239,10 +263,11 @@ internal class AddResourceConnectionManager(
                     val provider = providerFromName(providerName) ?: return@setItems
                     unifiedAuthManager.startInteractiveSignIn(activity, provider)
                 } else {
+                    val accountKey = accounts[which].key
                     when (providerName) {
-                        CloudProvider.GOOGLE_DRIVE.name -> navigateToGoogleDriveFolderPicker(options[which])
-                        CloudProvider.ONEDRIVE.name -> navigateToOneDriveFolderPicker(options[which])
-                        CloudProvider.DROPBOX.name -> navigateToDropboxFolderPicker(options[which])
+                        CloudProvider.GOOGLE_DRIVE.name -> navigateToGoogleDriveFolderPicker(accountKey)
+                        CloudProvider.ONEDRIVE.name -> navigateToOneDriveFolderPicker(accountKey)
+                        CloudProvider.DROPBOX.name -> navigateToDropboxFolderPicker(accountKey)
                     }
                 }
             }

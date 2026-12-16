@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">إخفاء / خروج من اللوحة</string>
     <string name="vr_legend_action_panel_buttons">نفس الإجراءين اللذين تُستخدمهما الأزرار</string>
     <string name="vr_legend_footer">اضغط على الزناد للمتابعة. سيظهر زر المساعدة الموجود على اللوحة هذا مرة أخرى.</string>
+    <string name="vr_browse_grid">شبكة</string>
+    <string name="vr_browse_open_failed">تعذّر فتح هذا الملف في VR. اختر بلاطة أخرى أو افتحه في المشغّل المسطح.</string>
 </resources>

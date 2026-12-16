@@ -1,16 +1,20 @@
 package com.sza.fastmediasorter.ui.remotecontrol
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
 import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
+import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlScreenManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlTargetsManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -19,7 +23,17 @@ import dagger.hilt.android.AndroidEntryPoint
 class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
     private val viewModel: ExternalControlViewModel by viewModels()
     private val targetsViewModel: ExternalControlTargetsViewModel by viewModels()
+    private var collapsibleSections: CollapsibleSectionsManager? = null
     private var screen: ExternalControlScreenManager? = null
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        screen?.onNotificationPermissionResult(granted)
+    }
+
+    internal fun requestNotificationPermission() {
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     override fun getViewBinding(): ActivityExternalControlBinding = ActivityExternalControlBinding.inflate(
         layoutInflater
@@ -27,23 +41,49 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null) intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
+        if (savedInstanceState != null && !openedByAction()) intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        screen?.onResume()
+    }
+
+    override fun onDestroy() {
+        collapsibleSections?.clear()
+        collapsibleSections = null
+        super.onDestroy()
     }
 
     override fun setupViews() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        screen = ExternalControlScreenManager(this, binding, viewModel).also {
-            it.bind(intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false))
+        val sections = CollapsibleSectionsManager(this).also { manager ->
+            manager.onAnyExpandedChanged = { binding.btnCollapseAllGroups.isVisible = it }
+            manager.onAnyCollapsedChanged = { binding.btnExpandAllGroups.isVisible = it }
         }
-        ExternalControlTargetsManager(this, binding, targetsViewModel).bind()
+        collapsibleSections = sections
+        binding.btnCollapseAllGroups.setOnClickListener { sections.collapseAll() }
+        binding.btnExpandAllGroups.setOnClickListener { sections.expandAll() }
+
+        val targetsManager = ExternalControlTargetsManager(this, binding, targetsViewModel, sections)
+        screen = ExternalControlScreenManager(this, binding, viewModel, sections).also { screenManager ->
+            targetsManager.onPanelAvailabilityChanged = screenManager::syncTargetPanelVisibility
+            targetsManager.bind()
+            val openControllers = !openedByAction() && intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false)
+            screenManager.bind(openControllers, targetsManager)
+        }
     }
+
+    // The action is open to every app on the device, so nothing that came with it is read.
+    private fun openedByAction(): Boolean = intent.action == ACTION_OPEN_EXTERNAL_CONTROL
 
     override fun observeData() = Unit
 
     override fun getMouseScrollTargetView(): View = binding.externalControlScroll
 
-    override fun getInitialFocusView(): View = binding.externalControlSections.rowExternalControlListening
+    override fun getInitialFocusView(): View =
+        screen?.initialFocusView() ?: binding.externalControlSections.headerExternalControlTargets
 
     override fun getHelpSurfaceId(): String = screen?.focusedHelpSurface() ?: "ExternalControlActivity"
 
@@ -62,6 +102,12 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         screen?.handleKey(event) == true || super.dispatchKeyEvent(event)
 
     companion object {
+        /**
+         * Opens this window from outside the app (REMOTE-CONTROL 0.21, WINDOW.md section 2 item 9): no extras, no
+         * result, no setting changed. The manifest filter spells the same string.
+         */
+        const val ACTION_OPEN_EXTERNAL_CONTROL = "com.sza.fastmediasorter.action.OPEN_EXTERNAL_CONTROL"
+
         private const val EXTRA_OPEN_CONTROLLERS = "open_controllers"
 
         fun intent(context: Context, openControllers: Boolean = false): Intent =

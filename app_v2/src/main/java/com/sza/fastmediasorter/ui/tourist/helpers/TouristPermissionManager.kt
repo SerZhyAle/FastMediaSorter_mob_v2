@@ -41,6 +41,21 @@ class TouristPermissionManager(
         applyAction(missing)
     }
 
+    /**
+     * FMSAND-5665: asks to upgrade approximate location to precise, for saving a spot. Past the point where
+     * the system shows the request, the app settings are the only place left to grant it.
+     */
+    fun requestPreciseLocation() {
+        val permission = Manifest.permission.ACCESS_FINE_LOCATION
+        if (activity.canRequestPermission(permission)) {
+            val request = requestSet(permission)
+            request.forEach { activity.markPermissionRequested(it) }
+            launchRequest(request)
+        } else {
+            openAppSettings()
+        }
+    }
+
     /** Whether the request can still be shown changes only outside this screen, and comes back through onResume. */
     fun invalidate() {
         boundPermission = null

@@ -1,13 +1,12 @@
 package com.sza.fastmediasorter.core.screencapture
 
 import kotlinx.coroutines.flow.StateFlow
-import java.io.File
 
 /** Outcome of one remote single-frame capture (REMOTE-CONTROL rule 26). */
 sealed interface RemoteScreenshotResult {
     data object Idle : RemoteScreenshotResult
     data object Capturing : RemoteScreenshotResult
-    data class Saved(val file: File) : RemoteScreenshotResult
+    data class Saved(val path: String) : RemoteScreenshotResult
     data class Failed(val message: String) : RemoteScreenshotResult
 }
 

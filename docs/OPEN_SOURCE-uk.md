@@ -144,8 +144,8 @@ Fast Media Sorter & Organizer побудований на перелічених
 | Google ID for Credential Manager | `com.google.android.libraries.identity.googleid:googleid` | [Android Software Development Kit License](https://developer.android.com/studio/terms.html) | legacy, noLegal, photos, standard, vr, xr | [link](https://developer.android.com/identity/sign-in/credential-manager-siwg) |
 | Play Feature Delivery | `com.google.android.play:feature-delivery-ktx` | [Play Core Software Development Kit Terms of Service](https://developer.android.com/guide/playcore/license) | legacy, lite, noLegal, photos, standard, vr, xr | [link](https://developer.android.com/guide/playcore) |
 | Play In-App Review | `com.google.android.play:review-ktx` | [Play Core Software Development Kit Terms of Service](https://developer.android.com/guide/playcore/license) | legacy, lite, noLegal, photos, standard, vr, xr | [link](https://developer.android.com/guide/playcore) |
-| ML Kit Language Identification | `com.google.mlkit:language-id` | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms) | legacy, noLegal, standard, vr, xr | [link](https://developers.google.com/ml-kit/language/identification) |
-| ML Kit Translation | `com.google.mlkit:translate` | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms) | legacy, noLegal, standard, vr, xr | [link](https://developers.google.com/ml-kit/language/translation) |
+| ML Kit Language Identification | `com.google.mlkit:language-id` | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms) | legacy, noLegal, standard | [link](https://developers.google.com/ml-kit/language/identification) |
+| ML Kit Translation | `com.google.mlkit:translate` | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms) | legacy, noLegal, standard | [link](https://developers.google.com/ml-kit/language/translation) |
 
 ## Примітки до ліцензій
 

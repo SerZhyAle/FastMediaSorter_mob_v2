@@ -138,7 +138,7 @@ class BroadcastTunnelTlsTest {
 
         Socket(InetAddress.getLoopbackAddress(), outer.localPort).use { stream ->
             stream.soTimeout = TIMEOUT_MS
-            assertThrows(IOException::class.java) {
+            assertThrows(BroadcastTunnelTrustException::class.java) {
                 BroadcastTunnelTls.connect(OTHER_PIN, stream.getInputStream(), stream.getOutputStream(), stream)
             }
         }

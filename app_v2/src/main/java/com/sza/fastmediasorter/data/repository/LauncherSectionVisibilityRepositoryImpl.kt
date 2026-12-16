@@ -39,6 +39,11 @@ class LauncherSectionVisibilityRepositoryImpl @Inject constructor(
         store.setExpanded(keyFor(orientation, screenIndex, sectionTarget), expanded)
     }
 
+    /** Every key [keyFor] writes starts with [KEY_SCREEN], and no other screen's key in the namespace does. */
+    override fun clearAll() {
+        store.clearKeysWithPrefix(KEY_SCREEN)
+    }
+
     internal companion object {
         /** `<screen>__<section>` is the store's own key shape; the orientation joins the screen half. */
         const val KEY_SCREEN = "launcher_desktop__"

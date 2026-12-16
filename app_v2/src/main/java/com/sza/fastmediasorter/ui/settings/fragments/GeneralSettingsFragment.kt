@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.settings.fragments
 
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -42,6 +43,7 @@ import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
 import com.sza.fastmediasorter.ui.settings.BackupRestoreViewModel
 import com.sza.fastmediasorter.ui.settings.DataTransferDialogFragment
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsProfileViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.auth.AuthSessionsActivity
@@ -230,6 +232,12 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
 
     /** S1967: hands the base the sections this tab registered, so a search jump can open one. */
     override fun collapsibleSections(): CollapsibleSectionsManager = sectionsManager
+
+    override fun expandSectionForSearchTarget(ancestorIds: List<Int>) {
+        super.expandSectionForSearchTarget(ancestorIds)
+        if (_binding != null) sftpServerPanel.revealForSearch(ancestorIds)
+    }
+
     private val resetHelper by viewScoped { GeneralSettingsResetHelper(binding, viewModel, profileViewModel, this) }
     private val logHelper by viewScoped {
         GeneralSettingsLogHelper(
@@ -358,7 +366,16 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         // S1693: stays findViewById - the card is included TWICE in this layout (bare includes, no
         // include-tag id), so no unambiguous binding field exists and the first-match lookup is the
         // contract the re-parented tree relies on.
-        view.findViewById<View>(R.id.cardGoogleAccount)?.let { googleAccountHelper.bind(it) }
+        val googleSignInAvailable = capabilityAvailability.isCloudAvailable() &&
+            com.sza.fastmediasorter.core.util.GmsAvailabilityChecker.isPlayServicesPresent(requireContext())
+        view.findViewById<View>(R.id.cardGoogleAccount)?.let { card ->
+            if (googleSignInAvailable) {
+                googleAccountHelper.bind(card)
+            } else {
+                Timber.d("FMSAND-5596: hiding Google Account card because Google sign-in is unavailable")
+                card.visibility = View.GONE
+            }
+        }
         viewSetupHelper.setup()
         colorThemeHelper.setup()
         profileHelper.setup()
@@ -374,11 +391,14 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         sftpServerPanel.bind()
         setupGeneralLayouts()
         setupCollapsibleSections()
+        expandExchangeSectionFromIntent()
         launcherHelper.setup()
         setupScreenshotTestButton()
-        backupHelper.setupBackupButtons()
-        backupHelper.observeBackupState()
-        backupHelper.updateBackupAccountInfo()
+        backupHelper.setupBackupButtons(googleDriveBackupAvailable = googleSignInAvailable)
+        if (googleSignInAvailable) {
+            backupHelper.observeBackupState()
+            backupHelper.updateBackupAccountInfo()
+        }
         backupHelper.setupExportImportButtons()
         backupHelper.observeExportImportState()
         collectOnLifecycle(viewModel.deviceStorage) { state ->
@@ -564,6 +584,17 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
             register(binding.headerDebugSettings, binding.containerDebugSettings, "general__debug")
         }
         register(binding.headerAboutApp, binding.containerAboutApp, "general__about_app")
+    }
+
+    /** The deep link of the External control window. The extra is consumed so it does not fire again on rotation. */
+    private fun expandExchangeSectionFromIntent() {
+        val intent = requireActivity().intent
+        val section = intent.getStringExtra(SettingsActivity.EXTRA_EXPAND_SECTION)
+        val header = binding.headerSftpExchange
+        if (section != SettingsActivity.SECTION_EXCHANGE || !header.isVisible) return
+        intent.removeExtra(SettingsActivity.EXTRA_EXPAND_SECTION)
+        header.setExpanded(true)
+        header.post { header.requestRectangleOnScreen(Rect(0, 0, header.width, header.height), false) }
     }
 
     private fun setupGeneralLayouts() {

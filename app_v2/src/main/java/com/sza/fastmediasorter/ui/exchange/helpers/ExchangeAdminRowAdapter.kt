@@ -15,9 +15,9 @@ import com.sza.fastmediasorter.domain.model.ExchangeAdminInvitation
 import com.sza.fastmediasorter.domain.model.ExchangeAdminKinds
 
 /**
- * One row of the administration screen: an account, an invitation shown without its hash, or a device of one
- * account. The words come from the S4356 phase 03 strings. The summary of an account reads the effective limits
- * object only - the account's own limits belong to the limits dialog, never to this row.
+ * One row of the administration screen: an account, an invitation identified by a short mark of its hash,
+ * or a device of one account. The summary of an account reads the effective limits object only - the account's
+ * own limits belong to the limits dialog, never to this row.
  */
 sealed interface ExchangeAdminRow {
     data class Account(val account: ExchangeAdminAccount) : ExchangeAdminRow
@@ -48,7 +48,11 @@ class ExchangeAdminRowAdapter(
 
     private fun title(context: Context, row: ExchangeAdminRow): String = when (row) {
         is ExchangeAdminRow.Account -> row.account.login
-        is ExchangeAdminRow.Invitation -> kindText(context, row.invitation.kind)
+        is ExchangeAdminRow.Invitation -> {
+            val kind = kindText(context, row.invitation.kind)
+            val mark = ExchangeTimeFormatter.shortHashMark(row.invitation.codeHash)
+            if (mark != null) "$kind $mark" else kind
+        }
         is ExchangeAdminRow.Device -> row.device.deviceName
     }
 
@@ -60,16 +64,10 @@ class ExchangeAdminRowAdapter(
             row.account.effective.devices,
         )
         is ExchangeAdminRow.Invitation -> listOfNotNull(
-            row.invitation.createdAt,
-            context.getString(
-                if (row.invitation.used) {
-                    R.string.exchange_admin_invitation_used
-                } else {
-                    R.string.exchange_admin_invitation_unused
-                },
-            ),
-            row.invitation.expectedLogin?.let { expected ->
-                context.getString(R.string.exchange_admin_expected_login_label) + " " + expected
+            ExchangeTimeFormatter.formatLocalDateTime(context, row.invitation.createdAt),
+            invitationStateLine(context, row.invitation),
+            row.invitation.expectedLogin?.trim()?.takeIf { it.isNotEmpty() }?.let { expected ->
+                context.getString(R.string.exchange_admin_invitation_expected_login, expected)
             },
         ).joinToString("\n")
         is ExchangeAdminRow.Device -> listOfNotNull(
@@ -81,8 +79,18 @@ class ExchangeAdminRowAdapter(
                 },
             ),
             if (row.device.signedOut) context.getString(R.string.exchange_admin_device_signed_out) else null,
-            row.device.lastSeen?.let { seen -> context.getString(R.string.exchange_admin_device_last_seen, seen) },
+            row.device.lastSeen?.let { seen ->
+                val formatted = ExchangeTimeFormatter.formatLocalDateTime(context, seen) ?: seen
+                context.getString(R.string.exchange_admin_device_last_seen, formatted)
+            },
         ).joinToString("\n")
+    }
+
+    private fun invitationStateLine(context: Context, invitation: ExchangeAdminInvitation): String = when {
+        !invitation.used -> context.getString(R.string.exchange_admin_invitation_unused)
+        !invitation.usedBy.isNullOrBlank() ->
+            context.getString(R.string.exchange_admin_invitation_used_by, invitation.usedBy.trim())
+        else -> context.getString(R.string.exchange_admin_invitation_used)
     }
 
     private fun kindText(context: Context, kind: String): String = when (kind) {

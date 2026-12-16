@@ -17,6 +17,7 @@ class WearSealing(
     val self: E2eSelf?,
     val recipients: List<E2eRecipient>,
     private val trusted: Map<String, String>,
+    val hasOtherDevices: Boolean = false,
 ) {
     fun trusts(from: String, fromKey: ByteArray): Boolean = E2eRecipients.trusts(trusted, from, fromKey)
 
@@ -51,7 +52,8 @@ class WearExchangeE2e @Inject constructor(
         if (trusted != store.trusted(entry.deviceId)) store.saveTrusted(entry.deviceId, trusted)
         val self = store.existing(entry.deviceId)?.let { E2eSelf(entry.deviceId, it) }
         val recipients = if (self == null) emptyList() else E2eRecipients.recipients(entry.deviceId, peers, trusted)
-        return WearSealing(self, recipients, trusted)
+        val hasOtherDevices = peers.any { it.deviceId != entry.deviceId }
+        return WearSealing(self, recipients, trusted, hasOtherDevices)
     }
 
     /** A broadcast offered by `cast` (7.8) opens with the keys the watch already trusts; it seals nothing. */

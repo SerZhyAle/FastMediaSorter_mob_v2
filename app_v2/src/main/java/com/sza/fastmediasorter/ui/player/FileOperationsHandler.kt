@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
+import com.sza.fastmediasorter.domain.cloud.operationPath
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -135,7 +136,7 @@ class FileOperationsHandler(
                 sourceResourceName = callback.getCurrentResource()?.name.orEmpty(),
                 sourceCredentialsId = callback.getCurrentResource()?.credentialsId,
                 currentBrowsePath = null,
-                destinationPath = destination.path,
+                destinationPath = destination.operationPath(),
                 destinationName = destination.name,
                 destinationResourceId = destination.id,
                 overwriteFiles = settings.overwriteOnCopy,
@@ -184,7 +185,7 @@ class FileOperationsHandler(
                 sourceResourceName = callback.getCurrentResource()?.name.orEmpty(),
                 sourceCredentialsId = callback.getCurrentResource()?.credentialsId,
                 currentBrowsePath = null,
-                destinationPath = destination.path,
+                destinationPath = destination.operationPath(),
                 destinationName = destination.name,
                 destinationResourceId = destination.id,
                 overwriteFiles = settings.overwriteOnMove,

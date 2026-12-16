@@ -33,9 +33,12 @@ _Generated from the app. Do not edit by hand._
 | Export resources to file | Saves all configured resources (folders, network connections) to an export file. |
 | Export All Settings to File | Saves all app settings to a file so you can restore or transfer them later. |
 | Allow | Allows the current request. |
-| Allow all devices | Lets every listed account device that has no permission yet send commands to this phone. Shown only while such a device is listed. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
+| Not now | Dismisses the offer for the newly seen device. |
+| Yes | Allows the newly seen device to control this one. |
+| Not now | Hides the offer to turn external control on; it is not offered again. |
+| Yes | Turns external control on for your current devices after an earlier refusal. |
 | Open exchange settings | Opens exchange settings or opens sign-in again, depending on what the connection needs. |
 | How-To Guides | Opens step-by-step how-to guides for the app's main features. |
 | Import Favorites | Imports a previously exported favorites list from a file. Available when Favorites is enabled. |
@@ -60,12 +63,15 @@ _Generated from the app. Do not edit by hand._
 | About folders through the exchange server | Opens the portal page about sharing a folder on this phone and opening it on another of your devices from any network. |
 | My devices | Opens My devices, where you add, move, share and remove your exchange servers. |
 | New access link | Issues a new access link: every code shared before stops opening this server through the exchange server. |
+| For other apps | Shows or hides the address and sign-in details other apps use to reach the exchange server. |
 | About access from outside the home network | Opens the portal page about reaching your shared folders from outside the home network, step by step. |
 | Add folder | Picks a folder through the system picker and adds it to the folders the server shares. |
 | Code for older app versions | Shows the pairing code without the exchange server part, for a Fast Media Sorter & Organizer too old to read the new code; it connects on the local network only. |
 | New password | Replaces the server login password with a new random one; clients need the new password afterwards. |
+| For other apps | Shows or hides the port, sign-in method and password used by other apps to reach this phone. |
 | About the phone as a server | Opens the portal page about the phone as a server: how long it keeps running, launcher mode and mobile data. |
 | Show pairing code | Shows a pairing code with the address, login and host key fingerprint for another Fast Media Sorter & Organizer to scan. |
+| Show password | Shows or hides the server password on the screen. |
 | Share Debug Logs | Shares the current debug log via the system share sheet. |
 | Show Log | Opens the full app log for review within the app. |
 | Current Session Log | Opens the log for the current app session only. |
@@ -81,7 +87,7 @@ _Generated from the app. Do not edit by hand._
 | Authorization and accounts | Settings for linked accounts and authorization with cloud and remote services. |
 | Debug logs and test tools | Tools for viewing logs, running integration tests, and diagnosing app issues. |
 | Commands this program accepts | Lists the commands this app accepts and their kinds. |
-| Who can control this device | Lists account devices and the kinds of commands each can send. |
+| Who can control this device | Sets per-command access levels (Never, Ask, Always) per device or across all devices. |
 | Recent requests | Shows the latest 20 requests on this phone. |
 | Sent commands | Shows the commands this phone sent and how each one ended. |
 | Commands | Lists the commands you can send to the device chosen above. |
@@ -91,7 +97,7 @@ _Generated from the app. Do not edit by hand._
 | File browser interface | Settings that control the layout and behavior of the file browser. |
 | General interface settings | Settings that control the overall look and interaction style of the app. |
 | Resource list interface | Settings that control which optional panels and menus appear in the resource list. |
-| Remote resources (SMB/(S)FTP/Cloud) | Settings for connecting to remote file sources: SMB network shares, FTP/SFTP servers, and cloud storage. |
+| Remote resources | Settings for connecting to remote file sources: SMB network shares, FTP/SFTP servers, and cloud storage. |
 | Access from anywhere | Groups the ways a phone share is reached from outside the home network: through Google Drive and through an exchange server. |
 | Share from phone | Groups the embedded SFTP server: share folders picked on this phone with other devices on the network. |
 | Statistics and debug logs | Usage statistics kept on the device, and sharing or saving the debug logs. |
@@ -107,8 +113,8 @@ _Generated from the app. Do not edit by hand._
 | Open browse in grid view | Opens the file browser in grid view by default instead of list view. |
 | Device profile | Selects the device profile that adapts the interface and controls to your device type. |
 | Disable animations | Disables screen transitions, group expanding and collapsing, settings-tab effects, decorative animations, and image crossfades. Audio visualizers, the camera focus ring, and filename auto-hide still run because they convey state. |
-| Check via Google Drive in the background | Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders and receive answers. Works only while Files via Google Drive is on. Off by default. |
-| Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files and open each other's shared folders through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |
+| Check via Google Drive in the background | Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default. |
+| Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files, open each other's shared folders, announce broadcasts, and accept External control commands through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |
 | Enable background sync | Lets the app sync remote resources in the background when the device is idle. |
 | Enable Favorites | Enables the Favorites feature so you can mark and quickly access starred files. |
 | Statistics collection | Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters. |
@@ -131,7 +137,7 @@ _Generated from the app. Do not edit by hand._
 | Secure sensitive screens | Blocks screenshots and the Recents preview on screens that show passwords (add/edit resource, credentials in Settings, the login WebView, and the credential QR). On by default. |
 | Share access through Google Drive | Puts the SFTP server's address, login and password in your Google Drive app folder so your devices on the same Google account can connect; off by default, and while off those devices see the share but cannot connect to it. |
 | Exchange server | Publishes the SFTP share through your outgoing exchange server so your devices in any network can reach it; with no server that may publish it leads to My devices to add one, and off keeps the share local-network only. |
-| SFTP server | Starts or stops the SFTP server; while it runs a notification with a Stop action stays in the shade. |
+| Share folders from this phone | Starts or stops sharing folders from this phone; while it runs a notification with a Stop action stays in the shade. |
 | Show hidden files | Shows files and folders whose names begin with a dot (hidden by convention). |
 | Programs panel | Shows a horizontal panel of programs and scenarios above the resource list, mirroring the programs menu. |
 | Show streams panel in the resource list | Shows a horizontal panel of pinned stream channels above the resource list, with a shortcut to the Streams section. |
@@ -140,7 +146,7 @@ _Generated from the app. Do not edit by hand._
 | Computer on the internet (S)FTP | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
 | Local network (SMB) | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
 | Wi-Fi only preload | Restricts thumbnail preloading to Wi-Fi connections only, saving mobile data. |
-| File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive. |
+| File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your account, a shared folder, or Google Drive. |
 | Unit system | Chooses the measurement system the desktop weather and dew-point gadgets read: metric shows degrees Celsius, US shows degrees Fahrenheit. Metric by default; changing it refreshes the reading rather than converting the one already shown. |
 | My devices | Opens My devices: your exchange servers, the devices of each account, revoking a lost device and issuing a pairing code. |
 | Saved authorizations | Opens the list of saved sign-ins to remote sources so you can review or remove them. |
@@ -321,6 +327,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Confirm before delete | Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on. |
 | Confirm before move | Shows a confirmation dialog before moving a file to a different destination. |
 | Controls & Keybindings | Opens the controls and key-binding configuration for navigation and playback. |
+| Customize tiles | Opens the Tourist dashboard tile customization screen to hide unused tiles, change their order, apply presets, and optionally sync the layout to a paired Wear OS watch. |
 | Remember file lists (default for new resources) | Pre-enables the "remember file list" option for newly added resources by default. |
 | Show detailed errors | Shows technical error details (codes and context) alongside the human-readable message. |
 | Mini-game | Enables the hidden mini-game built into the app. |
@@ -395,6 +402,7 @@ _Settings -> General -> System launcher settings_
 | App to launch | The app this direction launches. Shown only while the direction is set to launch an app; the reset control beside it clears the choice without changing the action. |
 | All apps: swipe up | Chooses what this swipe does on the All apps panel. The list is deliberately short: back to the desktop, expand all apps, launch a chosen app, lock the screen, or unused. Screen lock is offered only in builds that can perform it. This direction runs only after the list is scrolled to its end; by default it expands the full app list instead of the alphabetical sections. |
 | App to launch | The app this direction launches. Shown only while the direction is set to launch an app; the reset control beside it clears the choice without changing the action. |
+| Tile caption size | Sets the text size of shortcut captions on the launcher desktop (Normal, Large, or Extra large). |
 | Grid density | Sets how many icons the launcher desktop grid fits per row and column; large cells (sparse grid) by default. |
 | Double tap to lock the screen | Lets a double tap on empty desktop space lock the screen; where the device lock is out of reach the launcher blacks the screen out instead. On by default. |
 | Swipe down | Chooses a launcher swipe action from the same available actions as edge gestures. Selecting Open app or Open URL then asks for its target. By default, it opens the notification shade when the system action is available. The list also carries the launcher's own routes - All apps, and the next and previous desktop screen. |
@@ -408,6 +416,7 @@ _Settings -> General -> System launcher settings_
 | Notifications from other apps on the top bar | Shows one icon per other app that has pending notifications in the launcher top bar, with how many it has. Their title, text and attachments are never read. On by default and inert until the system grants notification access. |
 | Keep screen on while charging | Keeps the desktop lit for as long as a charger is connected, wired or wireless, even when Prevent sleep is off. While it is on, the screen timeout when on charge is not used. Off by default; when the charger is unplugged the usual screen settings apply again. |
 | Lock desktop | Blocks long-press entry into desktop edit mode; the Start-menu entry stays reachable. |
+| Offer to place incoming links on desktop | Adds the launcher desktop place target to the Android share sheet for incoming links. Off by default, so sharing a link skips the target submenu and downloads media files immediately. |
 | Change home screen | Opens Android's default-launcher chooser to switch the system home screen. Hidden on Googlebook and XR, where the system does not let another app become the home screen. |
 | Hide system status bar | Replaces the system status bar with the launcher's own clock/status area; off keeps the Android status bar. |
 | Screen timeout | Turns the screen off after a chosen period of inactivity on the launcher desktop - locking the device where a system lock is reachable, or showing a black screen where it is not. On by default after 30 seconds; presets of 5 to 300 seconds, a custom number of seconds, or never (off). Car head unit and photo-frame profiles start with never. |
@@ -415,7 +424,10 @@ _Settings -> General -> System launcher settings_
 | Show pinned apps | Shows pinned apps on the launcher desktop. |
 | Show recent apps | Shows recently used apps on the launcher desktop. |
 | Show status tray | Master switch for the launcher's tray block; the switches below it decide which indicators the block contains. |
-| Taskbar position | Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop; on the left or right it becomes a column. |
+| One-line tile captions | Limits desktop shortcut captions to a single line with an ellipsis instead of wrapping onto two lines. |
+| Prominent focus frame | Draws a thicker high-contrast frame around the focused desktop tile and taskbar control for remote or D-pad navigation. |
+| Taskbar position (portrait) | Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop in portrait orientation; on the left or right it becomes a column. |
+| Taskbar position (landscape) | Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop in landscape orientation (right edge by default); on the left or right it becomes a column. |
 | Taskbar rows | Sets how many rows tall the Start panel is drawn: a taller panel holds more recent apps and stacks the tray indicators one above another. |
 | Top status bar | Moves the clock with seconds to the left of the launcher top bar and the device indicators to the right, freeing the Start panel for more recent apps; available only while the system status area is replaced. |
 | Battery | Shows the battery charge in the launcher tray as a number in an outline, yellow below 30 percent, red below 15, blinking below 10; while charging the number carries a lightning mark and turns green on mains, blue on USB and purple on a wireless pad. |
@@ -547,12 +559,12 @@ _Reached from Wear OS watch app -> Settings._
 | Images | Enables viewing and browsing of image files on Wear OS. |
 | Enable slideshow | Enables automatic slideshow presentation of media files on Wear OS. |
 | Video | Enables playback and browsing of video files on Wear OS. |
-| Left outer button | Chooses what the outer button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
-| Left inner button | Chooses what the inner button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
-| Right inner button | Chooses what the inner button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
-| Right outer button | Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
-| Top left button | Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
-| Top right button | Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Left outer button | Chooses what the outer button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Left inner button | Chooses what the inner button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Right inner button | Chooses what the inner button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Right outer button | Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Top left button | Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Top right button | Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a hiking reading such as sunset or the barometer, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
 | FileDO encryption | Adds Encrypt FileDO and Decrypt FileDO to a file's action menu on the watch, for one file at a time, where the watch can write a container beside it - its own files and the Download and Documents folders; both ask for a password. Off by default. A .fd-sec container opens from the file list with its password whether this is on or off. |
 | Files view | Chooses how file lists on the watch are laid out: a list, or a grid of two or three columns with real thumbnails. |
 | Keep screen on | Keeps the watch screen on across every screen outside the players, the startup splash and the permission screen included; the audio, video and image players hold it on regardless. |
@@ -561,5 +573,6 @@ _Reached from Wear OS watch app -> Settings._
 | Power saving | Sets the watch battery percentage threshold for activating power saving mode on Wear OS. |
 | Slideshow interval | Sets the delay in seconds between slides during slideshow playback on Wear OS. |
 | Streams | Shows or hides the Streams section on the watch home screen. Off leaves the other media sections untouched. |
+| Tourist: Day hike preset | Switches the watch Tourist dashboard between the compact Day hike preset (compass, altitude, coordinates, trip distance, elevation gain/loss, sun time, and speed) and all offered tiles. Offered only in the sideload build with the Tourist section. |
 | Screens view | Chooses how the watch navigation screens, including Settings, are laid out: a list, or a grid of two or three columns. |
 | Voice note delivery | Chooses what happens to a voice note recorded on the watch once it is stopped: send it to the phone straight away, or keep it on the watch until it is sent by hand. Either way the note stays on the watch until it is deleted, and a note taken while the phone is out of reach waits and leaves on its own when the link returns. |

@@ -90,7 +90,9 @@ class AudioPlayerViewModelClearTest {
         mockkObject(WearPlaybackService.Companion)
         mockkStatic(ContextCompat::class)
         try {
-            every { WearPlaybackService.startIntent(any(), any(), any(), any(), any()) } returns mockk<Intent>()
+            every {
+                WearPlaybackService.startIntent(any(), any(), any(), any(), any(), any(), any())
+            } returns mockk<Intent>()
             every { ContextCompat.startForegroundService(any(), any()) } just runs
             val store = ViewModelStore()
             val viewModel = obtain(store)
@@ -115,7 +117,7 @@ class AudioPlayerViewModelClearTest {
                     mediaRepository = mockk(relaxed = true),
                     selectedMediaManager = mockk(relaxed = true),
                     playbackSetManager = mockk(relaxed = true),
-                    downloadNetworkFile = mockk(relaxed = true),
+                    networkAudioCopies = mockk(relaxed = true),
                     exoPlayer = exoPlayer,
                     publishPlaybackStateUseCase = mockk(relaxed = true),
                     context = context,

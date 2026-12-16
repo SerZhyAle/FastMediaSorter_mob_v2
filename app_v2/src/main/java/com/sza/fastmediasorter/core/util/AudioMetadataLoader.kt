@@ -120,6 +120,21 @@ class AudioMetadataLoader @Inject constructor(
      */
     fun getCachedMetadata(path: String): AudioMetadata? = memoryCache[path]
 
+    /** Clears cached audio tags for [path] after an in-place tag write. */
+    suspend fun invalidate(path: String, resourceId: Long? = null) {
+        memoryCache.remove(path)
+        failedCache.remove(path)
+        if (resourceId != null) {
+            try {
+                fileMetadataCacheDao.deleteEntry(resourceId, path)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalStateException) {
+                Timber.w(e, "AudioMetadataLoader: failed to delete DB cache entry for %s", path)
+            }
+        }
+    }
+
     /**
      * Initiates metadata loading for a network audio file if not already cached/failed.
      *

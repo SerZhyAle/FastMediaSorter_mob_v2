@@ -129,14 +129,13 @@ maestro/**/*.webm
 maestro/test-results/
 maestro/maestro-results/
 
-# Local store source material and promotional drafts.
-/store_assets/screenshots/
-/store_assets/screenshots_ready/
-/store_assets/allfiles_evidence.mp4
-/store_assets/s0184_promo_two_windows.svg
-/store_assets/post_*.md
+# Store marketing listings and screenshots (REPO-LAYOUT 0.13 rule 8, SZA-LAY07)
+# Keep buildable watchface manifest (play/watchface/) tracked.
+store_assets/
+play/listing/
 
 # Fastlane
+fastlane/metadata/
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/
@@ -173,6 +172,7 @@ test_media/
 # BUILD OUTPUTS & DOWNLOADS
 # ============================================================================
 # Distribution folder with compiled APKs/AABs
+dist/
 DOWNLOADS/
 downloads/
 
@@ -238,7 +238,7 @@ proguard/
 # Version control
 vcs.xml
 
-# Agents documentation, local engineering and portfolio/harness glue (REPO-LAYOUT 0.12 rule 8, RELEASE-LEDGER 0.3 rule 1)
+# Agents documentation, local engineering and portfolio/harness glue (REPO-LAYOUT 0.13 rule 8, RELEASE-LEDGER 0.5 rule 1)
 CLAUDE.md
 AGENTS.md
 GEMINI.md
@@ -253,8 +253,10 @@ GEMINI.md
 dev/
 .sza-canon.json
 .sza-profile.json
+dev/contracts/
 docs/contracts/
 docs/DOCUMENT_REGISTRY.jsonl
+dev/releases/
 docs/releases/
 tools/harness.ps1
 r[0-3smw].ps1
@@ -317,6 +319,7 @@ dev/agent-continuity/
 # Local document registry of the gitignored internal corpus (S4368, DOC-INTERNAL-QUALITY 0.10):
 # indexes files a fresh clone does not carry, so the tracked registry must not list them.
 dev/DOCUMENT_REGISTRY.jsonl
+dev/DOCUMENT_REGISTRY.local.jsonl
 
 # Device fleet roster carries real serials, model numbers and which watch pairs with which
 # personal phone - not for the public repo. The path stays real and referenced from every rule

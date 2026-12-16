@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.repository
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.sza.fastmediasorter.data.cloud.CloudLegacyLocationPolicy
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.domain.model.FavoritesRemapOutcome
@@ -27,14 +28,50 @@ import org.junit.Test
 class FavoritesRepositoryImplTest {
 
     private lateinit var dao: FavoritesDao
+    private lateinit var legacy: CloudLegacyLocationPolicy
     private lateinit var repo: FavoritesRepositoryImpl
 
     @Before
     fun setUp() {
         dao = mockk(relaxed = true)
+        legacy = mockk { coEvery { legacyFormOf(any()) } returns null }
         // S2370: the repository took an application Context for the SAF existence probe the favorites
         // remap needs. Nothing exercised here reaches it, so a relaxed mock keeps these cases device-free.
-        repo = FavoritesRepositoryImpl(mockk<Context>(relaxed = true), dao)
+        repo = FavoritesRepositoryImpl(mockk<Context>(relaxed = true), dao, legacy)
+    }
+
+    @Test
+    fun `an account-form path is a favorite through its account-less row when the policy allows it`() = runTest {
+        val accountForm = "cloud://dropbox~dbid%3AONE/Photos/a.jpg"
+        val legacyForm = "cloud://dropbox/Photos/a.jpg"
+        coEvery { legacy.legacyFormOf(accountForm) } returns legacyForm
+        coEvery { dao.getFavoriteUrisForPaths(any()) } returns listOf(legacyForm)
+
+        val result = repo.getFavoritesForPaths(listOf(accountForm))
+
+        assertTrue(result.getValue(accountForm))
+    }
+
+    @Test
+    fun `an account-form path ignores the account-less row when the policy refuses`() = runTest {
+        val accountForm = "cloud://dropbox~dbid%3AONE/Photos/a.jpg"
+        coEvery { dao.getFavoriteUrisForPaths(any()) } returns listOf("cloud://dropbox/Photos/a.jpg")
+
+        val result = repo.getFavoritesForPaths(listOf(accountForm))
+
+        assertFalse(result.getValue(accountForm))
+    }
+
+    @Test
+    fun `removing a favorite also removes the account-less row of the same file`() = runTest {
+        val accountForm = "cloud://dropbox~dbid%3AONE/Photos/a.jpg"
+        val legacyForm = "cloud://dropbox/Photos/a.jpg"
+        coEvery { legacy.legacyFormOf(accountForm) } returns legacyForm
+
+        repo.removeFavorite(accountForm)
+
+        coVerify(exactly = 1) { dao.deleteByUri(accountForm) }
+        coVerify(exactly = 1) { dao.deleteByUri(legacyForm) }
     }
 
     @Test

@@ -16,6 +16,8 @@ import com.sza.fastmediasorter.databinding.DialogCrossDevicePacketsBinding
 import com.sza.fastmediasorter.domain.model.transfer.CrossDeviceTransferOption
 import com.sza.fastmediasorter.domain.transfer.DrivePollState
 import com.sza.fastmediasorter.ui.common.dialog.AppDialog
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
+import com.sza.fastmediasorter.ui.common.dialog.applyDialogInsets
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.support.MediaExchangePortalLinks
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
@@ -81,7 +83,11 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
     override fun onStart() {
         super.onStart()
         viewModel.onVisible()
-        dialog?.let { DialogHelpEntryManager.attach(it, DialogHelpEntryManager.surfaceIdOf(it, null)) }
+        dialog?.let { shown ->
+            DialogWindowSizer.applyTo(shown, wide = true)
+            shown.applyDialogInsets()
+            DialogHelpEntryManager.attach(shown, DialogHelpEntryManager.surfaceIdOf(shown, null))
+        }
     }
 
     override fun onStop() {
@@ -102,6 +108,7 @@ class CrossDevicePacketListDialogFragment : DialogFragment() {
         val rows = state.packets.map { CrossDevicePacketRow(it, outgoing = false) } +
             state.outgoing.map { CrossDevicePacketRow(it, outgoing = true) }
         packetsAdapter?.submitList(rows)
+        binding.listCrossDevicePackets.isVisible = rows.isNotEmpty()
         binding.tvCrossDevicePacketsEmpty.isVisible = rows.isEmpty() && !state.loading
         binding.progressCrossDeviceSend.isVisible = state.loading
         binding.btnCrossDeviceSendSettings.isEnabled = !state.loading

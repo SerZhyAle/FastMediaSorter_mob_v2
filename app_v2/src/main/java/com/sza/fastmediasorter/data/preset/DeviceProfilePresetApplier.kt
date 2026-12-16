@@ -405,6 +405,10 @@ class DeviceProfilePresetApplier @Inject constructor(
                 raw.trim().takeIf { it in AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS }
                     ?.let { s.withLauncher { copy(taskbarPlacement = it) } }
             }
+            "launcherTaskbarPlacementLandscape" -> applyLauncherField(field, raw, settings) { s ->
+                raw.trim().takeIf { it in AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS }
+                    ?.let { s.withLauncher { copy(taskbarPlacementLandscape = it) } }
+            }
             "launcherTaskbarRows" -> applyLauncherField(field, raw, settings) { s ->
                 raw.trim().toIntOrNull()
                     ?.coerceIn(AppSettings.MIN_LAUNCHER_TASKBAR_ROWS, AppSettings.MAX_LAUNCHER_TASKBAR_ROWS)
@@ -467,10 +471,9 @@ class DeviceProfilePresetApplier @Inject constructor(
                 )?.let { s.withLauncher { copy(screenBlackoutTimeoutOnChargeSeconds = it) } }
             }
             "launcherWidgetBackdropAlpha" -> applyLauncherField(field, raw, settings) { s ->
-                raw.trim().toFloatOrNull()?.coerceIn(
-                    0.0f,
-                    1.0f
-                )?.let { s.withLauncher { copy(widgetBackdropAlpha = it) } }
+                raw.trim().toFloatOrNull()?.coerceIn(0.0f, 1.0f)
+                    ?.let { AppSettings.snapLauncherWidgetBackdropAlpha(it) }
+                    ?.let { s.withLauncher { copy(widgetBackdropAlpha = it) } }
             }
             "launcherWallpaperIntensity" -> applyLauncherField(field, raw, settings) { s ->
                 raw.trim().toFloatOrNull()
@@ -486,6 +489,16 @@ class DeviceProfilePresetApplier @Inject constructor(
                 raw.trim().toFloatOrNull()
                     ?.let { AppSettings.coerceLauncherWallpaperParticleDensity(it) }
                     ?.let { s.withLauncher { copy(wallpaperParticleDensity = it) } }
+            }
+            "launcherCaptionSize" -> applyLauncherField(field, raw, settings) { s ->
+                raw.trim().takeIf { it in AppSettings.LAUNCHER_CAPTION_SIZE_OPTIONS }
+                    ?.let { s.withLauncher { copy(captionSize = it) } }
+            }
+            "launcherSingleLineCaptions" -> applyLauncherField(field, raw, settings) { s ->
+                s.withLauncher { copy(singleLineCaptions = raw.toBool()) }
+            }
+            "launcherStrongFocusFrame" -> applyLauncherField(field, raw, settings) { s ->
+                s.withLauncher { copy(strongFocusFrame = raw.toBool()) }
             }
 
             // ── String set fields (delimiter: comma, semicolon or pipe) ───

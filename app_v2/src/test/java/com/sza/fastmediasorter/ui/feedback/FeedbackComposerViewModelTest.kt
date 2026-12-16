@@ -5,6 +5,8 @@ import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackSendResult
 import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketLimitException
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
@@ -160,6 +162,39 @@ class FeedbackComposerViewModelTest {
         coVerify(exactly = 1) { selectFolder(TicketDestination.ExchangeDirect) }
     }
 
+    @Test
+    fun `sending feedback over the size limit posts PacketTooLarge and preserves the form`() = runTest {
+        sends(Result.failure(TicketPacketLimitException.TooLarge(OVER_LIMIT_BYTES)))
+        val viewModel = viewModel()
+        viewModel.addAttachments(listOf(picture))
+
+        viewModel.send("hello")
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(listOf(picture), state.attachments)
+        assertEquals(FeedbackNotice.PacketTooLarge(MAX_MIB, EXPECTED_EXCESS_MIB), state.notice)
+        assertNull(state.handoff)
+        assertFalse(state.busy)
+    }
+
+    @Test
+    fun `sending feedback with too many files posts TooManyFiles and preserves the form`() = runTest {
+        val count = TicketPacketManifest.MAX_FILES + EXTRA_FILES
+        sends(Result.failure(TicketPacketLimitException.TooManyFiles(count)))
+        val viewModel = viewModel()
+        viewModel.addAttachments(listOf(picture))
+
+        viewModel.send("hello")
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(listOf(picture), state.attachments)
+        assertEquals(FeedbackNotice.TooManyFiles(TicketPacketManifest.MAX_FILES, EXTRA_FILES), state.notice)
+        assertNull(state.handoff)
+        assertFalse(state.busy)
+    }
+
     private fun sends(result: Result<FeedbackSendResult>) {
         coEvery { sendFeedback(any(), any()) } returns result
     }
@@ -171,5 +206,10 @@ class FeedbackComposerViewModelTest {
 
     private companion object {
         const val REASON = "disk full"
+        const val BYTES_PER_MIB = 1024L * 1024L
+        const val MAX_MIB = 200
+        const val OVER_LIMIT_BYTES = 205L * BYTES_PER_MIB
+        const val EXPECTED_EXCESS_MIB = 5
+        const val EXTRA_FILES = 2
     }
 }

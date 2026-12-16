@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.broadcast.di
 
+import com.sza.fastmediasorter.broadcast.remote.BroadcastListRemoteVerb
 import com.sza.fastmediasorter.broadcast.remote.BroadcastStartRemoteVerb
+import com.sza.fastmediasorter.broadcast.remote.BroadcastStopByIdRemoteVerb
 import com.sza.fastmediasorter.broadcast.remote.BroadcastStopRemoteVerb
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import dagger.Binds
@@ -20,4 +22,12 @@ abstract class BroadcastRemoteVerbModule {
     @Binds
     @IntoSet
     abstract fun bindBroadcastStartVerb(verb: BroadcastStartRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindBroadcastListVerb(verb: BroadcastListRemoteVerb): RemoteVerbHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindBroadcastStopByIdVerb(verb: BroadcastStopByIdRemoteVerb): RemoteVerbHandler
 }

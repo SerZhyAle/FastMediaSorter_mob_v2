@@ -115,7 +115,7 @@ class WearExchangeBroadcastDirectory @Inject constructor(
         }
 
     // True when the held state changed and the screen must be told.
-    private fun onEnvelope(entry: WearExchangeEntry, holder: Holder, envelope: WearExchangeEnvelope): Boolean =
+    private suspend fun onEnvelope(entry: WearExchangeEntry, holder: Holder, envelope: WearExchangeEnvelope): Boolean =
         when (envelope.type) {
             WearExchangeEnvelope.TYPE_DIRECTORY -> {
                 holder.replace(entry.identity, WearExchangeDirectoryState.of(envelope))
@@ -125,7 +125,7 @@ class WearExchangeBroadcastDirectory @Inject constructor(
             else -> false
         }
 
-    private fun applyChange(entry: WearExchangeEntry, holder: Holder, envelope: WearExchangeEnvelope): Boolean {
+    private suspend fun applyChange(entry: WearExchangeEntry, holder: Holder, envelope: WearExchangeEnvelope): Boolean {
         val held = holder.state ?: return false
         return when (val outcome = held.apply(envelope)) {
             is WearExchangeDirectoryState.Outcome.Applied -> {

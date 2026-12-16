@@ -9,7 +9,9 @@ import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.ui.player.helpers.CommandPanelLayoutPlanner
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBigButtonsModeManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
@@ -69,7 +71,7 @@ class CommandPanelAvailabilityUpdaterTest {
         safeViews = PlayerBindingSafeViews(binding)
     }
 
-    private fun updater(landscape: Boolean = true) = CommandPanelAvailabilityUpdater(
+    private fun updater(landscape: Boolean = true, bigButtons: Boolean = false) = CommandPanelAvailabilityUpdater(
         binding = binding,
         safeViews = safeViews,
         planner = CommandPanelLayoutPlanner(capabilities),
@@ -77,7 +79,7 @@ class CommandPanelAvailabilityUpdaterTest {
         bigButtonsModeManager = PlayerBigButtonsModeManager(binding.root.context),
         settingsRepository = mockk<SettingsRepository>(relaxed = true),
         coroutineScope = scope,
-        bigButtonsMode = false,
+        bigButtonsMode = bigButtons,
         getIsLandscapeMode = { landscape },
         getCastMediaManager = { null },
         getAllowVrLaunch = { false },
@@ -223,5 +225,55 @@ class CommandPanelAvailabilityUpdaterTest {
         assertFalse(safeViews.btnImageTextSettingsCmd.isVisible)
         assertTrue(binding.btnFullscreenCmd.isVisible)
         assertTrue(binding.btnInfoCmd.isVisible)
+    }
+
+    @Test
+    fun `animated gif shows btnPlayPauseCmd in portrait, landscape and big buttons layouts`() {
+        val gifState = state(file(MediaType.GIF, "/nonexistent/anim.gif"))
+
+        updater(landscape = false).apply { isAnimatedContentProvider = { true } }.update(gifState)
+        assertTrue(binding.btnPlayPauseCmd.isVisible)
+
+        updater(landscape = true).apply { isAnimatedContentProvider = { true } }.update(gifState)
+        assertTrue(binding.btnPlayPauseCmd.isVisible)
+
+        updater(landscape = false, bigButtons = true).apply { isAnimatedContentProvider = { true } }.update(gifState)
+        assertTrue(binding.btnPlayPauseCmd.isVisible)
+    }
+
+    @Test
+    fun `animated webp image shows btnPlayPauseCmd while static image hides it`() {
+        val webpState = state(file(MediaType.IMAGE, "/nonexistent/anim.webp"))
+
+        updater(landscape = false).apply { isAnimatedContentProvider = { true } }.update(webpState)
+        assertTrue(binding.btnPlayPauseCmd.isVisible)
+
+        updater(landscape = false).apply { isAnimatedContentProvider = { false } }.update(webpState)
+        assertFalse(binding.btnPlayPauseCmd.isVisible)
+    }
+
+    @Test
+    fun `video, audio, live stream and hidden panel keep btnPlayPauseCmd hidden`() {
+        val animatedUpdater = updater(landscape = true).apply { isAnimatedContentProvider = { true } }
+
+        animatedUpdater.update(state(file(MediaType.VIDEO, "/nonexistent/clip.mp4")))
+        assertFalse(binding.btnPlayPauseCmd.isVisible)
+
+        animatedUpdater.update(state(file(MediaType.AUDIO, "/nonexistent/track.mp3")))
+        assertFalse(binding.btnPlayPauseCmd.isVisible)
+
+        animatedUpdater.update(
+            state(file(MediaType.VIDEO, "https://example.com/live.m3u8")) {
+                copy(resource = createMediaResource(id = SyntheticResourceIds.STREAM))
+            }.also { assertTrue(it.isLiveVideoStream) }
+        )
+        assertFalse(binding.btnPlayPauseCmd.isVisible)
+
+        animatedUpdater.update(
+            state(file(MediaType.GIF, "/nonexistent/anim.gif")) {
+                copy(showCommandPanel = false)
+            }
+        )
+        assertFalse(binding.btnPlayPauseCmd.isVisible)
     }
 }

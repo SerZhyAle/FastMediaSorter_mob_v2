@@ -37,6 +37,7 @@ enum class NeedsResignInReason {
 enum class IdentityFailureReason {
     CctUnavailable,
     PlayServicesOutdated,
+    PlayServicesUnavailable,
     UserCancelled,
     NetworkError,
     UnknownError

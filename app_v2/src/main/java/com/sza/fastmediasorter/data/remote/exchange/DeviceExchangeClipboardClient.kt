@@ -47,6 +47,9 @@ sealed interface ExchangeClipboardState {
     /** The server's `welcome` lists no `sealed`; nothing was asked (`server-no-e2e`, 27 item DP). */
     data object NotSealed : ExchangeClipboardState
 
+    /** The value was sealed by this device itself for its other devices only. */
+    data object OwnValue : ExchangeClipboardState
+
     /** The value is sealed, but not for this device or not by a trusted sender (`sealed-failed`, item DN). */
     data object SealedFailed : ExchangeClipboardState
 
@@ -67,8 +70,14 @@ sealed interface ExchangeClipboardPutResult {
     /** `server-no-e2e`: the server cannot carry a sealed value, and no clear one is sent (27 item DP). */
     data object NotSealed : ExchangeClipboardPutResult
 
-    /** No other device of the account can open a box yet (`e2e-missing`); nothing was sent. */
-    data object NoRecipient : ExchangeClipboardPutResult
+    /** No other device is signed in to this account (`no-other-device`); nothing was sent. */
+    data object NoOtherDevice : ExchangeClipboardPutResult
+
+    /**
+     * Other devices exist in the account and none can open a box yet (`e2e-missing`), or this device has no key;
+     * nothing was sent. [deviceNames] lists the other devices when known.
+     */
+    data class NoRecipient(val deviceNames: List<String> = emptyList()) : ExchangeClipboardPutResult
 }
 
 /** How one `clipboard-get` ended (22 item BY); only [Received] left a file behind. */
@@ -83,6 +92,9 @@ sealed interface ExchangeClipboardGetResult {
     data object Guest : ExchangeClipboardGetResult
     data object NotSealed : ExchangeClipboardGetResult
 
+    /** The value was sealed by this device itself for its other devices only. */
+    data object OwnValue : ExchangeClipboardGetResult
+
     /** A box or a segment did not open, or the clear size or SHA-256 differed; nothing was placed (item DN). */
     data object SealedFailed : ExchangeClipboardGetResult
     data object Unsealed : ExchangeClipboardGetResult
@@ -92,7 +104,9 @@ sealed interface ExchangeClipboardGetResult {
  * The client side of the clipboard on the exchange server (contract DEVICE-EXCHANGE 22 items BW and BY), every value
  * sealed (27 item DN): the kind, type, name, clear size and SHA-256 travel in a box, the bytes as 64 KiB segments.
  * Every call opens its own authenticated stream for one entry, lists the account's devices on it to know whom to
- * seal for and whom to trust, and hands back that stream's `welcome`.
+ * seal for and whom to trust, and hands back its `welcome`. A value travels on a second stream: the first envelope
+ * after `hello` fixes what a stream is, and the server closes one that asked `list` on `clipboard-put` or
+ * `clipboard-get`.
  *
  * The content never rides an envelope: after the metadata answer exactly `size` raw bytes follow on the same
  * stream, so a value of gigabytes passes through a fixed buffer and never sits in memory.
@@ -135,35 +149,47 @@ class DeviceExchangeClipboardClient @Inject constructor(
         source: InputStream,
         keySource: ExchangeClipboardKeySource,
         onProgress: (Long) -> Unit,
-    ): ExchangeClipboardAnswer<ExchangeClipboardPutResult> = withClipboardSession(
+    ): ExchangeClipboardAnswer<ExchangeClipboardPutResult> = withValueSession(
         entry,
         Refusals(
             ExchangeClipboardPutResult.NotOffered,
             ExchangeClipboardPutResult.Guest,
             ExchangeClipboardPutResult.NotSealed,
         ),
-    ) { session ->
-        val keys = keysOf(session, keySource)?.takeIf { it.recipients.isNotEmpty() }
-        if (keys == null) {
-            ExchangeClipboardPutResult.NoRecipient
-        } else {
-            Timber.i("Exchange clipboard put: kind=%s size=%d sealed", meta.kind, meta.size)
-            val (box, contentKey) = E2eSealedBox.sealWithKey(
-                payloadOf(meta, clearSha256),
-                E2eSealedBox.CLIPBOARD_CONTEXT,
-                keys.self,
-                keys.recipients,
-            )
-            session.send(putEnvelope(E2eSegmentStream.sealedSize(meta.size), box))
-            val ready = awaitAnswer(session, PUT_ANSWERS)
-            when (ready?.type) {
-                DeviceExchangeEnvelope.TYPE_CLIPBOARD_READY -> {
-                    sealInto(session, source, meta.size, E2eSegmentStream.valueKey(contentKey), onProgress)
-                    storedOf(awaitAnswer(session, STORED_ANSWERS))
-                }
-                DeviceExchangeEnvelope.TYPE_REFUSED -> ExchangeClipboardPutResult.Refused(reasonOf(ready))
-                else -> throw DeviceExchangeWireException("clipboard-put was not answered with clipboard-ready")
+        keySource,
+    ) { session, known ->
+        when {
+            known == null -> ExchangeClipboardPutResult.NoRecipient()
+            known.recipients.isEmpty() && known.otherDeviceNames.isEmpty() -> ExchangeClipboardPutResult.NoOtherDevice
+            known.recipients.isEmpty() -> ExchangeClipboardPutResult.NoRecipient(known.otherDeviceNames)
+            else -> sendSealed(session, meta, clearSha256, source, known, onProgress)
+        }
+    }
+
+    private suspend fun sendSealed(
+        session: DeviceExchangeSession,
+        meta: ExchangeClipboardMeta,
+        clearSha256: String,
+        source: InputStream,
+        keys: ExchangeClipboardKeys,
+        onProgress: (Long) -> Unit,
+    ): ExchangeClipboardPutResult {
+        Timber.i("Exchange clipboard put: kind=%s size=%d sealed", meta.kind, meta.size)
+        val (box, contentKey) = E2eSealedBox.sealWithKey(
+            payloadOf(meta, clearSha256),
+            E2eSealedBox.CLIPBOARD_CONTEXT,
+            keys.self,
+            keys.recipients,
+        )
+        session.send(putEnvelope(E2eSegmentStream.sealedSize(meta.size), box))
+        val ready = awaitAnswer(session, PUT_ANSWERS)
+        return when (ready?.type) {
+            DeviceExchangeEnvelope.TYPE_CLIPBOARD_READY -> {
+                sealInto(session, source, meta.size, E2eSegmentStream.valueKey(contentKey), onProgress)
+                storedOf(awaitAnswer(session, STORED_ANSWERS))
             }
+            DeviceExchangeEnvelope.TYPE_REFUSED -> ExchangeClipboardPutResult.Refused(reasonOf(ready))
+            else -> throw DeviceExchangeWireException("clipboard-put was not answered with clipboard-ready")
         }
     }
 
@@ -179,15 +205,15 @@ class DeviceExchangeClipboardClient @Inject constructor(
         target: File,
         keySource: ExchangeClipboardKeySource,
         onProgress: (Long) -> Unit,
-    ): ExchangeClipboardAnswer<ExchangeClipboardGetResult> = withClipboardSession(
+    ): ExchangeClipboardAnswer<ExchangeClipboardGetResult> = withValueSession(
         entry,
         Refusals(
             ExchangeClipboardGetResult.NotOffered,
             ExchangeClipboardGetResult.Guest,
             ExchangeClipboardGetResult.NotSealed,
         ),
-    ) { session ->
-        val keys = keysOf(session, keySource)
+        keySource,
+    ) { session, keys ->
         session.send(
             DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CLIPBOARD_GET) {
                 clipId?.let { id -> addProperty(KEY_CLIP_ID, id) }
@@ -197,6 +223,7 @@ class DeviceExchangeClipboardClient @Inject constructor(
         when (answer?.type) {
             DeviceExchangeEnvelope.TYPE_CLIPBOARD_VALUE -> when (val read = readValue(answer.members, keys)) {
                 is ValueRead.Opened -> receive(session, read, target, onProgress)
+                ValueRead.OwnValue -> ExchangeClipboardGetResult.OwnValue
                 ValueRead.Failed -> ExchangeClipboardGetResult.SealedFailed
                 ValueRead.Clear -> ExchangeClipboardGetResult.Unsealed
             }
@@ -206,7 +233,27 @@ class DeviceExchangeClipboardClient @Inject constructor(
         }
     }
 
-    private class Refusals<T>(val notOffered: T, val guest: T, val notSealed: T)
+    private class Refusals<out T>(val notOffered: T, val guest: T, val notSealed: T)
+
+    // Reads the devices on one stream and hands [block] the next, whose first envelope [block] sends.
+    private suspend fun <T : Any> withValueSession(
+        entry: DeviceExchangeAccountEntry,
+        refusals: Refusals<T>,
+        keySource: ExchangeClipboardKeySource,
+        block: suspend (DeviceExchangeSession, ExchangeClipboardKeys?) -> T,
+    ): ExchangeClipboardAnswer<T> {
+        var keys: ExchangeClipboardKeys? = null
+        val listed = withClipboardSession<T?>(entry, refusals) { session ->
+            keys = keysOf(session, keySource)
+            null
+        }
+        val refused = listed.result
+        return if (refused != null) {
+            ExchangeClipboardAnswer(listed.welcome, refused)
+        } else {
+            withClipboardSession(entry, refusals) { session -> block(session, keys) }
+        }
+    }
 
     // 22 item BV: a server whose `welcome` lacks `clipboard` never sees a clipboard envelope, nor does a guest; and
     // 27 item DP: a server without `sealed` is sent no value and asked for none.
@@ -238,7 +285,7 @@ class DeviceExchangeClipboardClient @Inject constructor(
         }
     }
 
-    // The stream's own `list` names the devices a box goes to and whose key opens one, as they stand right now.
+    // The account's `list` names the devices a box goes to and whose key opens one, as they stand right now.
     private suspend fun keysOf(
         session: DeviceExchangeSession,
         source: ExchangeClipboardKeySource,
@@ -315,6 +362,7 @@ class DeviceExchangeClipboardClient @Inject constructor(
         return when (val read = held?.let { readValue(it, keys) }) {
             null -> ExchangeClipboardState.Empty
             is ValueRead.Opened -> ExchangeClipboardState.Value(read.value)
+            ValueRead.OwnValue -> ExchangeClipboardState.OwnValue
             ValueRead.Failed -> ExchangeClipboardState.SealedFailed
             ValueRead.Clear -> ExchangeClipboardState.Unsealed
         }
@@ -349,6 +397,8 @@ class DeviceExchangeClipboardClient @Inject constructor(
             val sealedSha256: String,
             val key: ByteArray,
         ) : ValueRead
+
+        data object OwnValue : ValueRead
 
         data object Failed : ValueRead
 
@@ -392,6 +442,7 @@ class DeviceExchangeClipboardClient @Inject constructor(
         fun readValue(json: JsonObject, keys: ExchangeClipboardKeys?): ValueRead =
             when (val read = E2eClipboard.read(json, keys?.self) { from, key -> keys?.trusts(from, key) == true }) {
                 E2eClipboardRead.Clear -> ValueRead.Clear
+                E2eClipboardRead.OwnValue -> ValueRead.OwnValue
                 E2eClipboardRead.Failed -> ValueRead.Failed
                 is E2eClipboardRead.Opened -> valueOf(json, read.clear)
                     ?.let { ValueRead.Opened(it, read.sealedSize, read.sealedSha256, read.contentKey) }

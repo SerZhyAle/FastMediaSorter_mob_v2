@@ -100,6 +100,12 @@ data class SettingsUiState(
      */
     val offersContentTransfer: Boolean = false,
 
+    /** FMSAND-5668: true in wear:noLegal where the Tourist dashboard and Day hike preset exist. */
+    val offersHealthFeatures: Boolean = false,
+
+    /** FMSAND-5668: standalone Day hike preset active on the watch Tourist dashboard. */
+    val touristDayHikePresetEnabled: Boolean = false,
+
     /** S2093: epoch-millis the two sides last agreed, or 0 when they never have. */
     val lastSyncedAtEpochMillis: Long = 0L,
 

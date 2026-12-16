@@ -6,7 +6,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * The numbers of the LETTERBOX-BARS 0.2 and LETTERBOX-HALO 0.2 contracts, with no drawing API behind
+ * The numbers of the LETTERBOX-BARS 0.4 and LETTERBOX-HALO 0.2 contracts, with no drawing API behind
  * them, so every value can be held to the catalog's vectors by a plain JVM test.
  *
  * Rounding is part of the contract: every "round" below is half to EVEN ([Math.rint]). Kotlin's
@@ -154,6 +154,14 @@ object LetterboxFillMath {
     /** Rule 4. */
     fun barMode(sampledColors: IntArray): BarMode =
         if (edgeSpread(sampledColors) < spreadThreshold()) BarMode.UNIFORM else BarMode.PERSPECTIVE
+
+    /** Rule 4 (0.4 section 11): perspective when either band asks for it, uniform only when both do. */
+    fun frameMode(nearMode: BarMode, farMode: BarMode): BarMode =
+        if (nearMode == BarMode.PERSPECTIVE || farMode == BarMode.PERSPECTIVE) {
+            BarMode.PERSPECTIVE
+        } else {
+            BarMode.UNIFORM
+        }
 
     /** Rule 5. Per-channel trimmed mean, rounded half to even. */
     fun trimmedMeanColor(colors: IntArray): Int {

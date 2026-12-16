@@ -158,6 +158,8 @@ def _surfaces():
         ('help.head', 'app_v2/src/main/assets/help/img/product-mark-dark.png', 'none', 96, None, True),
         ('help.head', 'documentation/help/img/product-mark-dark.png', 'none', 96, None, True),
         ('readme.head', f'{IDENTITY}/out/readme-head-128-dark.png', 'none', 128, None, True),
+        # PRODUCT-IDENTITY 0.13 section 14 and rule 28: full form with Android signifier on the dark watch face.
+        ('other.watchface-emblem', 'watchface/src/main/res/drawable/brand_emblem.png', 'none', 128, None, True),
     ]
     for qualifier, dark in (('values', False), ('values-night', True)):
         rows.append(('other.identity-colors', f'app_v2/src/main/res/{qualifier}/identity_colors.xml', 'colors', None, None, dark))

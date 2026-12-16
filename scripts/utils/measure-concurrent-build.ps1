@@ -52,6 +52,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gradlew = Join-Path $repoRoot "gradlew.bat"
@@ -100,7 +101,7 @@ function Wait-WithJvmSampling {
     param([Parameter(Mandatory)][System.Diagnostics.Process[]]$Process)
     $peak = 0
     while ($Process | Where-Object { -not $_.HasExited }) {
-        $live = @(Get-Process -Name 'java' -ErrorAction SilentlyContinue).Count
+        $live = Get-FileDoProcessCount -Name 'java'
         if ($live -gt $peak) { $peak = $live }
         Start-Sleep -Milliseconds 500
     }

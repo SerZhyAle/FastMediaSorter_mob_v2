@@ -57,8 +57,9 @@ class MotionReadingSource @Inject constructor(
                 override fun onLocationChanged(location: Location) {
                     val delta = distanceSince(previous, location)
                     previous = location
+                    val hasMsl = LocationCompat.hasMslAltitude(location)
                     val altitude = when {
-                        LocationCompat.hasMslAltitude(location) -> LocationCompat.getMslAltitudeMeters(location)
+                        hasMsl -> LocationCompat.getMslAltitudeMeters(location)
                         location.hasAltitude() -> location.altitude
                         else -> null
                     }
@@ -76,6 +77,7 @@ class MotionReadingSource @Inject constructor(
                             bearingDegrees = location.bearing.takeIf { location.hasBearing() },
                             latitude = location.latitude,
                             longitude = location.longitude,
+                            altitudeIsEllipsoid = altitude?.let { !hasMsl },
                         ),
                     )
                 }

@@ -7,12 +7,14 @@ import com.sza.fastmediasorter.domain.model.AttachmentPin
 import com.sza.fastmediasorter.domain.model.ExchangeAttachResult
 import com.sza.fastmediasorter.domain.model.ExchangeAttachmentState
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
+import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryView
 import com.sza.fastmediasorter.domain.model.ExchangeListedResource
 import com.sza.fastmediasorter.domain.model.ExchangePinAttempt
 import com.sza.fastmediasorter.domain.model.ExchangeResourceAccess
 import com.sza.fastmediasorter.domain.transfer.DriveChannelSettings
 import com.sza.fastmediasorter.domain.usecase.exchange.AttachExchangeResourcesUseCase
+import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeServerCardAdapter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -30,12 +32,21 @@ import javax.inject.Inject
 /** One line of the "From my devices" list. */
 sealed interface ExchangeDirectoryRow {
 
+    /** Groups devices by their account/server or Google Drive so accounts on the same server stay distinct. */
+    data class SourceHeader(
+        val sourceKey: String,
+        val label: String?,
+        val isDrive: Boolean,
+    ) : ExchangeDirectoryRow
+
     data class Device(
         val title: String,
         val product: String?,
         val online: Boolean,
         /** Android paused the device's sharing (26 item DC): the row says so instead of plain offline. */
         val paused: Boolean = false,
+        val sourceKey: String = "",
+        val deviceId: String = "",
     ) : ExchangeDirectoryRow
 
     data class Resource(
@@ -295,15 +306,26 @@ class ExchangeDirectoryViewModel @Inject constructor(
     private fun render() {
         if (!watching) return
         val chosen = selection.value
-        val listed = view.listing.devices.flatMap { device ->
-            listOf<ExchangeDirectoryRow>(
-                ExchangeDirectoryRow.Device(
-                    title = device.device?.deviceName ?: device.deviceId,
-                    product = device.device?.product,
-                    online = device.online,
-                    paused = device.paused,
-                )
-            ) + device.resources.map { item -> resourceRow(item, chosen) }
+        val listed = view.listing.devices.groupBy { it.sourceKey }.flatMap { (sourceKey, devices) ->
+            val isDrive = sourceKey == ExchangeDirectorySource.DRIVE_SOURCE
+            val label = if (isDrive) {
+                null
+            } else {
+                view.sourceEntries[sourceKey]?.let(ExchangeServerCardAdapter::entryLabel) ?: sourceKey
+            }
+            listOf<ExchangeDirectoryRow>(ExchangeDirectoryRow.SourceHeader(sourceKey, label, isDrive)) +
+                devices.flatMap { device ->
+                    listOf<ExchangeDirectoryRow>(
+                        ExchangeDirectoryRow.Device(
+                            title = device.device?.deviceName ?: device.deviceId,
+                            product = device.device?.product,
+                            online = device.online,
+                            paused = device.paused,
+                            sourceKey = device.sourceKey,
+                            deviceId = device.deviceId,
+                        )
+                    ) + device.resources.map { item -> resourceRow(item, chosen) }
+                }
         }
         // A listed attachment is already its own row above; only the ones the listing lacks need one here.
         val elsewhere = view.attachments

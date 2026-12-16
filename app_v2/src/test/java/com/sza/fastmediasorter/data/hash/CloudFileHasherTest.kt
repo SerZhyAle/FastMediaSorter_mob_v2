@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.data.hash
 
+import com.sza.fastmediasorter.data.cloud.CloudAccountClientFactory
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.DropboxClient
@@ -9,6 +11,7 @@ import com.sza.fastmediasorter.testing.createMediaFile
 import com.sza.fastmediasorter.testing.createMediaResource
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -23,10 +26,17 @@ import java.security.MessageDigest
  */
 class CloudFileHasherTest {
 
-    private val gDrive = mockk<GoogleDriveRestClient>()
-    private val dropbox = mockk<DropboxClient>()
-    private val oneDrive = mockk<OneDriveRestClient>()
-    private val hasher = CloudFileHasher(gDrive, dropbox, oneDrive)
+    private val gDrive = mockk<GoogleDriveRestClient> { every { isAuthenticated() } returns true }
+    private val dropbox = mockk<DropboxClient> { every { isAuthenticated() } returns true }
+    private val oneDrive = mockk<OneDriveRestClient> { every { isAuthenticated() } returns true }
+    private val noAccountFactory = object : CloudAccountClientFactory {
+        override fun createDropbox(): DropboxClient? = null
+
+        override fun createGoogleDrive(boundAccount: String): GoogleDriveRestClient? = null
+
+        override fun createOneDrive(boundAccount: String): OneDriveRestClient? = null
+    }
+    private val hasher = CloudFileHasher(CloudAccountClients(gDrive, dropbox, oneDrive, noAccountFactory))
 
     private fun md5(bytes: ByteArray): String =
         MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }

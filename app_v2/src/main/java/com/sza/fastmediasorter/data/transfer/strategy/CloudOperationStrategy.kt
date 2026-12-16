@@ -2,13 +2,16 @@ package com.sza.fastmediasorter.data.transfer.strategy
 
 import android.content.Context
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.cloud.CloudAccountAuthRequiredException
+import com.sza.fastmediasorter.data.cloud.CloudAccountClient
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
 import com.sza.fastmediasorter.data.cloud.CloudFile
+import com.sza.fastmediasorter.data.cloud.CloudLocations
+import com.sza.fastmediasorter.data.cloud.CloudOwnerAccountResolver
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.CloudStorageClient
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
+import com.sza.fastmediasorter.data.cloud.OwnerAccount
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.adaptCloudProgress
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
@@ -28,12 +31,15 @@ import javax.inject.Inject
 /**
  * Strategy for cloud:// operations (google_drive, dropbox, onedrive).
  * Handles Cloud↔Local and Cloud↔Cloud transfers; cross-protocol (SMB/SFTP/FTP) goes via temp file.
+ *
+ * FMSAND-5674: every operation runs in the account its location names, or the account that owns an
+ * account-less location through a resource, and ends in [CloudAccountAuthRequiredException] when that
+ * account has no session - it never falls back to whichever account is live.
  */
 class CloudOperationStrategy @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val googleDriveClient: GoogleDriveRestClient,
-    private val dropboxClient: DropboxClient,
-    private val oneDriveClient: OneDriveRestClient,
+    private val accountClients: CloudAccountClients,
+    private val ownerResolver: CloudOwnerAccountResolver,
     private val stagingDir: com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider,
     private val stagingRegistry: com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry,
     private val destinationClassifier: LocalDestinationClassifier,
@@ -97,7 +103,7 @@ class CloudOperationStrategy @Inject constructor(
         return when {
             src == null -> Result.failure(Exception("Failed to parse cloud source: $source"))
             dst == null -> Result.failure(Exception("Failed to parse cloud destination: $destination"))
-            src.provider != dst.provider -> {
+            !sameProviderAndAccount(src, dst) -> {
                 val copyResult = copyCloudToCloud(
                     source = source,
                     destination = destination,
@@ -117,7 +123,7 @@ class CloudOperationStrategy @Inject constructor(
     }
 
     private suspend fun performSameProviderMove(src: CloudUriInfo, dst: CloudUriInfo): Result<Unit> {
-        val client = getClientOrThrow(src.provider)
+        val client = getClientOrThrow(src)
         val (dstParent, dstName) = splitParentAndName(dst)
         return when (val moved = client.moveFile(src.idOrPath, dstParent)) {
             is CloudResult.Success -> {
@@ -139,7 +145,7 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
 
-            val client = getClientOrThrow(info.provider)
+            val client = getClientOrThrow(info)
 
             when (val result = client.deleteFile(info.idOrPath)) {
                 is CloudResult.Success -> Result.success(Unit)
@@ -161,7 +167,7 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
 
-            val client = getClientOrThrow(info.provider)
+            val client = getClientOrThrow(info)
 
             // A (parent, name) pair is asked by name; a single segment can only be asked by its address.
             val (parentId, name) = splitParentAndName(info)
@@ -182,8 +188,18 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
             
-            val client = getClientOrThrow(info.provider)
-            val (parentId, name) = splitParentAndName(info)
+            val client = getClientOrThrow(info)
+            // Dropbox addresses are hierarchical from root "", so one segment names a folder in root.
+            val singleDropboxSegment = if (info.provider == CloudProvider.DROPBOX) {
+                info.segments.singleOrNull()
+            } else {
+                null
+            }
+            val (parentId, name) = if (singleDropboxSegment != null) {
+                "" to singleDropboxSegment
+            } else {
+                splitParentAndName(info)
+            }
             
             if (name == null) {
                 return@withContext Result.failure(Exception("Cannot create root directory"))
@@ -265,7 +281,7 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
             
-            val client = getClientOrThrow(info.provider)
+            val client = getClientOrThrow(info)
             // Use idOrPath as folderId. If blank/root, pass null.
             val folderId = if (info.idOrPath.isBlank() || info.idOrPath == "/") null else info.idOrPath
             
@@ -276,11 +292,10 @@ class CloudOperationStrategy @Inject constructor(
                 when (val result = client.listFiles(folderId, pageToken)) {
                     is CloudResult.Success -> {
                         val (files, nextToken) = result.data
-                        val providerName = info.provider.name.lowercase()
                         files.forEach { file ->
                              val id = file.id
                              if (id.isNotBlank()) {
-                                 allFiles.add("cloud://$providerName/$id")
+                                 allFiles.add(CloudLocations.format(info.provider, info.accountKey, id))
                              }
                         }
                         pageToken = nextToken
@@ -320,7 +335,7 @@ class CloudOperationStrategy @Inject constructor(
             Timber.e(error, "CloudOperationStrategy: writer.open failed for $localPath")
             Result.failure(error)
         } else {
-            val client = getClientOrThrow(info.provider)
+            val client = getClientOrThrow(info)
             val progressScope = CoroutineScope(currentCoroutineContext())
             streamDownloadToSink(client, info.fileIdForDownload, localPath, sink, progressCallback, progressScope)
         }
@@ -366,7 +381,7 @@ class CloudOperationStrategy @Inject constructor(
         val info = parseCloudUri(cloudDestPath)
             ?: return Result.failure(Exception("Failed to parse cloud destination: $cloudDestPath"))
 
-        val client = getClientOrThrow(info.provider)
+        val client = getClientOrThrow(info)
         val localFile = File(localPath)
         if (!localFile.exists()) {
             return Result.failure(Exception("Source file does not exist: $localPath"))
@@ -419,8 +434,10 @@ class CloudOperationStrategy @Inject constructor(
         val dst = parseCloudUri(destination)
             ?: return Result.failure(Exception("Failed to parse cloud destination: $destination"))
 
-        if (src.provider == dst.provider) {
-            val client = getClientOrThrow(src.provider)
+        // Two accounts of one provider cannot share a native copy: it runs on one client, so it would
+        // copy inside one account. Different accounts take the download-then-upload route below.
+        if (sameProviderAndAccount(src, dst)) {
+            val client = getClientOrThrow(src)
             val (dstParent, dstName) = splitParentAndName(dst)
             if (isSameCloudLocation(src, dst)) {
                 return Result.failure(IllegalArgumentException("Source and destination folder are identical"))
@@ -437,7 +454,7 @@ class CloudOperationStrategy @Inject constructor(
             }
         }
 
-        // Cross-provider: download to temp, then upload.
+        // Cross-provider or cross-account: download to temp, then upload.
         val tempFile = File.createTempFile("cloud_copy_", ".tmp", context.cacheDir)
         return try {
             val downloadResult = downloadCloudToLocal(
@@ -455,27 +472,37 @@ class CloudOperationStrategy @Inject constructor(
         }
     }
 
-    private suspend fun getClientOrThrow(provider: CloudProvider): CloudStorageClient =
-        authenticatedClient(provider) ?: throw Exception("Not authenticated: ${provider.name}")
-
-    /** The provider's client with a session, restored from storage when none is loaded; null without one. */
-    internal suspend fun authenticatedClient(provider: CloudProvider): CloudStorageClient? {
-        val client: CloudStorageClient = when (provider) {
-            CloudProvider.GOOGLE_DRIVE -> googleDriveClient
-            CloudProvider.DROPBOX -> dropboxClient
-            CloudProvider.ONEDRIVE -> oneDriveClient
+    private suspend fun getClientOrThrow(info: CloudUriInfo): CloudStorageClient {
+        val account = resolvedAccount(info)
+        Timber.d("FMSAND-5674: op client provider=${info.provider} named=${account != null}")
+        return when (val acquired = accountClients.acquire(info.provider, account)) {
+            is CloudAccountClient.Ready -> acquired.client
+            is CloudAccountClient.AuthRequired -> throw CloudAccountAuthRequiredException(info.provider, account)
         }
-
-        if (client.isAuthenticated()) return client
-
-        val restored = when (provider) {
-            CloudProvider.DROPBOX -> (client as? DropboxClient)?.tryRestoreFromStorage() == true
-            CloudProvider.GOOGLE_DRIVE -> (client as? GoogleDriveRestClient)?.tryRestoreFromStorage() == true
-            CloudProvider.ONEDRIVE -> false
-        }
-
-        return if (restored) client else null
     }
+
+    /** The client of the location's account with a session; null when that account needs a sign-in. */
+    internal suspend fun authenticatedClient(info: CloudUriInfo): CloudStorageClient? = try {
+        (accountClients.acquire(info.provider, resolvedAccount(info)) as? CloudAccountClient.Ready)?.client
+    } catch (e: CloudAccountAuthRequiredException) {
+        Timber.w(e, "CloudOperationStrategy: no unambiguous account for a %s location", info.provider)
+        null
+    }
+
+    /**
+     * The account a location belongs to: the one it names, else its owner among the stored cloud
+     * resources, else null for the provider's default account. Two accounts that could both own an
+     * account-less location end in a sign-in request - guessing one is the wrong-account bug itself.
+     */
+    private suspend fun resolvedAccount(info: CloudUriInfo): String? =
+        info.accountKey ?: when (val owner = ownerResolver.accountFor(info.provider, info.idOrPath)) {
+            is OwnerAccount.Account -> owner.key
+            OwnerAccount.None -> null
+            OwnerAccount.Ambiguous -> throw CloudAccountAuthRequiredException(info.provider, null)
+        }
+
+    private suspend fun sameProviderAndAccount(src: CloudUriInfo, dst: CloudUriInfo): Boolean =
+        src.provider == dst.provider && resolvedAccount(src).equals(resolvedAccount(dst), ignoreCase = true)
 
     override suspend fun deleteDirectory(
         path: String,
@@ -489,7 +516,7 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
             
-            val client = getClientOrThrow(info.provider)
+            val client = getClientOrThrow(info)
             val allFiles = mutableListOf<Pair<String, String>>() // id to name
             collectCloudFiles(client, info.idOrPath, allFiles)
 
@@ -529,12 +556,12 @@ class CloudOperationStrategy @Inject constructor(
             val newInfo = parseCloudUri(newPath)
                 ?: return@withContext Result.failure(Exception("Failed to parse destination path: $newPath"))
             
-            // Must be same provider
-            if (oldInfo.provider != newInfo.provider) {
-                return@withContext Result.failure(IllegalArgumentException("Cannot rename across cloud providers"))
+            // Must be same provider and, FMSAND-5674, the same account
+            if (!sameProviderAndAccount(oldInfo, newInfo)) {
+                return@withContext Result.failure(IllegalArgumentException("Cannot rename across cloud accounts"))
             }
-            
-            val client = getClientOrThrow(oldInfo.provider)
+
+            val client = getClientOrThrow(oldInfo)
             val newName = newInfo.segments.lastOrNull() ?: newInfo.idOrPath.substringAfterLast('/')
             
             when (val result = client.renameFile(oldInfo.idOrPath, newName)) {
@@ -564,7 +591,7 @@ class CloudOperationStrategy @Inject constructor(
             val sourceInfo = parseCloudUri(source)
                 ?: return@withContext Result.failure(Exception("Failed to parse source path: $source"))
             
-            val sourceClient = getClientOrThrow(sourceInfo.provider)
+            val sourceClient = getClientOrThrow(sourceInfo)
             val allFiles = mutableListOf<Triple<String, String, String>>() // id, name, relativePath
             collectCloudFilesWithPath(sourceClient, sourceInfo.idOrPath, "", allFiles)
             createDirectory(destination).onFailure { return@withContext Result.failure(it) }
@@ -577,11 +604,7 @@ class CloudOperationStrategy @Inject constructor(
                 if (relativePath.isNotEmpty()) {
                     createDirectory("$destination$sep$relativePath".trimEnd('/'))
                 }
-                val fullSourcePath = when (sourceInfo.provider) {
-                    CloudProvider.GOOGLE_DRIVE -> "cloud://google_drive/$fileId"
-                    CloudProvider.DROPBOX -> "cloud://dropbox/$fileId"
-                    CloudProvider.ONEDRIVE -> "cloud://onedrive/$fileId"
-                }
+                val fullSourcePath = CloudLocations.format(sourceInfo.provider, sourceInfo.accountKey, fileId)
                 copyFile(fullSourcePath, destFilePath, overwrite = false, progressCallback = null)
                     .onSuccess { copiedCount++ }
                     .onFailure { if (firstFailure == null) firstFailure = it }
@@ -605,8 +628,8 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
             
-            val client = getClientOrThrow(info.provider)
-            
+            val client = getClientOrThrow(info)
+
             when (val result = client.getFileMetadata(info.idOrPath)) {
                 is CloudResult.Success -> Result.success(result.data.isFolder)
                 is CloudResult.Error -> Result.failure(Exception(result.message, result.cause))
@@ -627,8 +650,8 @@ class CloudOperationStrategy @Inject constructor(
             val info = parseCloudUri(path)
                 ?: return@withContext Result.failure(Exception("Failed to parse cloud path: $path"))
             
-            val client = getClientOrThrow(info.provider)
-            
+            val client = getClientOrThrow(info)
+
             val metadata = when (val result = client.getFileMetadata(info.idOrPath)) {
                 is CloudResult.Success -> result.data
                 is CloudResult.Error -> return@withContext Result.failure(Exception(result.message, result.cause))

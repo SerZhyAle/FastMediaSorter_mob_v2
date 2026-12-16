@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.usecase
 import com.google.gson.Gson
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -493,6 +494,7 @@ class BackupMapperTest {
             copy(
                 densityFactor = 1.25f,
                 taskbarPlacement = "TOP",
+                taskbarPlacementLandscape = "LEFT",
                 taskbarShowRecents = false,
                 wallpaperMode = "STATIC_STRIPES",
                 wallpaperImagePath = "/path/to/custom_wallpaper.png",
@@ -509,6 +511,7 @@ class BackupMapperTest {
 
         assertEquals(1.25f, restored.launcherDensityFactor)
         assertEquals("TOP", restored.launcherTaskbarPlacement)
+        assertEquals("LEFT", restored.launcherTaskbarPlacementLandscape)
         assertEquals(false, restored.launcherTaskbarShowRecents)
         assertEquals("STATIC_STRIPES", restored.launcherWallpaperMode)
         assertEquals("/path/to/custom_wallpaper.png", restored.launcherWallpaperImagePath)
@@ -552,6 +555,29 @@ class BackupMapperTest {
         val restored = BackupMapper.toAppSettings(backup, current, BackupPayload.CURRENT_VERSION)
 
         assertEquals(true, restored.launcherKeepScreenOnWhileCharging)
+    }
+
+    @Test
+    fun `incoming links desktop share opt-in round-trips through the launcher extra group`() {
+        val current = createAppSettings().withLauncher { copy(offerIncomingLinksOnDesktop = true) }
+
+        val backup = BackupMapper.toBackupSettings(current)
+        val restored = BackupMapper.toAppSettings(backup, createAppSettings(), BackupPayload.CURRENT_VERSION)
+
+        assertEquals(true, restored.launcherOfferIncomingLinksOnDesktop)
+    }
+
+    // S5572: a backup written before the field existed carries no key, which Gson reads as null - the
+    // restore must keep what the device already has instead of turning the opt-in off.
+    @Test
+    fun `older backup without incoming links share field preserves the current launcher setting`() {
+        val current = createAppSettings().withLauncher { copy(offerIncomingLinksOnDesktop = true) }
+        val full = BackupMapper.toBackupSettings(current)
+        val backup = full.copy(launcherExtra = full.launcherExtra?.copy(offerIncomingLinksOnDesktop = null))
+
+        val restored = BackupMapper.toAppSettings(backup, current, BackupPayload.CURRENT_VERSION)
+
+        assertEquals(true, restored.launcherOfferIncomingLinksOnDesktop)
     }
 
     @Test
@@ -643,5 +669,18 @@ class BackupMapperTest {
 
         assertEquals("carol", restored.defaultUser)
         assertEquals("on-device", restored.defaultPassword)
+    }
+
+    @Test
+    fun `older backup without landscape taskbar placement preserves current setting`() {
+        val current = createAppSettings().withLauncher {
+            copy(taskbarPlacementLandscape = AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT)
+        }
+        val full = BackupMapper.toBackupSettings(current)
+        val backup = full.copy(launcherExtra = full.launcherExtra?.copy(taskbarPlacementLandscape = null))
+
+        val restored = BackupMapper.toAppSettings(backup, current, BackupPayload.CURRENT_VERSION)
+
+        assertEquals(AppSettings.LAUNCHER_TASKBAR_PLACEMENT_LEFT, restored.launcherTaskbarPlacementLandscape)
     }
 }

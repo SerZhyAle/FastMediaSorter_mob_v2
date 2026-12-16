@@ -55,6 +55,18 @@ class OneDriveRestClientUtilsTest {
     }
 
     @Test
+    fun `normalizeCloudItemReference strips account-carrying onedrive and msdrive prefixes`() {
+        assertEquals(
+            "01ABCDE",
+            OneDriveRestClientUtils.normalizeCloudItemReference("cloud://onedrive~user%40example.com/01ABCDE")
+        )
+        assertEquals(
+            "01ABCDE",
+            OneDriveRestClientUtils.normalizeCloudItemReference("cloud://msdrive~user%40example.com/01ABCDE")
+        )
+    }
+
+    @Test
     fun `parseItem maps fields and detects folder marker`() {
         val json = JSONObject()
             .put("id", "ITEM1")

@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Accesso a Google Drive non riuscito</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">I servizi Google Play su questo dispositivo sono obsoleti, pertanto non è possibile accedere a Google Drive. Aggiorna i servizi Play dal Play Store per continuare.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">Aggiorna i servizi di gioco</string>
+    <string name="s5596_google_sign_in_unavailable_summary">L\'accesso con Google non è disponibile su questo dispositivo perché i servizi Google Play non sono installati.</string>
     <string name="s0234_card_state_error_network_summary">Impossibile accedere a Google. Verifica la tua connessione internet e riprova.</string>
     <string name="s0234_card_state_error_network_cta">Riprova</string>
     <string name="s0234_card_state_error_user_cancelled_summary">Accesso annullato. Tocca Accedi quando desideri riprovare.</string>

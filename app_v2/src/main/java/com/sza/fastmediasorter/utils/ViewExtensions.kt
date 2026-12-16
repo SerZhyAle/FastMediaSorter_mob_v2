@@ -8,8 +8,11 @@ import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextPaint
 import android.text.TextUtils
+import android.text.style.AbsoluteSizeSpan
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
@@ -361,16 +364,34 @@ private fun View.topInsetBaseMargin(): TopInsetBaseMargin? {
  * RecyclerView layout pass has its re-measure swallowed, which left a one-line name in a two-line box.
  * It only ever shrinks; a caller that resets the size on rebind gets a fresh fit from that size.
  * The listener compares by value, so a repeated call replaces the previous one instead of stacking.
+ *
+ * Never install it on a view whose container sets the text size itself, such as a Material tab label:
+ * use [keepTabLabelOnOneLine] there.
  */
-fun TextView.keepLongestWordOnOneLine(minTextSizePx: Float) {
-    val fitter = LongestWordFitter(minTextSizePx)
+fun TextView.keepLongestWordOnOneLine(minTextSizePx: Float) = installFitter(minTextSizePx, FitTarget.WORD)
+
+/**
+ * [keepLongestWordOnOneLine] for the built-in label of a Material tab, whose text size belongs to the tab.
+ *
+ * `TabView.onMeasure` writes the tab text size back whenever the label carries another one, and outside
+ * `MODE_FIXED` nothing stops it. Shrinking the label's own size there never settles: every layout restores the
+ * size, every fit shrinks it again, and the window redraws at the full frame rate for as long as it is open -
+ * only in a language whose label is too wide, so an English run never shows it. A span changes the drawn size
+ * and leaves the view's own size alone, so the two have nothing to disagree about.
+ */
+fun TextView.keepTabLabelOnOneLine(minTextSizePx: Float) = installFitter(minTextSizePx, FitTarget.TAB_LABEL)
+
+private fun TextView.installFitter(minTextSizePx: Float, target: FitTarget) {
+    val fitter = TextWidthFitter(minTextSizePx, target)
     removeOnLayoutChangeListener(fitter)
     addOnLayoutChangeListener(fitter)
 }
 
-private data class LongestWordFitter(
+private enum class FitTarget { WORD, TAB_LABEL, HINT }
+
+private data class TextWidthFitter(
     val minTextSizePx: Float,
-    val fitsHint: Boolean = false,
+    val target: FitTarget,
 ) : View.OnLayoutChangeListener {
     override fun onLayoutChange(
         view: View,
@@ -385,10 +406,10 @@ private data class LongestWordFitter(
     ) {
         view.doOnPreDraw {
             val textView = view as? TextView ?: return@doOnPreDraw
-            if (fitsHint) {
-                textView.shrinkHintToWidth(minTextSizePx)
-            } else {
-                textView.shrinkLongestWordToWidth(minTextSizePx)
+            when (target) {
+                FitTarget.WORD -> textView.shrinkLongestWordToWidth(minTextSizePx)
+                FitTarget.TAB_LABEL -> textView.spanLongestWordToWidth(minTextSizePx)
+                FitTarget.HINT -> textView.shrinkHintToWidth(minTextSizePx)
             }
         }
     }
@@ -397,13 +418,40 @@ private data class LongestWordFitter(
 private fun TextView.shrinkLongestWordToWidth(minTextSizePx: Float) {
     val available = width - totalPaddingLeft - totalPaddingRight
     if (available <= 0 || textSize <= minTextSizePx) return
+    val size = longestWordFitSize(textSize, minTextSizePx, available)
+    if (size < textSize) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+}
+
+private fun TextView.spanLongestWordToWidth(minTextSizePx: Float) {
+    val available = width - totalPaddingLeft - totalPaddingRight
+    val label = text
+    // The label wraps its content, so once fitted it is only as wide as the fitted word: the check has to start
+    // from the size already drawn, or each pass would shrink the word again down to the floor.
+    val drawnSize = (label as? Spanned)
+        ?.getSpans(0, label.length, AbsoluteSizeSpan::class.java)
+        ?.firstOrNull()
+        ?.size
+        ?.toFloat()
+        ?: textSize
+    if (available <= 0 || drawnSize <= minTextSizePx) return
+    val size = longestWordFitSize(drawnSize, minTextSizePx, available)
+    if (size < drawnSize) {
+        text = SpannableString(label.toString()).apply {
+            setSpan(AbsoluteSizeSpan(size.toInt()), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+}
+
+/** The largest size from [fromPx] down to [minPx] at which the widest unbreakable run fits [available]. */
+private fun TextView.longestWordFitSize(fromPx: Float, minPx: Float, available: Int): Float {
     val probe = TextPaint(paint)
-    var size = textSize
-    while (size > minTextSizePx && probe.widestUnbreakableRun(text) > available) {
-        size = (size - 1f).coerceAtLeast(minTextSizePx)
+    var size = fromPx
+    probe.textSize = size
+    while (size > minPx && probe.widestUnbreakableRun(text) > available) {
+        size = (size - 1f).coerceAtLeast(minPx)
         probe.textSize = size
     }
-    if (size < textSize) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+    return size
 }
 
 /**
@@ -415,11 +463,7 @@ private fun TextView.shrinkLongestWordToWidth(minTextSizePx: Float) {
  * because both share the field's text size. The listener compares by value, so a repeated call replaces
  * the previous one instead of stacking.
  */
-fun TextView.keepHintOnOneLine(minTextSizePx: Float) {
-    val fitter = LongestWordFitter(minTextSizePx, fitsHint = true)
-    removeOnLayoutChangeListener(fitter)
-    addOnLayoutChangeListener(fitter)
-}
+fun TextView.keepHintOnOneLine(minTextSizePx: Float) = installFitter(minTextSizePx, FitTarget.HINT)
 
 private fun TextView.shrinkHintToWidth(minTextSizePx: Float) {
     val hintText = hint?.toString().orEmpty()

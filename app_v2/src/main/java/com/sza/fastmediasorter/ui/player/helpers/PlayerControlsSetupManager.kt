@@ -105,23 +105,17 @@ class PlayerControlsSetupManager(
      * Setup playback controls (Play/Pause, Volume).
      */
     private fun setupPlaybackControls() {
+        binding.btnPlayPauseCmd.setOnClickListener {
+            UserActionLogger.logButtonClick("PlayPauseCmd", "PlayerActivity")
+            toggleAnimatedPlaybackControl()
+        }
+
         binding.btnPlayPause.setOnClickListener {
             UserActionLogger.logButtonClick("PlayPause", "PlayerActivity")
 
-            if (activity.isCurrentAnimatedContent()) {
-                val paused = activity.toggleAnimatedPlayback()
-                if (paused != null) {
-                    viewModel.setPaused(paused)
-                    if (paused) {
-                        slideshowController.pauseSlideshow()
-                        activity.clearUiOverlayForAnimatedPause()
-                    } else {
-                        slideshowController.resumeSlideshow()
-                    }
-                    activity.updatePlayPauseButton()
-                    activity.scheduleHideControls()
-                    return@setOnClickListener
-                }
+            if (activity.isCurrentAnimatedContent() && toggleAnimatedPlaybackControl()) {
+                activity.scheduleHideControls()
+                return@setOnClickListener
             }
 
             viewModel.togglePause()
@@ -148,6 +142,20 @@ class PlayerControlsSetupManager(
             activity.adjustVolume(0.2f)
             activity.scheduleHideControls()
         }
+    }
+
+    // Keep the command bar / controls visible when pausing an animation so the user can tap Play to resume.
+    private fun toggleAnimatedPlaybackControl(): Boolean {
+        val paused = if (activity.isCurrentAnimatedContent()) activity.toggleAnimatedPlayback() else null
+        if (paused == null) return false
+        viewModel.setPaused(paused)
+        if (paused) {
+            slideshowController.pauseSlideshow()
+        } else {
+            slideshowController.resumeSlideshow()
+        }
+        activity.updatePlayPauseButton()
+        return true
     }
 
     /**

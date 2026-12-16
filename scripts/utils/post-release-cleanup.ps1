@@ -54,6 +54,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $pwshExe = (Get-Process -Id $PID).Path
@@ -136,7 +137,7 @@ if ($CompressArchivesOlderThanDays -gt 0) {
                 continue
             }
             try {
-                Compress-Archive -Path (Join-Path $stamp.FullName '*') -DestinationPath $zipPath -CompressionLevel Optimal -ErrorAction Stop
+                New-FileDoZip -Source $stamp.FullName -Destination $zipPath -Level 6
                 # The directory only goes once the zip exists and is readable. A compression that
                 # half-succeeded must never be the reason an artifact is gone.
                 $null = [System.IO.Compression.ZipFile]::OpenRead($zipPath).Dispose()

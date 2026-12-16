@@ -131,13 +131,14 @@ class SyncEnabledToolShortcutsUseCase @Inject constructor(
     private suspend fun placeCellsFor(routeKeys: Set<String>) {
         val state = desktop.state()
         val orientations = listOf(
-            LauncherOrientation.PORTRAIT to state.columnsPortrait,
-            LauncherOrientation.LANDSCAPE to state.columnsLandscape,
+            Triple(LauncherOrientation.PORTRAIT, state.columnsPortrait, state.seededPortrait),
+            Triple(LauncherOrientation.LANDSCAPE, state.columnsLandscape, state.seededLandscape),
         )
         val targets = routeKeys.map { LauncherCellCommand.Feature(it).encode() }
         val now = System.currentTimeMillis()
 
-        for ((orientation, storedColumns) in orientations) {
+        for ((orientation, storedColumns, seeded) in orientations) {
+            if (!seeded) continue
             val columns = resolveColumns(orientation, storedColumns)
             val existingCells = desktop.observeCells(orientation).first()
             val existingTargets = existingCells.mapTo(mutableSetOf()) { it.target }

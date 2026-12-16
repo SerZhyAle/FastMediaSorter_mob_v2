@@ -144,6 +144,8 @@ class ResolvePanelRouteAvailabilityUseCase @Inject constructor(
             // gated solely on whether this build carries cloud support.
             InternalRouteCatalog.KEY_TICKET_COMPOSER ->
                 Availability(availableInBuild = capability.isCloudAvailable(), enabledAtRuntime = true)
+            InternalRouteCatalog.KEY_AUTO_SORT_RULES ->
+                Availability(availableInBuild = true, enabledAtRuntime = true)
             // S1883: unlike system information, the companion needs the watch bridge, so it declares the
             // same capability-and-switch pair the quick voice route uses rather than a hardcoded true.
             // S2881: the two listen calls are that bridge in action, so they answer with the same pair -
@@ -166,6 +168,8 @@ class ResolvePanelRouteAvailabilityUseCase @Inject constructor(
             InternalRouteCatalog.KEY_STREAMS -> Availability(capability.isStreamsAvailable(), enabledAtRuntime = true)
             InternalRouteCatalog.KEY_FAVORITES ->
                 Availability(availableInBuild = true, enabledAtRuntime = settings.enableFavorites)
+            InternalRouteCatalog.KEY_UNIFIED_SEARCH ->
+                Availability(availableInBuild = true, enabledAtRuntime = true)
             // Photo only, not video: the panel tile has no per-instance capture-mode config, so it
             // always resolves to the widget's default (photo) capture mode - see AppLaunchPanelRouteIntents.
             // S2673: the video half was missing, so a build that records video but shows no photos

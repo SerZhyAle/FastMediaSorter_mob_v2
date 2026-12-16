@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">VERSTECKEN / BEENDEN auf dem Bedienfeld</string>
     <string name="vr_legend_action_panel_buttons">Die gleichen zwei Aktionen wie bei den Tasten</string>
     <string name="vr_legend_footer">Zum Fortfahren den Abzug betätigen. Die Hilfetaste auf dem Bedienfeld zeigt dies erneut an.</string>
+    <string name="vr_browse_grid">RASTER</string>
+    <string name="vr_browse_open_failed">Diese Datei konnte nicht in VR geöffnet werden. Wähle eine andere Kachel oder öffne sie im flachen Player.</string>
 </resources>

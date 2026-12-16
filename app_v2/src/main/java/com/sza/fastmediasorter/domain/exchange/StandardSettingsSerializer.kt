@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.usecase.SharedSettingsKeyRegistry
 import timber.log.Timber
 
 /**
@@ -107,7 +108,13 @@ object StandardSettingsSerializer {
     }
 
     private fun serializePlayback(settings: AppSettings): JsonObject = JsonObject().apply {
-        addProperty("slideshowIntervalSeconds", settings.slideshowInterval)
+        addProperty(
+            "slideshowIntervalSeconds",
+            settings.slideshowInterval.coerceIn(
+                SharedSettingsKeyRegistry.SLIDESHOW_MIN_SEC,
+                SharedSettingsKeyRegistry.SLIDESHOW_MAX_SEC
+            )
+        )
         addProperty("openVideoInFullscreen", settings.openVideoInFullscreen)
         addProperty("showVideoThumbnails", settings.showVideoThumbnails)
     }
@@ -189,7 +196,10 @@ object StandardSettingsSerializer {
     }
 
     private fun applyPlayback(settings: AppSettings, p: JsonObject): AppSettings = settings.copy(
-        slideshowInterval = p.intOrNull("slideshowIntervalSeconds") ?: settings.slideshowInterval,
+        slideshowInterval = p.intOrNull("slideshowIntervalSeconds")?.coerceIn(
+            SharedSettingsKeyRegistry.SLIDESHOW_MIN_SEC,
+            SharedSettingsKeyRegistry.SLIDESHOW_MAX_SEC
+        ) ?: settings.slideshowInterval,
         openVideoInFullscreen = p.boolOrNull("openVideoInFullscreen") ?: settings.openVideoInFullscreen,
         showVideoThumbnails = p.boolOrNull("showVideoThumbnails") ?: settings.showVideoThumbnails
     )

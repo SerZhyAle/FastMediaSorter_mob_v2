@@ -56,6 +56,7 @@ sealed interface ExchangeTicketState {
     data class RefusedVerdict(val refusal: TicketPacketRefusal) : ExchangeTicketState
     data object Unopened : ExchangeTicketState
     data object NotFound : ExchangeTicketState
+    data object Unavailable : ExchangeTicketState
 }
 
 /** Result of `ticket-state` across requested packet ids (1.21 items GR and GS). */
@@ -91,51 +92,83 @@ class DeviceExchangeTicketClient @Inject constructor(
         packetFolder: File,
         manifestBytes: ByteArray,
         keySource: ExchangeClipboardKeySource,
+        onProgress: ((Long, Long) -> Unit)? = null,
     ): ExchangeClipboardAnswer<ExchangeTicketOutcome<ExchangeTicketPutResult>> {
         val parsed = parseManifest(manifestBytes)
             ?: throw IOException("manifest.json is missing required packet metadata")
         verifyLocalFiles(packetFolder, parsed.files)
         val clearSize = parsed.files.sumOf { it.size } + manifestBytes.size.toLong()
         val sealedSize = E2eSegmentStream.sealedSize(clearSize)
-        return withTicketSession(entry) { session ->
-            val maxBytes = session.welcome.ticketBytes ?: DEFAULT_TICKET_BYTES
-            if (sealedSize > maxBytes) {
-                return@withTicketSession ExchangeTicketPutResult.Refused(DeviceExchangeEnvelope.REASON_LIMIT_REACHED)
-            }
-            val directory = listDirectory(session)
-            val keys = directory?.let { keySource.keysFor(it.devices) }
-            val receivers = selectReceivers(directory?.devices.orEmpty(), keys)
-            val self = keys?.self
-            if (self == null || receivers.isEmpty()) {
-                return@withTicketSession ExchangeTicketPutResult.NoReceiver
-            }
-            val payload = buildPutPayload(parsed, manifestBytes)
-            val boxPayloadBytes = payload.toString().toByteArray(Charsets.UTF_8)
-            if (boxPayloadBytes.size > MAX_BOX_PAYLOAD_BYTES) {
-                return@withTicketSession ExchangeTicketPutResult.Refused(DeviceExchangeEnvelope.REASON_LIMIT_REACHED)
-            }
-            val (box, contentKey) = E2eSealedBox.sealWithKey(
-                payload,
-                E2eSealedBox.ticketContext(parsed.packetId),
-                self,
-                receivers,
-            )
-            Timber.i(
-                "Exchange ticket put: id=%s files=%d sealedBytes=%d receivers=%d",
-                shortPacketTag(parsed.packetId),
-                parsed.files.size,
-                sealedSize,
-                receivers.size,
-            )
-            session.send(putEnvelope(parsed.packetId, sealedSize, box))
-            val ready = awaitAnswer(session, READY_ANSWERS)
-            when (ready?.type) {
-                DeviceExchangeEnvelope.TYPE_TICKET_READY -> {
-                    streamSealedPacket(session, packetFolder, parsed.files, manifestBytes, clearSize, contentKey)
-                    parseStored(awaitAnswer(session, STORED_ANSWERS))
+        // TICKET-CHANNEL, Put: the first envelope after `hello` fixes what a stream is. One that asked `list` is a
+        // control stream and the server closes it on `ticket-put`, so the packet travels on a stream of its own.
+        val prepared = withTicketSession(entry) { session ->
+            sealForReceivers(session, parsed, manifestBytes, sealedSize, keySource)
+        }
+        val outcome: ExchangeTicketOutcome<ExchangeTicketPutResult> = when (val gate = prepared.result) {
+            ExchangeTicketOutcome.NotOffered -> ExchangeTicketOutcome.NotOffered
+            ExchangeTicketOutcome.Guest -> ExchangeTicketOutcome.Guest
+            ExchangeTicketOutcome.NotSealed -> ExchangeTicketOutcome.NotSealed
+            is ExchangeTicketOutcome.Done -> when (val step = gate.value) {
+                is PutStep.Ended -> ExchangeTicketOutcome.Done(step.result)
+                is PutStep.Sealed -> return withTicketSession(entry) { session ->
+                    session.send(putEnvelope(parsed.packetId, sealedSize, step.box))
+                    val ready = awaitAnswer(session, READY_ANSWERS)
+                    when (ready?.type) {
+                        DeviceExchangeEnvelope.TYPE_TICKET_READY -> {
+                            val key = step.contentKey
+                            streamSealedPacket(
+                                session,
+                                packetFolder,
+                                parsed.files,
+                                manifestBytes,
+                                clearSize,
+                                key,
+                                onProgress,
+                            )
+                            parseStored(awaitAnswer(session, STORED_ANSWERS))
+                        }
+                        DeviceExchangeEnvelope.TYPE_REFUSED -> ExchangeTicketPutResult.Refused(reasonOf(ready))
+                        else -> throw DeviceExchangeWireException("ticket-put was not answered with ticket-ready")
+                    }
                 }
-                DeviceExchangeEnvelope.TYPE_REFUSED -> ExchangeTicketPutResult.Refused(reasonOf(ready))
-                else -> throw DeviceExchangeWireException("ticket-put was not answered with ticket-ready")
+            }
+        }
+        return ExchangeClipboardAnswer(prepared.welcome, outcome)
+    }
+
+    private sealed interface PutStep {
+        class Sealed(val box: JsonObject, val contentKey: ByteArray) : PutStep
+        class Ended(val result: ExchangeTicketPutResult) : PutStep
+    }
+
+    private suspend fun sealForReceivers(
+        session: DeviceExchangeSession,
+        parsed: ParsedManifest,
+        manifestBytes: ByteArray,
+        sealedSize: Long,
+        keySource: ExchangeClipboardKeySource,
+    ): PutStep {
+        val tooLarge = PutStep.Ended(ExchangeTicketPutResult.Refused(DeviceExchangeEnvelope.REASON_LIMIT_REACHED))
+        if (sealedSize > (session.welcome.ticketBytes ?: DEFAULT_TICKET_BYTES)) return tooLarge
+        val directory = listDirectory(session)
+        val keys = directory?.let { keySource.keysFor(it.devices) }
+        val receivers = selectReceivers(directory?.devices.orEmpty(), keys)
+        val self = keys?.self
+        val payload = buildPutPayload(parsed, manifestBytes)
+        return when {
+            self == null || receivers.isEmpty() -> PutStep.Ended(ExchangeTicketPutResult.NoReceiver)
+            payload.toString().toByteArray(Charsets.UTF_8).size > MAX_BOX_PAYLOAD_BYTES -> tooLarge
+            else -> {
+                val context = E2eSealedBox.ticketContext(parsed.packetId)
+                val (box, contentKey) = E2eSealedBox.sealWithKey(payload, context, self, receivers)
+                Timber.i(
+                    "Exchange ticket put: id=%s files=%d sealedBytes=%d receivers=%d",
+                    shortPacketTag(parsed.packetId),
+                    parsed.files.size,
+                    sealedSize,
+                    receivers.size,
+                )
+                PutStep.Sealed(box, contentKey)
             }
         }
     }
@@ -181,7 +214,7 @@ class DeviceExchangeTicketClient @Inject constructor(
             is ExchangeTicketOutcome.Done -> when (val result = outcome.value) {
                 is ExchangeTicketStatesResult.States ->
                     ExchangeTicketOutcome.Done(result.states[packetId] ?: ExchangeTicketState.NotFound)
-                is ExchangeTicketStatesResult.Refused -> ExchangeTicketOutcome.Done(ExchangeTicketState.NotFound)
+                is ExchangeTicketStatesResult.Refused -> ExchangeTicketOutcome.Done(ExchangeTicketState.Unavailable)
             }
         }
         return ExchangeClipboardAnswer(answer.welcome, mapped)
@@ -269,6 +302,7 @@ class DeviceExchangeTicketClient @Inject constructor(
         manifestBytes: ByteArray,
         clearSize: Long,
         contentKey: ByteArray,
+        onProgress: ((Long, Long) -> Unit)? = null,
     ) {
         val context = currentCoroutineContext()
         val valueKey = E2eSegmentStream.ticketValueKey(contentKey)
@@ -279,9 +313,13 @@ class DeviceExchangeTicketClient @Inject constructor(
         }
         streams.add { ByteArrayInputStream(manifestBytes) }
         ConcatInputStream(streams).use { clearStream ->
-            val sealedCount = E2eSegmentStream.seal(clearStream, session.connection.output, valueKey) {
-                context.ensureActive()
-            }
+            val sealedCount = E2eSegmentStream.seal(
+                clearStream,
+                session.connection.output,
+                valueKey,
+                checkActive = { context.ensureActive() },
+                onProgress = { sent -> onProgress?.invoke(sent, clearSize) },
+            )
             if (sealedCount != clearSize) {
                 throw IOException("ticket payload stream ended before declared size")
             }

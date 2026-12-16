@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,8 +21,17 @@ import javax.inject.Singleton
 annotation class ApplicationScope
 
 /**
- * Provides the [ApplicationScope]. Kept out of [WearAppModule] - that object sits at detekt's
- * TooManyFunctions ceiling.
+ * Marks the IO dispatcher binding. Mirrors app_v2's `com.sza.fastmediasorter.core.di.IoDispatcher` for
+ * the reason [ApplicationScope] does; a UI class that names `Dispatchers.IO` itself cannot be driven by
+ * a test dispatcher (S3785).
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class IoDispatcher
+
+/**
+ * Provides the [ApplicationScope] and the [IoDispatcher]. Kept out of [WearAppModule] - that object
+ * sits at detekt's TooManyFunctions ceiling.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -35,4 +45,9 @@ object WearScopeModule {
     @Singleton
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    @Singleton
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 }

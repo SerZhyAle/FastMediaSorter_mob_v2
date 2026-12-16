@@ -4,11 +4,11 @@ title: "Privacy Policy for Fast Media Sorter & Organizer"
 description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.12.03 00:45</sub>
+<sub class="doc-stamp">26.12.15 15:10</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
-**Last updated: October 15, 2026**
+**Last updated: December 13, 2026**
 
 ## Overview
 
@@ -35,9 +35,12 @@ Fast Media Sorter & Organizer accesses the following data **only on your device 
    - Limited to folders you explicitly select
    - OAuth tokens for authenticated access
 
-4. **Location (Optional - map gadgets and Network Monitor)**
+4. **Location (Optional - map gadgets, Network Monitor and Tourist dashboard)**
    - A GNSS track only while you turn on its separate setting and keep the Monitor's Satellites screen open
    - Stored on your device; it does not start in the background or leave the app unless you explicitly share its file
+   - The Tourist dashboard reads your location only while its screen is open to display coordinates, speed, altitude and sunrise/sunset times; it stays on the device and never leaves the app
+   - Places you save in the Tourist dashboard are stored on this device, are left out of backups and transfers to a new device, and are copied only to your own paired watch
+   - Hikes you save in the Tourist dashboard hold no coordinates, stay on your device, are left out of backups and transfers to a new device, and travel from your watch to your phone only between your own paired devices
    - The desktop map gadgets turn your position into a map-tile address and ask an online map service for the picture of that tile, and ask Android for the name of the place. That is the only case where your position leaves the device; it is used for the request and not stored by us
 
 5. **Exchange Between Your Devices (Optional - exchange server, Google Drive, live broadcast)**
@@ -61,7 +64,7 @@ All data stored in app's private, encrypted storage:
 - ❌ No background location tracking
 - ❌ No personal information (names, emails, phone numbers)
 - ❌ **No servers**: Your data never goes to our servers (we don't have any). The optional exchange server is never ours: you run it, or a person you know and chose runs it for you
-- ❌ No third-party data sharing
+- ❌ **No selling or third-party tracking**: We never sell your data or share your files or personal information with advertisers or data brokers. The only external requests the app makes are the specific user-configured or optional lookups listed under "Internet Usage" below
 
 ### What the App Counts on Your Device
 
@@ -249,11 +252,14 @@ This section applies when you connect your own devices to each other, the way yo
 
 - Google Drive API: only for authenticated access to your files, and for the hidden app folder of your own account when you use the Google Drive way of exchange
 - Exchange server: only the one you connected to, only to connect your own devices - see "Exchange Between Your Devices"
+- Audio cover art search (optional): while "Search audio covers online" is turned on in Settings -> Audio (enabled by default in several device presets, off by default on headsets and in the app's base defaults), playing an audio track that has no embedded cover automatically sends the track's artist and title tags - or, when tags are absent, a cleaned search query built from the file name and possibly the parent folder name - to **iTunes Search API**, then **Deezer Search API**, then **MusicBrainz** (and fetches the matched image from the provider or **Cover Art Archive**). Each service receives the search query and standard request data (your IP address). You can restrict this to Wi-Fi or turn it off completely in Settings -> Audio
+- Lyrics search (on demand): only when you open lyrics for a playing track, the app queries **Musixmatch**, **Genius** and **AZLyrics** with the track's artist and title to fetch the lyrics. Those sites see the search query and your request IP address
+- Internet channels and catalog download (in editions with Streams): opening a radio or video stream connects directly to the third-party stream server URL you chose, which sees your IP address and player request. Checking or importing the built-in channel catalog downloads `stream-catalog.zip` from **GitHub** (the app's release assets), which sees your IP address and the file request; this happens only when you open or import the catalog
 - External IP check: only after you ask for it, the Network Monitor contacts a third-party IP-echo service that can see your request address; the result is shown on screen and is not automatically saved
-- On-device translation, in editions that offer it: turning on Enable Translation downloads the Translation Module extension once, and picking a new target language downloads that language's model from Google's ML Kit servers. The download carries none of the text you translate; recognized text, PDF pages and EPUB chapters are then translated on the phone and are not sent anywhere
+- On-device translation, in editions that include Google ML Kit (Standard, Legacy and Sideload; absent from Lite, Photos, VR, XR and FOSS): picking a new target language downloads that language's model from Google's ML Kit servers. The download carries none of the text you translate; recognized text, PDF pages and EPUB chapters are then translated on the device and are not sent anywhere. Google's ML Kit SDK itself may collect basic device, app and API usage metrics under its own disclosure (see "Google Services" below)
 - Text recognition language models, in editions that offer recognition: a model downloads only when you choose to download a language in Extensions, from GitHub (the tesseract-ocr project), which sees your request address and the model file name. Images, recognized text and file names are never sent; recognition runs on the phone
-- No telemetry, analytics, or tracking servers
-- All operations are user-initiated  
+- No developer telemetry, analytics or tracking servers (for editions that bundle ML Kit, see "Google Services" below)
+- Network operations are user-initiated, except automatic audio cover art lookup while "Search audio covers online" is turned on, scheduled tasks you configured, and periodic polling of your hidden Google Drive folder while the Google Drive exchange channel is switched on
 
 ## Permissions Explained
 
@@ -279,7 +285,7 @@ Your build may show fewer of these than the list: a permission appears only when
 
 - `CAMERA`: Optional. Shoot photos and video inside the app, recognize text, scan a companion QR code, and send live video as a broadcast. In the editions that offer it the app also declares `FOREGROUND_SERVICE_CAMERA`, so that a camera broadcast you started keeps running after you leave the app or turn the screen off, until you press Stop; the app shows a notification with that button and Android shows its camera indicator the whole time
 - `RECORD_AUDIO`: Optional. Record voice notes and the sound in a screen recording, and send live sound as a broadcast
-- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`: Optional. Five features read it. It writes coordinates into the photos you shoot in the app, only while you have switched geotagging on; on the launcher desktop, it gives the compass, speed and chart gadgets your speed and altitude while one of those tiles is on screen; also on the desktop, the map gadgets draw the map around you; and the Network Monitor can record a GNSS track only while its Satellites screen is open and you turned on the separate track setting. The fifth is the name of the Wi-Fi network you are connected to, shown in the Monitor's Wi-Fi section: Android treats that name as location data and hides it from every app without this permission, so the row says why instead of showing it. Position is never read in the background. All of it stays on this device except the map gadgets: to draw the map they ask an online map service for a picture of your area, and ask Android for the name of the place. Nothing else is sent anywhere unless you explicitly share a track file, and none of it goes to a server of ours - we have none. Denying it leaves captures without coordinates and those tiles idle with a message saying so
+- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`: Optional. Six features read it. It writes coordinates into the photos you shoot in the app, only while you have switched geotagging on; on the launcher desktop, it gives the compass, speed and chart gadgets your speed and altitude while one of those tiles is on screen; also on the desktop, the map gadgets draw the map around you; the Network Monitor can record a GNSS track only while its Satellites screen is open and you turned on the separate track setting; the Monitor's Wi-Fi section reads the name of the Wi-Fi network you are connected to (Android treats that name as location data and hides it from every app without this permission, so the row says why instead of showing it); and the Tourist dashboard (off by default) reads your coordinates, speed, altitude and sunrise/sunset times only while its screen is open. Position is never read in the background. All of it stays on this device except the map gadgets: to draw the map they ask an online map service for a picture of your area, and ask Android for the name of the place. Nothing else is sent anywhere unless you explicitly share a track file, and none of it goes to a server of ours - we have none. Denying it leaves captures without coordinates and those tiles and the Tourist dashboard idle with a message saying so
 
 ### Notifications
 
@@ -302,6 +308,8 @@ Your build may show fewer of these than the list: a permission appears only when
 - `BIND_NOTIFICATION_LISTENER_SERVICE`: Optional. Turned on by you on a system screen. Serves two features of the launcher desktop, and nothing else. First, the Now Playing gadget shows and controls what other apps are playing, reading media sessions only. Second, if you switch it on yourself in the launcher settings, the top bar shows one icon per app that currently has notifications waiting, together with how many it has - the app reads which application posted a notification and how many are pending, never their title, text, attachments or actions. Both features are off until you turn them on, nothing about a notification is written to storage, and nothing leaves the device
 - `READ_CONTACTS`: Optional. Show the current name and photo of the one contact you pinned on the launcher and, when you pin a shortcut that opens a messenger, find that person's chat in the messenger you chose. The app never lists or searches your address book and reads nothing else through this permission. Pinning a contact card, a call or an SMS works without it, and so does a messenger shortcut pinned earlier; a new messenger shortcut cannot be pinned without it. Denying it keeps the name saved with the pin and a plain initial in place of the photo. The name and photo are read on demand, kept only in memory and never sent anywhere
 - `ACTIVITY_RECOGNITION`: Optional. Asked only when you add the steps gadget to the launcher desktop. The count comes from the counter your phone already keeps, is read only while the tile is on screen, and is neither stored by the app nor sent anywhere. Denying it leaves the tile idle with a message saying so
+- `WRITE_SETTINGS`: Optional. Granted on a system screen. Adjusts screen brightness via edge gestures or when you allow remote-control brightness commands from your own devices. Nothing else is changed, stored or sent. Removed from the VR edition
+- `ACCESS_NOTIFICATION_POLICY`: Optional. Granted on a system screen. Toggles Do Not Disturb on this device only when you allow remote-control commands from your own devices. Nothing else is changed, stored or sent. Removed from the VR edition
 
 ## Data Security
 
@@ -364,7 +372,7 @@ You have full control over your data:
 
 - **Google Drive API**: File access in folders you select, and the hidden app folder of your own account for the exchange between your devices
 - **Google Sign-In**: OAuth 2.0 authentication
-- **ML Kit Translation**: translation on the device; Google's servers supply only the language models, the text you translate stays on the phone
+- **ML Kit Translation and Language Identification** (Standard, Legacy and Sideload editions; absent from Lite, Photos, VR, XR and FOSS): translation and language identification on the device; Google's servers supply only the language models, and the text you translate stays on the device. As documented in [Google's ML Kit Android Data Disclosure](https://developers.google.com/ml-kit/android-data-disclosure), the ML Kit SDK itself may collect basic device information, app information and API usage/diagnostics metrics for Google's service operation. This app adds no analytics of its own, and editions without ML Kit do not include the SDK or its startup components
 - Subject to [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy)
 
 ### Open-Source Libraries
@@ -380,7 +388,7 @@ The app uses open-source libraries for functionality (not data collection):
 - **Hilt/Dagger**: Dependency injection
 - **Timber**: Logging (everything in debug builds, only warnings and errors in release builds)
 
-None of these libraries collect or transmit user data.
+None of these open-source libraries collect or transmit user data.
 
 ## Diagnostic Log Summary {#debug-logging-debug-builds-only}
 
@@ -477,7 +485,7 @@ For privacy questions or concerns:
 **We don't:**
 
 - ❌ Have servers to store your data
-- ❌ Sell or share your information
+- ❌ Sell your data or share it with advertisers or data brokers
 - ❌ Track your behavior
 - ❌ Access more than you allow
 

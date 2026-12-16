@@ -38,5 +38,18 @@
         android:clickable="true"
         android:focusable="true"
         android:nextFocusUp="@id/rvExchangeDevices"
-        android:text="@string/exchange_devices_pairing_issue" />
+        android:text="@string/exchange_devices_pairing_issue"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnExchangeDevicesSignInAgain"
+        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:clickable="true"
+        android:focusable="true"
+        android:nextFocusUp="@id/rvExchangeDevices"
+        android:text="@string/exchange_devices_menu_sign_in_again"
+        android:visibility="gone" />
 </LinearLayout>

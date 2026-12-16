@@ -11,7 +11,7 @@ import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.capability.RemoteSourceId
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.main.ResourceTab
-import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
+import com.sza.fastmediasorter.utils.keepTabLabelOnOneLine
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -216,7 +216,7 @@ class MainResourceTabsManager(
         for (i in 0 until strip.childCount) {
             (strip.getChildAt(i) as? ViewGroup)?.children
                 ?.filterIsInstance<TextView>()
-                ?.forEach { it.keepLongestWordOnOneLine(floorPx) }
+                ?.forEach { it.keepTabLabelOnOneLine(floorPx) }
         }
     }
 

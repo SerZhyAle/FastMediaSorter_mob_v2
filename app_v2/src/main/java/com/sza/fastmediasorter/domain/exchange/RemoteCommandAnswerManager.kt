@@ -15,8 +15,10 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandRequest
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerDirectory
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerMembership
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteDecision
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -53,7 +55,14 @@ class RemoteCommandAnswerManager internal constructor(
      * [sealing] is read anew for every check, so a controller removed from the account between two requests is
      * judged by the trust kept now. Null when the box did not open: nothing is sent and the log says `sealed-failed`.
      */
-    suspend fun answer(envelope: DeviceExchangeEnvelope, sealing: suspend () -> ExchangeSealing): RemoteCommandReply? {
+    suspend fun answer(envelope: DeviceExchangeEnvelope, sealing: suspend () -> ExchangeSealing): RemoteCommandReply? =
+        answer(envelope, RemoteTransport.SERVER, sealing)
+
+    suspend fun answer(
+        envelope: DeviceExchangeEnvelope,
+        transport: RemoteTransport,
+        sealing: suspend () -> ExchangeSealing,
+    ): RemoteCommandReply? {
         val requestId = envelope.string(KEY_REQUEST_ID)?.takeIf(REQUEST_ID::matches)
         val current = sealing()
         val self = current.self
@@ -67,7 +76,7 @@ class RemoteCommandAnswerManager internal constructor(
             repository.appendLog(sealedFailed())
             return null
         }
-        val decision = decision(requestId, opened, sealing)
+        val decision = decision(requestId, opened, transport, sealing)
         val box = E2eSealedBox.seal(
             answerPayload(decision.answer),
             E2eSealedBox.commandResultContext(requestId),
@@ -86,11 +95,12 @@ class RemoteCommandAnswerManager internal constructor(
     private suspend fun decision(
         requestId: String,
         opened: E2eOpenResult.Opened,
+        transport: RemoteTransport,
         sealing: suspend () -> ExchangeSealing,
     ): RemoteDecision {
         val payload = opened.payload
         val version = payload.get(KEY_VERSION)?.takeIf(::isWholeNumber)?.asInt
-        val request = readRequest(requestId, opened.from, payload)
+        val request = readRequest(requestId, opened.from, payload, transport)
         val directory = RemoteControllerDirectory { deviceId ->
             if (sealing().trusts(deviceId, opened.fromKey)) {
                 RemoteControllerMembership.PRESENT
@@ -99,16 +109,21 @@ class RemoteCommandAnswerManager internal constructor(
             }
         }
         return when {
-            version != null && version > PAYLOAD_VERSION -> unread(opened.from, RemoteCommandAnswer.schema())
-            request == null -> unread(opened.from, RemoteCommandAnswer.badArgument())
+            version != null && version > PAYLOAD_VERSION -> unread(opened.from, transport, RemoteCommandAnswer.schema())
+            request == null -> unread(opened.from, transport, RemoteCommandAnswer.badArgument())
             else -> decide(request, directory)
         }
     }
 
     // A payload the decider cannot read is still refused alike to every controller the switch shuts out (rule 8).
-    private suspend fun unread(controllerId: String, refusal: RemoteCommandAnswer): RemoteDecision {
+    private suspend fun unread(
+        controllerId: String,
+        transport: RemoteTransport,
+        refusal: RemoteCommandAnswer,
+    ): RemoteDecision {
+        val key = RemoteControllerKey(controllerId, transport)
         val grant = if (repository.listening.first()) {
-            repository.grants.first().firstOrNull { it.deviceId == controllerId }
+            repository.grants.first().firstOrNull { it.key == key }
         } else {
             null
         }
@@ -160,7 +175,12 @@ class RemoteCommandAnswerManager internal constructor(
         private val REQUEST_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
         /** Null for any member missing, mistyped or out of range; an unknown member is the decider's to refuse. */
-        internal fun readRequest(requestId: String, controllerId: String, payload: JsonObject): RemoteCommandRequest? {
+        internal fun readRequest(
+            requestId: String,
+            controllerId: String,
+            payload: JsonObject,
+            transport: RemoteTransport = RemoteTransport.SERVER,
+        ): RemoteCommandRequest? {
             val version = payload.get(KEY_VERSION)?.takeIf(::isWholeNumber)?.asInt
             val verb = payload.get(KEY_VERB)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
             val args = payload.get(KEY_ARGS)?.let { if (it.isJsonObject) it.asJsonObject else null } ?: JsonObject()
@@ -172,7 +192,7 @@ class RemoteCommandAnswerManager internal constructor(
             val window = ttl?.takeIf { it in MIN_TTL_SECONDS..MAX_TTL_SECONDS }
                 ?.takeIf { version == PAYLOAD_VERSION && argsReadable }
             return if (verb != null && issuedAt != null && window != null) {
-                RemoteCommandRequest(requestId, controllerId, verb, args, issuedAt, window)
+                RemoteCommandRequest(requestId, controllerId, verb, args, issuedAt, window, transport)
             } else {
                 null
             }

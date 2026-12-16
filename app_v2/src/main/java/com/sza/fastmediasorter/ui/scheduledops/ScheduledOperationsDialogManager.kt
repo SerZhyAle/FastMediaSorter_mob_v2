@@ -36,6 +36,7 @@ private const val IMAGE_MIME_TYPES = "image/*"
 class ScheduledOpDialogSession(
     val existing: ScheduledOperation?,
     val prefilledSourceId: Long?,
+    val preselectAutoSort: Boolean = false,
 ) {
     var savedState: Bundle? = null
     var pendingPickSide: SchedOpPickSide? = null
@@ -77,10 +78,11 @@ class ScheduledOperationsDialogManager(
         resources: List<MediaResource>,
         existing: ScheduledOperation?,
         prefilledSourceId: Long?,
+        preselectAutoSort: Boolean = false,
     ) {
         // A session still loading its destinations owns the screen; a second tap must not stack a dialog.
         if (scheduledViewModel.dialogSession != null) return
-        val session = ScheduledOpDialogSession(existing, prefilledSourceId)
+        val session = ScheduledOpDialogSession(existing, prefilledSourceId, preselectAutoSort)
         scheduledViewModel.dialogSession = session
         showSession(resources, session)
     }
@@ -131,7 +133,9 @@ class ScheduledOperationsDialogManager(
                     }
                     if (source == null) save() else pinPrompt.runBehindPin(source, save)
                 },
-            )
+            ).apply {
+                preselectAutoSort = session.preselectAutoSort
+            }
             dialog.setOnDismissListener {
                 currentDialog = null
                 // Closed by the host's own teardown: the recreated screen reopens this session.

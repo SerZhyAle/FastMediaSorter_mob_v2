@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.domain.model
 
 import android.content.Intent
+import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -59,7 +60,18 @@ class WearLaunchTargetTest {
             WearLaunchTarget.Open(WearTileTargetRef.Favourites),
             WearLaunchTarget.Open(streamTargetRef("http://host.example/live")),
             WearLaunchTarget.Open(resourceRef),
-            WearLaunchTarget.File("/data/user/0/app/files/arrived.mp4", "video/mp4")
+            WearLaunchTarget.File("/data/user/0/app/files/arrived.mp4", "video/mp4"),
+            WearLaunchTarget.NetworkFile(
+                sourceId = "source-1",
+                uri = "smb://192.168.1.10/Music/track.mp3",
+                name = "track.mp3",
+                mimeType = "audio/mpeg"
+            ),
+            WearLaunchTarget.LocalFile(
+                uri = "content://media/external/audio/media/42",
+                name = "local.mp3",
+                mimeType = "audio/mpeg"
+            )
         )
 
         shapes.forEach { shape ->
@@ -89,6 +101,33 @@ class WearLaunchTargetTest {
             "an unknown destination must land on the ordinary launch, not on one the caller picked",
             readWearLaunchTarget(intentBackedBy(renamed))
         )
+    }
+
+    @Test
+    fun `a tourist focus survives the round trip`() {
+        val shape = WearLaunchTarget.TouristFocus(TouristMetricType.PRESSURE)
+
+        assertEquals(shape, roundTrip(shape))
+    }
+
+    @Test
+    fun `a tourist focus on a metric this build does not have reads back nothing`() {
+        val written = mutableMapOf<String, Any?>()
+        WearLaunchTarget.TouristFocus(TouristMetricType.PRESSURE).writeTo(intentBackedBy(written))
+        val renamed = written.mapValues { (_, value) ->
+            if (value == TouristMetricType.PRESSURE.name) "METRIC_FROM_A_LATER_BUILD" else value
+        }.toMutableMap()
+
+        assertNull(readWearLaunchTarget(intentBackedBy(renamed)))
+    }
+
+    @Test
+    fun `the launch extras of a tourist focus carry the mode and the metric`() {
+        val texts = WearLaunchTarget.TouristFocus(TouristMetricType.SUN_TIME).extras().values
+            .filterIsInstance<WearLaunchExtra.Text>()
+            .map { it.value }
+
+        assertEquals(listOf("tourist_focus", TouristMetricType.SUN_TIME.name), texts)
     }
 
     @Test
@@ -129,5 +168,32 @@ class WearLaunchTargetTest {
             "a half-filled target must resolve to nothing rather than to some other address",
             readWearLaunchTarget(intentBackedBy(truncated))
         )
+    }
+
+    @Test
+    fun `a network file target missing sourceId reads back nothing`() {
+        val written = mutableMapOf<String, Any?>()
+        WearLaunchTarget.NetworkFile(
+            sourceId = "src-1",
+            uri = "smb://host/share/song.mp3",
+            name = "song.mp3",
+            mimeType = "audio/mpeg"
+        ).writeTo(intentBackedBy(written))
+        val truncated = written.filterValues { it != "src-1" }.toMutableMap()
+
+        assertNull(readWearLaunchTarget(intentBackedBy(truncated)))
+    }
+
+    @Test
+    fun `a local file target missing mimeType reads back nothing`() {
+        val written = mutableMapOf<String, Any?>()
+        WearLaunchTarget.LocalFile(
+            uri = "content://media/external/video/media/9",
+            name = "clip.mp4",
+            mimeType = "video/mp4"
+        ).writeTo(intentBackedBy(written))
+        val truncated = written.filterValues { it != "video/mp4" }.toMutableMap()
+
+        assertNull(readWearLaunchTarget(intentBackedBy(truncated)))
     }
 }

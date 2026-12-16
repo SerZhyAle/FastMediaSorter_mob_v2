@@ -105,6 +105,8 @@ steps:
       A protected folder opens on the watch without typing anything: the PIN you entered on the phone travels with it, and the watch never shows it. A folder set to view-only on the phone offers no delete on the watch. Untick a folder, and it leaves the watch together with its PIN.
 
       No phone nearby? On the watch, open **Settings**, **Exchange servers**, tap a server and choose **Account folders**. The watch lists the folders of that account by itself; tap one to add it to **Resources**. A protected one is added locked and opens once the phone hands over its PIN.
+
+      Under each server in **Settings**, **Exchange servers**, a short line says how the link stands: **Connected**, **No connection** or **Removed from the account**. Connect the watch again from the phone and it reconnects straight away.
     image_bookmark:
       shot_id: wear.companion-data-sync-exchange-folders
       device_profile: watch
@@ -193,6 +195,6 @@ next_recipes:
     description: The first steps, if the watch and phone do not see each other yet.
 ---
 
-<sub class="doc-stamp">26.10.26 01:15</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Choose which [network resources](term:network-resource) the [watch](term:watch) gets, push them, read what the sync reports, and set the watch up from the phone's [Wear Companion](term:wear-companion) window - media types, slideshow, screen, color scheme, background and power saving.

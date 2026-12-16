@@ -18,6 +18,7 @@ import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.ScheduledOperationRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.usecase.autosort.ExecuteScheduledAutoSortOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.transfer.FetchScheduledChangesViaDriveUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -66,7 +67,7 @@ data class ScheduledExecutionResult(
 
 // One collaborator per operation type plus the shared scan/log/journal seams; grouping them into a holder
 // object would hide the Hilt wiring without reducing what this executor genuinely depends on.
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LargeClass")
 @Singleton
 class ExecuteScheduledOperationUseCase @Inject constructor(
     private val scheduledOperationRepository: ScheduledOperationRepository,
@@ -83,6 +84,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
     private val fetchScheduledChangesViaDrive: FetchScheduledChangesViaDriveUseCase,
     private val sendScheduledWatchMessage: SendScheduledWatchMessageUseCase,
     private val runScheduledFill: RunScheduledFillUseCase,
+    private val executeScheduledAutoSort: ExecuteScheduledAutoSortOperationUseCase,
 ) {
     // One stable line for a refused protected-folder PIN: the journal, the notification body and the
     // status string all quote it, so a raw exception message never reaches the user (S4232).
@@ -165,6 +167,10 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
 
         if (operation.operationType == ScheduledOpType.FILL_FREE_SPACE) {
             return fill(operationId, sourceResource).also { logOp(ts, opName, srcLabel, dstLabel, it.statusString) }
+        }
+
+        if (operation.operationType == ScheduledOpType.AUTO_SORT_RULES) {
+            return runAutoSort(operationId, sourceResource, RunLabels(ts, opName, srcLabel, dstLabel))
         }
 
         if (operation.operationType == ScheduledOpType.ARCHIVE) {
@@ -361,8 +367,10 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
                         addError = { errors.add(it) }
                     )
                 }
-                // Both returned before any file was listed; listed only to keep this branch exhaustive.
-                ScheduledOpType.WATCH_MESSAGE, ScheduledOpType.FILL_FREE_SPACE -> Unit
+                // Returned before any file was listed; listed only to keep this branch exhaustive.
+                ScheduledOpType.WATCH_MESSAGE,
+                ScheduledOpType.FILL_FREE_SPACE,
+                ScheduledOpType.AUTO_SORT_RULES -> Unit
             }
 
             // Summary line
@@ -394,6 +402,9 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
             ScheduledExecutionResult(operationId, 0, listOf(msg))
         }
     }
+
+    private suspend fun runAutoSort(opId: Long, source: MediaResource, labels: RunLabels) =
+        executeScheduledAutoSort(opId, source, PIN_REFUSED_MESSAGE) { logOp(labels, it) }
 
     /** S4522: the filler cleans up before an exception leaves it, so a failure here is only reported. */
     private suspend fun fill(operationId: Long, source: MediaResource): ScheduledExecutionResult = try {
@@ -532,8 +543,8 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         }
     }
 
-    private fun skipped(operationId: Long, cause: SkipCause, labels: RunLabels): ScheduledExecutionResult =
-        skipped(operationId, cause, labels.ts, labels.opName, labels.src, labels.dst)
+    private fun skipped(opId: Long, cause: SkipCause, labels: RunLabels): ScheduledExecutionResult =
+        skipped(opId, cause, labels.ts, labels.opName, labels.src, labels.dst)
 
     private fun logOp(labels: RunLabels, message: String) =
         logOp(labels.ts, labels.opName, labels.src, labels.dst, message)
@@ -751,7 +762,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         when (operationType) {
             // ARCHIVE keeps every source and only adds one new ZIP, so like COPY there is nothing to reconcile.
             ScheduledOpType.COPY, ScheduledOpType.ARCHIVE, ScheduledOpType.WATCH_MESSAGE,
-            ScheduledOpType.FILL_FREE_SPACE -> return
+            ScheduledOpType.FILL_FREE_SPACE, ScheduledOpType.AUTO_SORT_RULES -> return
             ScheduledOpType.DELETE -> mutationRecorder.recordDelete(source.id, file.path, source.type)
             ScheduledOpType.MOVE -> {
                 if (target == null) return
@@ -806,11 +817,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         return archivedCount
     }
 
-    /**
-     * `<source>_<yyyyMMdd_HHmm>`; anything outside a filename-safe ASCII set becomes `_` so a resource name
-     * with slashes or colons cannot escape the target folder or break a FAT-formatted card.
-     * Locale.US for the same reason as [logDateFormat].
-     */
+    /** `<source>_<yyyyMMdd_HHmm>` formatted with Locale.US for FAT safety. */
     private fun buildArchiveName(sourceName: String): String {
         val safeName = sourceName.replace(Regex("[^A-Za-z0-9._-]"), "_").trim('_', '.')
             .ifEmpty { "scheduled_archive" }
@@ -818,7 +825,6 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         return "${safeName}_$stamp"
     }
 
-    /** Appends one line to the user-visible operations log. */
     private fun logOp(ts: String, opName: String, src: String, dst: String, message: String) {
         appendToScheduledLogUseCase("$ts | $opName | $src → $dst | $message")
     }

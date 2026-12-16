@@ -14,6 +14,18 @@ $CatalogLivenessReport = ''
 $ProviderLossShare = 0.35
 $ProviderLossMin = 50
 $AllowProviderLoss = $false
+$RefreshCatalog = $false
+$DryRun = $false
+$PreviewOnly = $false
+$NoPublish = $false
+$NoPrune = $false
+$SkipIptvIndex = $false
+$SkipArtwork = $false
+$Axis = @('official', 'livetv', 'genres', 'geo', 'webcam')
+$Throttle = 12
+$script:AxisExplicit = $false
+$script:PruneStatusesExplicit = $false
+$script:ThrottleExplicit = $false
 $Schema = @(
     'category', 'topic', 'name', 'url', 'media_kind', 'protocol', 'format', 'bitrate',
     'is_live', 'https', 'language', 'country', 'homepage', 'source_kind',
@@ -334,6 +346,7 @@ Describe 'StreamPublisher.Delivery' {
             '"Radio","News","Unknown FM","https://unknown.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Radio","News","Dead FM","https://dead.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Live TV","News","Geo TV","https://geo.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Live TV","News","Unmeasured TV","https://unmeasured.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","","geo"'
         ) | Set-Content -LiteralPath $csv -Encoding utf8
         @(
             '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"'
@@ -358,8 +371,9 @@ Describe 'StreamPublisher.Delivery' {
             $PruneFromReport = $report
             Invoke-CatalogMaintenance
             $kept = @(Import-Csv -LiteralPath $csv)
-            $kept.Count | Should Be 2
-            (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM'
+            $kept.Count | Should Be 3
+            (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM,Unmeasured TV'
+            (@($kept | ForEach-Object { $_.access }) -join ',') | Should Be ',,geo'
             (Get-Content -LiteralPath $liveReport -Raw).Trim() | Should Be 'keep-me-untouched'
             @(Get-ChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue).Count | Should Be 1
         }
@@ -372,5 +386,154 @@ Describe 'StreamPublisher.Delivery' {
             $PruneFromReport = $oldFrom
             $DeepSignal = $oldDeep
         }
+    }
+
+    It 'resolves RefreshCatalog defaults and opt-out switches while enforcing S1830 guards' {
+        $oldAxisExplicit = $script:AxisExplicit
+        $oldPruneExplicit = $script:PruneStatusesExplicit
+        $oldThrottleExplicit = $script:ThrottleExplicit
+        $oldDryRun = $DryRun
+        $oldPreviewOnly = $PreviewOnly
+        $oldNoPublish = $NoPublish
+        $oldNoPrune = $NoPrune
+        $oldSkipIptv = $SkipIptvIndex
+        $oldSkipArt = $SkipArtwork
+        $oldLimit = $Limit
+        $oldPruneStatuses = $PruneStatuses
+        $oldAxis = $Axis
+        $oldThrottle = $Throttle
+        try {
+            $script:AxisExplicit = $false
+            $script:PruneStatusesExplicit = $false
+            $script:ThrottleExplicit = $false
+            $DryRun = $false; $PreviewOnly = $false; $NoPublish = $false; $NoPrune = $false
+            $SkipIptvIndex = $false; $SkipArtwork = $false; $Limit = 0
+            $PruneStatuses = @('dead'); $Axis = @('official'); $Throttle = 12
+
+            $plan = Resolve-RefreshCatalogPlan
+            ($plan.Axes -contains 'iptvindex') | Should Be $true
+            $plan.IsDryRun | Should Be $false
+            $plan.ShouldAppend | Should Be $true
+            $plan.ShouldPrune | Should Be $true
+            (@($plan.PruneStatuses) -join ',') | Should Be 'dead,geo'
+            $plan.ShouldArtwork | Should Be $true
+            $plan.ShouldPublish | Should Be $true
+            $plan.Throttle | Should Be 48
+
+            $SkipIptvIndex = $true; $SkipArtwork = $true; $NoPrune = $true; $NoPublish = $true
+            $optOut = Resolve-RefreshCatalogPlan
+            ($optOut.Axes -contains 'iptvindex') | Should Be $false
+            $optOut.ShouldPrune | Should Be $false
+            $optOut.ShouldArtwork | Should Be $false
+            $optOut.ShouldPublish | Should Be $false
+
+            $DryRun = $true; $NoPrune = $false; $NoPublish = $false; $SkipArtwork = $false
+            $dry = Resolve-RefreshCatalogPlan
+            $dry.IsDryRun | Should Be $true
+            $dry.ShouldAppend | Should Be $false
+            $dry.ShouldPrune | Should Be $false
+            $dry.ShouldArtwork | Should Be $false
+            $dry.ShouldPublish | Should Be $false
+
+            $DryRun = $false
+            $script:PruneStatusesExplicit = $true
+            $PruneStatuses = @('dead', 'unknown')
+            $threwUnknown = $false
+            try { Resolve-RefreshCatalogPlan | Out-Null } catch { $threwUnknown = $true }
+            $threwUnknown | Should Be $true
+
+            $script:PruneStatusesExplicit = $false
+            $PruneStatuses = @('dead')
+            $Limit = 10
+            $threwLimit = $false
+            try { Resolve-RefreshCatalogPlan | Out-Null } catch { $threwLimit = $true }
+            $threwLimit | Should Be $true
+        }
+        finally {
+            $script:AxisExplicit = $oldAxisExplicit
+            $script:PruneStatusesExplicit = $oldPruneExplicit
+            $script:ThrottleExplicit = $oldThrottleExplicit
+            $DryRun = $oldDryRun; $PreviewOnly = $oldPreviewOnly; $NoPublish = $oldNoPublish
+            $NoPrune = $oldNoPrune; $SkipIptvIndex = $oldSkipIptv; $SkipArtwork = $oldSkipArt
+            $Limit = $oldLimit; $PruneStatuses = $oldPruneStatuses; $Axis = $oldAxis; $Throttle = $oldThrottle
+        }
+    }
+
+    It 'skips newly appended URLs during maintenance probing while preserving all surviving rows' {
+        $dir = Join-Path $TestDrive 'skip-urls-maint'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $csv = Join-Path $dir 's5620-skip-urls.csv'
+        $liveReport = Join-Path $dir 'liveness.csv'
+        @(
+            '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"'
+            '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Radio","News","Dead FM","https://dead.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
+            '"Live TV","News","New TV","https://new.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","",""'
+        ) | Set-Content -LiteralPath $csv -Encoding utf8
+
+        $script:probedInTest = @()
+        $origSignalProbe = ${function:Invoke-SignalProbe}
+        $oldExisting = $ExistingCsv
+        $oldReport = $CatalogLivenessReport
+        $oldSkip = $SkipLiveness
+        $oldDeep = $DeepSignal
+        $oldPrune = $PruneDead
+        $oldFrom = $PruneFromReport
+        $oldPruneExplicit = $script:PruneStatusesExplicit
+        try {
+            function Invoke-SignalProbe {
+                param([object[]]$Rows, [string]$Activity = 'Signal probe')
+                $script:probedInTest = @($Rows | ForEach-Object { [string]$_.url })
+                $out = @()
+                foreach ($r in $Rows) {
+                    $st = if ($r.url -like '*dead*') { 'dead' } else { 'alive' }
+                    Add-Member -InputObject $r -NotePropertyName 'liveness_status' -NotePropertyValue $st -Force
+                    Add-Member -InputObject $r -NotePropertyName 'http_code' -NotePropertyValue '200' -Force
+                    Add-Member -InputObject $r -NotePropertyName 'liveness_note' -NotePropertyValue $st -Force
+                    Add-Member -InputObject $r -NotePropertyName 'signal_bytes' -NotePropertyValue 4096 -Force
+                    Add-Member -InputObject $r -NotePropertyName 'media_kinds' -NotePropertyValue 'audio' -Force
+                    Add-Member -InputObject $r -NotePropertyName 'media_codecs' -NotePropertyValue 'mp3' -Force
+                    $out += $r
+                }
+                return $out
+            }
+
+            $ExistingCsv = $csv
+            $CatalogLivenessReport = $liveReport
+            $SkipLiveness = $false
+            $DeepSignal = $true
+            $PruneDead = $true
+            $PruneFromReport = ''
+            $script:PruneStatusesExplicit = $false
+
+            Invoke-CatalogMaintenance -SkipUrls @('https://new.example.test/live.m3u8')
+            ($script:probedInTest -contains 'https://new.example.test/live.m3u8') | Should Be $false
+            ($script:probedInTest -contains 'https://alive.example.test/live') | Should Be $true
+            $kept = @(Import-Csv -LiteralPath $csv)
+            (@($kept | ForEach-Object { $_.url }) -join ',') | Should Be 'https://alive.example.test/live,https://new.example.test/live.m3u8'
+        }
+        finally {
+            Get-ChildItem -Path 'temp' -Filter 's5620-skip-urls.csv.*.bak' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            ${function:Invoke-SignalProbe} = $origSignalProbe
+            $ExistingCsv = $oldExisting
+            $CatalogLivenessReport = $oldReport
+            $SkipLiveness = $oldSkip
+            $DeepSignal = $oldDeep
+            $PruneDead = $oldPrune
+            $PruneFromReport = $oldFrom
+            $script:PruneStatusesExplicit = $oldPruneExplicit
+        }
+    }
+
+    It 'accepts comma-separated -Axis arguments when invoked via pwsh -File' {
+        $dir = Join-Path $TestDrive 'cli-axis'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $csv = Join-Path $dir 'streams.csv'
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+
+        $scriptPath = Join-Path $PSScriptRoot '..\streams\collect-stream-candidates.ps1'
+        $null = & pwsh -NoProfile -File $scriptPath -Axis 'genres,geo' -CatalogOnly -SkipLiveness -ExistingCsv $csv
+        $LASTEXITCODE | Should Be 0
     }
 }

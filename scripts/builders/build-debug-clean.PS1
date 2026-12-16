@@ -15,6 +15,7 @@ param(
 )
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason "build-debug-clean.PS1" -Domain Build.Phone
 try {
@@ -37,13 +38,13 @@ Write-Host "Cleaning project..." -ForegroundColor Yellow
 $appBuild = Join-Path $projectRoot "app_v2\build"
 if (Test-Path $appBuild) {
     Write-Host "Removing app_v2\build..." -ForegroundColor Gray
-    Remove-Item -Path $appBuild -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $appBuild -Permanent -IgnoreErrors
 }
 
 $rootBuild = Join-Path $projectRoot "build"
 if (Test-Path $rootBuild) {
     Write-Host "Removing root build..." -ForegroundColor Gray
-    Remove-Item -Path $rootBuild -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $rootBuild -Permanent -IgnoreErrors
 }
 
 # Run Gradle Clean with no build cache
@@ -126,7 +127,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_standard_debug.apk"
-Copy-Item -Path $apkPath -Destination "$downloadsDir\$destName" -Force
+Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

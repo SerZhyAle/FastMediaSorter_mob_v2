@@ -20,11 +20,14 @@
 .NOTES
     Exit codes (CLAUDE.md Rule 7): none - this file is dot-sourced and never exits.
 #>
-# S1338 phase 05: the document-registry trigger. Reads docs/DOCUMENT_REGISTRY.jsonl and reports
+# S1338 phase 05: the document-registry trigger. Reads dev/DOCUMENT_REGISTRY.jsonl (fallback docs/) and reports
 # every record whose `paths` cover a file in this change - a registered document moved, so its
 # siblings (other locales, the site export, the mirrored page) may now disagree with it. Fires on
 # registered paths only, never on every closure, so it stays real where it fires.
-$registryPath = Join-Path $root 'docs/DOCUMENT_REGISTRY.jsonl'
+$registryPath = Join-Path $root 'dev/DOCUMENT_REGISTRY.jsonl'
+if (-not (Test-Path -LiteralPath $registryPath)) {
+    $registryPath = Join-Path $root 'docs/DOCUMENT_REGISTRY.jsonl'
+}
 if (Test-Path -LiteralPath $registryPath) {
     # `-replace '^\./'`, never `TrimStart('./')`: TrimStart takes a CHAR SET, so it ate the
     # leading dot of `.claude/commands/*.md` and every command-file edit missed its record.
@@ -124,5 +127,5 @@ if (Test-Path -LiteralPath $registryPath) {
     }
 }
 else {
-    Skip-Step "document-registry" "cannot verify - docs/DOCUMENT_REGISTRY.jsonl not found"
+    Skip-Step "document-registry" "cannot verify - dev/DOCUMENT_REGISTRY.jsonl not found"
 }

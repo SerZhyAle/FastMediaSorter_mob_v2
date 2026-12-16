@@ -36,6 +36,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $extraPaths = @()
@@ -84,7 +85,7 @@ foreach ($entry in $stale) {
     $size = if ($entry.PSIsContainer) { 0L } else { [long]$entry.Length }
     if (-not $PSCmdlet.ShouldProcess($entry.FullName, 'Remove')) { continue }
     try {
-        Remove-Item -LiteralPath $entry.FullName -Recurse -Force -ErrorAction Stop
+        Remove-FileDoItem -Path $entry.FullName -Permanent
         $removed++
         $freedBytes += $size
     } catch {

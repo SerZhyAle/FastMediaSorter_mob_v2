@@ -21,6 +21,8 @@ import com.sza.fastmediasorter.wear.core.notification.WearUploadOutcomeNotifier
 import com.sza.fastmediasorter.wear.data.repository.PhoneCompanionRepositoryImpl.Companion.PHONE_COMPANION_CAPABILITY
 import com.sza.fastmediasorter.wear.data.repository.WearPhonePinsRepository
 import com.sza.fastmediasorter.wear.data.repository.WearSendToReceiversRepository
+import com.sza.fastmediasorter.wear.data.tourist.WearTouristSpotsReceiver
+import com.sza.fastmediasorter.wear.data.tourist.WearTouristTilesReceiver
 import com.sza.fastmediasorter.wear.data.wear.helpers.WearTransferOutcomeCoordinator
 import com.sza.fastmediasorter.wear.di.ApplicationScope
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
@@ -228,6 +230,12 @@ class WatchWearListenerService : WearableListenerService() {
     // S3764: Lazy for S2626's reason - only a phone battery packet needs the store and the refresh.
     @Inject lateinit var phoneBatteryReceiver: dagger.Lazy<PhoneBatteryReportReceiver>
 
+    // FMSAND-5665: Lazy for S2626's reason - only a saved-spot set needs the store and the merge.
+    @Inject lateinit var touristSpotsReceiver: dagger.Lazy<WearTouristSpotsReceiver>
+
+    // FMSAND-5668: Lazy for S2626's reason - only a tile config packet needs the store and mapping.
+    @Inject lateinit var touristTilesReceiver: dagger.Lazy<WearTouristTilesReceiver>
+
     // S5265: Lazy for S2626's reason - only an on-demand watch battery request needs the sender.
     @Inject lateinit var watchBatteryReportSender: dagger.Lazy<WatchBatteryReportSender>
 
@@ -338,6 +346,12 @@ class WatchWearListenerService : WearableListenerService() {
             WearDataLayerPaths.CLOCK_STYLE -> handleClockStyle(payloadBytes)
             WearDataLayerPaths.FACE_SLOTS -> handleFaceSlots(payloadBytes)
             WearDataLayerPaths.PHONE_BATTERY -> handlePhoneBattery(payloadBytes)
+            WearDataLayerPaths.TOURIST_SPOTS_FROM_PHONE -> applicationScope.launch {
+                touristSpotsReceiver.get().handle(payloadBytes)
+            }
+            WearDataLayerPaths.TOURIST_TILES_FROM_PHONE -> applicationScope.launch {
+                touristTilesReceiver.get().handle(payloadBytes)
+            }
         }
     }
 

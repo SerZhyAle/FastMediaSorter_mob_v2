@@ -236,6 +236,10 @@ class FeedbackActivity : AppCompatActivity() {
             FeedbackNotice.NoLogs -> getString(R.string.feedback_no_logs)
             FeedbackNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
             FeedbackNotice.NoCamera -> getString(R.string.camera_capture_error_no_camera_app)
+            is FeedbackNotice.PacketTooLarge ->
+                getString(R.string.ticket_inbox_too_large, notice.maxMb, notice.excessMb)
+            is FeedbackNotice.TooManyFiles ->
+                getString(R.string.ticket_inbox_too_many_files, notice.maxFiles, notice.excessFiles)
             is FeedbackNotice.StageFailed -> getString(R.string.feedback_stage_failed, notice.reason)
         }
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()

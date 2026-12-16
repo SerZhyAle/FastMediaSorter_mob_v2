@@ -49,6 +49,8 @@ object LauncherSettingsStore {
     private val KEY_LAUNCHER_FOREIGN_NOTIFICATIONS =
         booleanPreferencesKey("launcher_foreign_notifications_enabled")
     private val KEY_LAUNCHER_TASKBAR_PLACEMENT = stringPreferencesKey("launcher_taskbar_placement")
+    private val KEY_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE =
+        stringPreferencesKey("launcher_taskbar_placement_landscape")
     private val KEY_LAUNCHER_TASKBAR_ROWS = intPreferencesKey("launcher_taskbar_rows")
     private val KEY_LAUNCHER_ROTATION_HINT_SHOWN = booleanPreferencesKey("launcher_rotation_hint_shown")
     private val KEY_LAUNCHER_DESKTOP_LOCKED = booleanPreferencesKey("launcher_desktop_locked")
@@ -102,12 +104,17 @@ object LauncherSettingsStore {
         intPreferencesKey("launcher_screen_blackout_timeout_on_charge_seconds")
     private val KEY_LAUNCHER_KEEP_SCREEN_ON_WHILE_CHARGING =
         booleanPreferencesKey("launcher_keep_screen_on_while_charging")
+    private val KEY_LAUNCHER_OFFER_INCOMING_LINKS_ON_DESKTOP =
+        booleanPreferencesKey("launcher_offer_incoming_links_on_desktop")
     private val KEY_LAUNCHER_WIDGET_BACKDROP_ALPHA = floatPreferencesKey("launcher_widget_backdrop_alpha")
     private val KEY_LAUNCHER_WEATHER_LAST_LOCATION =
         stringPreferencesKey("launcher_weather_last_location")
     private val KEY_LAUNCHER_STEPS_RESET_COUNT = longPreferencesKey("launcher_steps_reset_count")
     private val KEY_LAUNCHER_STEPS_RESET_TIMESTAMP = longPreferencesKey("launcher_steps_reset_timestamp")
     private val KEY_LAUNCHER_ANIMATION_PALETTE = stringPreferencesKey("launcher_animation_palette")
+    private val KEY_LAUNCHER_CAPTION_SIZE = stringPreferencesKey("launcher_caption_size")
+    private val KEY_LAUNCHER_SINGLE_LINE_CAPTIONS = booleanPreferencesKey("launcher_single_line_captions")
+    private val KEY_LAUNCHER_STRONG_FOCUS_FRAME = booleanPreferencesKey("launcher_strong_focus_frame")
 
     // S0404: absent keys resolve to auto density + full taskbar (S2017: except the tray clock, off by
     // default), hidden system status bar and foreign-notification badges on (S2017 ADR-1).
@@ -144,13 +151,49 @@ object LauncherSettingsStore {
 
     private fun readCore(preferences: Preferences): LauncherSettings =
         readCoreValues(preferences)
+            .withTaskbarPlacementLandscape(preferences)
             .withWallpaperTuning(preferences)
             .withTaskbarRows(preferences)
             .withChargingHold(preferences)
+            .withIncomingLinkShare(preferences)
+            .withLookSettings(preferences)
+
+    /**
+     * FMSAND-5683: landscape taskbar placement. Existing installs that only stored the single portrait
+     * placement key inherit it on read so an upgrade never moves a user-chosen bar unexpectedly; a
+     * fresh install (neither key written) gets [AppSettings.DEFAULT_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE].
+     */
+    private fun LauncherSettings.withTaskbarPlacementLandscape(preferences: Preferences): LauncherSettings {
+        val explicitLandscape = preferences[KEY_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE]
+            ?.takeIf { it in AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS }
+        val legacyPortrait = preferences[KEY_LAUNCHER_TASKBAR_PLACEMENT]
+            ?.takeIf { it in AppSettings.LAUNCHER_TASKBAR_PLACEMENT_OPTIONS }
+        val resolved = explicitLandscape
+            ?: legacyPortrait
+            ?: AppSettings.DEFAULT_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE
+        return copy(taskbarPlacementLandscape = resolved)
+    }
 
     /** S5000: the charging hold, applied on top of the core read because [readCoreValues] is at the length ceiling. */
     private fun LauncherSettings.withChargingHold(preferences: Preferences): LauncherSettings = copy(
         keepScreenOnWhileCharging = preferences.getOrDefault(KEY_LAUNCHER_KEEP_SCREEN_ON_WHILE_CHARGING, false),
+    )
+
+    /** FMSAND-5684: caption and focus-frame settings, chained after [readCoreValues] to respect length limits. */
+    private fun LauncherSettings.withLookSettings(preferences: Preferences): LauncherSettings = copy(
+        captionSize = preferences[KEY_LAUNCHER_CAPTION_SIZE]
+            ?.takeIf { it in AppSettings.LAUNCHER_CAPTION_SIZE_OPTIONS }
+            ?: AppSettings.DEFAULT_LAUNCHER_CAPTION_SIZE,
+        singleLineCaptions = preferences.getOrDefault(KEY_LAUNCHER_SINGLE_LINE_CAPTIONS, false),
+        strongFocusFrame = preferences.getOrDefault(KEY_LAUNCHER_STRONG_FOCUS_FRAME, false),
+    )
+
+    /** S5572: opt-in launcher share target for incoming links, separated for the same length ceiling. */
+    private fun LauncherSettings.withIncomingLinkShare(preferences: Preferences): LauncherSettings = copy(
+        offerIncomingLinksOnDesktop = preferences.getOrDefault(
+            KEY_LAUNCHER_OFFER_INCOMING_LINKS_ON_DESKTOP,
+            false,
+        ),
     )
 
     /**
@@ -328,6 +371,7 @@ object LauncherSettingsStore {
         preferences[KEY_LAUNCHER_TOP_STATUS_STRIP_MODE] = settings.launcherTopStatusStripMode
         preferences[KEY_LAUNCHER_FOREIGN_NOTIFICATIONS] = settings.launcherForeignNotificationsEnabled
         preferences[KEY_LAUNCHER_TASKBAR_PLACEMENT] = settings.launcherTaskbarPlacement
+        preferences[KEY_LAUNCHER_TASKBAR_PLACEMENT_LANDSCAPE] = settings.launcherTaskbarPlacementLandscape
         preferences[KEY_LAUNCHER_TASKBAR_ROWS] = settings.launcherTaskbarRows
         preferences[KEY_LAUNCHER_ROTATION_HINT_SHOWN] = settings.launcherRotationHintShown
         preferences[KEY_LAUNCHER_DESKTOP_LOCKED] = settings.launcherDesktopLocked
@@ -366,10 +410,19 @@ object LauncherSettingsStore {
         preferences[KEY_LAUNCHER_SCREEN_BLACKOUT_TIMEOUT_ON_CHARGE_SECONDS] =
             settings.launcherScreenBlackoutTimeoutOnChargeSeconds
         preferences[KEY_LAUNCHER_KEEP_SCREEN_ON_WHILE_CHARGING] = settings.launcherKeepScreenOnWhileCharging
+        preferences[KEY_LAUNCHER_OFFER_INCOMING_LINKS_ON_DESKTOP] =
+            settings.launcherOfferIncomingLinksOnDesktop
         preferences[KEY_LAUNCHER_WIDGET_BACKDROP_ALPHA] = settings.launcherWidgetBackdropAlpha
         preferences[KEY_LAUNCHER_WEATHER_LAST_LOCATION] = settings.launcherWeatherLastLocation
         preferences[KEY_LAUNCHER_STEPS_RESET_COUNT] = settings.launcherStepsResetCount
         preferences[KEY_LAUNCHER_STEPS_RESET_TIMESTAMP] = settings.launcherStepsResetTimestamp
         preferences[KEY_LAUNCHER_ANIMATION_PALETTE] = settings.launcherAnimationPalette
+        writeLookSettings(preferences, settings)
+    }
+
+    private fun writeLookSettings(preferences: MutablePreferences, settings: AppSettings) {
+        preferences[KEY_LAUNCHER_CAPTION_SIZE] = settings.launcherCaptionSize
+        preferences[KEY_LAUNCHER_SINGLE_LINE_CAPTIONS] = settings.launcherSingleLineCaptions
+        preferences[KEY_LAUNCHER_STRONG_FOCUS_FRAME] = settings.launcherStrongFocusFrame
     }
 }

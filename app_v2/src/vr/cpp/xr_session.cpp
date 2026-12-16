@@ -156,10 +156,12 @@ namespace fms::xr
         if (r != NativeResult::Ok)
             return r;
         xr_input_init(g.instance, g.session);
+        xr_input_reset_interaction_state();
         xr_hud_init();
         xr_subtitle_init();
         g.running.store(true);
         g.exitRequested.store(false);
+        g.sessionFocused = false;
         // Reset FPS accumulator so a previous session's value does not bleed into the new one.
         g_currentFps.store(0.0f, std::memory_order_relaxed);
         g_prevPredictedDisplayTimeNs = 0;
@@ -465,6 +467,7 @@ namespace fms::xr
             g.window = nullptr;
         }
         g.sessionRunning = false;
+        g.sessionFocused = false;
         g.sessionState = XR_SESSION_STATE_UNKNOWN;
         // g.running already false (set at function top). Reset frame buffers too so a fresh
         // session does not inherit stale pendingFrameReady from the previous one.

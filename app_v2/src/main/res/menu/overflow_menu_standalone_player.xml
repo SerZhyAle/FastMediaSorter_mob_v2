@@ -146,6 +146,12 @@
         android:title="@string/menu_save_frame"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/menu_trim_clip"
+        android:icon="@drawable/ic_trim_clip"
+        android:title="@string/menu_trim_clip"
+        app:showAsAction="never" />
+
     <!-- S0393 wave-C: sleep timer (audio/video host) -->
     <item
         android:id="@+id/menu_sleep_timer"

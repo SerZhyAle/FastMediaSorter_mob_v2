@@ -583,7 +583,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                 R.id.menu_rename_standalone, R.id.menu_autorotate_standalone,
                 R.id.menu_black_screen, R.id.menu_google_lens, R.id.menu_youtube_music, R.id.menu_ocr_image,
                 R.id.menu_translate_image, R.id.menu_image_text_settings,
-                R.id.menu_print, R.id.menu_save_frame,
+                R.id.menu_print, R.id.menu_save_frame, R.id.menu_trim_clip,
                 R.id.menu_sleep_timer, R.id.menu_lyrics, R.id.menu_playback_speed
             )
                 .forEach { popup.menu.findItem(it)?.isVisible = false }

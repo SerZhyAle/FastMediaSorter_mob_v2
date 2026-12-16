@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.exchange
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.usecase.SharedSettingsKeyRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -134,6 +135,40 @@ class StandardSettingsSerializerTest {
         assertEquals(local, StandardSettingsSerializer.deserializeAndApply(local, """{"version":1}"""))
     }
 
+    @Test
+    fun `every numeric member clamps values below and above its allowed range`() {
+        val local = AppSettings()
+        val belowCases = listOf(BELOW_MIN_NEGATIVE, BELOW_MIN_ZERO)
+        val aboveCases = listOf(ABOVE_MAX_ONE, ABOVE_MAX_LARGE)
+
+        belowCases.forEach { raw ->
+            val payload = """{"version":1,"groups":{"playback":{"slideshowIntervalSeconds":$raw}}}"""
+            val applied = StandardSettingsSerializer.deserializeAndApply(local, payload)
+            assertEquals(SharedSettingsKeyRegistry.SLIDESHOW_MIN_SEC, applied.slideshowInterval)
+        }
+        aboveCases.forEach { raw ->
+            val payload = """{"version":1,"groups":{"playback":{"slideshowIntervalSeconds":$raw}}}"""
+            val applied = StandardSettingsSerializer.deserializeAndApply(local, payload)
+            assertEquals(SharedSettingsKeyRegistry.SLIDESHOW_MAX_SEC, applied.slideshowInterval)
+        }
+
+        val minSec = SharedSettingsKeyRegistry.SLIDESHOW_MIN_SEC
+        val maxSec = SharedSettingsKeyRegistry.SLIDESHOW_MAX_SEC
+        val atMin = """{"version":1,"groups":{"playback":{"slideshowIntervalSeconds":$minSec}}}"""
+        val atMax = """{"version":1,"groups":{"playback":{"slideshowIntervalSeconds":$maxSec}}}"""
+        assertEquals(minSec, StandardSettingsSerializer.deserializeAndApply(local, atMin).slideshowInterval)
+        assertEquals(maxSec, StandardSettingsSerializer.deserializeAndApply(local, atMax).slideshowInterval)
+
+        val serializedBelow = JsonParser.parseString(
+            StandardSettingsSerializer.serialize(local.copy(slideshowInterval = BELOW_MIN_NEGATIVE))
+        ).asJsonObject.getAsJsonObject("groups").getAsJsonObject("playback").get("slideshowIntervalSeconds").asInt
+        val serializedAbove = JsonParser.parseString(
+            StandardSettingsSerializer.serialize(local.copy(slideshowInterval = ABOVE_MAX_LARGE))
+        ).asJsonObject.getAsJsonObject("groups").getAsJsonObject("playback").get("slideshowIntervalSeconds").asInt
+        assertEquals(SharedSettingsKeyRegistry.SLIDESHOW_MIN_SEC, serializedBelow)
+        assertEquals(SharedSettingsKeyRegistry.SLIDESHOW_MAX_SEC, serializedAbove)
+    }
+
     private fun collectKeys(json: JsonObject): List<String> = json.entrySet().flatMap { (key, value) ->
         listOf(key) + if (value.isJsonObject) collectKeys(value.asJsonObject) else emptyList()
     }
@@ -161,6 +196,10 @@ class StandardSettingsSerializerTest {
         const val CHANGED_LANGUAGE = "uk"
         const val CHANGED_THEME = "DARK"
         const val CHANGED_INTERVAL = 42
+        const val BELOW_MIN_NEGATIVE = -5
+        const val BELOW_MIN_ZERO = 0
+        const val ABOVE_MAX_ONE = 3601
+        const val ABOVE_MAX_LARGE = 99_999
 
         val VECTOR_07_EXCLUSIONS = listOf(
             "device_key",

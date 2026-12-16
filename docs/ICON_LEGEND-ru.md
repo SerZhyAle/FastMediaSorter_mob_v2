@@ -26,6 +26,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | О приложении |
 | <img src="icons/svg/ic_quick_launch.svg" alt="ic_quick_launch" width="24" height="24"> | Панель быстрого доступа |
 | <img src="icons/svg/ic_screen_rotation.svg" alt="ic_screen_rotation" width="24" height="24"> | Автоповорот |
+| <img src="icons/svg/ic_sort.svg" alt="ic_sort" width="24" height="24"> | Правила автосортировки |
 | <img src="icons/svg/ic_battery.svg" alt="ic_battery" width="24" height="24"> | Батарея |
 | <img src="icons/svg/ic_battery.svg" alt="ic_battery" width="24" height="24"> | Энергосбережение |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Чёрный экран |
@@ -73,6 +74,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_wifi_tethering.svg" alt="ic_wifi_tethering" width="24" height="24"> | Точка доступа |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | Создать тикет |
 | <img src="icons/svg/ic_tourist.svg" alt="ic_tourist" width="24" height="24"> | Турист |
+| <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск файлов |
 | <img src="icons/svg/ic_lock.svg" alt="ic_lock" width="24" height="24"> | VPN |
 | <img src="icons/svg/ic_watch_listen.svg" alt="ic_watch_listen" width="24" height="24"> | Слушать часы |
 | <img src="icons/svg/ic_watch_listen_record.svg" alt="ic_watch_listen_record" width="24" height="24"> | Запись с часов |
@@ -106,7 +108,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Диктофон |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевод, оцифровка (OCR) |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Интерфейс и команды плеера |
-| <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Удалённые ресурсы (SMB/(S)FTP/Облако) |
+| <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Удалённые ресурсы |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | Удаление файлов, корзина |
 | <img src="icons/svg/ic_schedule.svg" alt="ic_schedule" width="24" height="24"> | Запланированные операции по расписанию |
 | <img src="icons/svg/ic_gesture.svg" alt="ic_gesture" width="24" height="24"> | Жесты с краёв экрана |
@@ -147,6 +149,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_check.svg" alt="ic_check" width="24" height="24"> | Подтверждать удаление |
 | <img src="icons/svg/ic_hotkeys.svg" alt="ic_hotkeys" width="24" height="24"> | Управление и клавиши |
 | <img src="icons/svg/ic_crop.svg" alt="ic_crop" width="24" height="24"> | Обрезать изображения на весь экран |
+| <img src="icons/svg/ic_tune.svg" alt="ic_tune" width="24" height="24"> | Настроить плитки |
 | <img src="icons/svg/ic_profile_personal_smartphone.svg" alt="ic_profile_personal_smartphone" width="24" height="24"> | Профиль устройства |
 | <img src="icons/svg/ic_animation.svg" alt="ic_animation" width="24" height="24"> | Отключить анимацию |
 | <img src="icons/svg/ic_color_palette.svg" alt="ic_color_palette" width="24" height="24"> | Динамический фон |
@@ -206,7 +209,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Искать только по Wi-Fi |
 | <img src="icons/svg/ic_cloud.svg" alt="ic_cloud" width="24" height="24"> | Доступ через Google Drive |
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Сервер обмена |
-| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | SFTP-сервер |
+| <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Делиться папками с телефона |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Показывать кнопку «Чёрный экран» |
 | <img src="icons/svg/ic_menu.svg" alt="ic_menu" width="24" height="24"> | Показывать панель команд по умолчанию |
 | <img src="icons/svg/ic_gesture_action_play_pause.svg" alt="ic_gesture_action_play_pause" width="24" height="24"> | Показывать панель плеера |
@@ -240,6 +243,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_repeat_one.svg" alt="ic_repeat_one" width="24" height="24"> | Повтор A-B |
 | <img src="icons/svg/ic_black_screen.svg" alt="ic_black_screen" width="24" height="24"> | Чёрный экран |
 | <img src="icons/svg/ic_cast.svg" alt="ic_cast" width="24" height="24"> | Вывести на экран.. |
+| <img src="icons/svg/ic_compare_photos.svg" alt="ic_compare_photos" width="24" height="24"> | Сравнить со следующим |
 | <img src="icons/svg/ic_compress.svg" alt="ic_compress" width="24" height="24"> | Сжатая копия |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Копировать в буфер |
 | <img src="icons/svg/ic_crop.svg" alt="ic_crop" width="24" height="24"> | Обрезать |
@@ -302,6 +306,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
+| <img src="icons/svg/ic_trim_clip.svg" alt="ic_trim_clip" width="24" height="24"> | Обрезать клип |
 | <img src="icons/svg/ic_undo.svg" alt="ic_undo" width="24" height="24"> | Отменить |
 
 ## Отправить в..

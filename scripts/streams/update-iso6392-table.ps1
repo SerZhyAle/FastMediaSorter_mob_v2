@@ -57,6 +57,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $modulePath = Join-Path $RepoRoot 'scripts/streams/modules/StreamPublisher.Facets.ps1'
@@ -89,10 +90,10 @@ if (-not (Test-Path -LiteralPath $listPath)) {
 }
 
 try {
-    $hash = (Get-FileHash -LiteralPath $listPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $hash = Get-FileDoSha256 -Path $listPath
     $listText = [System.IO.File]::ReadAllText($listPath, [System.Text.UTF8Encoding]::new($false))
 } finally {
-    if ($downloaded -and (Test-Path -LiteralPath $downloaded)) { Remove-Item -LiteralPath $downloaded -Force }
+    if ($downloaded -and (Test-Path -LiteralPath $downloaded)) { Remove-FileDoItem -Path $downloaded -Permanent }
 }
 
 . $modulePath

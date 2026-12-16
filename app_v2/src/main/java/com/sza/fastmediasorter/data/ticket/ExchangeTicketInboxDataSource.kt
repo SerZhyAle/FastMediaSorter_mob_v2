@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.ticket
 
 import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketRefusal
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.repository.TicketChannelPutOutcome
 import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
@@ -17,11 +18,19 @@ class ExchangeTicketInboxDataSource(
     private val remote: TicketChannelRemote,
 ) {
 
+    /** Returns the active exchange account identity currently used for ticket uploads, or null. */
+    suspend fun currentAccountIdentity(): String? = remote.currentAccountIdentity()
+
     /** Verifies staged files locally and uploads the packet through [remote]. */
-    suspend fun upload(folder: File, manifest: TicketPacketManifest) {
+    suspend fun upload(
+        folder: File,
+        manifest: TicketPacketManifest,
+        accountIdentity: String? = null,
+        onProgress: ((Long, Long) -> Unit)? = null,
+    ) {
         verifyLocalPayloads(folder, manifest)
         val manifestBytes = File(folder, TicketPacketManifest.MANIFEST_FILE_NAME).readBytes()
-        val failureReason = when (remote.put(folder, manifestBytes)) {
+        val failureReason = when (remote.put(folder, manifestBytes, accountIdentity, onProgress)) {
             is TicketChannelPutOutcome.Stored,
             TicketChannelPutOutcome.Duplicate -> null
             TicketChannelPutOutcome.NoReceiver -> TicketDirectFailureCodes.NO_RECEIVER
@@ -30,20 +39,21 @@ class ExchangeTicketInboxDataSource(
             TicketChannelPutOutcome.NotOffered,
             TicketChannelPutOutcome.NotSealed -> TicketDirectFailureCodes.NOT_SUPPORTED
             TicketChannelPutOutcome.Guest -> TicketDirectFailureCodes.GUEST
-            is TicketChannelPutOutcome.Unavailable,
-            is TicketChannelPutOutcome.Refused -> TicketDirectFailureCodes.UNAVAILABLE
+            is TicketChannelPutOutcome.Unavailable -> TicketDirectFailureCodes.UNAVAILABLE
+            is TicketChannelPutOutcome.Refused -> TicketDirectFailureCodes.NOT_ACCEPTED
         }
         if (failureReason != null) throw IOException(failureReason)
     }
 
     /** Reads the server stage and opened verdict for [packetId] as a [TicketInboxVerdict]. */
-    suspend fun readVerdict(packetId: String): TicketInboxVerdict {
-        return when (val outcome = remote.readResult(packetId)) {
+    suspend fun readVerdict(packetId: String, accountIdentity: String? = null): TicketInboxVerdict {
+        return when (val outcome = remote.readResult(packetId, accountIdentity)) {
             is TicketChannelResultOutcome.Answered -> TicketInboxVerdict.Done(outcome.result)
             is TicketChannelResultOutcome.Refused -> TicketInboxVerdict.Failed(outcome.refusal)
             TicketChannelResultOutcome.Received -> TicketInboxVerdict.Received
+            TicketChannelResultOutcome.NotFound ->
+                TicketInboxVerdict.Failed(TicketPacketRefusal(TicketDirectFailureCodes.PACKET_NOT_FOUND, null))
             TicketChannelResultOutcome.Stored,
-            TicketChannelResultOutcome.NotFound,
             TicketChannelResultOutcome.Unavailable -> TicketInboxVerdict.Pending
         }
     }

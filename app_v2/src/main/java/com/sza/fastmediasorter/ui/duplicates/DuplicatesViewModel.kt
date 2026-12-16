@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.domain.model.DuplicateDetectionResult
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
@@ -20,6 +21,7 @@ import com.sza.fastmediasorter.domain.usecase.DetectDuplicatesUseCase
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +66,8 @@ class DuplicatesViewModel @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val detectDuplicatesUseCase: DetectDuplicatesUseCase,
     private val deleteFilesUseCase: DeleteFilesUseCase,
-    private val hashRepository: DuplicateHashRepository
+    private val hashRepository: DuplicateHashRepository,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DuplicatesState())
@@ -194,7 +197,7 @@ class DuplicatesViewModel @Inject constructor(
             return
         }
         scanJob?.cancel()
-        scanJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        scanJob = viewModelScope.launch(ioDispatcher) {
             try {
                 detectDuplicatesUseCase.detect(resources).collect { emission ->
                     when (emission) {
@@ -283,7 +286,7 @@ class DuplicatesViewModel @Inject constructor(
         
         _state.update { it.copy(scanState = ScanState.Running(DuplicateScanProgress(ScanPhase.DONE, 0, filesToDelete.size))) }
         
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             try {
                 val outcome = deleteFilesUseCase(filesToDelete.map { it.toDeletableFile() })
                 val confirmed = confirmedDeletedPaths(outcome, filesToDelete)
@@ -351,8 +354,34 @@ class DuplicatesViewModel @Inject constructor(
             else -> emptySet()
         }
 
+    fun onFilesRemovedExternally(removedPaths: Collection<String>) {
+        val removedSet = removedPaths.toSet()
+        if (removedSet.isEmpty()) return
+        val result = _state.value.result ?: return
+        val removedFiles = result.groups.flatMap { it.files }.filter { it.path in removedSet }
+        viewModelScope.launch(ioDispatcher) {
+            removedFiles.forEach { hashRepository.deleteHashEntry(it) }
+            _state.update { current ->
+                val updatedResult = current.result?.let { oldResult ->
+                    val updatedGroups = oldResult.groups.mapNotNull { group ->
+                        val remaining = group.files.filter { it.path !in removedSet }
+                        if (remaining.size >= 2) group.copy(files = remaining) else null
+                    }
+                    oldResult.copy(
+                        groups = updatedGroups,
+                        totalWastedBytes = updatedGroups.sumOf { it.fileSize * (it.files.size - 1) },
+                    )
+                }
+                current.copy(
+                    result = updatedResult,
+                    selectedFilePaths = current.selectedFilePaths - removedSet,
+                )
+            }
+        }
+    }
+
     fun deleteFile(file: MediaFile, group: DuplicateGroup) {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             try {
                 val outcome = deleteFilesUseCase(listOf(file.toDeletableFile()))
                 if (file.path !in confirmedDeletedPaths(outcome, listOf(file))) {

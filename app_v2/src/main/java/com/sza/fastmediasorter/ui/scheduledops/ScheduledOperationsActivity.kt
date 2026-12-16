@@ -21,6 +21,7 @@ class ScheduledOperationsActivity : BaseActivity<ActivityScheduledOperationsBind
 
     companion object {
         const val EXTRA_SOURCE_RESOURCE_ID = "extra_source_resource_id"
+        const val EXTRA_PRESELECT_AUTO_SORT = "extra_preselect_auto_sort"
     }
 
     @Inject

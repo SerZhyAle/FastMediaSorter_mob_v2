@@ -6,10 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.data.cloud.AuthResult
+import com.sza.fastmediasorter.data.cloud.CloudAccountClient
+import com.sza.fastmediasorter.data.cloud.CloudAccountClients
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.CloudResult
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -49,7 +49,7 @@ sealed class OneDriveFolderPickerEvent {
 @HiltViewModel
 class OneDriveFolderPickerViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val oneDriveClient: OneDriveRestClient,
+    private val accountClients: CloudAccountClients,
     private val resourceRepository: ResourceRepository,
     private val settingsRepository: SettingsRepository,
     private val addResourceUseCase: AddResourceUseCase,
@@ -77,16 +77,19 @@ class OneDriveFolderPickerViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true) }
 
             try {
-                val authResult = oneDriveClient.authenticate()
-                if (authResult is AuthResult.Error) {
-                    Timber.e("OneDrive authentication failed: ${authResult.message}")
-                    _events.send(OneDriveFolderPickerEvent.ShowError(authFailedMessage()))
-                    _state.update { it.copy(isLoading = false) }
-                    return@launch
+                Timber.d("FMSAND-5680: onedrive picker loadFolders named=%s", accountEmail != null)
+                val client = when (val acquired = accountClients.acquire(CloudProvider.ONEDRIVE, accountEmail)) {
+                    is CloudAccountClient.Ready -> acquired.client
+                    is CloudAccountClient.AuthRequired -> {
+                        Timber.e("OneDrive authentication failed for account=${accountEmail ?: "default"}")
+                        _events.send(OneDriveFolderPickerEvent.ShowError(authFailedMessage()))
+                        _state.update { it.copy(isLoading = false) }
+                        return@launch
+                    }
                 }
 
                 val currentFolderId = _state.value.currentPath.lastOrNull()?.id
-                when (val result = oneDriveClient.listFolders(currentFolderId)) {
+                when (val result = client.listFolders(currentFolderId)) {
                     is CloudResult.Success -> {
                         val folders = result.data.map { cloudFile ->
                             CloudFolderItem(

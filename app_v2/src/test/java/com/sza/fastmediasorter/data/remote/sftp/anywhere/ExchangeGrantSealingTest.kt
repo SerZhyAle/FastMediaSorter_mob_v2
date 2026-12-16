@@ -152,6 +152,8 @@ class ExchangeGrantSealingTest {
                 e2e = e2e,
                 seals = seals,
                 broadcastGrants = ExchangeBroadcastGrants(credentials, relayKeys),
+                videoFeed = mockk(relaxed = true),
+                shareNameResolver = mockk(relaxed = true),
             )
             val broadcast = SftpRendezvousBroadcast(
                 broadcastId = BROADCAST_ID,

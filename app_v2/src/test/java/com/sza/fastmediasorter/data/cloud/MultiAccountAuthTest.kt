@@ -137,7 +137,7 @@ class MultiAccountAuthTest {
         coEvery { mockGoogleDriveClient.tryRestoreFromStorage() } returns false
         coEvery { mockGoogleDriveClient.authenticate() } returns AuthResult.Error("GoogleSignIn unavailable")
 
-        coEvery { mockOneDriveClient.initialize(any()) } returns true
+        coEvery { mockOneDriveClient.tryRestoreFromStorage() } returns true
         coEvery { mockOneDriveClient.getAccountEmail() } returns "user@outlook.com"
 
         // Act
@@ -158,7 +158,7 @@ class MultiAccountAuthTest {
         // Arrange: authenticate both
         coEvery { mockGoogleDriveClient.tryRestoreFromStorage() } returns true
         coEvery { mockGoogleDriveClient.getAccountEmail() } returns "guser@gmail.com"
-        coEvery { mockOneDriveClient.initialize(any()) } returns true
+        coEvery { mockOneDriveClient.tryRestoreFromStorage() } returns true
         coEvery { mockOneDriveClient.getAccountEmail() } returns "msuser@outlook.com"
 
         stateMachine.authenticateOrRestore(CloudProvider.GOOGLE_DRIVE)
@@ -220,6 +220,22 @@ class MultiAccountAuthTest {
         val state = stateMachine.stateOf(CloudProvider.DROPBOX).value
         assertTrue(state is CloudAuthStateMachine.AuthState.Authenticated)
         assertEquals(email, (state as CloudAuthStateMachine.AuthState.Authenticated).accountEmail)
+    }
+
+    @Test
+    fun `OneDrive per-account restore uses tryRestoreForAccount`() = runTest {
+        val email = "msuser@outlook.com"
+        coEvery { mockOneDriveClient.tryRestoreForAccount(email) } returns true
+        coEvery { mockOneDriveClient.getAccountEmail() } returns email
+
+        val result = stateMachine.authenticateOrRestore(CloudProvider.ONEDRIVE, email)
+
+        assertTrue(result is CloudResult.Success)
+        assertEquals(email, (result as CloudResult.Success).data)
+        val state = stateMachine.stateOf(CloudProvider.ONEDRIVE).value
+        assertTrue(state is CloudAuthStateMachine.AuthState.Authenticated)
+        assertEquals(email, (state as CloudAuthStateMachine.AuthState.Authenticated).accountEmail)
+        coVerify(exactly = 1) { mockOneDriveClient.tryRestoreForAccount(email) }
     }
 
     // ── Exception handling ──────────────────────────────────────────────────

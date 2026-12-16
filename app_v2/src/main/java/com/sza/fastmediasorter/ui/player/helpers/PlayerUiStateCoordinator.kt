@@ -73,6 +73,7 @@ class PlayerUiStateCoordinator(
         fun markHintTypeShown(type: TouchZoneHintType)
 
         fun getUseTouchZones(): Boolean
+        fun isCurrentAnimatedContent(): Boolean = false
 
         fun displayImage(path: String)
         fun playVideo(path: String)
@@ -296,7 +297,8 @@ class PlayerUiStateCoordinator(
         }
         previousIsPaused = state.isPaused
 
-        val shouldShowControls = !state.showCommandPanel && state.showControls && !callback.getUseTouchZones()
+        val canShowControlsOverlay = !callback.getUseTouchZones() || callback.isCurrentAnimatedContent()
+        val shouldShowControls = !state.showCommandPanel && state.showControls && canShowControlsOverlay
         binding.controlsOverlay.isVisible = shouldShowControls
 
         val currentFile = state.currentFile

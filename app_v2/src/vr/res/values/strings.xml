@@ -85,4 +85,7 @@
     <string name="vr_legend_input_panel_buttons">HIDE / EXIT on the panel</string>
     <string name="vr_legend_action_panel_buttons">The same two actions as buttons</string>
     <string name="vr_legend_footer">Pull the trigger to continue. The HELP button on the panel shows this again.</string>
+    <string name="vr_browse_up">UP</string>
+    <string name="vr_browse_grid">GRID</string>
+    <string name="vr_browse_open_failed">Couldn\'t open this file in VR. Pick another tile or open it in the flat player.</string>
 </resources>

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.usecase
 import android.content.Context
 import com.sza.fastmediasorter.core.util.FileOperationErrorFormatter
 import com.sza.fastmediasorter.data.network.exceptions.HostKeyMismatchFinder
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.domain.model.AppSettings
 
 /**
@@ -144,4 +145,11 @@ fun FileOperationResult.hostKeyMismatch(): Pair<String, String>? = when (this) {
     is FileOperationResult.Failure -> HostKeyMismatchFinder.find(firstThrowable)
     is FileOperationResult.PartialSuccess -> HostKeyMismatchFinder.find(firstThrowable)
     else -> null
+}
+
+/** True when the transfer stopped because the protected resource refused its stored PIN. */
+fun FileOperationResult.isPinRefused(): Boolean = when (this) {
+    is FileOperationResult.Failure -> PinRefusedFinder.isPinRefused(firstThrowable)
+    is FileOperationResult.PartialSuccess -> PinRefusedFinder.isPinRefused(firstThrowable)
+    else -> false
 }

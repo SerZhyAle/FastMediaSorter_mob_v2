@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.databinding.FragmentSettingsDestinationsBinding
 import com.sza.fastmediasorter.domain.filler.FillerPendingCleanup
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
+import com.sza.fastmediasorter.ui.tourist.customization.TouristTileCustomizationActivity
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -83,6 +84,10 @@ class OperationsProgramsManager(
             if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.withPrograms { copy(enableTourist = isChecked) } }
         }
+        binding.rowCustomizeTouristTiles.setOnRowClickListener {
+            val context = binding.root.context
+            context.startActivity(TouristTileCustomizationActivity.createIntent(context))
+        }
         binding.rowEnableNotes.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.withPrograms { copy(enableNotes = isChecked) } }
@@ -95,6 +100,10 @@ class OperationsProgramsManager(
             if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
             viewModel.updateEmbeddedGameEnabled(isChecked)
         }
+        setupUtilityPrograms()
+    }
+
+    private fun setupUtilityPrograms() {
         binding.rowFrontFlashlight.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
             Timber.d("front flashlight toggle -> $isChecked")
@@ -163,6 +172,7 @@ class OperationsProgramsManager(
         if (binding.rowEnableTourist.isChecked != settings.enableTourist) {
             binding.rowEnableTourist.setCheckedSilently(settings.enableTourist)
         }
+        binding.rowCustomizeTouristTiles.isEnabled = settings.enableTourist
         if (binding.rowEnableNotes.isChecked != settings.enableNotes) {
             binding.rowEnableNotes.setCheckedSilently(settings.enableNotes)
         }

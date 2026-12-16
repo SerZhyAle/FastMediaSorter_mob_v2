@@ -202,7 +202,7 @@
       "SUPPORT_DOCUMENTS": true,
       "ENABLE_ANIMATIONS": true,
       "ENABLE_EPUB": true,
-      "ENABLE_TRANSLATION": true,
+      "ENABLE_TRANSLATION": false,
       "ENABLE_PERSISTENT_AUDIO_PLAYBACK": true,
       "SUPPORTS_DEFAULT_PLAYER": true,
       "SUPPORT_VR_PLAYER": false,
@@ -228,7 +228,7 @@
       "SUPPORT_DOCUMENTS": true,
       "ENABLE_ANIMATIONS": true,
       "ENABLE_EPUB": true,
-      "ENABLE_TRANSLATION": true,
+      "ENABLE_TRANSLATION": false,
       "ENABLE_PERSISTENT_AUDIO_PLAYBACK": true,
       "SUPPORTS_DEFAULT_PLAYER": true,
       "SUPPORT_VR_PLAYER": false,
@@ -537,9 +537,7 @@
       "mounted": [
         "standard",
         "noLegal",
-        "legacy",
-        "vr",
-        "xr"
+        "legacy"
       ],
       "conditional": []
     },
@@ -548,9 +546,7 @@
       "mounted": [
         "standard",
         "noLegal",
-        "legacy",
-        "vr",
-        "xr"
+        "legacy"
       ],
       "conditional": []
     },
@@ -576,6 +572,15 @@
       "mounted": [
         "standard",
         "noLegal"
+      ],
+      "conditional": []
+    },
+    "broadcastSource": {
+      "gate": "SRC_BROADCAST_SOURCE",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "legacy"
       ],
       "conditional": []
     },

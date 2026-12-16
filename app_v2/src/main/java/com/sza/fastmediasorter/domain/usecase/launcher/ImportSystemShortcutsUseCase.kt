@@ -36,16 +36,18 @@ class ImportSystemShortcutsUseCase @Inject constructor(
             if (apps.isEmpty()) return@runCatching false
 
             val state = desktopRepository.state()
-            val portraitCols = resolveColumns(LauncherOrientation.PORTRAIT, state.columnsPortrait)
-            val landscapeCols = resolveColumns(LauncherOrientation.LANDSCAPE, state.columnsLandscape)
 
             // The cache is deliberately stored unordered - ordering is the consumer's business, and this
             // consumer never stated one, which is why the desktop filled up in enumeration order.
             val ordered = apps.sortedBy { it.label.lowercase() }
             val now = System.currentTimeMillis()
 
-            importInto(LauncherOrientation.PORTRAIT, portraitCols, ordered, now)
-            importInto(LauncherOrientation.LANDSCAPE, landscapeCols, ordered, now)
+            LauncherOrientation.entries
+                .filterNot { state.awaitsSeed(it) }
+                .forEach { orientation ->
+                    val columns = resolveColumns(orientation, state.columnsFor(orientation))
+                    importInto(orientation, columns, ordered, now)
+                }
             true
         }.getOrElse { error ->
             error.rethrowIfCancellation()

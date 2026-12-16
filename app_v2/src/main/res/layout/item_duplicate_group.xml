@@ -25,6 +25,20 @@
             app:csh_showHelp="false"
             tools:csh_title="14.5 MB - 3 files" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCompareGroup"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/token_spacing_4"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:text="@string/compare_photos"
+            android:visibility="gone"
+            app:icon="@drawable/ic_compare_photos" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvFiles"
             android:layout_width="match_parent"

@@ -1,44 +1,38 @@
 package com.sza.fastmediasorter.data.transfer.strategy
 
 import android.net.Uri
+import com.sza.fastmediasorter.data.cloud.CloudLocations
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import timber.log.Timber
 
-/** Parsed `cloud://<provider>/<id-or-path>` reference. */
+/**
+ * Parsed `cloud://<provider>[~<account>]/<id-or-path>` reference. [accountKey] is null for an
+ * account-less location (see [CloudLocations]).
+ */
 internal data class CloudUriInfo(
     val provider: CloudProvider,
     val idOrPath: String,
-    val segments: List<String>
+    val segments: List<String>,
+    val accountKey: String? = null
 ) {
     val fileIdForDownload: String
         get() = segments.lastOrNull() ?: idOrPath
 }
 
 internal fun parseCloudUri(rawPath: String): CloudUriInfo? {
-    val normalized = if (rawPath.startsWith("cloud:/") && !rawPath.startsWith("cloud://")) {
-        rawPath.replaceFirst("cloud:/", "cloud://")
-    } else {
-        rawPath
-    }
-    if (!normalized.startsWith("cloud://")) return null
+    // The account is cut off first so the Uri-based path decoding below sees exactly the string it
+    // saw before account-form locations existed.
+    val location = CloudLocations.parse(rawPath) ?: return null
 
     return runCatching {
-        val uri = Uri.parse(normalized)
-        val provider = uri.host?.lowercase()?.let(::cloudProviderOf)
+        val uri = Uri.parse(CloudLocations.format(location.provider, null, location.rest))
         val idOrPath = uri.path?.removePrefix("/").orEmpty()
-        if (provider == null || idOrPath.isBlank()) {
+        if (idOrPath.isBlank()) {
             null
         } else {
-            CloudUriInfo(provider, idOrPath, uri.pathSegments)
+            CloudUriInfo(location.provider, idOrPath, uri.pathSegments, location.accountKey)
         }
     }.onFailure { Timber.e(it, "CloudUriInfo: failed to parse cloud uri: $rawPath") }.getOrNull()
-}
-
-private fun cloudProviderOf(host: String): CloudProvider? = when (host) {
-    "google_drive", "googledrive", "google" -> CloudProvider.GOOGLE_DRIVE
-    "dropbox" -> CloudProvider.DROPBOX
-    "onedrive" -> CloudProvider.ONEDRIVE
-    else -> null
 }
 
 /**

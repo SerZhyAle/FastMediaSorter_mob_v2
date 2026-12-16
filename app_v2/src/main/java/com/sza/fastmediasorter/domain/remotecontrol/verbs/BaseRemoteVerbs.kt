@@ -4,11 +4,14 @@ import android.content.Context
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteArgKind
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbArg
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbManifest
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbReturn
@@ -27,19 +30,47 @@ class CommandsRemoteVerb @Inject constructor(
     override fun describe(context: Context, args: JsonObject): String =
         context.getString(R.string.remote_command_verb_commands)
 
-    override suspend fun run(args: JsonObject): RemoteCommandAnswer =
-        RemoteCommandAnswer.done(
+    override suspend fun run(args: JsonObject): RemoteCommandAnswer = renderAnswer(args, grant = null)
+
+    override suspend fun run(args: JsonObject, grant: RemoteControllerGrant): RemoteCommandAnswer =
+        renderAnswer(args, grant = grant)
+
+    private fun renderAnswer(args: JsonObject, grant: RemoteControllerGrant?): RemoteCommandAnswer {
+        val lang = args.get(ARG_LANG)?.takeIf { it.isJsonPrimitive }?.asString
+        val registered = handlers.get()
+        val allSpecs = registered.map(RemoteVerbHandler::spec)
+        val availableSpecs = registered.filter { it.available() }.map(RemoteVerbHandler::spec)
+        val accessFor: ((RemoteVerbSpec) -> RemoteAccessLevel)? = if (grant != null) {
+            { targetSpec -> grant.levelFor(targetSpec, allSpecs) }
+        } else {
+            null
+        }
+        return RemoteCommandAnswer.done(
             RemoteVerbManifest.render(
-                handlers.get().filter { it.available() }.map { it.spec },
+                specs = availableSpecs,
+                lang = lang,
+                accessFor = accessFor,
+                omitLocalOnlyOptions = true,
             ),
         )
+    }
 
     companion object {
+        const val ARG_LANG = "lang"
+
         val SPEC = RemoteVerbSpec(
             name = "commands",
             summary = "List the commands this phone accepts from the account's other devices.",
             riskClass = RemoteRiskClass.SAFE,
             confirm = RemoteConfirm.GRANT,
+            args = listOf(
+                RemoteVerbArg(
+                    name = ARG_LANG,
+                    kind = RemoteArgKind.STRING,
+                    description = "optional language tag for controller-facing captions",
+                    required = false,
+                ),
+            ),
             coldStart = RemoteVerbSpec.COLD_START_ONESHOT,
         )
     }

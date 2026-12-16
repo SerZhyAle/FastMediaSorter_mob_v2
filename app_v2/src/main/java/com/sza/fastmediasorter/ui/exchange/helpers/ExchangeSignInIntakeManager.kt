@@ -2,10 +2,14 @@ package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Rect
+import android.text.TextWatcher
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.core.widget.addTextChangedListener
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogExchangeSignInBinding
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
@@ -36,6 +40,8 @@ class ExchangeSignInIntakeManager(
 
     private var filled: ExchangeConnectionString? = null
 
+    private var intakeWatcher: TextWatcher? = null
+
     /** The one-time invitation of the filled invitation string, null for any other string. */
     val invitation: String? get() = filled?.invitation
 
@@ -53,18 +59,38 @@ class ExchangeSignInIntakeManager(
         binding.checkExchangeSignInUseInvitationPassword.setOnCheckedChangeListener { shared ->
             if (shared) binding.checkExchangeSignInUseCode.setCheckedSilently(false)
             renderMode()
+            if (shared && usesInvitationPassword) revealInvitationPasswordField()
         }
         binding.btnExchangeSignInPaste.setOnClickListener { applyText(clipboardText()) }
         binding.btnExchangeSignInScan.setOnClickListener { launchers.scanQr() }
         binding.btnExchangeSignInFile.setOnClickListener { launchers.chooseFile() }
+        binding.btnExchangeSignInPinDetails.setOnClickListener {
+            binding.textExchangeSignInPinValue.isVisible = !binding.textExchangeSignInPinValue.isVisible
+        }
         binding.btnExchangePortalSignIn.setOnClickListener {
             MediaExchangePortalLinks.open(activity, MediaExchangePortalLinks.Page.MY_DEVICES)
         }
-        binding.etExchangeSignInIntake.setOnEditorActionListener { view, actionId, _ ->
-            if (actionId != EditorInfo.IME_ACTION_GO) return@setOnEditorActionListener false
+        watchIntakePaste()
+        binding.etExchangeSignInIntake.setOnEditorActionListener { view, actionId, event ->
+            val isSubmitAction = actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_SEND ||
+                actionId == EditorInfo.IME_ACTION_NEXT
+            val isHardwareEnter = actionId == EditorInfo.IME_NULL && (
+                event == null || (
+                    event.action == KeyEvent.ACTION_DOWN &&
+                        (event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+                    )
+                )
+            if (!isSubmitAction && !isHardwareEnter) return@setOnEditorActionListener false
             applyText(view.text?.toString().orEmpty())
             true
         }
+    }
+
+    fun unbind() {
+        intakeWatcher?.let(binding.etExchangeSignInIntake::removeTextChangedListener)
+        intakeWatcher = null
     }
 
     fun applyText(text: String) = show(viewModel.intakeText(text))
@@ -73,6 +99,24 @@ class ExchangeSignInIntakeManager(
 
     /** The pin the filled string carries for [endpoint]; null once the user edited the address to another one. */
     fun pinFor(endpoint: ExchangeEndpoint): String? = filled?.takeIf { it.endpoint == endpoint }?.fingerprint
+
+    /**
+     * A string pasted whole fills the form at once, without Go. The decision is taken in onTextChanged, where the
+     * size of the edit is known, and acted on in afterTextChanged, the only callback allowed to clear the field.
+     */
+    private fun watchIntakePaste() {
+        var bulk = false
+        intakeWatcher = binding.etExchangeSignInIntake.addTextChangedListener(
+            onTextChanged = { _, _, before, count -> bulk = isBulkInsertion(before, count) },
+            afterTextChanged = { editable ->
+                val raw = editable?.toString()
+                if (bulk && !raw.isNullOrBlank()) {
+                    val outcome = viewModel.intakeText(raw)
+                    if (outcome is ExchangeIntakeOutcome.Filled) fill(outcome.value)
+                }
+            },
+        )
+    }
 
     private fun show(outcome: ExchangeIntakeOutcome) {
         when (outcome) {
@@ -89,9 +133,16 @@ class ExchangeSignInIntakeManager(
         binding.etExchangeSignInIntake.text = null
         val server = value.name?.let { "$it (${value.endpoint})" } ?: value.endpoint.toString()
         binding.textExchangeSignInServer.text = activity.getString(R.string.exchange_signin_server_summary, server)
-        binding.textExchangeSignInPin.text = value.fingerprint?.let {
-            activity.getString(R.string.exchange_signin_fingerprint_present, it)
-        } ?: activity.getString(R.string.exchange_signin_fingerprint_absent)
+        binding.textExchangeSignInPin.setText(
+            if (value.fingerprint != null) {
+                R.string.exchange_signin_fingerprint_present
+            } else {
+                R.string.exchange_signin_fingerprint_absent
+            }
+        )
+        binding.textExchangeSignInPinValue.text = value.fingerprint.orEmpty()
+        binding.textExchangeSignInPinValue.isVisible = false
+        binding.btnExchangeSignInPinDetails.isVisible = value.fingerprint != null
         binding.textExchangeSignInServer.isVisible = true
         binding.textExchangeSignInPin.isVisible = true
         status.hide()
@@ -109,13 +160,28 @@ class ExchangeSignInIntakeManager(
         filled = null
         binding.textExchangeSignInServer.isVisible = false
         binding.textExchangeSignInPin.isVisible = false
-        status.showProgress(activity.getString(text))
+        binding.btnExchangeSignInPinDetails.isVisible = false
+        binding.textExchangeSignInPinValue.isVisible = false
+        status.showNotice(activity.getString(text), refuseTitle(text))
         renderMode()
+    }
+
+    private fun revealInvitationPasswordField() {
+        val fieldLayout = binding.tilExchangeSignInInvitationPassword
+        val input = binding.etExchangeSignInInvitationPassword
+        binding.root.post {
+            if (!fieldLayout.isVisible) return@post
+            input.requestFocus()
+            val rect = Rect(0, 0, fieldLayout.width, fieldLayout.height)
+            fieldLayout.requestRectangleOnScreen(rect, true)
+        }
     }
 
     private fun renderMode() {
         val fromString = invitation != null
         val code = !fromString && binding.checkExchangeSignInUseCode.isChecked
+        binding.tilExchangeSignInIntake.isVisible = !fromString
+        binding.layoutExchangeSignInIntakeActions.isVisible = !fromString
         binding.textExchangeSignInInvitation.isVisible = fromString
         binding.checkExchangeSignInUseCode.isVisible = !fromString
         binding.checkExchangeSignInUseInvitationPassword.isVisible = !fromString
@@ -131,5 +197,20 @@ class ExchangeSignInIntakeManager(
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString()
             .orEmpty()
+    }
+
+    companion object {
+        private const val BULK_INSERTION_MIN_CHARS = 2
+
+        /**
+         * True when one edit grew the text by a run of characters: a paste, the keyboard's clipboard chip, autofill.
+         * Typing grows it by one character per edit, composing or not, and a half-typed string is often already
+         * valid with its port cut (`host:2` of `host:24443`), so typing must wait for Go.
+         */
+        internal fun isBulkInsertion(before: Int, count: Int): Boolean = count - before >= BULK_INSERTION_MIN_CHARS
+
+        @StringRes
+        internal fun refuseTitle(@StringRes text: Int): Int? =
+            if (text == R.string.exchange_signin_refused) R.string.exchange_failure_input_title else null
     }
 }

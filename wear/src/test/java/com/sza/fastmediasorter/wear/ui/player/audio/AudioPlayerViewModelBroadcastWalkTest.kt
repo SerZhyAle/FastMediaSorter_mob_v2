@@ -278,7 +278,7 @@ class AudioPlayerViewModelBroadcastWalkTest {
                     selectedMediaManager = selectedMediaManager,
                     // A relaxed mock answers currentSet.value with a bare Object, which init's set sync cannot cast.
                     playbackSetManager = PlaybackSetManager(),
-                    downloadNetworkFile = mockk(relaxed = true),
+                    networkAudioCopies = mockk(relaxed = true),
                     exoPlayer = exoPlayer,
                     publishPlaybackStateUseCase = mockk(relaxed = true),
                     context = context,

@@ -51,6 +51,34 @@
         android:name="android.permission.EXPAND_STATUS_BAR"
         tools:node="remove" />
 
+    <!-- The uploader refuses these two as well (2026-12-13). They serve the remote-control brightness
+         and Do Not Disturb verbs, which offer themselves only when the grant is held, so on Quest the
+         verbs are simply absent. Their registry rows follow DECLARES_WRITE_SETTINGS and
+         DECLARES_NOTIFICATION_POLICY. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_NOTIFICATION_POLICY"
+        tools:node="remove" />
+
+    <!-- Meta's review checks that an app uses every permission it declares (VRC.Quest.Security.2), and
+         nothing on a headset uses these four. WRITE_EXTERNAL_STORAGE ends at API 28, below the vr minSdk;
+         NFC comes from the YubiKey library inside MSAL and no Quest has an NFC adapter; the biometric
+         pair comes from androidx.biometric, which the app never calls. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.NFC"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.USE_BIOMETRIC"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.USE_FINGERPRINT"
+        tools:node="remove" />
+
     <!-- S0555: the uploader demands a declared GLES or Vulkan version; every Quest runs GLES 3.2. -->
     <uses-feature
         android:glEsVersion="0x00030000"
@@ -86,6 +114,13 @@
                     android:name="android.intent.category.LEANBACK_LAUNCHER"
                     tools:node="remove" />
                 <category android:name="android.intent.category.APP_FILES" />
+            </intent-filter>
+            <!-- Meta asks every activity of an app that mixes panel and immersive screens to say which one
+                 it is. Kept apart from the launcher filter, which must match src/main by content. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="com.oculus.intent.category.2D" />
             </intent-filter>
             <meta-data
                 android:name="com.oculus.vr.focusaware"

@@ -504,14 +504,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Сразу после добавления сетевой папки приложение незаметно замеряет скорость чтения и записи и подбирает оптимальное количество параллельных потоков и размер буфера именно для этого устройства - без необходимости ручных настроек. Быстрый NAS в стабильной сети получает больше параллельных потоков; медленное или нагруженное соединение использует более щадящий режим, чтобы не перегружать канал. При желании число потоков можно настроить вручную в <strong>Настройках</strong>, но обычно в этом нет необходимости.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.smb-samba-shares-speed-tuning"
-                             data-device-profile="phone"
-                             data-screen-state="network-smb-samba-shares-speed-tuning"
-                             data-alt="Экран Fast Media Sorter & Organizer: Автоматическая оптимизация скорости передачи"
-                             data-caption="Автоматическая оптимизация скорости передачи."
-                             data-title="Скриншот: Автоматическая оптимизация скорости передачи"
-                             data-desc="Интерфейс приложения для шага: Автоматическая оптимизация скорости передачи (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="network.smb-samba-shares-speed-tuning">
+                            <img src="../assets/images/network/smb-samba-shares-speed-tuning.png" alt="Экран Fast Media Sorter & Organizer: Автоматическая оптимизация скорости передачи" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Автоматическая оптимизация скорости передачи.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -524,14 +520,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>При попытке открыть файл с отключенного ресурса приложение не вылетает с ошибкой, а показывает спокойный диалог <strong>Ресурс недоступен</strong>: «Файл <имя> находится на ресурсе, который сейчас не отвечает. Проверьте соединение и повторите попытку» с кнопками <strong>Повторить</strong> и <strong>Отмена</strong> - возможно, компьютер ушел в спящий режим или телефон отключился от домашнего Wi-Fi. Если сам сервер сообщает, что файл был удален, диалог озаглавлен <strong>Файл отсутствует</strong> и предлагает убрать его из избранного. Приложение никогда не предлагает удалить ресурс только из-за временной недоступности сети.</p>
                         <p>Сетевые папки с пробелами в названии (например, <code>My Photos</code>) открываются и обрабатываются так же корректно, как и имена без пробелов.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.smb-samba-shares-unreachable-dialog"
-                             data-device-profile="phone"
-                             data-screen-state="player-resource-unavailable-dialog"
-                             data-alt="Диалог Ресурс недоступен с кнопками Повторить и Отмена при открытии файла с недоступного сетевого ресурса"
-                             data-caption="Понятное сообщение о статусе ресурса с возможностью повторить попытку."
-                             data-title="Скриншот: Диалог «Ресурс недоступен»"
-                             data-desc="Экран плеера, попытка открытия файла при оффлайн SMB-ресурсе, отображается диалог Ресурс недоступен."></div>
+                        <figure class="doc-figure" data-shot-id="network.smb-samba-shares-unreachable-dialog">
+                            <img src="../assets/images/network/smb-samba-shares-unreachable-dialog.png" alt="Диалог Ресурс недоступен с кнопками Повторить и Отмена при открытии файла с недоступного сетевого ресурса" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Понятное сообщение о статусе ресурса с возможностью повторить попытку.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -544,14 +536,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>Протокол <span class="doc-link-term" data-term="smb">SMB</span> - родной стандарт для Windows и большинства домашних NAS: вы открываете доступ к папке, и любое устройство в той же локальной сети может просматривать ее файлы, зная только имя или IP компьютера. Однако SMB предназначен строго для локальной сети и не работает через публичный интернет.</p>
                         <p>Протоколы <span class="doc-link-term" data-term="ftp">FTP</span> и <span class="doc-link-term" data-term="sftp">SFTP</span> подключаются к серверу по прямому адресу и одинаково надежно работают как внутри дома, так и через интернет - это идеальный выбор для удаленных серверов или NAS с активным FTP. При этом SFTP полностью шифрует трафик, а FTP передает данные открыто. Подробный разбор настройки и работы с SSH-ключами читайте в рецепте <a href="sftp-ftp-servers-ru.html" class="doc-link">Подключение серверов SFTP и FTP</a>.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.smb-samba-shares-smb-vs-others"
-                             data-device-profile="phone"
-                             data-screen-state="network-smb-samba-shares-smb-vs-others"
-                             data-alt="Экран Fast Media Sorter & Organizer: Чем SMB отличается от FTP и SFTP простыми словами"
-                             data-caption="Чем SMB отличается от FTP и SFTP простыми словами."
-                             data-title="Скриншот: Чем SMB отличается от FTP и SFTP простыми словами"
-                             data-desc="Интерфейс приложения для шага: Чем SMB отличается от FTP и SFTP простыми словами (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="network.smb-samba-shares-smb-vs-others">
+                            <img src="../assets/images/network/smb-samba-shares-smb-vs-others.png" alt="Экран Fast Media Sorter & Organizer: Чем SMB отличается от FTP и SFTP простыми словами" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Чем SMB отличается от FTP и SFTP простыми словами.</figcaption>
+                        </figure>
                     </div>
                 </div>
 

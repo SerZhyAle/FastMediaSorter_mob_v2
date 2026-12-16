@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
 object BroadcastPlaybackPairs {
 
     private val byAuthority = ConcurrentHashMap<String, BroadcastCredentialPair>()
+    private val byStreamId = ConcurrentHashMap<String, BroadcastCredentialPair>()
 
     /** Binds [pair] to [url]'s host and port, or unbinds it when [pair] is null. */
     fun bind(url: String, pair: BroadcastCredentialPair?) {
@@ -22,6 +23,16 @@ object BroadcastPlaybackPairs {
     }
 
     fun forUrl(url: String): BroadcastCredentialPair? = authorityOf(url)?.let(byAuthority::get)
+
+    /**
+     * Binds [pair] in memory to a synthetic live broadcast [streamId] that was not saved to the password store
+     * (DEVICE-EXCHANGE item BF), or clears it when [pair] is null.
+     */
+    fun bindForStream(streamId: String, pair: BroadcastCredentialPair?) {
+        if (pair == null) byStreamId.remove(streamId) else byStreamId[streamId] = pair
+    }
+
+    fun forStream(streamId: String): BroadcastCredentialPair? = byStreamId[streamId]
 
     /**
      * The `Authorization` value answering [challenge] for [url] at [pathAndQuery] - Digest for the phone, Basic for

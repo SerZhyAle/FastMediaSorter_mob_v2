@@ -4,9 +4,10 @@
 # Asserted first by M3uPlaylistParserTest; the JSON vector is the input of the section 10 item 3 refusal
 # in ImportStreamPlaylistUseCaseTest.
 contract: USER-PLAYLIST
-version: 0.13
-vendored: 2026-11-26
+version: 0.15
+vendored: 2026-12-14
 sha256 hls-manifest-rejection.m3u8 edd8c5057b07db68d97848fb6ef0f59829ad645ab9731159c210bba5353eeebc
 sha256 valid-extended-hls-entry.m3u8 161fbae86acda2bbcdd0a8bc8d32ad6f184d65003cb6eb9dc27c780c94f9340e
 sha256 valid-extended.m3u8 dea1d85abc6d34afc51d02d5d4772f2f572977c9014354f663eda61eba36ca15
 sha256 valid-playlist.sza-playlist.json 96f8ba19cbde5348c1465b0cabaae531e41f1303b0fc784fcbd0a520ed5b4067
+sha256 valid-rich-attributes-headers.m3u8 7d00736901090d1e3be4ea22f1fd420e53e07f3cd35ca3f81c72a3b4efb4b142

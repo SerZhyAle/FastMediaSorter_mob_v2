@@ -189,6 +189,45 @@ object StreamUnavailableDialog {
         return dialog.showBoundTo(activity)
     }
 
+    /**
+     * Plain-word dialog for a final broadcast refusal (viewer limit reached or untrusted connection) without
+     * exposing raw server addresses that truncate in a toast.
+     */
+    fun showBroadcastRefusal(
+        activity: AppCompatActivity,
+        messageRes: Int,
+        onRetry: (() -> Unit)? = null,
+        onDismiss: () -> Unit = {},
+    ): AlertDialog? {
+        if (activity.isFinishing || activity.isDestroyed) return null
+        var handled = false
+        val finish: () -> Unit = {
+            if (!handled) {
+                handled = true
+                onDismiss()
+            }
+        }
+        val builder = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.streams_unavailable_title)
+            .setMessage(messageRes)
+            .setOnCancelListener { finish() }
+        if (onRetry != null) {
+            builder.setPositiveButton(R.string.retry) { _, _ ->
+                handled = true
+                onRetry()
+            }
+            builder.setNegativeButton(R.string.close) { _, _ -> finish() }
+        } else {
+            builder.setPositiveButton(R.string.close) { _, _ -> finish() }
+        }
+        val dialog = builder.create()
+        dialog.setOnDismissListener { finish() }
+        DialogKeyboardDelegate.applyTo(dialog) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
+        }
+        return dialog.showBoundTo(activity)
+    }
+
     // STREAM-BANK 2.10 section 2.5: the message names the failure class in user words; a host that did not
     // answer, and a failure with no class, keep the "not responding" wording.
     private fun messageFor(reason: StreamFailureReason?): Int = when (reason) {

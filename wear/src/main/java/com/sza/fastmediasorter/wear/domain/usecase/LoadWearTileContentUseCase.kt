@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.domain.usecase
 
 import android.content.Context
 import com.sza.fastmediasorter.wear.R
+import com.sza.fastmediasorter.wear.domain.capability.WearDebugToolsGate
 import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.catalog.HomeSectionCatalog
 import com.sza.fastmediasorter.wear.domain.catalog.WearAppCatalog
@@ -42,7 +43,8 @@ class LoadWearTileContentUseCase @Inject constructor(
     private val wearFavoritesRepository: WearFavoritesRepository,
     private val preferencesRepository: WearPreferencesRepository,
     private val capabilities: WearRestrictedCapabilities,
-    private val stopwatchSession: WearStopwatchSessionRepository
+    private val stopwatchSession: WearStopwatchSessionRepository,
+    private val debugToolsGate: WearDebugToolsGate = WearDebugToolsGate.Disabled,
 ) {
     suspend operator fun invoke(kind: WearTileKind): WearTileContent {
         return contentFor(kind)
@@ -67,7 +69,7 @@ class LoadWearTileContentUseCase @Inject constructor(
      * to redraw when running starts or stops, so there is nothing to keep in step between those moments.
      */
     private suspend fun loadProgramsContent(): WearTileContent {
-        val apps = WearAppCatalog.apps(capabilities)
+        val apps = WearAppCatalog.apps(capabilities, debugToolsGate.offersTicketComposer)
         val stopwatchRunning = stopwatchSession.current().anyRunning
         return WearTileContent.Shortcuts(
             entries = apps.map { app ->

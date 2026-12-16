@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearEventEnvelopeCodec
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSlotOption
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSlots
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSystemItem
+import com.sza.fastmediasorter.wear.domain.model.WearHikingReading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -89,6 +90,24 @@ class WearFaceSlotsCodecTest {
         assertEquals(WearFaceSlotOption.None, slots.optionFor(5))
         assertEquals(WearFaceSlotOption.System(WearFaceSystemItem.SCREEN_OFF), slots.optionFor(6))
         assertEquals(99L, slots.sentAt)
+    }
+
+    @Test
+    fun `a hiking choice round-trips and an unknown reading takes the slot default`() {
+        val json = """{"slot1":"hike:PRESSURE","slot2":"hike:UNKNOWN"}"""
+
+        val slots = requireNotNull(WearFaceSlotsCodec.decodeEnvelope(packet(json)))
+
+        assertEquals(WearFaceSlotOption.Hiking(WearHikingReading.PRESSURE), slots.optionFor(1))
+        assertEquals(WearFaceSlots.DEFAULT_OPTIONS[1], slots.optionFor(2))
+        assertEquals(slots, WearFaceSlotsCodec.decode(WearFaceSlotsCodec.encode(slots)))
+    }
+
+    @Test
+    fun `a hiking wire id is the family prefix and the reading name`() {
+        WearHikingReading.entries.forEach { reading ->
+            assertEquals("hike:${reading.name}", WearFaceSlotOption.Hiking(reading).wireId)
+        }
     }
 
     @Test

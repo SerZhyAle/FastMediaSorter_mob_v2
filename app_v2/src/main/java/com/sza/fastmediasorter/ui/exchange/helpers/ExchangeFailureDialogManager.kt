@@ -18,17 +18,24 @@ class ExchangeFailureDialogManager(private val activity: AppCompatActivity) {
 
     private var dialog: AlertDialog? = null
 
-    fun show(diagnosis: ExchangeDiagnosis) {
+    fun show(diagnosis: ExchangeDiagnosis, onSignInAgain: (() -> Unit)? = null) {
         dialog?.dismiss()
         val binding = ViewExchangeFailurePanelBinding.inflate(LayoutInflater.from(activity))
+        val title = ExchangeMessageText.title(diagnosis.message)
         val padding = activity.resources.getDimensionPixelSize(R.dimen.dialog_padding_large)
-        binding.root.setPadding(padding, 0, padding, 0)
-        ExchangeFailurePanel(binding, activity).showFailure(diagnosis)
-        dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.exchange_failure_dialog_title)
+        val topPadding = if (title == null) padding else 0
+        binding.root.setPadding(padding, topPadding, padding, 0)
+        ExchangeFailurePanel(binding, activity, showHeader = false).showFailure(diagnosis)
+        val builder = MaterialAlertDialogBuilder(activity)
             .setView(binding.root)
             .setNegativeButton(R.string.close, null)
             .setOnDismissListener { dialog = null }
-            .showBoundTo(activity)
+        if (onSignInAgain != null) {
+            MyDevicesDialogManager.devicesSignInActionLabel(diagnosis.message)?.let { actionLabel ->
+                builder.setPositiveButton(actionLabel) { _, _ -> onSignInAgain() }
+            }
+        }
+        title?.let(builder::setTitle)
+        dialog = builder.showBoundTo(activity)
     }
 }

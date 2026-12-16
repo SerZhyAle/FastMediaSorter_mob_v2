@@ -53,6 +53,27 @@ class LauncherTaskbarIconAdapter(
     /** S3523: true while the strip runs down a side-edge column instead of across a row. */
     private var vertical: Boolean = false
 
+    /** FMSAND-5684: dynamic icon size and spacing scaled from desktop square size; 0 uses XML dimens. */
+    private var iconSizePx: Int = 0
+    private var itemSpacingPx: Int = 0
+    private var strongFocusFrame: Boolean = false
+
+    /** FMSAND-5684: updates taskbar icon size and spacing and rebinds visible slots when changed. */
+    fun setItemMetrics(iconSizePx: Int, itemSpacingPx: Int) {
+        if (iconSizePx <= 0 || itemSpacingPx <= 0) return
+        if (this.iconSizePx == iconSizePx && this.itemSpacingPx == itemSpacingPx) return
+        this.iconSizePx = iconSizePx
+        this.itemSpacingPx = itemSpacingPx
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+    }
+
+    /** FMSAND-5684: toggles high-contrast TV focus frame on taskbar slots and rebinds visible items. */
+    fun setStrongFocusFrame(enabled: Boolean) {
+        if (strongFocusFrame == enabled) return
+        strongFocusFrame = enabled
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+    }
+
     /**
      * S3523: flips the frame of every cell bound from now on. The caller replaces the layout manager right
      * after, which rebinds every visible cell, so no notify is issued here.
@@ -111,7 +132,17 @@ class LauncherTaskbarIconAdapter(
      * a column cell kept at full height would fill the whole strip.
      */
     private fun orientFrame(frame: View) {
-        val spacing = frame.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_item_spacing)
+        val spacing = if (itemSpacingPx > 0) {
+            itemSpacingPx
+        } else {
+            frame.resources.getDimensionPixelSize(R.dimen.launcher_taskbar_item_spacing)
+        }
+        val fgRes = if (strongFocusFrame) {
+            R.drawable.focus_frame_strong_background
+        } else {
+            R.drawable.focus_button_background
+        }
+        frame.foreground = androidx.core.content.ContextCompat.getDrawable(frame.context, fgRes)
         frame.updateLayoutParams<ViewGroup.LayoutParams> {
             width = if (vertical) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
             height = if (vertical) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
@@ -123,11 +154,22 @@ class LauncherTaskbarIconAdapter(
         }
     }
 
+    private fun applyIconSize(iconView: View) {
+        if (iconSizePx <= 0) return
+        val params = iconView.layoutParams ?: return
+        if (params.width != iconSizePx || params.height != iconSizePx) {
+            params.width = iconSizePx
+            params.height = iconSizePx
+            iconView.layoutParams = params
+        }
+    }
+
     inner class IconViewHolder(
         private val binding: ItemLauncherTaskbarIconBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(row: LauncherTaskbarRow.Icon) {
+            applyIconSize(binding.taskbarIcon)
             val item = row.icon
             if (item.iconDrawable != null) {
                 binding.taskbarIcon.setImageDrawable(item.iconDrawable)
@@ -168,6 +210,7 @@ class LauncherTaskbarIconAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind() {
+            applyIconSize(binding.taskbarAddIcon)
             binding.root.contentDescription =
                 binding.root.context.getString(R.string.launcher_edit_pin_add)
             binding.root.setOnClickListener { onAddClick() }

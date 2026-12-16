@@ -1,9 +1,14 @@
 package com.sza.fastmediasorter.domain.usecase.exchange
 
+import com.sza.fastmediasorter.core.network.ExchangeNetworkEvidenceReader
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
 import com.sza.fastmediasorter.domain.model.ExchangeCheckEvidence
 import com.sza.fastmediasorter.domain.model.ExchangeCheckStep
 import com.sza.fastmediasorter.domain.model.ExchangeCheckTarget
+import com.sza.fastmediasorter.domain.model.ExchangeLocalFailure
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,5 +64,42 @@ class DiagnoseExchangeFailureUseCaseTest {
     @Test
     fun `a row with no step offers nothing`() {
         assertEquals(emptyList<ExchangeCheckStep>(), derive(ExchangeMessage.LOGIN_TAKEN, "x").steps)
+    }
+
+    @Test
+    fun `certificate mismatch fingerprints propagate through derive fromLocal and fromCause`() {
+        val derived = DiagnoseExchangeFailureUseCase.derive(
+            message = ExchangeMessage.CERTIFICATE_CHANGED,
+            host = "exchange.example.org",
+            target = ExchangeCheckTarget.SERVER,
+            evidence = ExchangeCheckEvidence(),
+            pinnedFingerprint = "SHA256:old",
+            presentedFingerprint = "SHA256:new",
+        )
+        assertEquals("SHA256:old", derived.pinnedFingerprint)
+        assertEquals("SHA256:new", derived.presentedFingerprint)
+
+        val network = mockk<ExchangeNetworkEvidenceReader> {
+            every { read(any()) } returns ExchangeCheckEvidence()
+        }
+        val useCase = DiagnoseExchangeFailureUseCase(network)
+        val fromLocal = useCase.fromLocal(
+            ExchangeLocalFailure(
+                message = ExchangeMessage.CERTIFICATE_CHANGED,
+                pinnedFingerprint = "SHA256:old",
+                presentedFingerprint = "SHA256:new",
+            ),
+            host = "exchange.example.org",
+        )
+        assertEquals("SHA256:old", fromLocal.pinnedFingerprint)
+        assertEquals("SHA256:new", fromLocal.presentedFingerprint)
+
+        val fromCause = useCase.fromCause(
+            ExchangeCertificateChangedException("SHA256:pinned", "SHA256:offered"),
+            host = "exchange.example.org",
+        )
+        assertEquals(ExchangeMessage.CERTIFICATE_CHANGED, fromCause.message)
+        assertEquals("SHA256:pinned", fromCause.pinnedFingerprint)
+        assertEquals("SHA256:offered", fromCause.presentedFingerprint)
     }
 }

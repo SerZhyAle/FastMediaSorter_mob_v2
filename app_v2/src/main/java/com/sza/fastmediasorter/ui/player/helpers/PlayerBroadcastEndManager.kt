@@ -3,23 +3,29 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.os.Build
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
 import com.sza.fastmediasorter.domain.player.BroadcastEndDecision
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSession
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.player.BroadcastReconnectBudget
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import com.sza.fastmediasorter.domain.player.BroadcastRemovalHold
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveBroadcastRemovalUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.HandleBroadcastStreamStopUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
+import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUseCase
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.streams.StreamUnavailableDialog
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -40,27 +46,88 @@ class PlayerBroadcastEndManager @Inject constructor(
     private val handleStop: HandleBroadcastStreamStopUseCase,
     private val recordOutcome: RecordStreamPlayOutcomeUseCase,
     private val observeRemoval: ObserveBroadcastRemovalUseCase,
+    private val resolvePlayback: ResolveBroadcastPlaybackUseCase,
 ) : DefaultLifecycleObserver {
 
     private var activity: PlayerActivity? = null
     private val budget = BroadcastReconnectBudget()
     private val hold = BroadcastRemovalHold()
     private var currentPath: String? = null
+    private var currentSourceId: String? = null
+    private var currentBroadcastId: String? = null
     private var watchedId: String? = null
     private var removalWatch: Job? = null
+    private var sourceRemovalWatch: Job? = null
     private var pending: Job? = null
+    private var endedWhileInPip: BroadcastPlaybackSession? = null
     private var dialog: AlertDialog? = null
 
     fun bind(host: PlayerActivity) {
         activity = host
         host.lifecycle.addObserver(this)
+        sourceRemovalWatch?.cancel()
+        sourceRemovalWatch = host.lifecycleScope.launch {
+            // CREATED rather than STARTED: removedSessions does not replay, and a channel deleted while this
+            // player waits stopped in the back stack must still close it.
+            host.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                BroadcastPlaybackSessions.removedSessions.collect { removed ->
+                    val currentHost = activity ?: return@collect
+                    val playingPath = currentHost._videoPlayerManager?.currentFilePath
+                    val matches = removed.sourceId == currentSourceId ||
+                        (currentPath != null && currentPath in removed.playedUrls) ||
+                        (playingPath != null && playingPath in removed.playedUrls)
+                    if (matches) {
+                        Timber.i("PlayerBroadcastEndManager: channel removed while open - closing player")
+                        onPipDismissed()
+                        dialog?.dismiss()
+                        dialog = null
+                        currentHost._videoPlayerManager?.releasePlayer()
+                        currentHost.finish()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop(owner: LifecycleOwner) {
+        val host = activity ?: return
+        if (host.isInPip()) return
+        pending?.cancel()
+        pending = null
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
+        val closing = activity?.isChangingConfigurations != true
         owner.lifecycle.removeObserver(this)
+        pending?.cancel()
+        pending = null
+        removalWatch?.cancel()
+        removalWatch = null
+        sourceRemovalWatch?.cancel()
+        sourceRemovalWatch = null
+        if (closing) closeActiveBridge()
+        endedWhileInPip = null
         dialog?.dismiss()
         dialog = null
         activity = null
+    }
+
+    /** The user dismissed the PiP window with its close button: cancel watches/retries and close the bridge. */
+    fun onPipDismissed() {
+        endedWhileInPip = null
+        pending?.cancel()
+        pending = null
+        removalWatch?.cancel()
+        removalWatch = null
+        watchedId = null
+        closeActiveBridge()
+    }
+
+    /** The user expanded PiP back to fullscreen: show an ended dialog that was deferred while in PiP. */
+    fun onPipExpanded(host: PlayerActivity) {
+        val session = endedWhileInPip ?: return
+        endedWhileInPip = null
+        showEndedDialog(host, session)
     }
 
     /**
@@ -69,7 +136,8 @@ class PlayerBroadcastEndManager @Inject constructor(
      */
     fun onReady(path: String) {
         val session = BroadcastPlaybackSessions.forUrl(path) ?: return
-        currentPath = path
+        rememberActiveSession(path, session)
+        endedWhileInPip = null
         budget.reset()
         val id = session.broadcastId
         val host = activity
@@ -92,6 +160,7 @@ class PlayerBroadcastEndManager @Inject constructor(
         val session = BroadcastPlaybackSessions.forUrl(path)
         val host = activity
         if (session == null || host == null) return false
+        rememberActiveSession(path, session)
         val signal = hold.atStop(stopSignal)
         Timber.i("PlayerBroadcastEndManager: broadcast stopped - %s (reported %s)", signal, stopSignal)
         pending?.cancel()
@@ -106,22 +175,73 @@ class PlayerBroadcastEndManager @Inject constructor(
     }
 
     /**
-     * True when [path] is a broadcast row whose failure outlived the retry ladder; it is answered here. A removal held
-     * while it delivered makes the failure the end it is (item U).
+     * When a loopback exchange broadcast drops into buffering after the directory already removed it, stop waiting
+     * for the stall watchdog and show the ended dialog at once. LAN playback keeps item U continuity.
      */
-    fun onFailureSurfaced(path: String): Boolean {
+    fun onBuffering(path: String) {
+        if (!hold.isRemoved || !BroadcastLoopbackRefusals.isLoopbackUrl(path)) return
+        if (pending?.isActive == true || BroadcastPlaybackSessions.forUrl(path) == null) return
+        Timber.i("PlayerBroadcastEndManager: loopback broadcast buffering after directory removal - ended")
+        onStreamStopped(path, BroadcastStopSignal.DirectoryRemoved)
+    }
+
+    /**
+     * True when [path] is a broadcast row whose failure outlived the retry ladder or was refused by its proxy.
+     * Final refusals show plain words at once; ended broadcasts and held directory removals show the ended dialog.
+     */
+    fun onFailureSurfaced(path: String, error: Throwable? = null): Boolean {
         val session = BroadcastPlaybackSessions.forUrl(path)
         val host = activity
         if (session == null || host == null) return false
+        rememberActiveSession(path, session)
         pending?.cancel()
-        val removed = hold.atFailure()
-        if (removed) {
-            Timber.i("PlayerBroadcastEndManager: broadcast failed after the directory removed it - ended")
-            pending = host.lifecycleScope.launch { showEnded(host, session) }
-        } else {
-            showUnavailable(host, session)
+        val refusal = BroadcastLoopbackRefusals.refusalOf(path, error)
+        when {
+            refusal == BroadcastRefusal.NO_PLACE_LEFT -> showNoPlaceLeft(host, session)
+            refusal == BroadcastRefusal.UNTRUSTED_CONNECTION -> showUntrusted(host)
+            refusal == BroadcastRefusal.ENDED || hold.atFailure() -> {
+                Timber.i("PlayerBroadcastEndManager: broadcast failed as ended (refusal=%s)", refusal)
+                pending = host.lifecycleScope.launch { showEnded(host, session) }
+            }
+            else -> pending = host.lifecycleScope.launch { checkBeforeUnavailable(host, session) }
         }
         return true
+    }
+
+    private suspend fun checkBeforeUnavailable(host: PlayerActivity, session: BroadcastPlaybackSession) {
+        when (handleStop(session, BroadcastStopSignal.HttpStatus(null))) {
+            BroadcastEndDecision.Ended -> showEnded(host, session)
+            else -> showUnavailable(host, session)
+        }
+    }
+
+    private fun showNoPlaceLeft(host: PlayerActivity, session: BroadcastPlaybackSession) {
+        host._videoPlayerManager?.pause()
+        if (host.isInPip()) return
+        dialog?.dismiss()
+        dialog = StreamUnavailableDialog.showBroadcastRefusal(
+            activity = host,
+            messageRes = R.string.stream_broadcast_no_place_left,
+            onRetry = {
+                budget.reset()
+                pending = host.lifecycleScope.launch {
+                    val url = handleStop.reconnect(session)
+                    if (url != null) play(host, session, url) else showNoPlaceLeft(host, session)
+                }
+            },
+            onDismiss = { host.finish() },
+        )
+    }
+
+    private fun showUntrusted(host: PlayerActivity) {
+        host._videoPlayerManager?.pause()
+        if (host.isInPip()) return
+        dialog?.dismiss()
+        dialog = StreamUnavailableDialog.showBroadcastRefusal(
+            activity = host,
+            messageRes = R.string.stream_broadcast_untrusted,
+            onDismiss = { host.finish() },
+        )
     }
 
     private suspend fun retryOrAsk(host: PlayerActivity, session: BroadcastPlaybackSession) {
@@ -136,7 +256,9 @@ class PlayerBroadcastEndManager @Inject constructor(
 
     private fun play(host: PlayerActivity, session: BroadcastPlaybackSession, url: String) {
         dialog?.dismiss()
+        endedWhileInPip = null
         BroadcastPlaybackSessions.register(url, session.source)
+        rememberActiveSession(url, session)
         host.playVideo(url)
     }
 
@@ -146,8 +268,17 @@ class PlayerBroadcastEndManager @Inject constructor(
         removalWatch?.cancel()
         watchedId = null
         recordOutcome.recordPlayEnded(session.source.id)
-        host._videoPlayerManager?.pause()
-        if (host.isInPip()) return
+        // Release the player rather than merely pausing so no active loader or retry loop can outlive the end.
+        host._videoPlayerManager?.releasePlayer()
+        closeActiveBridge(session.broadcastId)
+        if (host.isInPip()) {
+            endedWhileInPip = session
+            return
+        }
+        showEndedDialog(host, session)
+    }
+
+    private fun showEndedDialog(host: PlayerActivity, session: BroadcastPlaybackSession) {
         dialog?.dismiss()
         dialog = StreamUnavailableDialog.showEnded(
             activity = host,
@@ -157,6 +288,17 @@ class PlayerBroadcastEndManager @Inject constructor(
             onRemove = { removeAndLeave(host, session) },
             onDismiss = { host.finish() },
         )
+    }
+
+    private fun rememberActiveSession(path: String, session: BroadcastPlaybackSession) {
+        currentPath = path
+        currentSourceId = session.source.id
+        currentBroadcastId = session.broadcastId
+    }
+
+    private fun closeActiveBridge(broadcastId: String? = currentBroadcastId) {
+        currentPath?.let(resolvePlayback::closeBridgeOf)
+        broadcastId?.let(resolvePlayback::closeBridgesForBroadcast)
     }
 
     private fun showUnavailable(host: PlayerActivity, session: BroadcastPlaybackSession) {

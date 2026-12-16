@@ -9,6 +9,8 @@ class ExchangeClipboardKeys(
     val self: E2eSelf,
     val recipients: List<E2eRecipient>,
     private val trust: (String, ByteArray) -> Boolean,
+    /** Display names of the other devices listed in the account directory, even when none can open a box yet. */
+    val otherDeviceNames: List<String> = emptyList(),
 ) {
     fun trusts(from: String, fromKey: ByteArray): Boolean = trust(from, fromKey)
 }

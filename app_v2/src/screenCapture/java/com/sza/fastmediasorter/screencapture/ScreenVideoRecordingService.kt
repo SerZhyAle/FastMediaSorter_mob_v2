@@ -287,7 +287,7 @@ class ScreenVideoRecordingService : Service() {
     // recovers to a "not saved" state with a correct-level log, so a broad catch here is intentional.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun saveRecording(tempFile: File) {
-        var savedName: String? = null
+        var savedCapture: com.sza.fastmediasorter.data.capture.LocalCaptureDestinationWriter.Saved? = null
         try {
             val settings = settingsRepository.get().getSettings().first()
             val selected = withContext(Dispatchers.IO) {
@@ -298,18 +298,19 @@ class ScreenVideoRecordingService : Service() {
                 ?.takeIf(CaptureDestinationPolicy::isUsableTarget)
                 ?.path
                 ?: CaptureDestinationPolicy.resolveScreenRecordingDestination(null).absolutePath
-            savedName = localCaptureDestinationWriter.get()
+            savedCapture = localCaptureDestinationWriter.get()
                 .writeCapture(tempFile, destinationPath, tempFile.name)
                 .getOrNull()
-                ?.displayName
         } catch (e: Exception) {
             Timber.e(e, "ScreenVideoRecordingService: save failed name=%s", tempFile.name)
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { tempFile.delete() }
         }
         withContext(Dispatchers.Main) {
-            if (savedName != null) {
-                toast(getString(R.string.screen_recording_saved, savedName))
+            val saved = savedCapture
+            if (saved != null) {
+                stateController.notifySaved(saved.location, saved.displayName)
+                toast(getString(R.string.screen_recording_saved, saved.displayName))
             } else {
                 toast(getString(R.string.screen_recording_error), Toast.LENGTH_LONG)
             }

@@ -68,6 +68,7 @@ data class DeviceExchangeEnvelope(
         const val TYPE_BROADCAST_STARTED = "broadcast-started"
         const val TYPE_BROADCAST_UPDATE = "broadcast-update"
         const val TYPE_BROADCAST_END = "broadcast-end"
+        const val TYPE_BROADCAST_KEYFRAME_HINT = "broadcast-keyframe-hint"
         const val TYPE_PAIRING_REQUEST = "pairing-request"
         const val TYPE_PAIRING_CODE = "pairing-code"
         const val TYPE_REVOKE = "revoke"
@@ -129,11 +130,33 @@ data class DeviceExchangeEnvelope(
         const val TYPE_TICKET_PROJECTS = "ticket-projects"
         const val TYPE_TICKET_OK = "ticket-ok"
 
+        // DEVICE-EXCHANGE 1.36 items HT-HZ: targeted sealed file delivery channel.
+        const val TYPE_FILE_PUT = "file-put"
+        const val TYPE_FILE_READY = "file-ready"
+        const val TYPE_FILE_STORED = "file-stored"
+        const val TYPE_FILE_ARRIVED = "file-arrived"
+        const val TYPE_FILE_STATUS = "file-status"
+        const val TYPE_FILE_LIST = "file-list"
+        const val TYPE_FILE_QUEUE = "file-queue"
+        const val TYPE_FILE_OUTGOING = "file-outgoing"
+        const val TYPE_FILE_OUTGOING_LIST = "file-outgoing-list"
+        const val TYPE_FILE_GET = "file-get"
+        const val TYPE_FILE_DATA = "file-data"
+        const val TYPE_FILE_ACK = "file-ack"
+        const val TYPE_FILE_CANCEL = "file-cancel"
+        const val TYPE_FILE_STATE = "file-state"
+        const val TYPE_FILE_STATES = "file-states"
+        const val TYPE_FILE_OK = "file-ok"
+
         const val KEY_GRANT_ID = "grantId"
         const val KEY_GUEST = "guest"
         const val KEY_KIND = "kind"
         const val KEY_PACKET_ID = "packetId"
         const val KEY_PACKET_IDS = "packetIds"
+        const val KEY_TRANSFER_ID = "transferId"
+        const val KEY_TARGET_DEVICE_ID = "targetDeviceId"
+        const val KEY_SOURCE_DEVICE_ID = "sourceDeviceId"
+        const val KEY_AT = "at"
         const val KEY_BOX = "box"
         const val KEY_STAGE = "stage"
         const val KEY_COUNT = "count"
@@ -142,6 +165,7 @@ data class DeviceExchangeEnvelope(
         const val KEY_SINCE = "since"
         const val KEY_SIZE = "size"
         const val KEY_STORED_AT = "storedAt"
+        const val KEY_KEYFRAME_HINT = "keyframeHint"
 
         const val REASON_BAD_CREDENTIALS = "bad-credentials"
         const val REASON_DEVICE_REVOKED = "device-revoked"
@@ -175,7 +199,8 @@ data class DeviceExchangeEnvelope(
             TYPE_ENROLL, TYPE_ENROLLED, TYPE_HELLO, TYPE_WELCOME, TYPE_REFUSED, TYPE_KEEPALIVE, TYPE_BYE,
             TYPE_LIST, TYPE_DIRECTORY, TYPE_SUBSCRIBE, TYPE_CHANGED, TYPE_PUBLISH, TYPE_PUBLISHED,
             TYPE_UNPUBLISH, TYPE_BROADCAST_START, TYPE_BROADCAST_STARTED, TYPE_BROADCAST_UPDATE,
-            TYPE_BROADCAST_END, TYPE_PAIRING_REQUEST, TYPE_PAIRING_CODE, TYPE_REVOKE, TYPE_CONNECT,
+            TYPE_BROADCAST_END, TYPE_BROADCAST_KEYFRAME_HINT, TYPE_PAIRING_REQUEST, TYPE_PAIRING_CODE,
+            TYPE_REVOKE, TYPE_CONNECT,
             TYPE_CONNECTED, TYPE_OPEN, TYPE_ATTACH, TYPE_UPLOAD, TYPE_UPLOAD_ACCEPTED, TYPE_CAST,
             TYPE_CAST_OFFER, TYPE_CAST_ANSWER, TYPE_CAST_RESULT, TYPE_CAST_STOP, TYPE_REGISTER,
             TYPE_PASSWORD_CHANGE, TYPE_PASSWORD_CHANGED, TYPE_ACCOUNT_DELETE, TYPE_ACCOUNT_DELETED,
@@ -187,6 +212,10 @@ data class DeviceExchangeEnvelope(
             TYPE_TICKET_LIST, TYPE_TICKET_QUEUE, TYPE_TICKET_GET, TYPE_TICKET_DATA,
             TYPE_TICKET_ACK, TYPE_TICKET_RESULT, TYPE_TICKET_STATE, TYPE_TICKET_STATES,
             TYPE_TICKET_PROJECTS_PUT, TYPE_TICKET_PROJECTS_GET, TYPE_TICKET_PROJECTS, TYPE_TICKET_OK,
+            TYPE_FILE_PUT, TYPE_FILE_READY, TYPE_FILE_STORED, TYPE_FILE_ARRIVED, TYPE_FILE_STATUS,
+            TYPE_FILE_LIST, TYPE_FILE_QUEUE, TYPE_FILE_OUTGOING, TYPE_FILE_OUTGOING_LIST,
+            TYPE_FILE_GET, TYPE_FILE_DATA, TYPE_FILE_ACK, TYPE_FILE_CANCEL,
+            TYPE_FILE_STATE, TYPE_FILE_STATES, TYPE_FILE_OK,
         )
 
         /** An envelope of [type] whose members [build] writes, in the order it writes them. */

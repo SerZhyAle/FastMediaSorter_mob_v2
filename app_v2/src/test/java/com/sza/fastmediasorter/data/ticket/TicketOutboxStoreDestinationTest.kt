@@ -1,10 +1,14 @@
 package com.sza.fastmediasorter.data.ticket
 
+import android.content.ContentResolver
 import android.content.Context
+import android.net.Uri
 import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketLimitException
+import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
@@ -29,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * S4806: the destination of a staged packet is read from `state.json` by an explicit key first and by the
@@ -43,6 +48,7 @@ class TicketOutboxStoreDestinationTest {
 
     private lateinit var filesDir: File
     private lateinit var cacheDir: File
+    private lateinit var contentResolver: ContentResolver
     private lateinit var store: TicketOutboxStore
 
     @Before
@@ -50,9 +56,11 @@ class TicketOutboxStoreDestinationTest {
         filesDir = temp.newFolder("files")
         cacheDir = temp.newFolder("cache")
         val context = mockk<Context>()
+        contentResolver = mockk<ContentResolver>()
         val identity = mockk<LocalDeviceIdentitySource>()
         every { context.filesDir } returns filesDir
         every { context.cacheDir } returns cacheDir
+        every { context.contentResolver } returns contentResolver
         coEvery { identity.current() } returns LocalDeviceIdentity("dev-id", "Pixel")
         store = TicketOutboxStore(context, identity)
     }
@@ -266,5 +274,217 @@ class TicketOutboxStoreDestinationTest {
         assertEquals(1, restored.attachments.size)
         assertEquals(TicketAttachmentRole.VOICE, restored.attachments.single().role)
         assertEquals("voice-note-1.m4a", restored.attachments.single().displayName)
+    }
+
+    @Test
+    fun `staging rejects more than 50 files counting text and leaves outbox empty`() = runTest {
+        val sample = temp.newFile("tiny.bin").apply { writeBytes(byteArrayOf(1)) }
+        val attachments = (1..TicketPacketManifest.MAX_FILES).map { index ->
+            TicketAttachmentSource(
+                uri = sample.toURI().toString(),
+                displayName = "file-$index.bin",
+                mimeType = "application/octet-stream",
+                role = TicketAttachmentRole.OTHER,
+                sizeBytes = 1L
+            )
+        }
+        val error = runCatching {
+            store.stage(
+                TicketDraft(
+                    text = "Text counts as one file",
+                    project = null,
+                    attachments = attachments,
+                    destination = TicketDestination.Drive,
+                    origin = TicketOrigin.TICKET
+                )
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TicketPacketLimitException.TooManyFiles)
+        val tooMany = error as TicketPacketLimitException.TooManyFiles
+        assertEquals(TicketPacketManifest.MAX_FILES + 1, tooMany.fileCount)
+        assertEquals(TicketPacketManifest.MAX_FILES, tooMany.maxFiles)
+        assertEquals(1, tooMany.excessFiles)
+        assertTrue(store.list().isEmpty())
+    }
+
+    @Test
+    fun `staging rejects a 205 MiB attachment before copying and reports 5 MB excess`() = runTest {
+        val oversized = TicketAttachmentSource(
+            uri = "content://provider/huge.mp4",
+            displayName = "huge.mp4",
+            mimeType = "video/mp4",
+            role = TicketAttachmentRole.OTHER,
+            sizeBytes = OVER_LIMIT_MIB * BYTES_PER_MIB
+        )
+        val error = runCatching {
+            store.stage(
+                TicketDraft(
+                    text = "",
+                    project = null,
+                    attachments = listOf(oversized),
+                    destination = TicketDestination.ExchangeDirect,
+                    origin = TicketOrigin.TICKET
+                )
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TicketPacketLimitException.TooLarge)
+        val tooLarge = error as TicketPacketLimitException.TooLarge
+        assertEquals(MAX_MIB, tooLarge.maxMb)
+        assertEquals(EXPECTED_EXCESS_MIB, tooLarge.excessMb)
+        assertTrue(store.list().isEmpty())
+    }
+
+    @Test
+    fun `staging rounds partial megabyte excess upward when text pushes a 205 MiB file over`() = runTest {
+        val oversized = TicketAttachmentSource(
+            uri = "content://provider/huge-with-text.mp4",
+            displayName = "huge-with-text.mp4",
+            mimeType = "video/mp4",
+            role = TicketAttachmentRole.OTHER,
+            sizeBytes = OVER_LIMIT_MIB * BYTES_PER_MIB
+        )
+        val error = runCatching {
+            store.stage(
+                TicketDraft(
+                    text = "A short note adds a few bytes",
+                    project = null,
+                    attachments = listOf(oversized),
+                    destination = TicketDestination.Drive,
+                    origin = TicketOrigin.TICKET
+                )
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TicketPacketLimitException.TooLarge)
+        val tooLarge = error as TicketPacketLimitException.TooLarge
+        assertEquals(EXPECTED_EXCESS_WITH_TEXT_MIB, tooLarge.excessMb)
+        assertTrue(store.list().isEmpty())
+    }
+
+    @Test
+    fun `staging rejects an oversized stream whose upfront size is unknown and cleans up partial folder`() = runTest {
+        val uriString = "content://provider/unknown-size.bin"
+        val uri = Uri.parse(uriString)
+        every { contentResolver.openAssetFileDescriptor(uri, "r") } returns null
+        every { contentResolver.openInputStream(uri) } returns ZeroInputStream(STREAM_OVER_LIMIT_MIB * BYTES_PER_MIB)
+
+        val error = runCatching {
+            store.stage(
+                TicketDraft(
+                    text = "",
+                    project = null,
+                    attachments = listOf(
+                        TicketAttachmentSource(
+                            uri = uriString,
+                            displayName = "unknown-size.bin",
+                            mimeType = "application/octet-stream",
+                            role = TicketAttachmentRole.OTHER
+                        )
+                    ),
+                    destination = TicketDestination.Folder(1L),
+                    origin = TicketOrigin.FEEDBACK
+                )
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TicketPacketLimitException.TooLarge)
+        assertTrue(store.list().isEmpty())
+        assertTrue(File(filesDir, TicketOutboxStore.ROOT_DIR).listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `readLastDestination returns null when absent and round-trips Drive ExchangeDirect and Folder`() {
+        assertNull(store.readLastDestination())
+
+        store.writeLastDestination(TicketDestination.ExchangeDirect)
+        assertEquals(TicketDestination.ExchangeDirect, store.readLastDestination())
+
+        store.writeLastDestination(TicketDestination.Folder(FOLDER_ID))
+        assertEquals(TicketDestination.Folder(FOLDER_ID), store.readLastDestination())
+
+        store.writeLastDestination(TicketDestination.Drive)
+        assertEquals(TicketDestination.Drive, store.readLastDestination())
+        assertTrue(store.list().isEmpty())
+    }
+
+    @Test
+    fun `exchangeAccountIdentity persists in state json and carries across restage`() = runTest {
+        val staged = store.stage(
+            TicketDraft(
+                text = "Direct note",
+                project = "fms-a",
+                attachments = emptyList(),
+                destination = TicketDestination.ExchangeDirect,
+                origin = TicketOrigin.TICKET,
+                exchangeAccountIdentity = ACCOUNT_ID,
+            )
+        )
+        assertEquals(ACCOUNT_ID, staged.entry.exchangeAccountIdentity)
+        val reloaded = store.list().single { it.entry.packetId == staged.manifest.packetId }
+        assertEquals(ACCOUNT_ID, reloaded.entry.exchangeAccountIdentity)
+
+        store.update(reloaded, reloaded.entry.copy(state = TicketOutboxState.FAILED, failure = "PacketNotFound"))
+        val resent = store.restage(staged.manifest.packetId, fallbackAccountIdentity = FALLBACK_ACCOUNT_ID)
+        assertEquals(ACCOUNT_ID, resent.entry.exchangeAccountIdentity)
+    }
+
+    @Test
+    fun `findMatchingActive matches active or processed notes and ignores failed ones`() = runTest {
+        val pic = temp.newFile("dup.png").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val attachment = TicketAttachmentSource(
+            uri = pic.toURI().toString(),
+            displayName = "dup.png",
+            mimeType = "image/png",
+            role = TicketAttachmentRole.SCREENSHOT,
+        )
+        val draft = TicketDraft(
+            text = "  Same body  ",
+            project = "fms-a",
+            attachments = listOf(attachment),
+            destination = TicketDestination.ExchangeDirect,
+            origin = TicketOrigin.TICKET,
+        )
+        val staged = store.stage(draft)
+        assertEquals(staged.manifest.packetId, store.findMatchingActive(draft)?.packetId)
+
+        val differentProject = draft.copy(project = "canon")
+        assertNull(store.findMatchingActive(differentProject))
+
+        store.update(staged, staged.entry.copy(state = TicketOutboxState.PROCESSED, tickets = listOf("fms-a:S0010")))
+        assertEquals(staged.manifest.packetId, store.findMatchingActive(draft)?.packetId)
+
+        val current = store.list().single { it.entry.packetId == staged.manifest.packetId }
+        store.update(current, current.entry.copy(state = TicketOutboxState.FAILED, failure = "PacketNotFound"))
+        assertNull(store.findMatchingActive(draft))
+    }
+
+    private class ZeroInputStream(private var remaining: Long) : InputStream() {
+        override fun read(): Int {
+            if (remaining <= 0L) return -1
+            remaining--
+            return 0
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (remaining <= 0L) return -1
+            val count = minOf(len.toLong(), remaining).toInt()
+            b.fill(0, off, off + count)
+            remaining -= count
+            return count
+        }
+    }
+
+    private companion object {
+        const val BYTES_PER_MIB = 1024L * 1024L
+        const val MAX_MIB = 200
+        const val OVER_LIMIT_MIB = 205L
+        const val STREAM_OVER_LIMIT_MIB = 201L
+        const val EXPECTED_EXCESS_MIB = 5
+        const val EXPECTED_EXCESS_WITH_TEXT_MIB = 6
+        const val FOLDER_ID = 42L
+        const val ACCOUNT_ID = "server-a:443/alice"
+        const val FALLBACK_ACCOUNT_ID = "server-b:443/bob"
     }
 }

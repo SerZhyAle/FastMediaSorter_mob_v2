@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.10 01:30</sub>
+<sub class="doc-stamp">26.12.15 10:54</sub>
 
 # Play publishing state
 
@@ -301,6 +301,8 @@ the [Play publishing procedure](../scripts/release/README.md#google-play-publish
 |------------|-------|-------------|------|---------------------------------------------|---------|
 | 2026-12-04 09:54 | `production` | 261204013 | not shown on the release page | - | no flag |
 | 2026-12-04 09:54 | `wear:production` | 261204018 | not shown on the release page | - | no flag |
+| 2026-12-11 20:00 | `production` | 261211123 | not shown on the release page | - | no flag |
+| 2026-12-11 20:00 | `wear:production` | 261211128 | not shown on the release page | - | no flag |
 
 Allowed verdicts: `no flag`, `real path` (with its ticket), `R8 merge only`, `not in mapping`. A flag seen once
 is cleared only by a row of a later upload that reads `no flag`. No row means the page was not read.
@@ -372,7 +374,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-12-11 (UTC), window 2026-11-12..2026-12-09 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-16 (UTC), window 2026-11-17..2026-12-14 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -384,7 +386,7 @@ the only writer of this block and the only script that reads that API.
 Google anomalies in the window: none.
 
 Top error issues by distinct users (7):
-- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 3 users, 12 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
+- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 3 users, 13 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -394,7 +396,7 @@ Top error issues by distinct users (7):
   - `at android.os.Looper.loop (Looper.java:288)`
   - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
   - `at java.lang.reflect.Method.invoke`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 3 users, 55 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 2 users, 45 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -434,16 +436,16 @@ Top error issues by distinct users (7):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
-- `APPLICATION_NOT_RESPONDING` com.sza.fastmediasorter.core.util.GmsAvailabilityProbe.evaluate at `Executing service com.sza.fastmediasorter/androidx.work.impl.background.systemjob.SystemJobService` - 1 users, 1 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/ade2a10382cade9f63b2d5810f0c364b/details)
+- `APPLICATION_NOT_RESPONDING` java.util.ArrayList.get at `Input dispatching timed out` - 1 users, 1 reports, last versionCode 261204013 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/9567461908dddbf85f5728ad510eca1d/details)
   - `"main" tid=1 Runnable`
-  - `#00  pc 0x00000000003716ed  /apex/com.android.art/lib/libart.so (art::DumpNativeStack(std::__1::basic_ostream<char, std::__1::char_traits<char> >&, int, BacktraceMap*, char const*, art::ArtMethod*, void*, bool)+76)`
-  - `#01  pc 0x000000000044745f  /apex/com.android.art/lib/libart.so (art::Thread::DumpStack(std::__1::basic_ostream<char, std::__1::char_traits<char> >&, bool, BacktraceMap*, bool) const+214)`
-  - `#02  pc 0x000000000045e89d  /apex/com.android.art/lib/libart.so (art::DumpCheckpoint::Run(art::Thread*)+640)`
-  - `#03  pc 0x0000000000447fdb  /apex/com.android.art/lib/libart.so (art::Thread::RunCheckpointFunction()+118)`
-  - `#04  pc 0x00000000004d70f7  /apex/com.android.art/lib/libart.so (art::JniMethodFastEndWithReference(_jobject*, unsigned int, art::Thread*)+90)`
-  - `at java.lang.Class.getPublicFieldRecursive (Native method)`
-  - `at java.lang.Class.getField (Class.java:1633)`
-  - `at android.os.Parcel.readParcelableCreator (Parcel.java:3419)`
+  - `at java.util.ArrayList.get (ArrayList.java:435)`
+  - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:215)`
+  - `at androidx.recyclerview.widget.OpReorderer.reorderOps (OpReorderer.java:33)`
+  - `at androidx.recyclerview.widget.AdapterHelper.preProcess (AdapterHelper.java:93)`
+  - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
+  - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
 - `CRASH` qb/115066909 0a177c1de5a73eab8fa56f9e1b073b2be652f2e6f0716c8331c21d42b37c3368 - com.att.iqi.lib.Metric$$ExternalSyntheticBUOutline0.m at `android.os.RemoteException` - 1 users, 2 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/e588f4ab06f5fc3a43a88e10cf4ab3f6/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.net.Uri$$ExternalSyntheticBUOutline0.m (D8$$SyntheticClass)`
@@ -770,7 +772,7 @@ app signing key is the one Play re-signs the served APKs with, shown on the Cons
 
 | Console app | Upload key SHA-256 | Source of the upload key | App signing key SHA-256 | Source class |
 |-------------|--------------------|--------------------------|-------------------------|--------------|
-| `com.sza.fastmediasorter` (phone and watch app) | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `keytool -list -v` of `.secrets/fastmediasorter.keystore`, alias `fastmediasorter`, exit 0 on 2026-11-15; equal to the pin in `scripts/release/expected-signing-fingerprint.txt` (`apksigner` of the release APKs, 2026-05-15) and to the Console's `Upload key` row, 2026-11-26 | `C3:56:11:48:FE:BA:01:8B:8D:8F:78:95:22:3A:A1:3F:8B:E8:88:E5:10:98:05:EF:07:01:1D:1D:62:B1:8E:7E` | `measured` 2026-11-26 - Console `App signing`, and `generatedapks.list` for 261112175, 261125022, 261125027 |
+| `com.sza.fastmediasorter` (phone and watch app) | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `keytool -list -v` of `$HOME/.sza/secrets/FastMediaSorter_mob_v2/fastmediasorter.keystore`, alias `fastmediasorter`, exit 0 on 2026-11-15; equal to the pin in `scripts/release/expected-signing-fingerprint.txt` (`apksigner` of the release APKs, 2026-05-15) and to the Console's `Upload key` row, 2026-11-26 | `C3:56:11:48:FE:BA:01:8B:8D:8F:78:95:22:3A:A1:3F:8B:E8:88:E5:10:98:05:EF:07:01:1D:1D:62:B1:8E:7E` | `measured` 2026-11-26 - Console `App signing`, and `generatedapks.list` for 261112175, 261125022, 261125027 |
 | `com.sza.fastmediasorter.watchface` | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `scripts/builders/build-watchface-release.ps1` refuses a bundle whose fingerprint differs from the same pin; equal to the Console's `Upload key` row, 2026-11-26 | `96:D4:B5:DF:22:DD:25:53:3D:28:D1:8D:2D:98:DD:B2:A6:26:3C:D5:21:DA:76:4F:73:42:C9:C7:EA:2E:5A:68` signs the served APKs of 261125027; the page's current pair is listed below | `measured` 2026-11-26 - `generatedapks.list` for 261125027 and Console `App signing` |
 
 - **Who holds the key.** Google manages the app signing key of both apps (Play App Signing; the page reads
@@ -793,6 +795,32 @@ app signing key is the one Play re-signs the served APKs with, shown on the Cons
 The release-readiness check "Signing fingerprint confirmation" (`docs/RELEASE_READINESS_STANDARD.md`)
 compares a release against this table. Rung 1 of `GOOGLE-PLAY` asks for more than these fingerprints
 (countries, internal-testing join link, batches, verdicts) and is not judged by this section.
+
+### Android developer verification
+
+Read in Play Console > Manage account > Android developer verification on 2026-12-14, after the last
+registration (FMSAND-1079). A package name counts for a key only while the pair is registered here.
+Each `Verified` row records one application-id and certificate pair as shown by that page.
+
+| Application id | State | Registered keys | Covers |
+|----------------|-------|-----------------|--------|
+| `com.sza.fastmediasorter` | Registered | release key and Play app signing key Verified; see per-pair records below | Play installs, GitHub APKs of standard, noLegal and VR, the watch app |
+| `com.sza.fastmediasorter.watchface` | Registered | release key and three other registered keys Verified; see per-pair record below | watch face from Play, and an APK of it signed with the release key |
+| `com.sza.fastmediasorter.photos` | Registered 2026-12-13 | release key | GitHub APK |
+| `com.sza.fastmediasorter.legacy` | Registered 2026-12-13 | release key | GitHub APK |
+| `com.sza.fastmediasorter.lite` | Registered 2026-12-13 | release key | GitHub APK |
+
+**Verified pairs for external APKs** (Play Console page read 2026-12-14; one
+application-id and signer-certificate pair per line):
+
+- `com.sza.fastmediasorter` | SHA-256 `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | Verified | Console read 2026-12-14
+- `com.sza.fastmediasorter.watchface` | SHA-256 `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | Verified | Console read 2026-12-14
+
+- Not registered, because nothing is distributed under them: `.fdroid`, `.debug`, `.staging`.
+- **A new application id.** Add the package name and the release key SHA-256 on the same console page. When
+  Google asks for proof of ownership, it shows a snippet: build any APK with that application id, put the
+  snippet into `assets/adi-registration.properties`, sign it with the release key and upload it there. The
+  proof APK is never distributed. `.photos` was accepted without one.
 
 ---
 

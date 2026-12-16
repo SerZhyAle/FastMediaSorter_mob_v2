@@ -403,6 +403,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             group = PermissionGroup.SYSTEM,
             optional = true,
             minSdk = 23,
+            buildGates = setOf("DECLARES_WRITE_SETTINGS"),
             grantKind = PermissionGrantKind.SYSTEM_SCREEN,
             rationaleRes = R.string.perm_rationale_write_settings,
         ),
@@ -416,6 +417,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             group = PermissionGroup.SYSTEM,
             optional = true,
             minSdk = 23,
+            buildGates = setOf("DECLARES_NOTIFICATION_POLICY"),
             grantKind = PermissionGrantKind.SYSTEM_SCREEN,
             rationaleRes = R.string.perm_rationale_access_notification_policy,
         ),
@@ -560,6 +562,8 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
         "DECLARES_OVERLAY_PERMISSION" to BuildConfig.DECLARES_OVERLAY_PERMISSION,
         "DECLARES_BATTERY_OPTIMIZATION" to BuildConfig.DECLARES_BATTERY_OPTIMIZATION,
         "DECLARES_MANAGE_MEDIA" to BuildConfig.DECLARES_MANAGE_MEDIA,
+        "DECLARES_WRITE_SETTINGS" to BuildConfig.DECLARES_WRITE_SETTINGS,
+        "DECLARES_NOTIFICATION_POLICY" to BuildConfig.DECLARES_NOTIFICATION_POLICY,
         "DECLARES_READ_CONTACTS" to BuildConfig.DECLARES_READ_CONTACTS,
     )
 

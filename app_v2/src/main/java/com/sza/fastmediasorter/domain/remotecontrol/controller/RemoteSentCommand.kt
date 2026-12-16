@@ -22,6 +22,12 @@ data class RemoteSentCommand(
 
         /** The controller's own reason when no answer came in time (REMOTE-CONTROL rule 13). */
         const val REASON_TIMEOUT = "timeout"
+
+        /** Controller-side reason tokens for closed-set `share add` proposal verdicts (no user path stored). */
+        const val REASON_PROPOSAL_QUEUED = "proposal-queued"
+        const val REASON_PROPOSAL_DUPLICATE = "proposal-duplicate"
+        const val REASON_PROPOSAL_ALREADY_SHARED = "proposal-already-shared"
+        const val REASON_PROPOSAL_FULL = "proposal-full"
     }
 }
 

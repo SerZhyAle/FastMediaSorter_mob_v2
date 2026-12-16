@@ -10,8 +10,13 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import com.sza.fastmediasorter.BuildConfig
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import com.sza.fastmediasorter.domain.player.BroadcastPasswordRequiredException
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
+import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
+import com.sza.fastmediasorter.domain.player.BroadcastRefusalException
+import java.io.IOException
 import java.io.OutputStream
 
 /**
@@ -82,8 +87,15 @@ private class RadioHttpDataSource(
         return try {
             delegate.open(effectiveSpec)
         } catch (e: HttpDataSource.InvalidResponseCodeException) {
-            if (e.responseCode != HTTP_UNAUTHORIZED) throw e
-            reopenWithBroadcastPair(effectiveSpec, e)
+            if (e.responseCode == HTTP_UNAUTHORIZED) {
+                reopenWithBroadcastPair(effectiveSpec, e)
+            } else {
+                throw broadcastRefusalOrOriginal(effectiveSpec.uri.toString(), e)
+            }
+        } catch (e: IOException) {
+            val refusal = BroadcastLoopbackRefusals.forUrl(effectiveSpec.uri.toString())
+            if (refusal != null) throw BroadcastRefusalException(refusal)
+            throw e
         }
     }
 
@@ -121,6 +133,20 @@ private class RadioHttpDataSource(
         }
     }
 
+    private fun broadcastRefusalOrOriginal(
+        url: String,
+        error: HttpDataSource.InvalidResponseCodeException,
+    ): IOException {
+        val refusal = BroadcastLoopbackRefusals.forUrl(url)
+            ?: when {
+                BroadcastPlaybackSessions.forUrl(url) == null -> null
+                error.responseCode == HTTP_SERVICE_UNAVAILABLE -> BroadcastRefusal.NO_PLACE_LEFT
+                error.responseCode == HTTP_GONE -> BroadcastRefusal.ENDED
+                else -> null
+            }
+        return refusal?.let(::BroadcastRefusalException) ?: error
+    }
+
     private fun basicAuthHeaderValue(userInfo: String): String {
         val separatorIndex = userInfo.indexOf(':')
         val user = if (separatorIndex >= 0) userInfo.substring(0, separatorIndex) else userInfo
@@ -133,6 +159,8 @@ private class RadioHttpDataSource(
     private companion object {
         const val HEADER_AUTHORIZATION = "Authorization"
         const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_GONE = 410
+        const val HTTP_SERVICE_UNAVAILABLE = 503
         const val HEADER_CHALLENGE = "WWW-Authenticate"
         const val METHOD_GET = "GET"
     }

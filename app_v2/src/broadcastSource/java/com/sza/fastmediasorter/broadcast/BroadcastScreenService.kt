@@ -201,7 +201,7 @@ class BroadcastScreenService : Service(), ConnectChecker, ClientListener {
         streamClient.forceIpType(IpType.IPv4)
         streamClient.setClientListener(this)
         // Set before the encoders start, so the tap sees the format that carries the SPS and PPS.
-        val tap = RelayTapRecordController(relayFeed, hasAudio = false)
+        val tap = RelayTapRecordController(relayFeed, hasAudio = false) { displayServer?.requestKeyFrame() }
         server.setRecordController(tap)
         relayTap = tap
         server.setMediaProjectionCallback(projectionCallback)
@@ -378,7 +378,7 @@ class BroadcastScreenService : Service(), ConnectChecker, ClientListener {
     // A fresh listener joins the live edge: the encoder carries keyframes on its schedule, and
     // requestKeyFrame is what turns the wait into one keyframe interval at most.
     override fun onClientConnected(client: ServerClient) {
-        displayServer?.requestKeyFrame()
+        relayFeed.requestKeyframe()
         publishListenerCount()
     }
 

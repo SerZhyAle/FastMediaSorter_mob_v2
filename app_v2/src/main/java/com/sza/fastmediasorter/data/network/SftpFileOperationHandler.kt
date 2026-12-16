@@ -4,6 +4,7 @@ import android.content.Context
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.network.SmbClient
+import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpDownloadExhaustedException
@@ -116,64 +117,72 @@ class SftpFileOperationHandler @Inject constructor(
             val pendingDeletePaths = mutableListOf<String>()
             val unreachableHosts = mutableMapOf<String, String>()
 
-            operation.sources.forEachIndexed { index, source ->
+            var stopBatchOnPinRefusal = false
+            val sourcesIter = operation.sources.iterator()
+            var index = 0
+            while (sourcesIter.hasNext() && !stopBatchOnPinRefusal) {
+                val source = sourcesIter.next()
+                val currentIndex = index++
                 val sourcePath = source.path
                 val fileName = extractFileName(sourcePath, source.name)
                 val destFilePath = if (destinationPath.endsWith("/")) "$destinationPath$fileName" else "$destinationPath/$fileName"
                 val blockedReason = unreachableReasonFor(unreachableHosts, destFilePath)
                 if (blockedReason != null) {
                     errors.add("Failed to upload $fileName to SFTP: $blockedReason")
-                    return@forEachIndexed
-                }
+                } else {
+                    Timber.d("SFTP executeMove: [${currentIndex + 1}/${operation.sources.size}] Moving $fileName")
 
-                Timber.d("SFTP executeMove: [${index + 1}/${operation.sources.size}] Moving $fileName")
+                    // 1. Upload via copyFile (which we should enable to handle SAF if not already)
+                    // Need to ensure sftpStrategy.copyFile handles SAF or we do it here manually via sftpClient
+                    // sftpStrategy uses SftpClient.uploadFile which takes InputStream.
+                    // We should check if sftpStrategy resolves SAF.
+                    // Assuming it might NOT, we should implement a helper here similar to Ftp.
 
-                // 1. Upload via copyFile (which we should enable to handle SAF if not already)
-                // Need to ensure sftpStrategy.copyFile handles SAF or we do it here manually via sftpClient
-                // sftpStrategy uses SftpClient.uploadFile which takes InputStream.
-                // We should check if sftpStrategy resolves SAF.
-                // Assuming it might NOT, we should implement a helper here similar to Ftp.
+                    val uploadResult = copyFile(sourcePath, destFilePath, true, progressCallback)
 
-                val uploadResult = copyFile(sourcePath, destFilePath, true, progressCallback)
+                    if (uploadResult.isSuccess) {
+                        val uploadedPath = uploadResult.getOrNull() ?: destFilePath
 
-                if (uploadResult.isSuccess) {
-                    val uploadedPath = uploadResult.getOrNull() ?: destFilePath
+                        // 2. Delete Source - may require permission on Android 11+
+                        val deleteSuccess = if (sourcePath.startsWith("content:/")) {
+                            deleteWithSaf(sourcePath)
+                        } else {
+                            try {
+                                deleteFile(sourcePath).isSuccess
+                            } catch (e: com.sza.fastmediasorter.domain.usecase.FileOperationUseCase.BatchDeletePermissionRequiredException) {
+                                // File is already uploaded! Collect for batch delete after all uploads.
+                                Timber.i("SFTP executeMove: File uploaded, permission needed for delete - $fileName")
+                                pendingDeletePaths.add(sourcePath)
+                                movedPaths.add(uploadedPath)
+                                successCount++
+                                true // Consider delete "pending" - will be done after batch permission grant
+                            }
+                        }
 
-                    // 2. Delete Source - may require permission on Android 11+
-                    val deleteSuccess = if (sourcePath.startsWith("content:/")) {
-                        deleteWithSaf(sourcePath)
-                    } else {
-                        try {
-                            deleteFile(sourcePath).isSuccess
-                        } catch (e: com.sza.fastmediasorter.domain.usecase.FileOperationUseCase.BatchDeletePermissionRequiredException) {
-                            // File is already uploaded! Collect for batch delete after all uploads.
-                            Timber.i("SFTP executeMove: File uploaded, permission needed for delete - $fileName")
-                            pendingDeletePaths.add(sourcePath)
+                        if (deleteSuccess && !pendingDeletePaths.contains(sourcePath)) {
                             movedPaths.add(uploadedPath)
                             successCount++
-                            true // Consider delete "pending" - will be done after batch permission grant
+                            Timber.i("SFTP executeMove: SUCCESS - moved $fileName")
+                        } else if (!pendingDeletePaths.contains(sourcePath)) {
+                            val error = "Uploaded $fileName but failed to delete source at $sourcePath"
+                            Timber.e("SFTP executeMove: FAILED - $error")
+                            errors.add(error)
+                            // Do NOT add to movedPaths or increment successCount
+                            // File was copied but not moved (source still exists)
                         }
-                    }
-
-                    if (deleteSuccess && !pendingDeletePaths.contains(sourcePath)) {
-                        movedPaths.add(uploadedPath)
-                        successCount++
-                        Timber.i("SFTP executeMove: SUCCESS - moved $fileName")
-                    } else if (!pendingDeletePaths.contains(sourcePath)) {
-                        val error = "Uploaded $fileName but failed to delete source at $sourcePath"
-                        Timber.e("SFTP executeMove: FAILED - $error")
+                    } else {
+                        val uploadError = uploadResult.exceptionOrNull()
+                        val pinRefused = PinRefusedFinder.find(uploadError)
+                        if (pinRefused != null) {
+                            firstThrowable = pinRefused
+                            stopBatchOnPinRefusal = true
+                        } else if (uploadError != null) {
+                            noteIfHostUnreachable(unreachableHosts, uploadError, destFilePath)
+                        }
+                        val error = "Failed to upload $fileName to SFTP: ${uploadError?.message}"
                         errors.add(error)
-                        // Do NOT add to movedPaths or increment successCount
-                        // File was copied but not moved (source still exists)
+                        if (firstThrowable == null) firstThrowable = uploadError
                     }
-                } else {
-                    val uploadError = uploadResult.exceptionOrNull()
-                    if (uploadError != null) {
-                        noteIfHostUnreachable(unreachableHosts, uploadError, destFilePath)
-                    }
-                    val error = "Failed to upload $fileName to SFTP: ${uploadError?.message}"
-                    errors.add(error)
-                    if (firstThrowable == null) firstThrowable = uploadError
                 }
             }
 
@@ -206,7 +215,12 @@ class SftpFileOperationHandler @Inject constructor(
             var firstThrowable: Throwable? = null
             val unreachableHosts = mutableMapOf<String, String>()
 
-            operation.sources.forEachIndexed { index, source ->
+            var stopBatchOnPinRefusal = false
+            val sourcesIter = operation.sources.iterator()
+            var index = 0
+            while (sourcesIter.hasNext() && !stopBatchOnPinRefusal) {
+                val source = sourcesIter.next()
+                val currentIndex = index++
                 val sftpPath = source.path
                 val fileName = extractFileName(sftpPath, source.name)
                 val ftpDestPath = if (destinationPath.endsWith("/")) "$destinationPath$fileName"
@@ -214,73 +228,94 @@ class SftpFileOperationHandler @Inject constructor(
                 val blockedReason = unreachableReasonFor(unreachableHosts, sftpPath, ftpDestPath)
                 if (blockedReason != null) {
                     errors.add("Failed to move $fileName: $blockedReason")
-                    return@forEachIndexed
-                }
+                } else {
+                    Timber.d(
+                        "SFTP executeMove: [${currentIndex + 1}/${operation.sources.size}] " +
+                            "Bridging move $fileName"
+                    )
 
-                Timber.d("SFTP executeMove: [${index + 1}/${operation.sources.size}] Bridging move $fileName")
+                    // Create temp file for bridging
+                    val tempFile = File(context.cacheDir, "bridge_${System.currentTimeMillis()}_$fileName")
 
-                // Create temp file for bridging
-                val tempFile = File(context.cacheDir, "bridge_${System.currentTimeMillis()}_$fileName")
+                    try {
+                        // 1. Download from SFTP to temp
+                        Timber.d("SFTP executeMove: Downloading from SFTP to temp: ${tempFile.absolutePath}")
+                        val downloadResult = sftpStrategy.copyFile(
+                            sftpPath,
+                            tempFile.absolutePath,
+                            true,
+                            progressCallback
+                        )
 
-                try {
-                    // 1. Download from SFTP to temp
-                    Timber.d("SFTP executeMove: Downloading from SFTP to temp: ${tempFile.absolutePath}")
-                    val downloadResult = sftpStrategy.copyFile(sftpPath, tempFile.absolutePath, true, progressCallback)
+                        if (downloadResult.isSuccess) {
+                            // 2. Upload temp to FTP
+                            Timber.d("SFTP executeMove: Uploading from temp to FTP: $ftpDestPath")
+                            val uploadResult = ftpStrategy.copyFile(
+                                tempFile.absolutePath,
+                                ftpDestPath,
+                                true,
+                                progressCallback
+                            )
 
-                    if (downloadResult.isSuccess) {
-                        // 2. Upload temp to FTP
-                        Timber.d("SFTP executeMove: Uploading from temp to FTP: $ftpDestPath")
-                        val uploadResult = ftpStrategy.copyFile(tempFile.absolutePath, ftpDestPath, true, progressCallback)
+                            if (uploadResult.isSuccess) {
+                                // 3. Delete SFTP source
+                                Timber.d("SFTP executeMove: Deleting SFTP source: $sftpPath")
+                                val deleteResult = sftpStrategy.deleteFile(sftpPath)
 
-                        if (uploadResult.isSuccess) {
-                            // 3. Delete SFTP source
-                            Timber.d("SFTP executeMove: Deleting SFTP source: $sftpPath")
-                            val deleteResult = sftpStrategy.deleteFile(sftpPath)
-
-                            if (deleteResult.isSuccess) {
-                                movedPaths.add(ftpDestPath)
-                                successCount++
-                                Timber.i("SFTP executeMove: SUCCESS - bridged move of $fileName to FTP")
+                                if (deleteResult.isSuccess) {
+                                    movedPaths.add(ftpDestPath)
+                                    successCount++
+                                    Timber.i("SFTP executeMove: SUCCESS - bridged move of $fileName to FTP")
+                                } else {
+                                    // Classify the SFTP delete failure so the user sees the right message.
+                                    // copyCompleted=true: the file exists at FTP destination.
+                                    val deleteEx = deleteResult.exceptionOrNull() ?: Exception("Delete source failed")
+                                    val failure = SftpOperationFailure.fromThrowable(deleteEx, operationKind = "move", copyCompleted = true)
+                                    val spec = SftpOperationMessageResolver.resolve(failure)
+                                    Timber.e("SFTP executeMove: move-copy-ok-delete-failed operation=move category=${failure.category} statusCode=${failure.statusCode} copyCompleted=true")
+                                    errors.add(context.getString(spec.messageResId))
+                                }
                             } else {
-                                // Classify the SFTP delete failure so the user sees the right message.
-                                // copyCompleted=true: the file exists at FTP destination.
-                                val deleteEx = deleteResult.exceptionOrNull() ?: Exception("Delete source failed")
-                                val failure = SftpOperationFailure.fromThrowable(deleteEx, operationKind = "move", copyCompleted = true)
-                                val spec = SftpOperationMessageResolver.resolve(failure)
-                                Timber.e("SFTP executeMove: move-copy-ok-delete-failed operation=move category=${failure.category} statusCode=${failure.statusCode} copyCompleted=true")
-                                errors.add(context.getString(spec.messageResId))
+                                val uploadError = uploadResult.exceptionOrNull()
+                                if (uploadError != null) {
+                                    noteIfHostUnreachable(unreachableHosts, uploadError, ftpDestPath)
+                                }
+                                val error = "Failed to upload $fileName to FTP: ${uploadError?.message}"
+                                Timber.e("SFTP executeMove: $error")
+                                errors.add(error)
+                                if (firstThrowable == null) firstThrowable = uploadError
                             }
                         } else {
-                            val uploadError = uploadResult.exceptionOrNull()
-                            if (uploadError != null) {
-                                noteIfHostUnreachable(unreachableHosts, uploadError, ftpDestPath)
+                            val downloadError = downloadResult.exceptionOrNull()
+                            val pinRefused = PinRefusedFinder.find(downloadError)
+                            if (pinRefused != null) {
+                                firstThrowable = pinRefused
+                                stopBatchOnPinRefusal = true
+                            } else if (downloadError != null) {
+                                noteIfHostUnreachable(unreachableHosts, downloadError, sftpPath)
                             }
-                            val error = "Failed to upload $fileName to FTP: ${uploadError?.message}"
+                            val error = "Failed to download $fileName from SFTP: ${downloadError?.message}"
                             Timber.e("SFTP executeMove: $error")
                             errors.add(error)
-                            if (firstThrowable == null) firstThrowable = uploadError
+                            if (firstThrowable == null) firstThrowable = downloadError
                         }
-                    } else {
-                        val downloadError = downloadResult.exceptionOrNull()
-                        if (downloadError != null) {
-                            noteIfHostUnreachable(unreachableHosts, downloadError, sftpPath)
+                    } catch (e: Exception) {
+                        e.rethrowIfCancellation()
+                        val pinRefused = PinRefusedFinder.find(e)
+                        if (pinRefused != null) {
+                            firstThrowable = pinRefused
+                            stopBatchOnPinRefusal = true
                         }
-                        val error = "Failed to download $fileName from SFTP: ${downloadError?.message}"
-                        Timber.e("SFTP executeMove: $error")
+                        val error = "Exception during bridged move of $fileName: ${e.message}"
+                        Timber.e(e, "SFTP executeMove: $error")
                         errors.add(error)
-                        if (firstThrowable == null) firstThrowable = downloadError
-                    }
-                } catch (e: Exception) {
-                    e.rethrowIfCancellation()
-                    val error = "Exception during bridged move of $fileName: ${e.message}"
-                    Timber.e(e, "SFTP executeMove: $error")
-                    errors.add(error)
-                    if (firstThrowable == null) firstThrowable = e
-                } finally {
-                    // Cleanup temp file
-                    if (tempFile.exists()) {
-                        tempFile.delete()
-                        Timber.d("SFTP executeMove: Cleaned up temp file")
+                        if (firstThrowable == null) firstThrowable = e
+                    } finally {
+                        // Cleanup temp file
+                        if (tempFile.exists()) {
+                            tempFile.delete()
+                            Timber.d("SFTP executeMove: Cleaned up temp file")
+                        }
                     }
                 }
             }
@@ -331,6 +366,7 @@ class SftpFileOperationHandler @Inject constructor(
 
                          if (downloadResult.isFailure) {
                              val cause = downloadResult.exceptionOrNull()
+                             PinRefusedFinder.find(cause)?.let { return Result.failure(it) }
                              val host = runCatching {
                                  java.net.URI(sourcePath).host ?: sourcePath
                              }.getOrElse { sourcePath }

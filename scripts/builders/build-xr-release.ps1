@@ -54,6 +54,7 @@ if ([string]::IsNullOrWhiteSpace($VersionName) -ne ($VersionCode -le 0)) {
 }
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 Enter-BuildLockOrExit -Reason 'build-xr-release.ps1' -Domain Build.Phone
 try {
@@ -125,7 +126,7 @@ try {
     }
     $destName = 'FastMediaSorter_xr_release.aab'
     $destPath = Join-Path $downloadsDir $destName
-    Copy-Item -LiteralPath $bundles[0].FullName -Destination $destPath -Force
+    Copy-FileDoItem -Source $bundles[0].FullName -Destination $destPath -Replace -Permanent
     Write-Host "AAB copied to $destPath" -ForegroundColor Green
 
     $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'

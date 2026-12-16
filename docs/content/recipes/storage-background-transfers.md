@@ -106,7 +106,7 @@ steps:
     id: cloud-sign-in
     title: When the cloud asks you to sign in again
     text: |
-      Cloud services end a sign-in from time to time. If that happens during a copy or move, the app shows **Authentication Required** - "Cloud authentication required. Please go to Resources and sign in to this Cloud resource." Tap **Sign In** to sign in to that provider right there, then start the transfer again. In the background the notification says "Sign in required - Open Fast Media Sorter & Organizer to sign in and continue".
+      Cloud services end a sign-in from time to time. If that happens during a copy or move, the app shows **Authentication Required** - "Cloud authentication required. Please go to Resources and sign in to this Cloud resource." Tap **Sign In** to sign in to that provider right there, then start the transfer again. The same **Authentication Required** window opens when you open a cloud resource whose sign-in has ended: "To access "test", you need to sign in with your OneDrive account." Tap **Sign In Now** to sign in. In the background the notification says "Sign in required - Open Fast Media Sorter & Organizer to sign in and continue".
     image_bookmark:
       shot_id: storage.background-transfers-cloud-sign-in
       device_profile: phone
@@ -152,6 +152,6 @@ next_recipes:
     description: The other direction - send files from the app to others.
 ---
 
-<sub class="doc-stamp">26.12.03 05:59</sub>
+<sub class="doc-stamp">26.12.15 18:56</sub>
 
 What happens while a big copy or move runs in the background - the notification, the thin progress line at the bottom of every screen, files shared into the app, unreachable servers, expired cloud sign-ins, and new files saved on the phone when their destination is out of reach.

@@ -116,7 +116,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.10.10 14:45</div>
+<div class="doc-stamp">26.12.16 15:21</div>
     <a class="doc-skip-link" href="#main-content">Перейти к содержимому</a>
 
     <!-- Header Chrome -->
@@ -436,6 +436,7 @@ layout: null
                     <div class="doc-step-body">
                         <p>В списке ресурсов нажмите <strong>Добавить</strong>, затем <strong>Облачное хранилище</strong> и выберите <strong>Dropbox</strong> на экране выбора облачного провайдера. Откроется окно авторизации Dropbox: подтвердите вход, после чего приложение покажет статус «Вход выполнен: » с вашим аккаунтом. Следом откроется диалог выбора папки Dropbox, где вы сможете указать нужный каталог.</p>
                         <p>Каждая добавленная папка становится отдельным <span class="doc-link-term" data-term="resource">ресурсом</span> в списке ресурсов. Если нажать <strong>Dropbox</strong> повторно, когда вход уже выполнен, появится диалог с кнопками <strong>Выбрать папку</strong> (для добавления еще одного каталога) и <strong>Выйти</strong> (для завершения сеанса); кнопка <strong>Отмена</strong> просто закрывает окно.</p>
+                        <p>Аккаунты Dropbox различаются по внутреннему идентификатору Dropbox, а не по e-mail, поэтому два аккаунта или рабочих пространства с одним адресом не смешиваются, а при выборе аккаунта для командного указано название команды. Добавленные раньше папки открываются без повторного входа.</p>
                     </div>
                 </div>
 
@@ -448,14 +449,11 @@ layout: null
                     <div class="doc-step-body">
                         <p>Нажмите <strong>Добавить</strong>, выберите <strong>Облачное хранилище</strong> и нажмите <strong>OneDrive</strong>. Откроется окно входа Microsoft: подтвердите авторизацию, и приложение отобразит статус «Вход выполнен: » с вашей учетной записью. Нажмите <strong>Выбрать папку</strong> и укажите нужный каталог OneDrive - он появится в списке ресурсов как полноценный ресурс, точно так же, как папки Dropbox или Google Диска.</p>
                         <p>При повторном нажатии на <strong>OneDrive</strong> откроется аналогичный диалог: <strong>Выбрать папку</strong> для добавления каталога или <strong>Выйти</strong> для отключения аккаунта.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.cloud-onedrive-select-folder"
-                             data-device-profile="phone"
-                             data-screen-state="onedrive-select-folder-picker"
-                             data-alt="Экран выбора папки OneDrive с деревом каталогов подключенной учетной записи и выделенной папкой"
-                             data-caption="Выбор папки OneDrive для добавления в приложение."
-                             data-title="Скриншот: Выбор папки OneDrive"
-                             data-desc="Добавление ресурса, Облачное хранилище, выбран и авторизован OneDrive, открыт экран выбора папки с деревом каталогов."></div>
+                        <p>Можно держать несколько аккаунтов OneDrive одновременно: выход из одного не затрагивает остальные.</p>
+                        <figure class="doc-figure" data-shot-id="network.cloud-onedrive-select-folder">
+                            <img src="../assets/images/network/cloud-onedrive-select-folder.png" alt="Экран выбора папки OneDrive с деревом каталогов подключенной учетной записи и выделенной папкой" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Выбор папки OneDrive для добавления в приложение.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -467,14 +465,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Если закрыть окно авторизации до завершения входа, приложение покажет понятное сообщение: «Авторизация в Dropbox отменена» или «Авторизация в OneDrive отменена» - ничего лишнего добавлено не будет, и вы сможете попробовать снова. При сбое авторизации выдается прямое сообщение «Сбой авторизации в Dropbox» или «Сбой авторизации в OneDrive», а если ранее добавленная папка перестает отвечать, приложение указывает ресурс по имени: «Сбой подключения: » с точной причиной.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="network.cloud-dropbox-onedrive-sign-in-problems"
-                             data-device-profile="phone"
-                             data-screen-state="network-cloud-dropbox-onedrive-sign-in-problems"
-                             data-alt="Экран Fast Media Sorter & Organizer: Что сообщает приложение при неполадках со входом"
-                             data-caption="Что сообщает приложение при неполадках со входом."
-                             data-title="Скриншот: Что сообщает приложение при неполадках со входом"
-                             data-desc="Интерфейс приложения для шага: Что сообщает приложение при неполадках со входом (phone)."></div>
+                        <figure class="doc-figure" data-shot-id="network.cloud-dropbox-onedrive-sign-in-problems">
+                            <img src="../assets/images/network/cloud-dropbox-onedrive-sign-in-problems.png" alt="Экран Fast Media Sorter & Organizer: Что сообщает приложение при неполадках со входом" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Что сообщает приложение при неполадках со входом.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -490,6 +484,7 @@ layout: null
                         <li><strong>Ищете Google Диск?</strong> Интеграции с Диском посвящен отдельный рецепт с описанием резервного копирования настроек и передачи файлов между устройствами: <a href="cloud-google-drive-ru.html" class="doc-link">Интеграция с Google Диском</a>.</li>
                         <li><strong>Общие принципы работы с сетью и облаками</strong> подробно разобраны в руководстве <a href="../storage/network-and-cloud-sources-ru.html" class="doc-link">Добавление сетевых папок и облачных хранилищ</a>.</li>
                         <li><strong>Нужен общий «ящик» для всех своих устройств?</strong> <a href="../../docs/media-exchange-portal/clouds-ru.html" class="doc-link">Портал обмена медиа</a> показывает, как Google Drive, Dropbox и OneDrive соотносятся с другими способами переносить медиа между устройствами.</li>
+                        <li><strong>Несколько аккаунтов одного облака?</strong> Каждая папка остаётся за тем аккаунтом, из которого её добавили: просмотр, копирование, перемещение, удаление, миниатюры и воспроизведение идут через него, а если он вышел, приложение просит войти именно в него и не подставляет другой.</li>
                     </ul>
                 </div>
 

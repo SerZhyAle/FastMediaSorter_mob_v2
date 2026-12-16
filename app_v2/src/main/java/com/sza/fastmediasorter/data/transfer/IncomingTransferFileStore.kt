@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.transfer
 import android.content.Context
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.transfer.DrivePacketNames
+import com.sza.fastmediasorter.domain.port.IncomingBatchResult
 import com.sza.fastmediasorter.domain.port.IncomingFileResult
 import com.sza.fastmediasorter.domain.port.IncomingTransferFileSink
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,6 +58,48 @@ class IncomingTransferFileStore @Inject constructor(
             val file = File(path)
             if (file.parentFile?.canonicalPath == directory.canonicalPath && !file.delete()) {
                 Timber.w("IncomingTransferFileStore: could not discard %s", file.name)
+            }
+        }
+    }
+
+    override suspend fun createStagingFile(prefix: String): File = withContext(Dispatchers.IO) {
+        val partialDir = File(directory, PARTIAL_DIRECTORY).apply { mkdirs() }
+        sweepStalePartials(partialDir)
+        File.createTempFile(prefix, PART_SUFFIX, partialDir)
+    }
+
+    override suspend fun placeStagedBatch(stagedFiles: List<Pair<File, String>>): IncomingBatchResult =
+        withContext(Dispatchers.IO) {
+            if (stagedFiles.isEmpty() || stagedFiles.any { (file, name) ->
+                    !file.isFile || !isSafeExchangeBaseName(name)
+                }
+            ) {
+                deleteAllStaged(stagedFiles)
+                IncomingBatchResult.Rejected("invalid staged batch")
+            } else {
+                renameStagedBatch(stagedFiles)
+            }
+        }
+
+    private fun renameStagedBatch(stagedFiles: List<Pair<File, String>>): IncomingBatchResult {
+        directory.mkdirs()
+        val placed = mutableListOf<File>()
+        for ((staged, name) in stagedFiles) {
+            val target = freeName(directory, fileSystemSafe(name))
+            if (!staged.renameTo(target)) {
+                placed.forEach { file -> if (!file.delete()) Timber.w("Failed to rollback %s", file.name) }
+                deleteAllStaged(stagedFiles)
+                return IncomingBatchResult.Rejected("could not place the file")
+            }
+            placed += target
+        }
+        return IncomingBatchResult.Placed(placed.map { it.absolutePath })
+    }
+
+    private fun deleteAllStaged(stagedFiles: List<Pair<File, String>>) {
+        stagedFiles.forEach { (file, _) ->
+            if (file.exists() && !file.delete()) {
+                Timber.w("IncomingTransferFileStore: staged file left behind")
             }
         }
     }
@@ -123,9 +166,18 @@ class IncomingTransferFileStore @Inject constructor(
     internal companion object {
         const val INCOMING_DIRECTORY = "incoming"
         private const val PARTIAL_DIRECTORY = ".partial"
+        private const val PART_SUFFIX = ".part"
+        private const val MAX_NAME_UTF8_BYTES = 255
         private const val COPY_BUFFER_BYTES = 64 * 1024
         private val STALE_PARTIAL_MS = TimeUnit.DAYS.toMillis(1)
         private val refusedCharacters = Regex("[\\u0000-\\u001f/\\\\:*?\"<>|]")
+
+        fun isSafeExchangeBaseName(name: String): Boolean =
+            name.isNotEmpty() &&
+                name != "." &&
+                name != ".." &&
+                name.toByteArray(Charsets.UTF_8).size <= MAX_NAME_UTF8_BYTES &&
+                name.none { it == '/' || it == '\\' || it.isISOControl() }
 
         fun fileSystemSafe(name: String): String = name.replace(refusedCharacters, "_")
 

@@ -15,6 +15,8 @@ internal data class StreamVideoFailure(
     val isRtsp: Boolean,
     /** A protected broadcast refused the pair: asking again with the same pair cannot change the answer. */
     val isPasswordRefusal: Boolean = false,
+    /** A broadcast proxy or relay gave a final refusal (viewer cap, untrusted leaf/cert, ended): never retry. */
+    val isFinalBroadcastRefusal: Boolean = false,
 )
 
 /**
@@ -76,8 +78,8 @@ internal class StreamVideoRetryPolicy(
      */
     fun onFailure(failure: StreamVideoFailure): StreamVideoRetryDecision {
         // RTSP reports a refused answer as a plain IO error, which the class below would retry; the dialog that
-        // asks for the password must open at once, not after the whole backoff ladder (S4258).
-        if (failure.isPasswordRefusal) return StreamVideoRetryDecision.Surface
+        // asks for the password or explains a final broadcast refusal must open at once (S4258, FMSAND-5637).
+        if (failure.isPasswordRefusal || failure.isFinalBroadcastRefusal) return StreamVideoRetryDecision.Surface
         return when (failure.failureClass) {
             StreamFailureClass.BEHIND_LIVE_WINDOW -> decideBehindLive(failure.isRtsp)
             // The status the classifier read out of the cause chain is the evidence this branch

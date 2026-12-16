@@ -39,6 +39,9 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     UNANSWERED("unanswered", Kind.LOCAL, ExchangeCheckStep.OPERATOR),
     TLS_FAILED("tls-failed", Kind.LOCAL, ExchangeCheckStep.DEVICE_CLOCK),
     CERTIFICATE_CHANGED("certificate-changed", Kind.LOCAL, ExchangeCheckStep.CERTIFICATE),
+
+    /** 1.34 item HQ: a first-contact connection string's `fp` does not match the server's leaf. */
+    CERTIFICATE_NOT_NAMED("certificate-not-named", Kind.LOCAL, ExchangeCheckStep.INVITATION),
     EMPTY_CREDENTIAL("empty-credential", Kind.LOCAL, null),
     SERVER_OFFLINE("server-offline", Kind.STATE, ExchangeCheckStep.PC_ASLEEP),
     RESOURCE_LOCKED("resource-locked", Kind.STATE, null),
@@ -88,6 +91,14 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     COMMAND_EXPIRED("expired", Kind.COMMAND, null),
     COMMAND_TIMEOUT("timeout", Kind.COMMAND, null),
 
+    /** 1.36 item HY: why a file transfer did not start or could not be stored, reached through [ofFile] only. */
+    NO_RECEIVER_FILE("no-receiver", Kind.FILE, null),
+    LIMIT_REACHED_FILE("limit-reached", Kind.FILE, null),
+    CAPACITY_FILE("capacity", Kind.FILE, null),
+
+    /** 1.34 item HQ: the account directory lists no other device yet. */
+    NO_OTHER_DEVICE("no-other-device", Kind.STATE, null),
+
     /** This device's secret store refused the token it was given; not a table row. */
     TOKEN_NOT_STORED("token-not-stored", Kind.PRODUCT, null);
 
@@ -96,7 +107,7 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
      * result. [BINDING] is a row a binding document of the contract adds to item CZ (`WEB-BINDING.md`), not the
      * README table.
      */
-    enum class Kind { WIRE, CAST, COMMAND, LOCAL, STATE, RESULT, PRODUCT, BINDING }
+    enum class Kind { WIRE, CAST, COMMAND, FILE, LOCAL, STATE, RESULT, PRODUCT, BINDING }
 
     /** A failure with no reason of its own on the wire is walked along the ladder (item CY), not shown at once. */
     val walked: Boolean get() = code in WALKED_CODES
@@ -115,6 +126,11 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
             SETTINGS_APP_ID_MISMATCH,
             SETTINGS_VERSION_INCOMPATIBLE,
         )
+        private val FILE_ROWS = setOf(
+            NO_RECEIVER_FILE,
+            LIMIT_REACHED_FILE,
+            CAPACITY_FILE,
+        )
 
         /**
          * The row for a `refused.reason`. [oneTimeCode] picks the "login or one-time code" text of
@@ -132,9 +148,14 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
             REASON_TOKEN_NOT_STORED -> TOKEN_NOT_STORED
             REASON_BAD_CREDENTIALS -> badCredentials(oneTimeCode, adminSignIn)
             REASON_LIMIT_REACHED -> if (clipboardSend) LIMIT_REACHED_CLIPBOARD else LIMIT_REACHED
-            else -> entries.firstOrNull { it.kind in REFUSAL_KINDS && it.code == reason && it !in SETTINGS_ROWS }
-                ?: REFUSED
+            else -> entries.firstOrNull {
+                it.kind in REFUSAL_KINDS && it.code == reason && it !in SETTINGS_ROWS && it !in FILE_ROWS
+            } ?: REFUSED
         }
+
+        /** The row for a refusal of a file transfer frame (1.36 item HY); any other reason reads as [ofWire]. */
+        fun ofFile(reason: String): ExchangeMessage =
+            FILE_ROWS.firstOrNull { it.code == reason } ?: ofWire(reason)
 
         /** The row for a reason of a command request (1.18 item GE); any other reason is the generic refusal. */
         fun ofCommand(reason: String?): ExchangeMessage =

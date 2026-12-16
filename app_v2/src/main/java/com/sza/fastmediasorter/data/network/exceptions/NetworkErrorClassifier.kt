@@ -223,6 +223,12 @@ object NetworkErrorClassifier {
                     usedFallback = false
                 )
 
+            throwable.messageContains("invalid sftp path", "invalid ftp path", "invalid smb path") ->
+                ClassificationResult(
+                    NetworkInvalidResourceException(throwable.message ?: "Invalid resource path", throwable),
+                    usedFallback = false
+                )
+
             throwable.messageContains("unsupported", "not implemented") ->
                 ClassificationResult(
                     NetworkUnsupportedOperationException(throwable.message ?: "Unsupported operation", throwable),
@@ -287,6 +293,7 @@ object NetworkErrorClassifier {
         causeChain(throwable).firstNotNullOfOrNull { link -> sshVerdict(link, throwable) }
 
     private fun sshVerdict(link: Throwable, original: Throwable): NetworkException? = when {
+        link is NetworkPinRefusedException -> link
         link is HostKeyMismatchException ->
             // S4037: the typed pool exception carries both canonical fingerprints - keep them on
             // the classified verdict so an error surface can offer the re-pin confirmation.
@@ -300,7 +307,13 @@ object NetworkErrorClassifier {
             // Message-only verdict: no typed fingerprints exist, so the fields stay null and the
             // error surface keeps the static safe message (never a half-informed dialog).
             NetworkHostKeyChangedException("Server host key changed: ${link.message}", original)
-        link is JSchException && link.messageContains("auth fail", "auth cancel", "userauth") ->
+        link is JSchException && link.messageContains(
+            "auth fail",
+            "auth cancel",
+            "userauth",
+            "authentication fail",
+            "too many authentication"
+        ) ->
             NetworkAuthRejectedException("SFTP auth failed: ${link.message}", original)
         else -> null
     }
@@ -311,10 +324,13 @@ object NetworkErrorClassifier {
         val link = causeChain(throwable).firstOrNull {
             it is ExchangeTunnelUnavailableException || it is SftpPeerUnreachableFromHereException
         } ?: return null
-        val reason = if (link is ExchangeTunnelUnavailableException) {
-            NetworkPeerUnreachableException.Reason.TUNNEL_NOT_REGISTERED
-        } else {
-            NetworkPeerUnreachableException.Reason.UNREACHABLE_FROM_THIS_NETWORK
+        val reason = when {
+            link is ExchangeTunnelUnavailableException ->
+                NetworkPeerUnreachableException.Reason.TUNNEL_NOT_REGISTERED
+            link is SftpPeerUnreachableFromHereException && link.viaExchange ->
+                NetworkPeerUnreachableException.Reason.ONLINE_EXCHANGE_UNREACHABLE
+            else ->
+                NetworkPeerUnreachableException.Reason.UNREACHABLE_FROM_THIS_NETWORK
         }
         return NetworkPeerUnreachableException(reason, "Peer unreachable: ${link.message}", throwable)
     }

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.transfer.strategy
 import android.content.Context
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
+import com.sza.fastmediasorter.data.remote.sftp.SftpConnectionPool
 import com.sza.fastmediasorter.data.remote.sftp.SftpEndpointResolver
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
@@ -405,6 +406,10 @@ class SftpOperationStrategy @Inject constructor(
 
             val connectionInfo = getConnectionInfo(sourceInfo)
             val statResult = sftpClient.stat(connectionInfo, sourceInfo.remotePath)
+            val statFailure = statResult.exceptionOrNull()
+            if (statFailure != null && SftpConnectionPool.stopsReconnect(statFailure)) {
+                return Result.failure(statFailure)
+            }
             val fileSize = statResult.getOrNull()?.size ?: 0L
 
             // S0231: route writes through LocalDestinationWriter - handles MediaStore IS_PENDING
@@ -718,8 +723,13 @@ class SftpOperationStrategy @Inject constructor(
                 return@withContext Result.failure(IllegalArgumentException("Path is not a directory: $path"))
             }
 
-            // Get child count (immediate children only)
-            val listResult = sftpClient.listFiles(connectionInfo, pathInfo.remotePath, recursive = false)
+            // Get child count (immediate children only, including subdirectories)
+            val listResult = sftpClient.listFiles(
+                connectionInfo,
+                pathInfo.remotePath,
+                recursive = false,
+                includeDirectories = true,
+            )
             val childCount = listResult.getOrNull()?.size ?: 0
 
             Result.success(

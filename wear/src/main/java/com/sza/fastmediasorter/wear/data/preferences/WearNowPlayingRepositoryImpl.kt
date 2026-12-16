@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sza.fastmediasorter.wear.domain.model.WearNowPlaying
+import com.sza.fastmediasorter.wear.domain.model.WearNowPlayingFileTarget
+import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +38,11 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
         val SUBTITLE = stringPreferencesKey("subtitle")
         val IS_PLAYING = booleanPreferencesKey("is_playing")
         val UPDATED_AT = longPreferencesKey("updated_at")
+        val STREAM_URL = stringPreferencesKey("stream_url")
+        val FILE_URI = stringPreferencesKey("file_uri")
+        val FILE_NAME = stringPreferencesKey("file_name")
+        val FILE_MIME_TYPE = stringPreferencesKey("file_mime_type")
+        val FILE_SOURCE_ID = stringPreferencesKey("file_source_id")
     }
 
     override val nowPlaying: Flow<WearNowPlaying> = context.nowPlayingDataStore.data.map { prefs ->
@@ -43,16 +50,36 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
         if (title.isBlank()) {
             WearNowPlaying.EMPTY
         } else {
+            val fileUri = prefs[PreferencesKeys.FILE_URI]?.takeIf { it.isNotBlank() }
+            val fileName = prefs[PreferencesKeys.FILE_NAME]?.takeIf { it.isNotBlank() }
+            val fileMimeType = prefs[PreferencesKeys.FILE_MIME_TYPE]?.takeIf { it.isNotBlank() }
+            val fileTarget = if (fileUri != null && fileName != null && fileMimeType != null) {
+                WearNowPlayingFileTarget(
+                    uri = fileUri,
+                    name = fileName,
+                    mimeType = fileMimeType,
+                    sourceId = prefs[PreferencesKeys.FILE_SOURCE_ID]?.takeIf { it.isNotBlank() }
+                )
+            } else {
+                null
+            }
             WearNowPlaying(
                 title = title,
                 subtitle = prefs[PreferencesKeys.SUBTITLE],
                 isPlaying = prefs[PreferencesKeys.IS_PLAYING] ?: false,
-                updatedAtEpochMs = prefs[PreferencesKeys.UPDATED_AT] ?: 0L
+                updatedAtEpochMs = prefs[PreferencesKeys.UPDATED_AT] ?: 0L,
+                streamUrl = prefs[PreferencesKeys.STREAM_URL]?.takeIf { it.isNotBlank() },
+                fileTarget = fileTarget
             )
         }
     }
 
-    override suspend fun setNowPlaying(title: String, subtitle: String?) {
+    override suspend fun setNowPlaying(
+        title: String,
+        subtitle: String?,
+        streamUrl: String?,
+        fileTarget: WearNowPlayingFileTarget?
+    ) {
         context.nowPlayingDataStore.edit { prefs ->
             prefs[PreferencesKeys.TITLE] = title
             if (subtitle != null) {
@@ -60,9 +87,38 @@ class WearNowPlayingRepositoryImpl @Inject constructor(
             } else {
                 prefs.remove(PreferencesKeys.SUBTITLE)
             }
+            val normalizedStreamUrl = streamUrl?.takeIf { it.isNotBlank() }?.let(::normalizeWearStreamUrl)
+            val validFileTarget = fileTarget?.takeIf {
+                it.uri.isNotBlank() && it.name.isNotBlank() && it.mimeType.isNotBlank()
+            }
+            if (normalizedStreamUrl != null) {
+                prefs[PreferencesKeys.STREAM_URL] = normalizedStreamUrl
+                clearFileTargetKeys(prefs)
+            } else if (validFileTarget != null) {
+                prefs.remove(PreferencesKeys.STREAM_URL)
+                prefs[PreferencesKeys.FILE_URI] = validFileTarget.uri
+                prefs[PreferencesKeys.FILE_NAME] = validFileTarget.name
+                prefs[PreferencesKeys.FILE_MIME_TYPE] = validFileTarget.mimeType
+                val sourceId = validFileTarget.sourceId?.takeIf { it.isNotBlank() }
+                if (sourceId != null) {
+                    prefs[PreferencesKeys.FILE_SOURCE_ID] = sourceId
+                } else {
+                    prefs.remove(PreferencesKeys.FILE_SOURCE_ID)
+                }
+            } else {
+                prefs.remove(PreferencesKeys.STREAM_URL)
+                clearFileTargetKeys(prefs)
+            }
             prefs[PreferencesKeys.IS_PLAYING] = true
             prefs[PreferencesKeys.UPDATED_AT] = System.currentTimeMillis()
         }
+    }
+
+    private fun clearFileTargetKeys(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        prefs.remove(PreferencesKeys.FILE_URI)
+        prefs.remove(PreferencesKeys.FILE_NAME)
+        prefs.remove(PreferencesKeys.FILE_MIME_TYPE)
+        prefs.remove(PreferencesKeys.FILE_SOURCE_ID)
     }
 
     override suspend fun setPlaying(isPlaying: Boolean) {

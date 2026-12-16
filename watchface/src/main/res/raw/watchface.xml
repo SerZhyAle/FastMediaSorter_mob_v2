@@ -614,6 +614,19 @@
             </Condition>
         </Group>
 
+        <!-- ========== brand emblem (S5562) ==========
+             Product mark between the top pair of slots (64x64 on 480x480), always on in the default
+             interactive state, hidden in ambient and in photo-backdrop mode (PRODUCT-IDENTITY 0.13
+             section 14). Kept identical in structure across derived watch faces so PORT-LEDGER carries
+             only the product-specific brand_emblem drawable. -->
+        <Group name="brand_emblem" x="208" y="35" width="64" height="64" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <PartImage x="0" y="0" width="64" height="64">
+                <Transform target="alpha" value="((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) >= 768) ? 0 : 255" />
+                <Image resource="brand_emblem" />
+            </PartImage>
+        </Group>
+
         <!-- ========== time and date ========== -->
         <!-- The group stops at y=302 and the bottom slot arc starts at y=304; the top slots end at
              y=110, two pixels above the group's top edge at 112. Those two-pixel gaps are

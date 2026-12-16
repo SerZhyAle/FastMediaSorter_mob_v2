@@ -11,8 +11,11 @@ import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.screencapture.ScreenRecordingStateController
 import com.sza.fastmediasorter.core.screencapture.ScreenVideoRecordingController
+import com.sza.fastmediasorter.domain.model.ClipMediaKind
+import com.sza.fastmediasorter.domain.model.ClipTrimSource
 import com.sza.fastmediasorter.domain.model.PermissionTask
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
+import com.sza.fastmediasorter.ui.trim.ClipTrimActivity
 import com.sza.fastmediasorter.util.RecordingElapsedTimer
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 
@@ -48,6 +51,9 @@ class MainScreenRecordingManager(
         }
         lifecycleOwner.collectOnLifecycle(stateController.isPaused) { paused ->
             if (indicatorShown) applyPausedState(paused)
+        }
+        lifecycleOwner.collectOnLifecycle(stateController.lastSaved) { saved ->
+            showSavedBanner(saved)
         }
         lifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
@@ -126,6 +132,26 @@ class MainScreenRecordingManager(
             pauseCd = activity.getString(R.string.recording_pause),
             resumeCd = activity.getString(R.string.recording_resume),
         )
+    }
+
+    private fun showSavedBanner(saved: ScreenRecordingStateController.SavedScreenRecording) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        val message = activity.getString(R.string.screen_recording_saved, saved.displayName)
+        Snackbar.make(activity.window.decorView.rootView, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.clip_trim_action_short) {
+                activity.startActivity(
+                    ClipTrimActivity.createIntent(
+                        context = activity,
+                        source = ClipTrimSource(
+                            sourcePath = saved.path,
+                            displayName = saved.displayName,
+                            mediaKind = ClipMediaKind.VIDEO,
+                            canTrashOriginal = true,
+                        ),
+                    )
+                )
+            }
+            .show()
     }
 
     // S1436: one message used to name the microphone and notifications together, so a denial never said

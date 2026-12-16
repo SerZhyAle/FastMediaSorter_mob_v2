@@ -368,6 +368,32 @@ class PlayerCommandPanelCallbackImpl(
         activity.saveCurrentFrame()
     }
 
+    override fun onTrimClipClicked() {
+        val state = viewModel.state.value
+        val file = state.currentFile ?: return
+        val kind = if (file.type == MediaType.AUDIO) {
+            com.sza.fastmediasorter.domain.model.ClipMediaKind.AUDIO
+        } else {
+            com.sza.fastmediasorter.domain.model.ClipMediaKind.VIDEO
+        }
+        val canTrash = state.allowDelete && state.resource?.isReadOnly != true && !state.isLiveVideoStream
+        activity._videoPlayerManager?.pause()
+        activity.startActivity(
+            com.sza.fastmediasorter.ui.trim.ClipTrimActivity.createIntent(
+                context = activity,
+                source = com.sza.fastmediasorter.domain.model.ClipTrimSource(
+                    sourcePath = file.path,
+                    displayName = file.name,
+                    mediaKind = kind,
+                    fileSize = file.size,
+                    isLiveStream = state.isLiveVideoStream,
+                    resourceId = state.resource?.id,
+                    canTrashOriginal = canTrash,
+                ),
+            )
+        )
+    }
+
     override fun onBlackScreenClicked() {
         activity.blackScreenOverlayManager.show()
     }
@@ -410,6 +436,10 @@ class PlayerCommandPanelCallbackImpl(
     override fun onRotateContentCounter90Clicked() {
         viewModel.rotateSessionCounter90()
         activity.applyContentRotation(viewModel.state.value.sessionRotationAngle)
+    }
+
+    override fun onCompareWithNextClicked() {
+        activity.launchCompareWithNext()
     }
 
     // Builds a content:// URI for a local file via FileProvider; returns null for network paths

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.ui.apps.tourist
 
 import android.Manifest
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,10 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,11 +32,15 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
+import com.sza.fastmediasorter.wear.domain.tourist.WearSaveSpotResult
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
 import com.sza.fastmediasorter.wear.domain.tourist.isOffered
+import com.sza.fastmediasorter.wear.ui.common.LocalWearDateTimeFormatter
+import com.sza.fastmediasorter.wear.ui.common.LocalWearUnitSystem
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
 import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
@@ -50,43 +58,26 @@ fun TouristScreen(
     onLaunchSos: () -> Unit,
     onLaunchStopwatch: () -> Unit,
     onLaunchCounter: () -> Unit,
+    onOpenSpots: () -> Unit,
     viewModel: TouristViewModel = hiltViewModel(),
     listState: ScalingLazyListState = rememberWearListState(positionKey = WearRoutes.TOURIST),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val telemetry = state.telemetry
-    val coroutineScope = rememberCoroutineScope()
+    val saveSpot = rememberSaveSpotAction(viewModel)
+    var showResetDialog by remember { mutableStateOf(false) }
+    var showRecentHikesDialog by remember { mutableStateOf(false) }
 
-    val permissionsState = rememberMultiplePermissionsState(
-        permissions = listOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        ),
-        onPermissionsResult = {
-            viewModel.refreshPermissionState()
-        },
+    TouristResetEventEffects(
+        viewModel = viewModel,
+        onShowResetConfirm = { showResetDialog = true },
     )
 
-    // Asking for both permissions while only the approximate one is held raises the system "change to
-    // precise?" dialog on every entry. Either grant is accepted, so the entry prompt is for no grant at all.
-    // The telemetry flag is not read here: it is false until the first telemetry frame, so it would not
-    // tell a missing grant from a frame that has not arrived.
-    val hasAnyLocationGrant = permissionsState.revokedPermissions.size < permissionsState.permissions.size
-
-    LaunchedEffect(Unit) {
-        if (!hasAnyLocationGrant) {
-            permissionsState.launchMultiplePermissionRequest()
-        }
-    }
-
-    // The telemetry source binds its location listeners when it is subscribed, so a permission granted
-    // afterwards only takes effect once the source is re-subscribed.
-    LaunchedEffect(permissionsState.permissions.map { it.status }) {
-        viewModel.refreshPermissionState()
-    }
+    val permissionsState = rememberTouristLocationPermissions(viewModel)
 
     // A watch without the sensor drops the metric entirely rather than showing a dash or a zero.
     val secondaryMetrics = remember(
+        state.visibleMetrics,
         telemetry.focusedMetric,
         telemetry.hasBodyTemperatureSensor,
         telemetry.hasPressureSensor,
@@ -94,22 +85,12 @@ fun TouristScreen(
         telemetry.hasLevelSensor,
         telemetry.hasLightSensor,
         telemetry.hasMagneticSensor,
+        telemetry.weather,
     ) {
-        TouristMetricType.entries.filter { it != telemetry.focusedMetric && it.isOffered(telemetry) }
+        state.visibleMetrics.filter { it != telemetry.focusedMetric && it.isOffered(telemetry) }
     }
 
-    val promoteMetric: (TouristMetricType) -> Unit = { metricType ->
-        viewModel.selectMetric(metricType)
-        // Without the jump the list stays where it was and nothing shows that the main panel changed.
-        // The snap after the animation is not a duplicate: promoting a metric moves a tile out of the
-        // wrapping cloud and re-measures every row under it, so the animation that started against the
-        // old layout ends short of the title (measured on Galaxy Watch 7, 2026-09-17 - the title and the
-        // permission button stayed above the viewport). The snap re-reads the settled layout.
-        coroutineScope.launch {
-            listState.animateScrollToItem(0)
-            listState.scrollToItem(0)
-        }
-    }
+    val promoteMetric = rememberPromoteMetricAction(viewModel = viewModel, listState = listState)
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (state.isAthleteMode) {
@@ -129,13 +110,16 @@ fun TouristScreen(
                 listState = listState,
                 onRequestLocationPermission = { permissionsState.launchMultiplePermissionRequest() },
                 onSelectMetric = promoteMetric,
-                onResetTrip = { viewModel.resetTrip() },
+                onResetTrip = { viewModel.requestResetTrip() },
                 onResetSteps = { viewModel.resetSteps() },
+                onOpenRecentHikes = { showRecentHikesDialog = true },
                 onToggleAthleteMode = { viewModel.toggleAthleteMode() },
                 onLockScreen = { viewModel.setScreenLocked(true) },
                 onLaunchSos = onLaunchSos,
                 onLaunchStopwatch = onLaunchStopwatch,
                 onLaunchCounter = onLaunchCounter,
+                onSaveSpot = saveSpot,
+                onOpenSpots = onOpenSpots,
                 counterValue = state.counterValue,
             )
         }
@@ -145,6 +129,127 @@ fun TouristScreen(
                 onUnlock = { viewModel.setScreenLocked(false) },
             )
         }
+        TouristHikeDialogs(
+            state = state,
+            showResetDialog = showResetDialog,
+            showRecentHikesDialog = showRecentHikesDialog,
+            onDismissReset = { showResetDialog = false },
+            onDismissRecent = { showRecentHikesDialog = false },
+            onSaveAndReset = { title -> viewModel.saveAndResetTrip(title) },
+            onResetWithoutSaving = { viewModel.resetTrip() },
+        )
+    }
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun rememberTouristLocationPermissions(viewModel: TouristViewModel): MultiplePermissionsState {
+    val permissionsState = rememberMultiplePermissionsState(
+        permissions = listOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ),
+        onPermissionsResult = {
+            viewModel.refreshPermissionState()
+        },
+    )
+    val hasAnyLocationGrant = permissionsState.revokedPermissions.size < permissionsState.permissions.size
+    LaunchedEffect(Unit) {
+        if (!hasAnyLocationGrant) {
+            permissionsState.launchMultiplePermissionRequest()
+        }
+    }
+    LaunchedEffect(permissionsState.permissions.map { it.status }) {
+        viewModel.refreshPermissionState()
+    }
+    return permissionsState
+}
+
+@Composable
+private fun rememberPromoteMetricAction(
+    viewModel: TouristViewModel,
+    listState: ScalingLazyListState,
+): (TouristMetricType) -> Unit {
+    val coroutineScope = rememberCoroutineScope()
+    return { metricType ->
+        viewModel.selectMetric(metricType)
+        // Without the jump the list stays where it was and nothing shows that the main panel changed.
+        // The snap after the animation is not a duplicate: promoting a metric moves a tile out of the
+        // wrapping cloud and re-measures every row under it, so the animation that started against the
+        // old layout ends short of the title (measured on Galaxy Watch 7, 2026-09-17 - the title and the
+        // permission button stayed above the viewport). The snap re-reads the settled layout.
+        coroutineScope.launch {
+            listState.animateScrollToItem(0)
+            listState.scrollToItem(0)
+        }
+    }
+}
+
+@Composable
+private fun TouristResetEventEffects(
+    viewModel: TouristViewModel,
+    onShowResetConfirm: () -> Unit,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.tripResetEvents.collect { event ->
+            when (event) {
+                WearTripResetEvent.Empty -> Toast.makeText(
+                    context,
+                    R.string.wear_tourist_hike_trip_empty,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                WearTripResetEvent.ConfirmReset -> onShowResetConfirm()
+                WearTripResetEvent.Saved -> Toast.makeText(
+                    context,
+                    R.string.wear_tourist_hike_saved,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                WearTripResetEvent.SaveFailed -> Toast.makeText(
+                    context,
+                    R.string.wear_tourist_hike_save_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun TouristHikeDialogs(
+    state: TouristUiState,
+    showResetDialog: Boolean,
+    showRecentHikesDialog: Boolean,
+    onDismissReset: () -> Unit,
+    onDismissRecent: () -> Unit,
+    onSaveAndReset: (String) -> Unit,
+    onResetWithoutSaving: () -> Unit,
+) {
+    if (state.isScreenLocked) return
+    val context = LocalContext.current
+    val dateFormatter = LocalWearDateTimeFormatter.current
+    val unitSystem = LocalWearUnitSystem.current
+    if (showResetDialog) {
+        TouristTripResetDialog(
+            onSaveAndReset = {
+                onDismissReset()
+                val date = dateFormatter.formatDate(System.currentTimeMillis(), unitSystem)
+                onSaveAndReset(context.getString(R.string.wear_tourist_hike_default_title, date))
+            },
+            onResetWithoutSaving = {
+                onDismissReset()
+                onResetWithoutSaving()
+            },
+            onDismiss = onDismissReset,
+        )
+    }
+    if (showRecentHikesDialog) {
+        TouristRecentHikesDialog(
+            hikes = state.recentHikes,
+            isMetric = state.isMetricSystem,
+            onDismiss = onDismissRecent,
+        )
     }
 }
 
@@ -161,11 +266,14 @@ private fun TouristDashboardContent(
     onSelectMetric: (TouristMetricType) -> Unit,
     onResetTrip: () -> Unit,
     onResetSteps: () -> Unit,
+    onOpenRecentHikes: () -> Unit,
     onToggleAthleteMode: () -> Unit,
     onLockScreen: () -> Unit,
     onLaunchSos: () -> Unit,
     onLaunchStopwatch: () -> Unit,
     onLaunchCounter: () -> Unit,
+    onSaveSpot: () -> Unit,
+    onOpenSpots: () -> Unit,
     counterValue: Long,
 ) {
     WearScreenScaffold(
@@ -207,6 +315,7 @@ private fun TouristDashboardContent(
                     isMetric = isMetricSystem,
                     isScreenLocked = isScreenLocked,
                     onLockScreen = onLockScreen,
+                    onOpenSpots = onOpenSpots,
                     modifier = Modifier.padding(horizontal = TILE_SPACING),
                 )
             }
@@ -218,10 +327,12 @@ private fun TouristDashboardContent(
                     TouristActionsRow(
                         onResetTrip = onResetTrip,
                         onResetSteps = onResetSteps,
+                        onOpenRecentHikes = onOpenRecentHikes,
                         onToggleAthleteMode = onToggleAthleteMode,
                         onLaunchSos = {
                             onLaunchSos()
                         },
+                        onSaveSpot = onSaveSpot,
                         modifier = Modifier.padding(vertical = TILE_SPACING),
                     )
                 }
@@ -240,6 +351,33 @@ private fun TouristDashboardContent(
             }
         }
     }
+}
+
+/**
+ * FMSAND-5665: shows each save outcome as a short toast and returns the Save spot action. The watch asks
+ * for no typing, so a spot is named after the time it was saved.
+ */
+@Composable
+private fun rememberSaveSpotAction(viewModel: TouristViewModel): () -> Unit {
+    val context = LocalContext.current
+    val timeFormatter = LocalWearDateTimeFormatter.current
+    val unitSystem = LocalWearUnitSystem.current
+    LaunchedEffect(viewModel) {
+        viewModel.spotEvents.collect { result ->
+            Toast.makeText(context, spotResultTextRes(result), Toast.LENGTH_SHORT).show()
+        }
+    }
+    return {
+        val time = timeFormatter.formatTime(System.currentTimeMillis(), unitSystem)
+        viewModel.saveSpot(context.getString(R.string.wear_tourist_spot_label_time, time))
+    }
+}
+
+private fun spotResultTextRes(result: WearSaveSpotResult): Int = when (result) {
+    is WearSaveSpotResult.Saved -> R.string.wear_tourist_spot_saved
+    WearSaveSpotResult.NoFix -> R.string.wear_tourist_spot_no_fix
+    WearSaveSpotResult.ApproximateOnly -> R.string.wear_tourist_spot_approximate
+    WearSaveSpotResult.Full -> R.string.wear_tourist_spot_full
 }
 
 /** S4186: the wrapping cloud of secondary metric tiles, closed by the program-launch tiles. */

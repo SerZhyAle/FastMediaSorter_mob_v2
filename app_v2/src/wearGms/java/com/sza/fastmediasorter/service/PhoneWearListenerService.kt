@@ -95,6 +95,8 @@ class PhoneWearListenerService : WearableListenerService() {
 
     @Inject lateinit var wearLogReportReceiver: WearLogReportReceiver
 
+    @Inject lateinit var wearTicketSubmitReceiver: WearTicketSubmitReceiver
+
     @Inject lateinit var wearSystemInfoReportReceiver: WearSystemInfoReportReceiver
 
     @Inject lateinit var wearClipboardTextReceiver: WearClipboardTextReceiver
@@ -133,6 +135,10 @@ class PhoneWearListenerService : WearableListenerService() {
 
     @Inject lateinit var wearTouristHealthReceiver: WearTouristHealthReceiver
 
+    @Inject lateinit var wearTouristSpotsReceiver: WearTouristSpotsReceiver
+
+    @Inject lateinit var wearTouristHikeReceiver: WearTouristHikeReceiver
+
     @Inject lateinit var wearTouristWeatherRequestHandler: WearTouristWeatherRequestHandler
 
     @Inject lateinit var wearWatchBatteryReceiver: WearWatchBatteryReceiver
@@ -152,7 +158,6 @@ class PhoneWearListenerService : WearableListenerService() {
     // The Data Layer only binds this service (WearableListenerService handles no start command), so a
     // start carries no work whatever action it names - but a foreground start must still be answered.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Timber.d("S5460: start command received, action=${intent?.action}")
         WearListenerStartGuard.answerAndStop(this, startId)
         return START_NOT_STICKY
     }
@@ -278,6 +283,14 @@ class PhoneWearListenerService : WearableListenerService() {
      */
     @Suppress("TooGenericExceptionCaught")
     override fun onChannelOpened(channel: ChannelClient.Channel) {
+        if (channel.path.startsWith(WearDataLayerPaths.WATCH_TICKET_SUBMIT)) {
+            wearTicketSubmitReceiver.handleChannel(
+                applicationScope,
+                Wearable.getChannelClient(applicationContext),
+                channel
+            )
+            return
+        }
         if (!channel.path.startsWith(WearDataLayerPaths.FILE_TRANSFER)) {
             return
         }
@@ -438,7 +451,14 @@ class PhoneWearListenerService : WearableListenerService() {
             WearDataLayerPaths.TOURIST_WEATHER_REQUEST -> applicationScope.launch {
                 wearTouristWeatherRequestHandler.handle(payloadBytes)
             }
+            WearDataLayerPaths.TOURIST_SPOTS_FROM_WATCH -> applicationScope.launch {
+                wearTouristSpotsReceiver.handle(payloadBytes)
+            }
             WearDataLayerPaths.WATCH_BATTERY -> wearWatchBatteryReceiver.handle(payloadBytes)
+            // FMSAND-5666: one item per watch hike, so the path carries the hike id after the prefix.
+            else -> if (event.dataItem.uri.path?.startsWith(WearDataLayerPaths.TOURIST_HIKE_PREFIX) == true) {
+                applicationScope.launch { wearTouristHikeReceiver.handle(payloadBytes) }
+            }
         }
     }
 

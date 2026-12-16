@@ -67,7 +67,15 @@ if ($bad -gt 0) { exit 2 }
 $stale = 0
 $written = 0
 # Derived from the site root so a test site carries its own registry and the real one is never touched.
-$registryPath = Join-Path $SiteRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+$registryRel = 'dev/DOCUMENT_REGISTRY.jsonl'
+$registryPath = Join-Path $SiteRoot $registryRel
+if (-not (Test-Path -LiteralPath $registryPath)) {
+    $legacyPath = Join-Path $SiteRoot 'docs/DOCUMENT_REGISTRY.jsonl'
+    if (Test-Path -LiteralPath $legacyPath) {
+        $registryRel = 'docs/DOCUMENT_REGISTRY.jsonl'
+        $registryPath = $legacyPath
+    }
+}
 $registryText = if (Test-Path -LiteralPath $registryPath) { [IO.File]::ReadAllText($registryPath) } else { $null }
 $registrySynced = if ($null -ne $registryText) {
     Get-RegistryWithDerivedExclusions -RegistryText $registryText -Records $records -HelpPagePaths (Get-HelpPagePaths -SiteRoot $SiteRoot)
@@ -96,12 +104,12 @@ foreach ($record in $records) {
 }
 
 if ($Check -and $null -ne $registryText -and $registrySynced -cne $registryText) {
-    Write-Host '  [OUTDATED] docs/DOCUMENT_REGISTRY.jsonl: derived sitemap_exclude rows differ from the manifest or the help pages' -ForegroundColor Yellow
+    Write-Host "  [OUTDATED] ${registryRel}: derived sitemap_exclude rows differ from the manifest or the help pages" -ForegroundColor Yellow
     $stale++
 }
 if (-not $Check -and $null -ne $registryText -and $registrySynced -cne $registryText) {
     [IO.File]::WriteAllText($registryPath, $registrySynced, [Text.UTF8Encoding]::new($false))
-    Write-Host '  [SYNCED]   docs/DOCUMENT_REGISTRY.jsonl derived sitemap_exclude rows'
+    Write-Host "  [SYNCED]   $registryRel derived sitemap_exclude rows"
 }
 
 if ($Check) {
@@ -111,7 +119,7 @@ if ($Check) {
     }
     # DOC-INTERNAL-QUALITY item AA.3: an absent local registry is never a pass.
     if ($null -eq $registryText) {
-        Write-Host "generate-site-redirects: COULD NOT VERIFY - docs/DOCUMENT_REGISTRY.jsonl is missing ($($records.Count) forwarder(s) current)" -ForegroundColor Yellow
+        Write-Host "generate-site-redirects: COULD NOT VERIFY - $registryRel is missing ($($records.Count) forwarder(s) current)" -ForegroundColor Yellow
         exit 2
     }
     Write-Host "generate-site-redirects: PASS ($($records.Count) forwarder(s) current)" -ForegroundColor Green

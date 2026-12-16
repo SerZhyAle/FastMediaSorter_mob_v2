@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.ScanFilter
 import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
+import com.sza.fastmediasorter.domain.usecase.VerifyCloudAccountAuthUseCase
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
@@ -33,7 +34,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.LazyThreadSafetyMode
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -54,9 +54,7 @@ class BrowseResourceLoadManager(
     private val context: Context,
     private val updateResourceUseCase: UpdateResourceUseCase,
     private val cachedFileListRepository: CachedFileListRepository,
-    private val googleDriveClient: Lazy<com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient>,
-    private val dropboxClient: Lazy<com.sza.fastmediasorter.data.cloud.DropboxClient>,
-    private val oneDriveClient: Lazy<com.sza.fastmediasorter.data.cloud.OneDriveRestClient>,
+    private val verifyCloudAccountAuthUseCase: Lazy<VerifyCloudAccountAuthUseCase>,
     private val favoritesUseCase: FavoritesUseCase,
     private val audioMetadataLoader: com.sza.fastmediasorter.core.util.AudioMetadataLoader,
     private val cleanupOrphanedTempFilesUseCase: CleanupOrphanedTempFilesUseCase,
@@ -99,9 +97,6 @@ class BrowseResourceLoadManager(
 ) {
     private var currentScanJob: Job? = null
     private var tempCleanupJob: Job? = null
-    private val resolvedGoogleDriveClient by lazy(LazyThreadSafetyMode.NONE) { googleDriveClient.get() }
-    private val resolvedDropboxClient by lazy(LazyThreadSafetyMode.NONE) { dropboxClient.get() }
-    private val resolvedOneDriveClient by lazy(LazyThreadSafetyMode.NONE) { oneDriveClient.get() }
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -215,7 +210,11 @@ class BrowseResourceLoadManager(
                     filter = it.filter ?: restoredFilter,
                     isSubfolderMode = initialSubfolderMode,
                     currentPath = null,
-                    pathStack = emptyList()
+                    pathStack = emptyList(),
+                    currentFolderName = null,
+                    folderNameStack = emptyList(),
+                    filteredOutCount = 0,
+                    typeGatedOutCount = 0,
                 )
             }
 
@@ -465,7 +464,7 @@ class BrowseResourceLoadManager(
      * not look again. S1584: re-count with the size ceilings lifted, so a folder emptied by the size
      * filter can be told apart from a folder that is genuinely empty, and say which one happened.
      */
-    private suspend fun reportFilterSuppressedFiles(
+    internal suspend fun reportFilterSuppressedFiles(
         resource: MediaResource,
         scanFilter: ScanFilter,
         unfilteredFileCount: Int
@@ -476,15 +475,27 @@ class BrowseResourceLoadManager(
             clearSuppressedCounts()
             return
         }
+        val currentState = stateFlow.value
+        val inSubfolderMode = currentState.isSubfolderMode
+        val effectivePath = if (inSubfolderMode) currentState.currentPath ?: resource.path else resource.path
+        val effectiveScanSubdirectories = if (inSubfolderMode) false else resource.scanSubdirectories
+        val showHiddenFiles = getSettings().showHiddenFiles || resource.showHiddenFiles
         val unbounded = resolveScanFilter.withoutSizeBounds(scanFilter)
         val hasSizeBounds = unbounded.sizeFilter != scanFilter.sizeFilter
         if (unfilteredFileCount > 0) {
             val sizeSuppressed = if (
                 hasSizeBounds &&
                 resource.type == ResourceType.LOCAL &&
-                !stateFlow.value.isSubfolderMode
+                !inSubfolderMode
             ) {
-                val unboundedCount = probeSuppressedCount(resource, unbounded, "size-filter-partial")
+                val unboundedCount = probeSuppressedCount(
+                    resource,
+                    unbounded,
+                    effectivePath,
+                    effectiveScanSubdirectories,
+                    showHiddenFiles,
+                    "size-filter-partial",
+                )
                 (unboundedCount - unfilteredFileCount).coerceAtLeast(0)
             } else {
                 0
@@ -497,7 +508,14 @@ class BrowseResourceLoadManager(
         val sizeSuppressed = if (!hasSizeBounds) {
             0
         } else {
-            probeSuppressedCount(resource, unbounded, "size-filter")
+            probeSuppressedCount(
+                resource,
+                unbounded,
+                effectivePath,
+                effectiveScanSubdirectories,
+                showHiddenFiles,
+                "size-filter",
+            )
         }
         // S1696: a globally switched-off media type is the second way this list can be empty while
         // the folder is not. Probed only when the size filter did not already explain the emptiness -
@@ -506,7 +524,14 @@ class BrowseResourceLoadManager(
         val typeSuppressed = if (sizeSuppressed > 0 || ungated.mediaTypes == scanFilter.mediaTypes) {
             0
         } else {
-            probeSuppressedCount(resource, ungated, "type-gate")
+            probeSuppressedCount(
+                resource,
+                ungated,
+                effectivePath,
+                effectiveScanSubdirectories,
+                showHiddenFiles,
+                "type-gate",
+            )
         }
         updateState { it.copy(filteredOutCount = sizeSuppressed, typeGatedOutCount = typeSuppressed) }
     }
@@ -522,17 +547,22 @@ class BrowseResourceLoadManager(
      * emptied it. The probe is an explanation: failing to explain must not turn an empty list into
      * an error, so a failure falls back to the plain empty state.
      */
+    @Suppress("LongParameterList")
     private suspend fun probeSuppressedCount(
         resource: MediaResource,
         widened: ScanFilter,
+        effectivePath: String,
+        scanSubdirectories: Boolean,
+        showHiddenFiles: Boolean,
         probeName: String
     ): Int = try {
         mediaScannerFactory.getScanner(resource.type).getFileCount(
-            path = resource.path,
+            path = effectivePath,
             supportedTypes = widened.mediaTypes,
             sizeFilter = widened.sizeFilter,
             credentialsId = resource.credentialsId,
-            scanSubdirectories = resource.scanSubdirectories
+            scanSubdirectories = scanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
         )
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
@@ -546,52 +576,27 @@ class BrowseResourceLoadManager(
      * Returns true if scan may proceed; false if an auth event was emitted and scan must be aborted.
      */
     private suspend fun checkCloudAuthBeforeScan(resource: MediaResource): Boolean {
-        if (resource.type != ResourceType.CLOUD) return true
-        return when (val provider = resource.cloudProvider) {
-            CloudProvider.GOOGLE_DRIVE -> checkGoogleDriveAuth(resource, provider)
-            CloudProvider.DROPBOX      -> checkDropboxAuth(resource, provider)
-            CloudProvider.ONEDRIVE     -> checkOneDriveAuth(resource, provider)
-            null -> {
+        val provider = resource.cloudProvider
+        return when {
+            resource.type != ResourceType.CLOUD -> true
+            provider == null -> {
                 sendEvent(BrowseEvent.ShowError(context.getString(R.string.error_cloud_provider_not_configured)))
                 false
             }
+            else -> checkAccountAuth(resource, provider)
         }
     }
 
-    private suspend fun checkGoogleDriveAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        if (!resolvedGoogleDriveClient.isAuthenticated()) {
-            val restored = resolvedGoogleDriveClient.tryRestoreFromStorage()
-            Timber.d("BrowseResourceLoadManager: GDrive auth restore=$restored")
-        }
-        val probe = resolvedGoogleDriveClient.listFiles(resource.cloudFolderId ?: "root")
-        if (probe is com.sza.fastmediasorter.data.cloud.CloudResult.Error && isAuthError(probe.message)) {
+    /** FMSAND-5674: the resource's own account, never whichever account of the provider is live. */
+    private suspend fun checkAccountAuth(resource: MediaResource, provider: CloudProvider): Boolean {
+        Timber.d("FMSAND-5674: browse auth provider=$provider named=${resource.credentialsId != null}")
+        val allowed = verifyCloudAccountAuthUseCase.get().invoke(resource, provider)
+        if (!allowed) {
+            Timber.w("BrowseResourceLoadManager: $provider account has no session - emitting auth required")
             sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
-            return false
         }
-        return true
+        return allowed
     }
-
-    private suspend fun checkDropboxAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        val credId = resource.credentialsId
-        if (credId != null && resolvedDropboxClient.tryRestoreForAccount(credId)) return true
-        if (resolvedDropboxClient.isAuthenticated()) return true
-        Timber.w("BrowseResourceLoadManager: Dropbox not authenticated - emitting auth required")
-        sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
-        return false
-    }
-
-    private fun checkOneDriveAuth(resource: MediaResource, provider: CloudProvider): Boolean {
-        if (resolvedOneDriveClient.isAuthenticated()) return true
-        Timber.w("BrowseResourceLoadManager: OneDrive not authenticated - emitting auth required")
-        sendEvent(BrowseEvent.ShowCloudAuthenticationRequired(provider))
-        return false
-    }
-
-    private fun isAuthError(message: String) =
-        message.contains("401", ignoreCase = true) ||
-        message.contains("unauthorized", ignoreCase = true) ||
-        message.contains("authentication", ignoreCase = true) ||
-        message.contains("not authenticated", ignoreCase = true)
 
     private suspend fun loadMediaFilesStandard(
         resource: MediaResource,

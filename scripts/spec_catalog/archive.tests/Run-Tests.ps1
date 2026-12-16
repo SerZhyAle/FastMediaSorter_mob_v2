@@ -8,8 +8,8 @@
       B. one unknown id among three -> the two good ids archive, exit 1, the bad id is named after
          `FAILED:`.
       C. a single-id call keeps its historical one-line output and prints no summary line.
-      D. re-archiving an id already in the archive journal (leftover file) replaces its row - the
-         row count does not grow.
+      D. re-archiving an id already in the archive journal (leftover file) does not grow the row
+         count, and the leftover never overwrites the copy already archived - that id is refused.
       E. after the sandbox is gone the fixture ids are absent from the production catalog.
       F. an id whose strategic artefact is absent -> exit 1, named after `FAILED:`, still active,
          no archive row written (S2617).
@@ -28,7 +28,7 @@
 
     Hermetic where it can be: both journals live under temp/S2400/archive-tests/<run>/ through
     $env:FMS_SPEC_CATALOG_DIR, and the archive FOLDER resolves beside the archive journal, so
-    nothing lands in PLAN/archive/; $env:FMS_SKIP_RELEASE_QUEUE keeps the release files unwritten.
+    nothing lands in PLAN/DONE/; $env:FMS_SKIP_RELEASE_QUEUE keeps the release files unwritten.
     The fixture .md files themselves sit in the real PLAN/ for the seconds the suite runs, because
     Assert-Record only accepts a `PLAN/` file path and _lib.ps1 deliberately does not redirect the
     repo root (S1534) - every one is removed in the finally block. Ids S9968-S9979 are never live.
@@ -63,8 +63,11 @@ function Assert-That([string]$name, [bool]$condition, [string]$detail = '') {
     else { $script:fail++; Write-Host "  FAIL  $name`n        $detail" -ForegroundColor Red }
 }
 
+# TASK-FLOW 0.52: every entry into Archived carries a one-line reason, and a call without one is
+# refused before any case can observe the batch path this suite pins.
 function Invoke-Archive([string[]]$idArgs, [string[]]$extra = @()) {
-    $argv = @('-NoProfile', '-File', $archivePs1, '-Id', ($idArgs -join ',')) + $extra
+    $argv = @('-NoProfile', '-File', $archivePs1, '-Id', ($idArgs -join ','),
+        '-Reason', 'not needed: archive.ps1 regression fixture') + $extra
     $out = & $pwshExe @argv 2>&1 | Out-String
     return [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
 }
@@ -141,7 +144,7 @@ try {
     Assert-That "A6. active journal keeps every untouched fixture" ($act.Count -eq 7) "rows: $($act.Count)"
     $movedOk = (Test-Path (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md')) -and -not (Test-Path (Join-Path $planDir 'S9970_s2400-fixture-s9970.md'))
     Assert-That "A7. spec file moved into the sandbox archive folder" $movedOk
-    Assert-That "A8. nothing landed in the production PLAN/archive" (-not (Test-Path (Join-Path $repoRoot 'PLAN/archive/S9970_s2400-fixture-s9970.md')))
+    Assert-That "A8. nothing landed in the production PLAN/DONE" (-not (Test-Path (Join-Path $repoRoot 'PLAN/DONE/S9970_s2400-fixture-s9970.md')))
     $movedHeader = Get-Content -LiteralPath (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md') -Raw
     Assert-That "A9. moved file header reads Archived" ($movedHeader -match '\*\*Status:\*\* Archived') $movedHeader
 
@@ -162,9 +165,14 @@ try {
     $before = (Read-Rows $archivePath).Count
     $stray = Join-Path $planDir 'S9975_s2400-fixture-s9975.md'
     Set-Content -LiteralPath $stray -Value "# stray`n`n**Status:** Verified`n" -Encoding UTF8
+    $archivedCopy = Join-Path $sandboxDir 'archive/S9975_s2400-fixture-s9975.md'
+    $archivedBefore = Get-Content -LiteralPath $archivedCopy -Raw
     $d = Invoke-Archive @('S9975')
     $after = (Read-Rows $archivePath).Count
-    Assert-That "D1. re-archive with a leftover file exits 0" ($d.Code -eq 0) "exit $($d.Code): $($d.Text)"
+    # The harness no longer clobbers an archived copy with a stray of the same name: the call
+    # refuses that id and names the file, and the copy already in the archive survives untouched.
+    Assert-That "D1. a leftover file never overwrites the archived copy" `
+        ($d.Code -eq 1 -and $d.Text -match 'already exists' -and (Get-Content -LiteralPath $archivedCopy -Raw) -eq $archivedBefore) "exit $($d.Code): $($d.Text)"
     Assert-That "D2. the archive row is replaced, not duplicated" ($after -eq $before) "before $before after $after"
 
     # D3. an id already archived with nothing left to move is a failure, not a silent pass.

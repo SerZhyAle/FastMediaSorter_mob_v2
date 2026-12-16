@@ -38,9 +38,11 @@ class WearExchangeMessageTableConformanceTest {
         "`unanswered`" to "wear_exchange_reason_unanswered",
         "`tls-failed`" to "wear_exchange_reason_tls_failed",
         "`certificate-changed`" to "wear_exchange_reason_certificate_changed",
+        "`certificate-not-named`" to "wear_exchange_reason_certificate_not_named",
         "`server-offline`" to "wear_exchange_reason_server_offline",
         "`resource-locked`" to "wear_exchange_reason_resource_locked",
         "`e2e-missing`" to "wear_exchange_reason_e2e_missing",
+        "`no-other-device`" to "wear_exchange_reason_no_other_device",
         "`server-no-e2e`" to "wear_exchange_reason_server_no_e2e",
         "`sealed-failed`" to "wear_exchange_reason_sealed_failed",
     )
@@ -117,6 +119,6 @@ class WearExchangeMessageTableConformanceTest {
         val KINDS = setOf("wire", "cast", "local", "state", "result", "wire, cast")
         val ESCAPE = Regex("""\\(.)""")
         val ITEM_HEADING = Regex("""^\*\*([A-Z]{1,2})(?: \[[^\]]*])? - """)
-        val CONTRACT_ITEMS = listOf("CV", "CW", "CX", "CY", "CZ", "DA", "DR")
+        val CONTRACT_ITEMS = listOf("CV", "CW", "CX", "CY", "CZ", "DA", "DR", "HQ")
     }
 }

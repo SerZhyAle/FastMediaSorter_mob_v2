@@ -114,4 +114,26 @@ class CloudPathParserTest {
         val info = parser.parseCloudPath("cloud:/dropbox/folder/file.jpg")
         assertEquals(CloudProvider.DROPBOX, info!!.provider)
     }
+
+    @Test
+    fun `parseCloudPath account-less path has a null account`() {
+        assertNull(parser.parseCloudPath("cloud://dropbox/folder/file.jpg")!!.accountKey)
+    }
+
+    @Test
+    fun `parseCloudPath dropbox account form keeps fileId and reports the account`() {
+        val info = parser.parseCloudPath("cloud://dropbox~dbid%3AAAAA/folderId/sub/file.jpg")
+        assertEquals(CloudProvider.DROPBOX, info!!.provider)
+        assertEquals("dbid:AAAA", info.accountKey)
+        assertEquals("folderId", info.folderId)
+        assertEquals("/folderId/sub/file.jpg", info.fileId)
+    }
+
+    @Test
+    fun `parseCloudPath google account form keeps the folderId slash filename shape`() {
+        val info = parser.parseCloudPath("cloud://google_drive~a%40b.com/folderId/path/to/file.jpg")
+        assertEquals(CloudProvider.GOOGLE_DRIVE, info!!.provider)
+        assertEquals("a@b.com", info.accountKey)
+        assertEquals("folderId/file.jpg", info.fileId)
+    }
 }

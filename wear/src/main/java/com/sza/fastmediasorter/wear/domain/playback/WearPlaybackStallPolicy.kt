@@ -12,6 +12,15 @@ package com.sza.fastmediasorter.wear.domain.playback
  */
 const val WEAR_PLAYBACK_STALL_TIMEOUT_MS = 120_000L
 
+/**
+ * FMSAND-4490: how long the player library may see no loading progress before it fails a player by itself.
+ *
+ * Its own ten minutes are shorter than the copy of a large track whose index sits at the end, and they judge nothing
+ * that [WEAR_PLAYBACK_STALL_TIMEOUT_MS] does not end sooner. Large and not switched off: switching one of these limits
+ * off changes how the library keeps the device awake.
+ */
+const val WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS = 3_600_000
+
 /** What a background playback session is actually doing, named so the rule is not asked with two booleans. */
 enum class BackgroundPlaybackActivity {
     /** Sound is coming out: the session is doing the one thing it exists for. */

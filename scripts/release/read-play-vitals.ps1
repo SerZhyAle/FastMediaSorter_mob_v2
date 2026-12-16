@@ -13,7 +13,8 @@
     The Reporting API is a separate Google service from the publishing API: it has to be enabled on the
     service account's Cloud project, and the account needs the Play Console permission "View app
     information and download bulk reports (read-only)". When either is missing the reader exits 2 and
-    names the one thing to do - the activation URL, or the permission.
+    names the one thing to do - the activation URL, or the permission. A transient 5xx or 429 is retried
+    with backoff before the read is given up.
 
     Consumed by scripts/release/watch-play-vitals.ps1, which turns the snapshot into a verdict, the
     measured records and, on a red band, a Draft ticket.

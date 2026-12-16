@@ -6,6 +6,8 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.ui.BaseViewModel
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.domain.cloud.CloudCachedAccountSource
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -58,6 +60,13 @@ data class AddResourceState(
     val sftpPairingTunnel: HostPort? = null
 )
 
+/**
+ * A stored cloud account offered by the account picker. [key] is what a new resource is bound to -
+ * the account id where the provider has one (Dropbox, FMSAND-5673), else the e-mail; [label] is what
+ * the user reads.
+ */
+data class CloudAccountChoice(val key: String, val label: String)
+
 sealed class AddResourceEvent {
     data class ShowError(val message: String) : AddResourceEvent()
 
@@ -81,7 +90,7 @@ sealed class AddResourceEvent {
     ) : AddResourceEvent()
     data class ShowAccountPicker(
         val providerName: String,
-        val accounts: List<String>
+        val accounts: List<CloudAccountChoice>
     ) : AddResourceEvent()
 
     /** Missing ACCESS_LOCAL_NETWORK permission - UI must show rationale dialog before retrying. */
@@ -151,7 +160,8 @@ class AddResourceViewModel @Inject constructor(
     private val wearWatchMediaScanner: WearWatchMediaScanner,
     // S2034: shared with the companion window's add-or-open button, so both surfaces write one shape.
     private val ensureWatchResourceUseCase: EnsureWatchResourceUseCase,
-    observeTvProfile: ObserveTvProfileUseCase
+    observeTvProfile: ObserveTvProfileUseCase,
+    private val cloudCachedAccountSource: CloudCachedAccountSource
 ) : BaseViewModel<AddResourceState, AddResourceEvent>() {
 
     companion object {
@@ -365,18 +375,47 @@ class AddResourceViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher + exceptionHandler) {
             try {
                 val allCreds = networkCredentialsRepository.getAllCredentials().first()
-                val emails = allCreds
-                    .filter { it.type == providerName }
-                    .mapNotNull { it.accountId }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
+                val dbAccounts = allCreds
+                    .filter { it.type == providerName && it.accountId.isNotEmpty() }
+                    .distinctBy { it.accountId }
+                    .map { CloudAccountChoice(key = it.accountId, label = it.username.ifBlank { it.accountId }) }
+                val cachedEmails = runCatching {
+                    cloudCachedAccountSource.listCachedAccountEmails(providerName)
+                }.getOrElse { error ->
+                    error.rethrowIfCancellation()
+                    emptyList()
+                }
+                val accounts = mergeCloudAccounts(providerName, dbAccounts, cachedEmails)
 
-                sendEvent(AddResourceEvent.ShowAccountPicker(providerName, emails))
+                Timber.d("FMSAND-5673: account picker lists %d accounts", accounts.size)
+                sendEvent(AddResourceEvent.ShowAccountPicker(providerName, accounts))
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Timber.e(e, "Failed to load cloud accounts for $providerName")
                 sendEvent(AddResourceEvent.ShowError(context.getString(R.string.addresource_accounts_load_failed)))
             }
         }
+    }
+
+    private fun mergeCloudAccounts(
+        providerName: String,
+        dbAccounts: List<CloudAccountChoice>,
+        cachedEmails: List<String>
+    ): List<CloudAccountChoice> {
+        val caseInsensitive = providerName == "ONEDRIVE" || providerName == "GOOGLE_DRIVE"
+        val seenKeys = mutableSetOf<String>()
+        val merged = mutableListOf<CloudAccountChoice>()
+        dbAccounts.forEach { choice ->
+            val dedupKey = if (caseInsensitive) choice.key.lowercase() else choice.key
+            if (seenKeys.add(dedupKey)) merged += choice
+        }
+        cachedEmails.forEach { email ->
+            if (email.isNotBlank()) {
+                val dedupKey = if (caseInsensitive) email.lowercase() else email
+                if (seenKeys.add(dedupKey)) merged += CloudAccountChoice(key = email, label = email)
+            }
+        }
+        return merged
     }
 
     // ==================== Virtual / local ====================

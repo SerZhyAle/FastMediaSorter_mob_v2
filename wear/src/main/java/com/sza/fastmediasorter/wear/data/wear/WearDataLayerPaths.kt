@@ -127,6 +127,44 @@ object WearDataLayerPaths {
      */
     const val TOURIST_WEATHER = "/fms/phone/tourist_weather"
 
+    /**
+     * Data Item, phone to watch. The phone's whole Tourist saved-spot set (FMSAND-5665).
+     *
+     * State, not an event: the set includes deletion marks and is merged by spot id on arrival, so an
+     * item that waited out a disconnection still converges. Mirrored verbatim from the phone module.
+     */
+    const val TOURIST_SPOTS_FROM_PHONE = "/fms/phone/tourist_spots"
+
+    /**
+     * Data Item, watch to phone. The watch's whole Tourist saved-spot set (FMSAND-5665).
+     *
+     * State, not an event: the set includes deletion marks and is merged by spot id on arrival.
+     * Mirrored verbatim from the phone module.
+     */
+    const val TOURIST_SPOTS_FROM_WATCH = "/fms/watch/tourist_spots"
+
+    /**
+     * Data Item prefix, watch to phone. One item per saved hike, `<prefix><hike id>` (FMSAND-5666).
+     *
+     * State, not an event: the item stays until [TOURIST_HIKE_ACK] lists its id, so a hike saved while
+     * the phone was away arrives later. Mirrored verbatim from the phone module.
+     */
+    const val TOURIST_HIKE_PREFIX = "/fms/watch/tourist_hike/"
+
+    /**
+     * Data Item, phone to watch. The ids of the watch hikes the phone's log holds (FMSAND-5666).
+     *
+     * Mirrored verbatim from the phone module.
+     */
+    const val TOURIST_HIKE_ACK = "/fms/phone/tourist_hike_ack"
+
+    /**
+     * Data Item, phone to watch. The phone's Tourist tile order and visibility config (FMSAND-5668).
+     *
+     * State, not an event: survives disconnection and applies on reconnect. Mirrored verbatim from the phone module.
+     */
+    const val TOURIST_TILES_FROM_PHONE = "/fms/phone/tourist_tiles"
+
     /** Message, watch → phone. Requests a paired-phone resource page. */
     const val PHONE_RESOURCE_BROWSE_REQUEST = "/fms/watch/phone_resource/browse"
 
@@ -431,6 +469,18 @@ object WearDataLayerPaths {
      */
     const val CAMERA_VIEW_ACK = "/fms/phone/camera_view_ack"
 
+    /**
+     * Channel, watch -> phone. Carries a ZIP bundle (meta.json, watch_log.txt, watch_voice.m4a)
+     * for a debug watch ticket (FMSAND-5642).
+     */
+    const val WATCH_TICKET_SUBMIT = "/fms/watch/ticket_submit"
+
+    /**
+     * Message, phone -> watch. Answers one watch ticket submission - accepted or refused with a
+     * reason (FMSAND-5642).
+     */
+    const val WATCH_TICKET_ACK = "/fms/phone/ticket_submit_ack"
+
     // --- WearEventEnvelope.eventType constants ---
 
     /** eventType value for SETTINGS_PUSH envelopes. */
@@ -486,4 +536,16 @@ object WearDataLayerPaths {
 
     /** eventType value for TOURIST_WEATHER envelopes (S4152). */
     const val EVENT_TOURIST_WEATHER = "TOURIST_WEATHER"
+
+    /** eventType value for TOURIST_SPOTS_FROM_PHONE and TOURIST_SPOTS_FROM_WATCH envelopes (FMSAND-5665). */
+    const val EVENT_TOURIST_SPOTS = "TOURIST_SPOTS"
+
+    /** eventType value for TOURIST_HIKE_PREFIX envelopes (FMSAND-5666). */
+    const val EVENT_TOURIST_HIKE = "TOURIST_HIKE"
+
+    /** eventType value for TOURIST_HIKE_ACK envelopes (FMSAND-5666). */
+    const val EVENT_TOURIST_HIKE_ACK = "TOURIST_HIKE_ACK"
+
+    /** eventType value for TOURIST_TILES_FROM_PHONE envelopes (FMSAND-5668). */
+    const val EVENT_TOURIST_TILES = "TOURIST_TILES"
 }

@@ -21,7 +21,10 @@ import com.sza.fastmediasorter.wear.domain.model.WearAppId
  */
 object WearAppCatalog {
 
-    fun apps(capabilities: WearRestrictedCapabilities): List<WearApp> {
+    fun apps(
+        capabilities: WearRestrictedCapabilities,
+        offersDebugTools: Boolean = false
+    ): List<WearApp> {
         return listOf(
             WearApp(
                 id = WearAppId.CALCULATOR,
@@ -121,6 +124,14 @@ object WearAppCatalog {
                 id = WearAppId.SOS,
                 labelRes = R.string.wear_app_sos,
                 isAvailable = capabilities.offersScreenTakeoverPrograms
+            ),
+            // FMSAND-5642: debug-only watch ticket composer; requires microphone and Data Layer transfer.
+            WearApp(
+                id = WearAppId.TICKET_COMPOSER,
+                labelRes = R.string.wear_app_ticket_composer,
+                isAvailable = offersDebugTools &&
+                    capabilities.offersVoiceRecording &&
+                    capabilities.offersContentTransfer
             )
         ).filter { it.isAvailable }
     }

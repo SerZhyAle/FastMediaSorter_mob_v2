@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.core.error.ErrorSeverity
 import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.databinding.ActivityMainBinding
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.addresource.AddResourceActivity
 import com.sza.fastmediasorter.ui.browse.BrowseActivity
@@ -38,7 +39,12 @@ internal class MainEventHandler(
 
     fun handle(event: MainEvent) {
         when (event) {
-            is MainEvent.ShowError -> showError(event.message, event.details)
+            is MainEvent.ShowError -> showError(
+                event.message,
+                event.details,
+                event.retryResource,
+                event.retrySlideshowMode,
+            )
             is MainEvent.ShowInfo -> showInfo(event.message, event.details)
             is MainEvent.ShowMessage ->
                 Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
@@ -60,7 +66,10 @@ internal class MainEventHandler(
             )
             is MainEvent.NavigateToPlayerSlideshow -> {
                 val intent = PlayerActivity.createPanelIntent(
-                    activity, event.resourceId, initialIndex = 0, skipAvailabilityCheck = true,
+                    activity,
+                    event.resourceId,
+                    initialIndex = 0,
+                    skipAvailabilityCheck = true,
                 ).apply {
                     putExtra("slideshow_mode", true)
                     putExtra(SourcePinProofs.EXTRA_PROOF, event.pinProof)
@@ -71,8 +80,12 @@ internal class MainEventHandler(
             is MainEvent.NavigateToPlayerRandomMusic -> {
                 // Random music is audio playback - always 2D (immersive VR removed in S0241).
                 val intent = PlayerActivity.createPanelIntent(
-                    activity, event.resourceId, initialIndex = 0, skipAvailabilityCheck = true,
-                    isPlaying = true, shuffleOnStart = true,
+                    activity,
+                    event.resourceId,
+                    initialIndex = 0,
+                    skipAvailabilityCheck = true,
+                    isPlaying = true,
+                    shuffleOnStart = true,
                 )
                 onRecordLastPlayed(event.resourceId)
                 navigateSlideAnim(intent)
@@ -119,14 +132,22 @@ internal class MainEventHandler(
             is MainEvent.ShareCompanionConfigFile -> shareCompanionConfigFile(event.filePath)
             is MainEvent.ShowCompanionQr -> activity.startActivity(
                 CompanionQrShareActivity.createIntent(
-                    activity, event.payload, event.resourceName, event.passwordIncluded
+                    activity,
+                    event.payload,
+                    event.resourceName,
+                    event.passwordIncluded
                 )
             )
         }
     }
 
     /** Show error: detailed copyable ScrollableTextDialog when showDetailedErrors is on, else a critical notifier. */
-    private fun showError(message: String, details: String?) {
+    private fun showError(
+        message: String,
+        details: String?,
+        retryResource: MediaResource? = null,
+        retrySlideshowMode: Boolean = false,
+    ) {
         activity.lifecycleScope.launch {
             val settings = settingsRepository.getSettings().first()
             if (settings.showDetailedErrors) {
@@ -134,7 +155,17 @@ internal class MainEventHandler(
                     context = activity,
                     title = activity.getString(R.string.error),
                     message = message,
-                    details = details
+                    details = details,
+                    actionButtonText = retryResource?.let { activity.getString(R.string.retry) },
+                    onActionClick = retryResource?.let { resource ->
+                        {
+                            if (retrySlideshowMode) {
+                                viewModel.startSlideshowFor(resource)
+                            } else {
+                                viewModel.openBrowse(resource)
+                            }
+                        }
+                    },
                 )
             } else {
                 AppErrorNotifier.show(

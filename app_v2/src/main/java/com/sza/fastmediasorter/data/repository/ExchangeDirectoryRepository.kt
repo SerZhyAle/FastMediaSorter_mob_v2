@@ -1,24 +1,37 @@
 package com.sza.fastmediasorter.data.repository
 
+import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
-import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectoryWatcher
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealedContentOpener
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.data.repository.settings.SftpRendezvousIdentityStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryListing
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryRules
 import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
 import com.sza.fastmediasorter.domain.model.isFreshAt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
@@ -26,42 +39,81 @@ import javax.inject.Singleton
 
 /**
  * The account directory of contract DEVICE-EXCHANGE as one listing: every held entry's server, live through
- * `subscribe`, and the Drive channel, polled (section 8.1). The flow is cold - a server stream and the Drive poll
- * exist only while someone collects it, which section 3.2 of S4116 limits to an open directory surface.
+ * `subscribe`, and the Drive channel, polled (section 8.1). The upstream is shared only while at least one
+ * directory surface collects it (`WhileSubscribed(0, 0)`), so a closed surface holds no server stream (S4116
+ * strategic 3.2) and concurrent surfaces on the same screen share one control stream per entry instead of
+ * evicting each other on the server.
  */
 @Singleton
-class ExchangeDirectoryRepository @Inject constructor(
+class ExchangeDirectoryRepository internal constructor(
     private val accounts: DeviceExchangeAccountRepository,
     private val watcher: DeviceExchangeDirectoryWatcher,
     private val drive: GoogleDriveSftpRendezvousDataSource,
     private val driveIds: SftpRendezvousIdentityStore,
     private val sealed: ExchangeSealedContentOpener,
+    scope: CoroutineScope,
+    reconnect: DirectoryReconnectTrigger = DirectoryReconnectTrigger(),
 ) {
+
+    @Inject
+    constructor(
+        accounts: DeviceExchangeAccountRepository,
+        watcher: DeviceExchangeDirectoryWatcher,
+        drive: GoogleDriveSftpRendezvousDataSource,
+        driveIds: SftpRendezvousIdentityStore,
+        sealed: ExchangeSealedContentOpener,
+        @ApplicationScope scope: CoroutineScope,
+        networkStateMonitor: NetworkStateMonitor,
+    ) : this(
+        accounts = accounts,
+        watcher = watcher,
+        drive = drive,
+        driveIds = driveIds,
+        sealed = sealed,
+        scope = scope,
+        reconnect = DirectoryReconnectTrigger(
+            signal = networkStateMonitor.reconnectSignal,
+            ensureMonitoring = networkStateMonitor::ensureMonitoring,
+        ),
+    )
 
     internal var nowMs: () -> Long = System::currentTimeMillis
 
-    /** [playableModes] are the `LIVE-BROADCAST` modes this build plays; any other broadcast is marked unsupported. */
+    private val manualRefresh = MutableStateFlow(0L)
+
+    /** Restarts the active shared directory stream once for every current observer. */
+    fun refresh() {
+        manualRefresh.update { it + 1L }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(playableModes: Set<String>): Flow<ExchangeDirectoryListing> =
-        accounts.entries.flatMapLatest { entries ->
-            val sources: List<Flow<ExchangeDirectorySource?>> = entries.map(::serverSource) + driveSource()
-            combine(sources) { answered ->
-                val own = entries.mapTo(HashSet()) { it.deviceId } + driveIds.deviceId()
-                listing(answered.toList(), own, playableModes)
+    private val sharedSources: SharedFlow<RawDirectorySnapshot> =
+        combine(accounts.entries, reconnect.signal, manualRefresh) { entries, _, _ -> entries }
+            .onStart { reconnect.ensureMonitoring() }
+            .flatMapLatest { entries ->
+                val sources: List<Flow<ExchangeDirectorySource?>> = entries.map(::serverSource) + driveSource()
+                combine(sources) { answered -> RawDirectorySnapshot(entries, answered.toList()) }
             }
+            .shareIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 0L, replayExpirationMillis = 0L),
+                replay = 1,
+            )
+
+    /** [playableModes] are the `LIVE-BROADCAST` modes this build plays; any other broadcast is marked unsupported. */
+    fun observe(playableModes: Set<String>): Flow<ExchangeDirectoryListing> =
+        sharedSources.map { snapshot ->
+            val own = snapshot.entries.mapTo(HashSet()) { it.deviceId } + driveIds.deviceId()
+            listing(snapshot.answered, own, playableModes)
         }
 
     /**
      * S4392: watches the directory for all devices of the account, keeping this device's own broadcasts
      * in the listing so they can be surfaced in the streams "Own" group.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeAllBroadcasts(playableModes: Set<String>): Flow<ExchangeDirectoryListing> =
-        accounts.entries.flatMapLatest { entries ->
-            val sources: List<Flow<ExchangeDirectorySource?>> = entries.map(::serverSource) + driveSource()
-            combine(sources) { answered ->
-                listing(answered.toList(), emptySet(), playableModes)
-            }
+        sharedSources.map { snapshot ->
+            listing(snapshot.answered, emptySet(), playableModes)
         }
 
     private fun listing(
@@ -78,19 +130,45 @@ class ExchangeDirectoryRepository @Inject constructor(
         ).copy(pending = ready.size < answered.size)
     }
 
-    // A stream that ends - the producer took the control stream back - leaves its last directory in place.
-    private fun serverSource(entry: DeviceExchangeAccountEntry): Flow<ExchangeDirectorySource?> =
-        watcher.watch(entry)
-            .map<DeviceExchangeDirectory, ExchangeDirectorySource?> { delivered ->
-                val directory = sealed.open(entry, delivered)
-                ExchangeDirectorySource(entry.identity, directory.devices, directory.resources, directory.broadcasts)
-            }
-            .onStart { emit(null) }
-            .catch { failure ->
-                if (failure !is IOException) throw failure
-                Timber.i("ExchangeDirectoryRepository: a server is not reachable (%s)", failure.javaClass.simpleName)
+    // A stream that ends cleanly - the producer took the control stream back - leaves its last directory in place.
+    // Transient transport I/O errors mark the source unreachable and retry with bounded backoff; a network-change
+    // signal or explicit refresh restarts flatMapLatest immediately.
+    private fun serverSource(entry: DeviceExchangeAccountEntry): Flow<ExchangeDirectorySource?> = flow {
+        emit(null)
+        var backoffMs = INITIAL_RETRY_MS
+        while (currentCoroutineContext().isActive) {
+            try {
+                watcher.watch(entry).collect { delivered ->
+                    backoffMs = INITIAL_RETRY_MS
+                    val directory = sealed.open(entry, delivered)
+                    emit(
+                        ExchangeDirectorySource(
+                            entry.identity,
+                            directory.devices,
+                            directory.resources,
+                            directory.broadcasts,
+                        )
+                    )
+                }
+                return@flow
+            } catch (failure: IOException) {
+                Timber.i(
+                    "ExchangeDirectoryRepository: a server is not reachable (%s)",
+                    failure.javaClass.simpleName,
+                )
                 emit(ExchangeDirectorySource.unreachable(entry.identity))
+                if (isPermanentFailure(failure)) return@flow
+                delay(backoffMs)
+                backoffMs = (backoffMs * RETRY_MULTIPLIER).coerceAtMost(MAX_RETRY_MS)
             }
+        }
+    }
+
+    private fun isPermanentFailure(failure: IOException): Boolean =
+        failure is DeviceExchangeRefusedException ||
+            failure is DeviceExchangeNotEnrolledException ||
+            failure is ExchangeCertificateChangedException ||
+            failure is ExchangeCertificateUntrustedException
 
     // No Google sign-in reads as an unreachable store: its attachments show unavailable, never gone.
     private fun driveSource(): Flow<ExchangeDirectorySource?> = flow {
@@ -116,7 +194,21 @@ class ExchangeDirectoryRepository @Inject constructor(
         }
     }
 
+    private class RawDirectorySnapshot(
+        val entries: List<DeviceExchangeAccountEntry>,
+        val answered: List<ExchangeDirectorySource?>,
+    )
+
+    internal class DirectoryReconnectTrigger(
+        val signal: StateFlow<Long> = NO_SIGNAL,
+        val ensureMonitoring: () -> Unit = {},
+    )
+
     companion object {
         const val DRIVE_POLL_INTERVAL_MS = 2 * 60 * 1_000L
+        internal const val INITIAL_RETRY_MS = 3_000L
+        private const val MAX_RETRY_MS = 30_000L
+        private const val RETRY_MULTIPLIER = 2L
+        private val NO_SIGNAL: StateFlow<Long> = MutableStateFlow(0L)
     }
 }

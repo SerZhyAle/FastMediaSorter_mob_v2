@@ -58,6 +58,12 @@
         android:id="@+id/action_archive"
         android:title="@string/archive_files" />
     <item
+        android:id="@+id/action_compare_photos"
+        android:title="@string/compare_photos" />
+    <item
+        android:id="@+id/action_edit_metadata"
+        android:title="@string/metadata_edit_action" />
+    <item
         android:id="@+id/action_create_folder"
         android:title="@string/action_create_folder" />
     <item
@@ -69,6 +75,9 @@
     <item
         android:id="@+id/action_automate_resource"
         android:title="@string/menu_automate_source" />
+    <item
+        android:id="@+id/action_auto_sort_rules"
+        android:title="@string/auto_sort_rules_menu_action" />
     <item
         android:id="@+id/action_add_to_receivers"
         android:title="@string/menu_add_receiver" />

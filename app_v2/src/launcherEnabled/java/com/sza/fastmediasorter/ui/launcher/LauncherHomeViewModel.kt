@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.panel.LauncherActionCatalog
 import com.sza.fastmediasorter.core.power.PowerStateObserver
@@ -33,8 +34,10 @@ import com.sza.fastmediasorter.domain.usecase.ExecuteScheduledOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.ExecuteLauncherCommandUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.IsCameraWallpaperAvailableUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.PickContactShortcutUseCase
+import com.sza.fastmediasorter.domain.usecase.launcher.SeedLauncherDesktopUseCase
 import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilityUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
+import com.sza.fastmediasorter.ui.launcher.grid.LauncherCellLook
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherGridGeometry
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherCellMenuManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherChargingHoldPolicy
@@ -65,6 +68,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
@@ -128,6 +132,7 @@ class LauncherHomeViewModel @Inject constructor(
     private val _desktopColumns = MutableStateFlow(0)
     val desktopColumns: StateFlow<Int> = _desktopColumns.asStateFlow()
     private val columnsWriteMutex = Mutex()
+    private val seedMutex = Mutex()
 
     /** S2330: guards [startShortcutSyncObservation] - see the note there on why a rotation must not restart it. */
     private var shortcutSyncObservationStarted = false
@@ -179,6 +184,26 @@ class LauncherHomeViewModel @Inject constructor(
         .map { it.launcherWidgetBackdropAlpha }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, settingsDefaults.launcherWidgetBackdropAlpha)
+
+    /** FMSAND-5684: desktop caption size, single-line clamp, and strong D-pad focus frame. */
+    val cellLook: StateFlow<LauncherCellLook> = settingsRepository.getSettings()
+        .map {
+            LauncherCellLook(
+                captionSize = it.launcherCaptionSize,
+                singleLineCaptions = it.launcherSingleLineCaptions,
+                strongFocusFrame = it.launcherStrongFocusFrame,
+            )
+        }
+        .distinctUntilChanged()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            LauncherCellLook(
+                captionSize = settingsDefaults.launcherCaptionSize,
+                singleLineCaptions = settingsDefaults.launcherSingleLineCaptions,
+                strongFocusFrame = settingsDefaults.launcherStrongFocusFrame,
+            ),
+        )
 
     /**
      * S2213: the place last picked for a weather gadget, handed to a cell that has none of its own.
@@ -353,8 +378,17 @@ class LauncherHomeViewModel @Inject constructor(
      * A [StateFlow] rather than a plain flow because the Start menu reads the current value synchronously
      * while it builds its dialog, before any collector could have delivered a first value.
      */
-    val taskbarEdge: StateFlow<LauncherTaskbarEdge> = settingsRepository.getSettings()
-        .map { LauncherTaskbarEdge.fromToken(it.launcherTaskbarPlacement) }
+    val taskbarEdge: StateFlow<LauncherTaskbarEdge> = combine(
+        settingsRepository.getSettings(),
+        _orientation,
+    ) { settings, orientation ->
+        val token = when (orientation) {
+            LauncherOrientation.PORTRAIT -> settings.launcherTaskbarPlacement
+            LauncherOrientation.LANDSCAPE -> settings.launcherTaskbarPlacementLandscape
+        }
+        Timber.d("FMSAND-5683: taskbar edge resolved orientation=%s edge=%s", orientation, token)
+        LauncherTaskbarEdge.fromToken(token)
+    }
         .distinctUntilChanged()
         .stateIn(
             viewModelScope,
@@ -974,7 +1008,39 @@ class LauncherHomeViewModel @Inject constructor(
     }
 
     /**
-     * Seeds an empty desktop with the profile's starter set (ADR-4).
+     * FMSAND-5682: seeds [orientation] from real measured [contentWidthDp] and [contentHeightDp]
+     * using persisted density, refreshing section fold state immediately when seeded.
+     */
+    fun seedOrientationIfNeeded(
+        orientation: LauncherOrientation,
+        contentWidthDp: Float,
+        contentHeightDp: Float,
+    ) {
+        viewModelScope.launch {
+            seedMutex.withLock {
+                val density = settingsRepository.getSettings().first().launcherDensityFactor
+                val columns = LauncherGridGeometry.columns(contentWidthDp, density)
+                val cellSizeDp = if (columns > 0) contentWidthDp / columns else 0f
+                val visibleRows = LauncherGridGeometry.wholeRowsForViewportDp(contentHeightDp, cellSizeDp)
+                    .coerceAtLeast(1)
+                val outcome = desktopDependencies.seedLauncherDesktop.seedOrientation(
+                    orientation = orientation,
+                    grid = LauncherMeasuredGrid(columns = columns, visibleRows = visibleRows),
+                )
+                if (outcome != SeedLauncherDesktopUseCase.SeedOutcome.ALREADY_SEEDED) {
+                    sections.refresh()
+                }
+                if (outcome == SeedLauncherDesktopUseCase.SeedOutcome.SEEDED_FROM_EMPTY) {
+                    _events.send(LauncherHomeEvent.DesktopReseeded)
+                }
+                startPostSeedObservers()
+            }
+        }
+    }
+
+    /**
+     * Seeds an empty desktop with the profile's starter set (ADR-4). Fallback when the viewport
+     * cannot measure on first draw.
      *
      * Re-entry is guarded by the persisted seeded flags inside the seed use case, not by an in-memory
      * one-shot. S1400 needs exactly that difference: a reset lowers those flags, so the seed must be
@@ -988,23 +1054,29 @@ class LauncherHomeViewModel @Inject constructor(
      */
     fun seedDesktopIfNeeded(widthDp: Float, heightDp: Float, startedPortrait: Boolean) {
         viewModelScope.launch {
-            val density = settingsRepository.getSettings().first().launcherDensityFactor
-            val widthColumns = LauncherGridGeometry.columns(widthDp, density)
-            val heightColumns = LauncherGridGeometry.columns(heightDp, density)
-            val portraitColumns = if (startedPortrait) widthColumns else heightColumns
-            val landscapeColumns = if (startedPortrait) heightColumns else widthColumns
-            val seededFromEmpty = desktopDependencies.seedLauncherDesktop(portraitColumns, landscapeColumns)
-            if (seededFromEmpty) _events.send(LauncherHomeEvent.DesktopReseeded)
-            // S2859: the once-only Add-resource tile backfill, after the seed for the same reason
-            // the syncs below wait - the flag's first pass must find the desktop the seed made.
-            viewModelScope.launch {
-                desktopDependencies.placeAddResourceTile()
+            seedMutex.withLock {
+                val density = settingsRepository.getSettings().first().launcherDensityFactor
+                val widthColumns = LauncherGridGeometry.columns(widthDp, density)
+                val heightColumns = LauncherGridGeometry.columns(heightDp, density)
+                val portraitColumns = if (startedPortrait) widthColumns else heightColumns
+                val landscapeColumns = if (startedPortrait) heightColumns else widthColumns
+                val seededFromEmpty = desktopDependencies.seedLauncherDesktop(portraitColumns, landscapeColumns)
+                if (seededFromEmpty) _events.send(LauncherHomeEvent.DesktopReseeded)
+                startPostSeedObservers()
             }
-            // S2564: its own coroutine, because each observation collects for the lifetime of this
-            // ViewModel and the first one would otherwise never let the second start.
-            viewModelScope.launch { startResourceTileSyncObservation() }
-            startShortcutSyncObservation()
         }
+    }
+
+    private fun startPostSeedObservers() {
+        // S2859: the once-only Add-resource tile backfill, after the seed for the same reason
+        // the syncs below wait - the flag's first pass must find the desktop the seed made.
+        viewModelScope.launch {
+            desktopDependencies.placeAddResourceTile()
+        }
+        // S2564: its own coroutine, because each observation collects for the lifetime of this
+        // ViewModel and the first one would otherwise never let the second start.
+        viewModelScope.launch { startResourceTileSyncObservation() }
+        viewModelScope.launch { startShortcutSyncObservation() }
     }
 
     /**

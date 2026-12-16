@@ -215,6 +215,10 @@ private fun otherSettingsItems(
         if (uiState.offersMediaAccess) {
             add(fileDoOperationsRow(uiState, viewModel))
         }
+        // FMSAND-5668: standalone Tourist preset switch shown only where Tourist is offered (wear:noLegal).
+        if (uiState.offersHealthFeatures) {
+            add(touristDayHikePresetRow(uiState, viewModel))
+        }
     }
 }
 
@@ -234,6 +238,22 @@ private fun fileDoOperationsRow(
             label = label,
             checked = uiState.fileDoOperationsEnabled,
             onCheckedChange = { viewModel.toggleFileDoOperations() },
+            narrow = narrow
+        )
+    }
+}
+
+@Composable
+private fun touristDayHikePresetRow(
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel
+): WearSettingsItem {
+    val label = stringResource(R.string.wear_settings_tourist_day_hike_preset)
+    return WearSettingsItem { narrow ->
+        StandardWearToggleChip(
+            label = label,
+            checked = uiState.touristDayHikePresetEnabled,
+            onCheckedChange = { viewModel.toggleTouristDayHikePreset() },
             narrow = narrow
         )
     }

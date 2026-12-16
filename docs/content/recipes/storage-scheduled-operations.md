@@ -31,6 +31,8 @@ steps:
       - In the [file browser](term:file-browser): the [three-dots menu](term:three-dots-menu), **Automation..** - the screen opens with the folder you are in already set as the source.
 
       At the top of the screen, **Use scheduled operations** - "Copy, move, delete in the background" - switches the whole feature on or off.
+
+      A mixed folder is easier to tidy with **Auto-sort rules** (on this screen, and also in the folder and Programs menus). Start from a template - **Sort by media type**, **Sort photos by year and month**, **Separate screenshots** - or write your own rules by type, name, size or age that move or copy into a folder. **Preview and run** shows what will happen, lets you leave items out and offers Undo afterwards; a name that already exists gets a number. **Schedule..** runs the rules on a timer, and they travel with your settings backup.
     image_bookmark:
       shot_id: storage.scheduled-ops-screen
       device_profile: phone
@@ -142,6 +144,6 @@ next_recipes:
     description: The other programs you can open from the same menu.
 ---
 
-<sub class="doc-stamp">26.11.10 13:24</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Let the app copy, move or delete files by itself on a schedule - for example copy new camera photos to the home computer every night - and read the run history to see what was done.

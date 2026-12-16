@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.domain.model.WearAccountFolderRow
+import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
 import com.sza.fastmediasorter.wear.domain.usecase.AttachAccountFolderUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ListAccountFoldersUseCase
 import com.sza.fastmediasorter.wear.ui.settings.SettingsRoutes
@@ -23,7 +24,7 @@ import javax.inject.Inject
 /** What the account folders screen draws. */
 sealed interface WearAccountFoldersUiState {
     data object Loading : WearAccountFoldersUiState
-    data object Failed : WearAccountFoldersUiState
+    data class Failed(val failure: WearExchangeMessage? = null) : WearAccountFoldersUiState
     data class Listed(val rows: List<WearAccountFolderRow>) : WearAccountFoldersUiState
 }
 
@@ -52,14 +53,17 @@ class WearAccountFoldersViewModel @Inject constructor(
 
     private var entry: WearExchangeEntry? = null
     private var attaching: Job? = null
+    private var reloadJob: Job? = null
 
     init {
-        viewModelScope.launch { reload() }
+        observeFailures()
+        reloadJob = viewModelScope.launch { reload() }
     }
 
     fun retry() {
+        reloadJob?.cancel()
         mutableState.value = WearAccountFoldersUiState.Loading
-        viewModelScope.launch { reload() }
+        reloadJob = viewModelScope.launch { reload() }
     }
 
     /** A second tap while the first is being written is a no-op, so one tap never writes twice. */
@@ -73,11 +77,29 @@ class WearAccountFoldersViewModel @Inject constructor(
         }
     }
 
+    private fun observeFailures() {
+        viewModelScope.launch {
+            listFolders.failure(entryIdentity).collect { failure ->
+                if (failure != null && mutableState.value !is WearAccountFoldersUiState.Listed) {
+                    reloadJob?.cancel()
+                    mutableState.value = WearAccountFoldersUiState.Failed(failure)
+                } else if (failure == null && mutableState.value is WearAccountFoldersUiState.Failed) {
+                    retry()
+                }
+            }
+        }
+    }
+
     private suspend fun reload() {
+        val currentFailure = listFolders.currentFailure(entryIdentity)
+        if (currentFailure != null) {
+            mutableState.value = WearAccountFoldersUiState.Failed(currentFailure)
+            return
+        }
         val target = entry ?: listFolders.entry(entryIdentity)?.also { entry = it }
         val listed = target?.let { listFolders(it) }
         mutableState.value = listed?.getOrNull()?.let(WearAccountFoldersUiState::Listed)
-            ?: WearAccountFoldersUiState.Failed.also {
+            ?: WearAccountFoldersUiState.Failed(listFolders.currentFailure(entryIdentity)).also {
                 Timber.w(listed?.exceptionOrNull(), "Account folders unavailable (entry known=%s)", target != null)
             }
     }

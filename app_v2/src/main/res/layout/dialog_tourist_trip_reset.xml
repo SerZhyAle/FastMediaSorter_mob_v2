@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FMSAND-5666: asks before a non-empty trip is reset. The actions stack so three long labels fit any
+     width and orientation; the default action comes first and the D-pad lands on it. -->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/margin_large"
+        android:paddingTop="@dimen/margin_normal"
+        android:paddingEnd="@dimen/margin_large"
+        android:paddingBottom="@dimen/margin_normal">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:text="@string/tourist_hike_reset_title"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/tvTripResetSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_normal"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/tourist_hike_name_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTripResetTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:imeOptions="actionDone|flagNoExtractUi"
+                android:inputType="textCapSentences"
+                android:maxLength="60"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTripResetSave"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_normal"
+            android:focusable="true"
+            android:focusedByDefault="true"
+            android:text="@string/tourist_hike_action_save_reset" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTripResetDiscard"
+            style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:focusable="true"
+            android:text="@string/tourist_hike_action_reset_only" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTripResetCancel"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:focusable="true"
+            android:text="@string/tourist_spot_cancel" />
+    </LinearLayout>
+</ScrollView>

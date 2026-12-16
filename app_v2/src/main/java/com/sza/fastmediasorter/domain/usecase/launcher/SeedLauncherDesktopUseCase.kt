@@ -1,15 +1,21 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import android.content.Context
+import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.core.launcher.LauncherScreenClass
 import com.sza.fastmediasorter.core.launcher.LauncherScreenClassifier
 import com.sza.fastmediasorter.core.launcher.LauncherStarterLayoutRules
 import com.sza.fastmediasorter.core.launcher.LauncherStarterSets
+import com.sza.fastmediasorter.core.launcher.composeForGrid
+import com.sza.fastmediasorter.core.panel.LauncherActionCatalog
 import com.sza.fastmediasorter.core.panel.OsShortcutCatalog
 import com.sza.fastmediasorter.core.util.GmsAvailabilityChecker
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.launcher.AppShortcutDataSource
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
+import com.sza.fastmediasorter.data.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.launcher.LauncherDesktopStores
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.isAllFilesPredefined
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCell
@@ -19,6 +25,8 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherOrientation
 import com.sza.fastmediasorter.domain.model.launcher.LauncherSectionMembership
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
+import com.sza.fastmediasorter.domain.repository.LauncherDesktopState
+import com.sza.fastmediasorter.domain.repository.LauncherSectionVisibilityRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.ProvisionDefaultResourcesUseCase
@@ -26,9 +34,10 @@ import com.sza.fastmediasorter.domain.usecase.apps.QueryThirdPartyAppsUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.ResolveInstalledPackagesUseCase
 import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilityUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -49,7 +58,7 @@ import javax.inject.Inject
  */
 @Suppress("LongParameterList")
 class SeedLauncherDesktopUseCase @Inject constructor(
-    private val desktop: LauncherDesktopRepository,
+    private val desktopStores: LauncherDesktopStores,
     private val profiles: DeviceProfileRepository,
     private val resources: ResourceRepository,
     private val settings: SettingsRepository,
@@ -58,8 +67,85 @@ class SeedLauncherDesktopUseCase @Inject constructor(
     private val resolveInstalledPackages: ResolveInstalledPackagesUseCase,
     private val queryThirdPartyApps: QueryThirdPartyAppsUseCase,
     private val appShortcuts: AppShortcutDataSource,
+    private val seedStarterTaskbarPins: SeedStarterTaskbarPinsUseCase,
     @ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
+
+    private val desktop: LauncherDesktopRepository get() = desktopStores.desktop
+    private val sectionVisibility: LauncherSectionVisibilityRepository get() = desktopStores.sectionVisibility
+
+    /** Result of a single-orientation measured seed attempt. */
+    enum class SeedOutcome {
+        ALREADY_SEEDED,
+        SEEDED_ORIENTATION,
+        SEEDED_FROM_EMPTY,
+    }
+
+    private data class SeedInputs(
+        val profile: DeviceProfileType,
+        val starterResources: LauncherStarterSets.StarterResources,
+        val routeLaunchable: Map<String, Boolean>,
+        val installedPackages: Set<String>,
+        val googleServicesAvailable: Boolean,
+        val importedShortcuts: List<LauncherStarterSets.StarterItem>,
+        val thirdPartyApps: List<String>,
+        val resolvableOsShortcuts: Set<String>,
+    )
+
+    /**
+     * FMSAND-5682: seeds a single [orientation] using its real measured [grid], persisting initial
+     * Screen-0 drawer fold states before inserting cells so the first draw shows no flash.
+     */
+    suspend fun seedOrientation(
+        orientation: LauncherOrientation,
+        grid: LauncherMeasuredGrid,
+    ): SeedOutcome = withContext(ioDispatcher) {
+        runCatching {
+            desktop.normalizeSectionSpans()
+            val state = desktop.state()
+            if (isOrientationSeeded(state, orientation)) {
+                SeedOutcome.ALREADY_SEEDED
+            } else {
+                val wasCompletelyEmpty = !state.seededPortrait && !state.seededLandscape
+                val inputs = loadSeedInputs()
+                val plan = LauncherStarterSets.composeForGrid(
+                    profile = inputs.profile,
+                    resources = inputs.starterResources,
+                    routeLaunchable = inputs.routeLaunchable,
+                    installedPackages = inputs.installedPackages,
+                    googleServicesAvailable = inputs.googleServicesAvailable,
+                    importedShortcuts = inputs.importedShortcuts,
+                    thirdPartyApps = inputs.thirdPartyApps,
+                    resolvableOsShortcuts = inputs.resolvableOsShortcuts,
+                    grid = grid,
+                )
+                if (wasCompletelyEmpty) {
+                    persistScreenCount(plan.screenCount)
+                }
+                val ownPackage = context.packageName
+                val now = System.currentTimeMillis()
+                val inserted = seedSingleOrientation(
+                    orientation = orientation,
+                    columns = grid.safeColumns,
+                    items = plan.items,
+                    foldedTargetsScreen0 = plan.foldedSectionTargetsScreen0,
+                    ownPackage = ownPackage,
+                    now = now,
+                    backfillAddResourceTile = !wasCompletelyEmpty,
+                )
+                if (inserted && wasCompletelyEmpty) {
+                    seedStarterTaskbarPins.seedIfEmpty()
+                }
+                when {
+                    !inserted -> SeedOutcome.ALREADY_SEEDED
+                    wasCompletelyEmpty -> SeedOutcome.SEEDED_FROM_EMPTY
+                    else -> SeedOutcome.SEEDED_ORIENTATION
+                }
+            }
+        }.onFailure { it.warnUnlessCancellation("Launcher orientation seed failed; leaving desktop empty") }
+            .getOrDefault(SeedOutcome.ALREADY_SEEDED)
+    }
 
     /**
      * S5010: true only when the whole starter desktop was laid out from empty - both seeded flags were
@@ -67,7 +153,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
      * screen; the first rotation seeds just the other orientation, so it answers false and must not
      * move the user off the screen he is on. False also for the already-seeded exit and a failed seed.
      */
-    suspend operator fun invoke(portraitColumns: Int, landscapeColumns: Int): Boolean = withContext(Dispatchers.IO) {
+    suspend operator fun invoke(portraitColumns: Int, landscapeColumns: Int): Boolean = withContext(ioDispatcher) {
         runCatching {
             // S1642: ahead of the already-seeded exit on purpose - a desktop seeded by an earlier build is
             // exactly the one carrying full-row headers, and it is the one this would otherwise skip.
@@ -76,76 +162,26 @@ class SeedLauncherDesktopUseCase @Inject constructor(
             val state = desktop.state()
             if (state.seededPortrait && state.seededLandscape) return@runCatching false
 
-            // A device that becomes Home without ever opening MainActivity has not provisioned its
-            // virtual resources yet; do it here (idempotent per slot) so the seed can include them.
-            provisionDefaultResources()
-
-            val allResources = resources.getAllResourcesSync()
-            val resourceIds = allResources.mapTo(mutableSetOf()) { it.id }
-            val profile = profiles.getCurrentProfile().first().type
-            // Only seed resource-backed cells for ids that still exist, so a stale last-used id (its
-            // resource since deleted) never becomes a permanently-dead tile.
-            val lastResourceId = settings.getLastUsedResourceId().takeIf { it > 0L && it in resourceIds }
-            val starterResources = starterResourcesFrom(allResources, lastResourceId)
-            // S2382: launchability, not build presence. The resolver answers both halves and this call
-            // used to discard the runtime one, so a first desktop filled with cells for features the user
-            // had never switched on. Behind the already-seeded early exit above, so no existing desktop is
-            // recomposed by the change (strategic ADR-2).
-            val routeLaunchable = routeAvailability.all()
-                .mapValues { (_, availability) -> availability.isLaunchable }
-            // Behind the already-seeded early-exit above, so a desktop that will not be seeded never pays
-            // for the package-manager probe (strategic §3.2).
-            val installedPackages = resolveInstalledPackages(LauncherStarterSets.candidatePackages)
-            // S1644: one live probe per seed, behind the same early exit as the package snapshot, so a
-            // desktop that will not be seeded never pays for it. Outdated services still launch the
-            // installed Google apps, so UPDATE_REQUIRED counts as present - only a device that has no
-            // Play Services at all goes without the section (strategic §6.2).
-            val googleServicesAvailable = when (GmsAvailabilityChecker.evaluateLive(context)) {
-                GmsAvailabilityChecker.Status.OK,
-                GmsAvailabilityChecker.Status.UPDATE_REQUIRED -> true
-                GmsAvailabilityChecker.Status.UNAVAILABLE -> false
-            }
-            // S1613: behind the same early exit, so a desktop that will not be seeded never pays for it.
-            val importedShortcuts = appShortcuts.allPinned().map { shortcut ->
-                LauncherStarterSets.StarterItem(
-                    kind = LauncherCellKind.SHORTCUT,
-                    target = LauncherCellCommand.PinnedShortcut(
-                        packageName = shortcut.packageName,
-                        shortcutId = shortcut.id,
-                        label = shortcut.label,
-                    ).encode(),
-                )
-            }
-
-            // S2015: the user's own applications for the Apps section, behind the same early exit as
-            // every other probe above. The exclusion set is the whole starter table's candidate list,
-            // which already contains GOOGLE_APP_PACKAGES - so whatever the Google section takes, and
-            // whatever the table can place by name, cannot come back a second time through this list.
-            val thirdPartyApps = queryThirdPartyApps(LauncherStarterSets.candidatePackages)
-
-            // S2735: which system settings entries actually resolve on this device, behind the same
-            // already-seeded early exit as every probe above, so a desktop that will not be seeded never
-            // pays for it. A target that does not resolve is a cell that leads nowhere (strategic §3.2).
-            val resolvableOsShortcuts =
-                OsShortcutCatalog.available(context).mapTo(mutableSetOf()) { it.key }
+            val inputs = loadSeedInputs()
 
             // S2309: read behind the same already-seeded early exit as every other probe above, so a
             // desktop that will not be seeded never pays for it (strategic §3.2).
             val screenClass = deviceScreenClass()
 
             val items = LauncherStarterSets.itemsFor(
-                profile,
-                starterResources,
-                routeLaunchable,
-                installedPackages,
-                googleServicesAvailable = googleServicesAvailable,
-                importedShortcuts = importedShortcuts,
-                thirdPartyApps = thirdPartyApps,
-                resolvableOsShortcuts = resolvableOsShortcuts,
+                inputs.profile,
+                inputs.starterResources,
+                inputs.routeLaunchable,
+                inputs.installedPackages,
+                googleServicesAvailable = inputs.googleServicesAvailable,
+                importedShortcuts = inputs.importedShortcuts,
+                thirdPartyApps = inputs.thirdPartyApps,
+                resolvableOsShortcuts = inputs.resolvableOsShortcuts,
                 screenClass = screenClass,
             )
-            if (!state.seededPortrait && !state.seededLandscape) {
-                persistComposedScreenCount(screenClass)
+            val wasCompletelyEmpty = !state.seededPortrait && !state.seededLandscape
+            if (wasCompletelyEmpty) {
+                persistScreenCount(LauncherStarterLayoutRules.ruleFor(screenClass).screenCount)
             }
 
             val ownPackage = context.packageName
@@ -157,10 +193,83 @@ class SeedLauncherDesktopUseCase @Inject constructor(
             if (!state.seededLandscape) {
                 seedOrientation(LauncherOrientation.LANDSCAPE, landscapeColumns, items, ownPackage, now)
             }
-            !state.seededPortrait && !state.seededLandscape
+            if (wasCompletelyEmpty) {
+                seedStarterTaskbarPins.seedIfEmpty()
+            }
+            wasCompletelyEmpty
         }.onFailure { it.warnUnlessCancellation("Launcher desktop seed failed; leaving desktop empty") }
             .getOrDefault(false)
     }
+
+    private suspend fun loadSeedInputs(): SeedInputs {
+        // A device that becomes Home without ever opening MainActivity has not provisioned its
+        // virtual resources yet; do it here (idempotent per slot) so the seed can include them.
+        provisionDefaultResources()
+
+        val allResources = resources.getAllResourcesSync()
+        val resourceIds = allResources.mapTo(mutableSetOf()) { it.id }
+        val profile = profiles.getCurrentProfile().first().type
+        // Only seed resource-backed cells for ids that still exist, so a stale last-used id (its
+        // resource since deleted) never becomes a permanently-dead tile.
+        val lastResourceId = settings.getLastUsedResourceId().takeIf { it > 0L && it in resourceIds }
+        val starterResources = starterResourcesFrom(allResources, lastResourceId)
+        // S2382: launchability, not build presence. The resolver answers both halves and this call
+        // used to discard the runtime one, so a first desktop filled with cells for features the user
+        // had never switched on. Behind the already-seeded early exit above, so no existing desktop is
+        // recomposed by the change (strategic ADR-2).
+        val routeLaunchable = routeAvailability.all()
+            .mapValues { (_, availability) -> availability.isLaunchable }
+        // Behind the already-seeded early-exit above, so a desktop that will not be seeded never pays
+        // for the package-manager probe (strategic §3.2).
+        val installedPackages = resolveInstalledPackages(LauncherStarterSets.candidatePackages)
+        // S1644: one live probe per seed, behind the same early exit as the package snapshot, so a
+        // desktop that will not be seeded never pays for it. Outdated services still launch the
+        // installed Google apps, so UPDATE_REQUIRED counts as present - only a device that has no
+        // Play Services at all goes without the section (strategic §6.2).
+        val googleServicesAvailable = when (GmsAvailabilityChecker.evaluateLive(context)) {
+            GmsAvailabilityChecker.Status.OK,
+            GmsAvailabilityChecker.Status.UPDATE_REQUIRED -> true
+            GmsAvailabilityChecker.Status.UNAVAILABLE -> false
+        }
+        // S1613: behind the same early exit, so a desktop that will not be seeded never pays for it.
+        val importedShortcuts = appShortcuts.allPinned().map { shortcut ->
+            LauncherStarterSets.StarterItem(
+                kind = LauncherCellKind.SHORTCUT,
+                target = LauncherCellCommand.PinnedShortcut(
+                    packageName = shortcut.packageName,
+                    shortcutId = shortcut.id,
+                    label = shortcut.label,
+                ).encode(),
+            )
+        }
+        Timber.d("FMSAND-5683: desktop seed importedShortcuts=%d", importedShortcuts.size)
+        // S2015: the user's own applications for the Apps section, behind the same early exit as
+        // every other probe above. The exclusion set is the whole starter table's candidate list,
+        // which already contains GOOGLE_APP_PACKAGES - so whatever the Google section takes, and
+        // whatever the table can place by name, cannot come back a second time through this list.
+        val thirdPartyApps = queryThirdPartyApps(LauncherStarterSets.candidatePackages)
+        // S2735: which system settings entries actually resolve on this device, behind the same
+        // already-seeded early exit as every probe above, so a desktop that will not be seeded never
+        // pays for it. A target that does not resolve is a cell that leads nowhere (strategic §3.2).
+        val resolvableOsShortcuts =
+            OsShortcutCatalog.available(context).mapTo(mutableSetOf()) { it.key }
+        return SeedInputs(
+            profile = profile,
+            starterResources = starterResources,
+            routeLaunchable = routeLaunchable,
+            installedPackages = installedPackages,
+            googleServicesAvailable = googleServicesAvailable,
+            importedShortcuts = importedShortcuts,
+            thirdPartyApps = thirdPartyApps,
+            resolvableOsShortcuts = resolvableOsShortcuts,
+        )
+    }
+
+    private fun isOrientationSeeded(state: LauncherDesktopState, orientation: LauncherOrientation): Boolean =
+        when (orientation) {
+            LauncherOrientation.PORTRAIT -> state.seededPortrait
+            LauncherOrientation.LANDSCAPE -> state.seededLandscape
+        }
 
     /**
      * The resolved ids the starter table seeds from, split into the closed core set and the open tail.
@@ -228,9 +337,85 @@ class SeedLauncherDesktopUseCase @Inject constructor(
      * rule's count is clamped to the same 1..5 the settings store clamps to on read, so this cannot
      * persist a value the setting would silently change back.
      */
-    private suspend fun persistComposedScreenCount(screenClass: LauncherScreenClass) {
-        val screenCount = LauncherStarterLayoutRules.ruleFor(screenClass).screenCount
-        settings.updateSettings { it.withLauncher { copy(screenCount = screenCount) } }
+    private suspend fun persistScreenCount(screenCount: Int) {
+        val clamped = screenCount.coerceIn(
+            LauncherStarterLayoutRules.MIN_SCREEN_COUNT,
+            LauncherStarterLayoutRules.MAX_SCREEN_COUNT,
+        )
+        settings.updateSettings { it.withLauncher { copy(screenCount = clamped) } }
+    }
+
+    @Suppress("LongParameterList") // internal single-orientation persistence helper
+    private suspend fun seedSingleOrientation(
+        orientation: LauncherOrientation,
+        columns: Int,
+        items: List<LauncherStarterSets.StarterItem>,
+        foldedTargetsScreen0: Set<String>,
+        ownPackage: String,
+        now: Long,
+        backfillAddResourceTile: Boolean,
+    ): Boolean {
+        val cells = buildPlacedCells(orientation, columns, items, ownPackage, now)
+        if (desktop.observeCells(orientation).first().isEmpty()) {
+            foldedTargetsScreen0.forEach { target ->
+                sectionVisibility.setExpanded(orientation, FIRST_SCREEN, target, false)
+            }
+        }
+        val inserted = desktop.seedIfEmpty(orientation, cells)
+        if (inserted) {
+            desktop.updateColumns(orientation, columns)
+            resortAllSections(orientation, columns)
+            if (backfillAddResourceTile) {
+                backfillAddResourceInOrientation(orientation, columns, now)
+            }
+        }
+        return inserted
+    }
+
+    private suspend fun backfillAddResourceInOrientation(
+        orientation: LauncherOrientation,
+        columns: Int,
+        now: Long,
+    ) {
+        val target = LauncherCellCommand.LauncherAction(LauncherActionCatalog.KEY_CREATE_RESOURCE).encode()
+        val existing = desktop.observeCells(orientation).first()
+        if (existing.any { it.target == target }) return
+        val cell = LauncherCell(
+            id = 0,
+            orientation = orientation,
+            rowIndex = 0,
+            colIndex = 0,
+            spanW = 1,
+            spanH = 1,
+            kind = LauncherCellKind.SHORTCUT,
+            target = target,
+            labelOverride = null,
+            addedAt = now,
+            screenIndex = FIRST_SCREEN,
+        )
+        desktop.addCellInSection(cell, columns, LauncherCellCommand.SECTION_RESOURCES)
+    }
+
+    private fun buildPlacedCells(
+        orientation: LauncherOrientation,
+        columns: Int,
+        items: List<LauncherStarterSets.StarterItem>,
+        ownPackage: String,
+        now: Long,
+    ): List<LauncherCell> = LauncherStarterSets.place(items, columns).map { placed ->
+        LauncherCell(
+            id = 0,
+            orientation = orientation,
+            rowIndex = placed.rowIndex,
+            colIndex = placed.colIndex,
+            spanW = placed.spanW,
+            spanH = placed.spanH,
+            kind = placed.item.kind,
+            target = placed.item.target.replace(LauncherStarterSets.OWN_APP_TOKEN, ownPackage),
+            labelOverride = null,
+            addedAt = now,
+            screenIndex = placed.screenIndex,
+        )
     }
 
     private suspend fun seedOrientation(
@@ -240,21 +425,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         ownPackage: String,
         now: Long,
     ) {
-        val cells = LauncherStarterSets.place(items, columns).map { placed ->
-            LauncherCell(
-                id = 0,
-                orientation = orientation,
-                rowIndex = placed.rowIndex,
-                colIndex = placed.colIndex,
-                spanW = placed.spanW,
-                spanH = placed.spanH,
-                kind = placed.item.kind,
-                target = placed.item.target.replace(LauncherStarterSets.OWN_APP_TOKEN, ownPackage),
-                labelOverride = null,
-                addedAt = now,
-                screenIndex = placed.screenIndex,
-            )
-        }
+        val cells = buildPlacedCells(orientation, columns, items, ownPackage, now)
         // S2679: the width this seed laid the cells out at is recorded only when the seed actually
         // placed them. A `false` means this orientation already carries a desktop, whose width belongs
         // to the surface that rendered it. Without this the landscape width stayed 0 until the user
@@ -278,5 +449,9 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         sections.forEach { header ->
             desktop.resortSection(orientation, header.id, columns)
         }
+    }
+
+    private companion object {
+        const val FIRST_SCREEN = 0
     }
 }

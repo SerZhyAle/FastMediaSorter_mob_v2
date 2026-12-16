@@ -30,6 +30,7 @@ class BrowseDrawingCreateManager(
     private val stateFlow: StateFlow<BrowseState>,
     private val sendEvent: (BrowseEvent) -> Unit,
     private val notifyCreatedForOpen: (createdPath: String) -> Unit,
+    private val clearUndoOperation: () -> Unit = {},
 ) : BrowseCreateEntityCommand {
 
     override fun isAvailableFor(resource: MediaResource): Boolean = DrawingTargetPolicy.canCreateDrawing(resource)
@@ -60,6 +61,7 @@ class BrowseDrawingCreateManager(
 
         withContext(Dispatchers.Main) {
             result.onSuccess { createdPath ->
+                clearUndoOperation()
                 notifyCreatedForOpen(createdPath)
             }.onFailure { error ->
                 Timber.e(error, "BrowseDrawingCreateManager.createDrawing: FAILED name=%s", name)

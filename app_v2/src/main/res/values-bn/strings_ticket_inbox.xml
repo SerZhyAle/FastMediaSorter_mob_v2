@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">টিকিট জমা দিন</string>
-    <string name="ticket_inbox_row_subtitle">নিজেকে ভয়েস নোট, স্ক্রিনশট ও লগ-সহ একটি কাজ পাঠান - এটি আপনার Google Drive-এর মাধ্যমে আপনার পিসিতে পৌঁছায়</string>
+    <string name="ticket_inbox_row_subtitle">নিজেকে ভয়েস নোট, স্ক্রিনশট ও লগ-সহ একটি কাজ পাঠান - এটি আপনার অ্যাকাউন্ট, শেয়ার করা ফোল্ডার বা Google Drive-এর মাধ্যমে আপনার কম্পিউটারে পৌঁছায়</string>
     <string name="ticket_inbox_text_hint">কী করতে হবে</string>
     <string name="ticket_inbox_project_label">প্রজেক্ট</string>
     <string name="ticket_inbox_project_none">কোনো প্রজেক্ট নেই - পিসিতে বাছাই করুন</string>
@@ -21,7 +21,7 @@
     <string name="ticket_inbox_state_queued">সারিতে আছে - নেটওয়ার্ক ফিরলেই পাঠানো হবে</string>
     <string name="ticket_inbox_state_waiting">Drive-এ পাঠানোর অপেক্ষায়: %1$s</string>
     <string name="ticket_inbox_state_sent">Drive-এ আছে - পিসির অপেক্ষায়</string>
-    <string name="ticket_inbox_state_processed">প্রক্রিয়া সম্পন্ন: %1$s</string>
+    <string name="ticket_inbox_state_processed">নথিভুক্ত: %1$s</string>
     <string name="ticket_inbox_state_failed">পিসি প্রত্যাখ্যান করেছে: %1$s</string>
     <string name="ticket_inbox_empty_draft">আগে টেক্সট লিখুন বা কিছু সংযুক্ত করুন</string>
     <string name="ticket_inbox_queued_notice">টিকিট পাঠানোর জন্য সারিতে রাখা হয়েছে</string>
@@ -45,7 +45,7 @@
     <string name="ticket_inbox_refusal_filing">এবার এটি নথিভুক্ত করা যায়নি - পরে আবার চেষ্টা করুন</string>
     <string name="ticket_inbox_refusal_generic">এটি পড়া যায়নি - আবার পাঠান</string>
     <string name="ticket_inbox_refusal_incomplete">সব ফাইল সময়মতো পিসিতে পৌঁছায়নি - \"আবার পাঠান\" ট্যাপ করুন বা সম্পাদনার জন্য খুলুন</string>
-    <string name="ticket_inbox_resend">টিকিট আবার পাঠানোর চেষ্টা করুন</string>
+    <string name="ticket_inbox_resend">আবার পাঠান</string>
     <string name="ticket_inbox_restore">টিকিট ফর্মে ফিরিয়ে আনুন</string>
     <string name="ticket_inbox_resent_notice">টিকিট আবার পাঠানোর সারিতে রাখা হয়েছে</string>
     <string name="ticket_inbox_resend_failed">টিকিট আবার পাঠানো যায়নি: %1$s</string>
@@ -57,7 +57,8 @@
     <string name="ticket_inbox_voice_caption">রেকর্ড</string>
     <string name="ticket_inbox_attach_caption">ফাইল</string>
     <string name="ticket_inbox_logs_caption">লগ</string>
-    <string name="ticket_inbox_destination_exchange_direct">এই পিসি (এক্সচেঞ্জ অ্যাকাউন্ট)</string>
+    <string name="ticket_inbox_destination_exchange_direct">আমার কম্পিউটার (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">আমার কম্পিউটার (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">সার্ভারে - পিসির অপেক্ষায়</string>
     <string name="ticket_inbox_state_direct_received">পিসি পেয়েছে</string>
     <string name="ticket_inbox_state_direct_waiting">পিসিতে পাঠানোর অপেক্ষায়: %1$s</string>
@@ -66,9 +67,24 @@
     <string name="ticket_inbox_direct_reason_capacity">সার্ভার এখন ব্যস্ত। টিকিটটি আপনার ফোনেই থাকবে এবং আবার পাঠানো হবে।</string>
     <string name="ticket_inbox_direct_reason_not_supported">এই এক্সচেঞ্জ সার্ভার এখনও সরাসরি টিকিট সমর্থন করে না। সার্ভার আপডেট করুন বা অন্য গন্তব্য বেছে নিন।</string>
     <string name="ticket_inbox_direct_reason_guest">অতিথি অ্যাকাউন্ট সরাসরি টিকিট পাঠাতে পারে না। নিজের অ্যাকাউন্টে সাইন ইন করুন বা অন্য গন্তব্য বেছে নিন।</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">এক্সচেঞ্জ সার্ভার এবার টিকিটটি গ্রহণ করেনি। টিকিটটি আপনার ফোনে থাকবে এবং আবার পাঠানো হবে।</string>
     <string name="ticket_inbox_direct_reason_unavailable">এক্সচেঞ্জ সার্ভারে পৌঁছানো যায়নি - সংযোগ পরীক্ষা করে পরে আবার চেষ্টা করুন।</string>
-    <string name="ticket_inbox_refusal_expired">পিসি খোলার আগেই টিকিটের মেয়াদ শেষ হয়ে গেছে - নতুন একটি পাঠাতে \"আবার পাঠান\" ট্যাপ করুন</string>
+    <string name="ticket_inbox_refusal_expired">কম্পিউটার খোলার আগেই টিকিটের মেয়াদ শেষ হয়ে গেছে - নতুন একটি পাঠাতে \"আবার পাঠান\" ট্যাপ করুন</string>
     <string name="ticket_inbox_intro">নিজের জন্য একটি কাজ: এটি আপনার পিসিতে পৌঁছে দেওয়া হয়। অন্য কাউকে লিখতে \"মতামত পাঠান\" ব্যবহার করুন।</string>
     <string name="ticket_inbox_account">Google অ্যাকাউন্ট: %1$s</string>
     <string name="ticket_inbox_account_none">এখনও কোনো Google অ্যাকাউন্টে সাইন ইন করা নেই। আপনি Google Drive-এ অ্যাক্সেসের অনুমতি না দেওয়া পর্যন্ত টিকিটটি এই ফোনে অপেক্ষা করে।</string>
+    <string name="ticket_inbox_too_large">নোটটি অনেক বড় (সীমা %1$d MB) - অন্তত %2$d MB সংযুক্তি সরান</string>
+    <string name="ticket_inbox_too_many_files">এই নোটে অনেক বেশি ফাইল আছে (সীমা %1$d) - অন্তত %2$dটি সরান</string>
+    <string name="ticket_inbox_state_processed_triage">কম্পিউটারে বাছাইয়ের অপেক্ষায় (%1$s)</string>
+    <string name="ticket_inbox_triage_label">কম্পিউটারে বাছাই হচ্ছে</string>
+    <string name="ticket_inbox_refusal_not_found">নথিভুক্ত হয়নি - সার্ভারে আর এই নোটটি নেই। আবার পাঠাতে \"আবার পাঠান\" ট্যাপ করুন।</string>
+    <string name="ticket_inbox_refusal_already_filed">এই নোটটি কম্পিউটারে আগেই নথিভুক্ত হয়েছে</string>
+    <string name="ticket_inbox_refusal_already_filed_as">এই নোটটি আগেই %1$s হিসেবে নথিভুক্ত হয়েছে</string>
+    <string name="ticket_inbox_duplicate_filed_title">আগেই নথিভুক্ত হয়েছে</string>
+    <string name="ticket_inbox_duplicate_filed_message">এই নোটটি আগেই %1$s হিসেবে নথিভুক্ত হয়েছে। আলাদা নোট নথিভুক্ত করতে চাইলে লেখাটি বদলান।</string>
+    <string name="ticket_inbox_duplicate_pending_title">আগে থেকেই তালিকায় আছে</string>
+    <string name="ticket_inbox_duplicate_pending_message">এই নোটটি এখন পাঠানো হচ্ছে। আবার পাঠালে একটি ডুপ্লিকেট তৈরি হবে।</string>
+    <string name="ticket_inbox_duplicate_send_anyway">তবুও পাঠান</string>
+    <string name="ticket_inbox_state_sending">পাঠানো হচ্ছে..</string>
+    <string name="ticket_inbox_state_sending_progress">পাঠানো হচ্ছে: %2$s-এর মধ্যে %1$s</string>
 </resources>

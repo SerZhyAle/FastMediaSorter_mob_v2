@@ -100,6 +100,41 @@ class CloudResourceStrategyTest {
     }
 
     @Test
+    fun `normalizeBeforeSave preserves cloud double-slash scheme for all providers`() {
+        val strategy = CloudResourceStrategy()
+        val paths = listOf(
+            "cloud://google_drive/1AbCdEfGhIjKlMnOp",
+            "cloud://onedrive/ABC123!456",
+            "cloud://dropbox/Photos/Trips",
+            "cloud://dropbox",
+        )
+
+        paths.forEach { path ->
+            val result = strategy.normalizeBeforeSave(ResourceFormData(name = "Cloud", path = "  $path  "))
+            assertEquals(path, result.path)
+        }
+    }
+
+    @Test
+    fun `normalizeBeforeSave repairs legacy single-slash cloud scheme and collapses path duplicates`() {
+        val strategy = CloudResourceStrategy()
+
+        val repairedDrive = strategy.normalizeBeforeSave(
+            ResourceFormData(name = "Drive", path = "cloud:/google_drive/folderId"),
+        )
+        val repairedOneDrive = strategy.normalizeBeforeSave(
+            ResourceFormData(name = "OneDrive", path = "cloud:///onedrive//itemId"),
+        )
+        val repairedDropbox = strategy.normalizeBeforeSave(
+            ResourceFormData(name = "Dropbox", path = "cloud:/dropbox/Photos///2026"),
+        )
+
+        assertEquals("cloud://google_drive/folderId", repairedDrive.path)
+        assertEquals("cloud://onedrive/itemId", repairedOneDrive.path)
+        assertEquals("cloud://dropbox/Photos/2026", repairedDropbox.path)
+    }
+
+    @Test
     fun `fieldSchema requires name and provider but not folder`() {
         val schema = CloudResourceStrategy().fieldSchema().associateBy { it.key }
         assertTrue(schema.getValue(ResourceFieldKey.NAME).required)

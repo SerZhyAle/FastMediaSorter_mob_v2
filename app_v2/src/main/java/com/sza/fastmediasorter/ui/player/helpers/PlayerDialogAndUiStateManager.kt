@@ -648,16 +648,6 @@ class PlayerDialogAndUiStateManager(
         }
     }
 
-    /**
-     * Clear control-overlay UI before entering animated-pause fullscreen.
-     * Hides the command panel (enters fullscreen) and dismisses the controls overlay if visible.
-     */
-    fun clearUiOverlayForAnimatedPause() {
-        if (viewModel.state.value.showCommandPanel) viewModel.enterFullscreenMode()
-        if (viewModel.state.value.showControls) viewModel.toggleControls()
-        activity.hideControlsHandler.removeCallbacks(activity.hideControlsRunnable)
-    }
-
     companion object {
         /** Format [millis] as H:MM:SS (or M:SS when < 1 hour). Returns "N/A" for null/zero. */
         fun formatDuration(millis: Long?): String {

@@ -268,6 +268,41 @@ namespace fms::xr
                     {
                         env->CallVoidMethod(g.activity, method, uvX, uvY, isHover ? JNI_TRUE : JNI_FALSE, isClick ? JNI_TRUE : JNI_FALSE);
                     }
+                    clearJniException(env, "onNativeRayInteraction");
+                    env->DeleteLocalRef(clazz);
+                }
+            }
+            if (attached)
+            {
+                g.vm->DetachCurrentThread();
+            }
+        }
+
+        void triggerJniSessionFocusChanged(bool focused)
+        {
+            if (!g.vm || !g.activity)
+                return;
+            JNIEnv *env = nullptr;
+            bool attached = false;
+            jint res = g.vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+            if (res == JNI_EDETACHED)
+            {
+                if (g.vm->AttachCurrentThread(&env, nullptr) == JNI_OK)
+                {
+                    attached = true;
+                }
+            }
+            if (env && g.activity)
+            {
+                jclass clazz = env->GetObjectClass(g.activity);
+                if (clazz)
+                {
+                    jmethodID method = env->GetMethodID(clazz, "onNativeSessionFocusChanged", "(Z)V");
+                    if (method)
+                    {
+                        env->CallVoidMethod(g.activity, method, focused ? JNI_TRUE : JNI_FALSE);
+                    }
+                    clearJniException(env, "onNativeSessionFocusChanged");
                     env->DeleteLocalRef(clazz);
                 }
             }

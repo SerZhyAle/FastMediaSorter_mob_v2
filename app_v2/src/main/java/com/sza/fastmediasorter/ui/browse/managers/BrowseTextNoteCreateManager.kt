@@ -38,7 +38,8 @@ class BrowseTextNoteCreateManager(
     private val sendEvent: (BrowseEvent) -> Unit,
     private val reloadResource: () -> Unit,
     /** Called on Main thread after a note is successfully created. Phase 04 wires editor launch here. */
-    private val notifyCreatedForOpen: (createdPath: String) -> Unit
+    private val notifyCreatedForOpen: (createdPath: String) -> Unit,
+    private val clearUndoOperation: () -> Unit = {}
 ) : BrowseCreateEntityCommand {
 
     /**
@@ -79,6 +80,7 @@ class BrowseTextNoteCreateManager(
             result.onSuccess { createdPath ->
                 // S0189: defer-creation contract - no file on disk yet, so no list reload
                 // and no "created" toast. Both fire on actual Save (TextEditorSaveFlow).
+                clearUndoOperation()
                 notifyCreatedForOpen(createdPath)
             }.onFailure { error ->
                 Timber.e(error, "BrowseTextNoteCreateManager.createTextNote: FAILED name=$name")

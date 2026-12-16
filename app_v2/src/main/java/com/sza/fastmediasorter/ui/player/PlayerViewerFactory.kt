@@ -2,10 +2,12 @@ package com.sza.fastmediasorter.ui.player
 
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import com.sza.fastmediasorter.di.PlayerCloudPlaybackEntryPoint
 import com.sza.fastmediasorter.ui.player.helpers.EpubViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.PdfViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.openCalculatorForSelection
+import dagger.hilt.android.EntryPointAccessors
 
 internal class PlayerViewerFactory(private val activity: PlayerActivity) {
 
@@ -39,9 +41,12 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                 sftpClient = activity.sftpClientLazy,
                 endpointResolver = activity.endpointResolver,
                 ftpClient = activity.ftpClientLazy,
-                googleDriveClient = activity.googleDriveClientLazy,
-                oneDriveClient = activity.oneDriveClientLazy,
-                dropboxClient = activity.dropboxClientLazy,
+                prepareCloudPlaybackStream = dagger.Lazy {
+                    EntryPointAccessors.fromApplication(
+                        activity.applicationContext,
+                        PlayerCloudPlaybackEntryPoint::class.java
+                    ).prepareCloudPlaybackStreamUseCase()
+                },
             ),
             storeDependencies = VideoPlayerStoreDependencies(
                 playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,

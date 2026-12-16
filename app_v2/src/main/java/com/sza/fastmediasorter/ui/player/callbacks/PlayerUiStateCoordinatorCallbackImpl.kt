@@ -62,6 +62,7 @@ class PlayerUiStateCoordinatorCallbackImpl(
     }
 
     override fun getUseTouchZones(): Boolean = activity.useTouchZones
+    override fun isCurrentAnimatedContent(): Boolean = activity.isCurrentAnimatedContent()
 
     override fun displayImage(path: String) {
         activity.stopVideoPlayback()

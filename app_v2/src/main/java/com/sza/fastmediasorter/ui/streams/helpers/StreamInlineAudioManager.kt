@@ -35,8 +35,10 @@ import com.sza.fastmediasorter.core.playback.resilience.StreamInlineRetryDecisio
 import com.sza.fastmediasorter.core.playback.resilience.StreamInlineRetryPolicy
 import com.sza.fastmediasorter.core.playback.resilience.toDetail
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.domain.player.BroadcastLoopbackRefusals
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
+import com.sza.fastmediasorter.domain.player.BroadcastRefusal
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
 import com.sza.fastmediasorter.ui.player.helpers.AudioServiceController
 import com.sza.fastmediasorter.ui.player.helpers.StreamDataSourceFactoryProvider
@@ -178,13 +180,7 @@ class StreamInlineAudioManager(
         override fun onPlayerError(error: PlaybackException) {
             val failed = currentSource
             Timber.w(error, "StreamInlineAudioManager: inline audio error - %s", failed?.url)
-            if (BroadcastPlaybackPairs.isPasswordRefusal(error)) {
-                stop()
-                failed?.let(callbacks.onPasswordRequired)
-                return
-            }
-            val badStatus = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-            if (badStatus && stopForBroadcast(BroadcastStopSignal.HttpStatus(error.responseCodeOrNull()))) return
+            if (handleBroadcastSpecialError(failed, error)) return
             // On the service path this is the controller's copy, with no status to read: the policy then
             // answers OwnedByService and the service forwards its own verdict (onServiceStreamFailure).
             val failure = StreamPlaybackFailureReader.read(error)
@@ -260,6 +256,7 @@ class StreamInlineAudioManager(
 
     private fun startPlayback(source: StreamSourceEntity, useBackgroundService: Boolean, countAsNewPlay: Boolean) {
         stopPlaybackKeepingController()
+        BroadcastLoopbackRefusals.clearForUrl(source.url)
         currentSource = source
         successReported = false
         countPlay = countAsNewPlay
@@ -709,10 +706,54 @@ class StreamInlineAudioManager(
         }
     }
 
+    private fun handleBroadcastSpecialError(failed: StreamSourceEntity?, error: PlaybackException): Boolean {
+        val refusal = BroadcastLoopbackRefusals.refusalOf(failed?.url, error)
+        return when {
+            BroadcastPlaybackPairs.isPasswordRefusal(error) -> {
+                stop()
+                failed?.let(callbacks.onPasswordRequired)
+                true
+            }
+            refusal != null -> handleBroadcastRefusal(failed, refusal)
+            error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                stopForBroadcast(BroadcastStopSignal.HttpStatus(error.responseCodeOrNull()))
+            else -> false
+        }
+    }
+
+    private fun handleBroadcastRefusal(source: StreamSourceEntity?, refusal: BroadcastRefusal): Boolean {
+        if (source == null) return false
+        return if (refusal == BroadcastRefusal.ENDED) {
+            stopForBroadcast(BroadcastStopSignal.HttpStatus(HTTP_GONE))
+        } else {
+            val detail = when (refusal) {
+                BroadcastRefusal.UNTRUSTED_CONNECTION -> StreamFailureDetail(
+                    StreamFailureReason.UNTRUSTED_CERTIFICATE,
+                    StreamFailureCode.UNTRUSTED_CERTIFICATE,
+                )
+                BroadcastRefusal.NO_PLACE_LEFT -> StreamFailureDetail(
+                    StreamFailureReason.REFUSED,
+                    StreamFailureCode.HTTP_5XX,
+                )
+                BroadcastRefusal.ENDED -> StreamFailureDetail(
+                    StreamFailureReason.REFUSED,
+                    StreamFailureCode.HTTP_4XX,
+                )
+            }
+            stop()
+            reportFailure(source, detail)
+            true
+        }
+    }
+
     private fun clearRecoveryState() {
         recoveryHandler.removeCallbacks(toleranceRunnable)
         recoveryHandler.removeCallbacks(retryRunnable)
         retryPolicy.onCleared()
         updateSignal(StreamSignal.FLOWING)
+    }
+
+    private companion object {
+        const val HTTP_GONE = 410
     }
 }
