@@ -5,13 +5,56 @@ description: "Список изменений Fast Media Sorter & Organizer: ч�
 permalink: /docs/WHATS_NEW-ru.html
 ---
 
-<sub class="doc-stamp">26.12.11 12:40</sub>
+<sub class="doc-stamp">26.12.16 17:00</sub>
 
 <a id="что-нового-в-fastmediasorter-v2"></a>
 
 # Что нового в Fast Media Sorter & Organizer
 
-**Текущий релиз: 2.61.2111.238** (декабрь 2026)
+**Текущий релиз: 2.61.2161.649** (декабрь 2026)
+
+> Изменения с версии 2.61.2111.238
+
+---
+
+## Что нового
+
+- **Поиск файлов** - один поиск по телефону, сети и облакам. <!-- af: media-browsing.unified-cross-source-search -->
+- **Правила автосортировки** - раскладывайте по-своему, с предпросмотром и отменой. <!-- af: file-operations.auto-sorting-rules-for-folders -->
+- **Сравнение фото** - два рядом, общий зум, лучшее остаётся. <!-- af: image-gif-viewer.side-by-side-photo-comparison -->
+- **Сведения о фото** - правка, очистка, отправка без геометки, теги музыки. <!-- af: file-operations.photo-metadata-editor-privacy-strip-and-audio-tags -->
+- **Обрезка клипа** - режьте видео и аудио прямо из плеера. <!-- af: media-player.quick-video-and-audio-clip-trim -->
+- **Места в «Туристе»** - запомните точку и вернитесь по стрелке, без сети. <!-- af: programs-tools.tourist-saved-spots-and-return-arrow -->
+- **Турист** - журнал походов, отсчёт до заката, свои плитки. <!-- af: programs-tools.tourist-safe-trip-reset-hike-log-and-summary, programs-tools.daylight-countdown-last-light-and-turn-back-time, programs-tools.tourist-dashboard-tile-customization-and-presets -->
+- **Внешнее управление** - команды в одно касание: «Нельзя», «Спросить», «Всегда». <!-- af: network-cloud.external-control-two-view-one-press-panel, network-cloud.external-control-command-access-table, network-cloud.external-control-wording-and-navigation, network-cloud.external-control-google-drive-controllers-and-per-carrier, network-cloud.exchange-function-remote-verbs-and-first-sign-in -->
+- **Мои устройства** - живой статус сервера, «Войти снова», пункт в «Пуске». <!-- af: network-cloud.live-server-status-and-check-ladder-on-my, network-cloud.exchange-row-sign-in-again-and-dialogs, settings-navigation.my-devices-entry-in-start-menu-and-direct, network-cloud.my-devices-list-entry-title-program-names-and -->
+- **Файлы с ваших устройств** - приходят в папку входящих с уведомлением. <!-- af: network-cloud.exchange-file-inbox-receiver -->
+- **OneDrive** - несколько аккаунтов одновременно остаются в системе. <!-- af: network-cloud.onedrive-multiple-live-accounts -->
+- **Лаунчер** - новый рабочий стол по размеру экрана, панель уже заполнена. <!-- af: launcher.starter-desktop-fitted-to-the-device-screen, launcher.starter-taskbar-pins-top-row-pinned-shortcuts-and, launcher.device-type-launcher-look-and-proportional-chrome -->
+- **Трансляции** - свои эфиры в одно касание, живые превью, меньше задержка. <!-- af: streams.device-broadcast-one-tap-play, streams.broadcast-tile-live-preview, streams.target-latency-live-broadcast-buffering-and-live-edge -->
+- **Плейлисты** - при импорте названия групп становятся категориями каналов. <!-- af: streams.playlist-import-rich-attributes-and-headers -->
+- **Доступ к этому телефону** - порт и пароль переехали в «Для других приложений». <!-- af: network-cloud.phone-sharing-keeps-port-and-sign-in-under -->
+- **Часы: музыка** - сетевые треки играют, пока ещё копируются. <!-- af: wear-os.network-track-plays-while-copied, wear-os.audio-next-track-prefetch -->
+- **Часы: голосовые заметки** - отправляйте их в буфер обмена сервера. <!-- af: wear-os.watch-send-to-server-clipboard-from-dictaphone-list, wear-os.clipboard-on-the-exchange-server-from-the-watch -->
+
+## Что исправлено
+
+- Облачные файлы открываются под аккаунтом своей папки. <!-- af: network-cloud.cloud-files-follow-resource-account -->
+- Аккаунты Dropbox с одной почтой больше не смешиваются. <!-- af: network-cloud.dropbox-account-identity-by-account-id -->
+- Без сервисов Google Play пункты Google скрыты. <!-- af: network-cloud.graceful-google-sign-in-gating-without-play-services -->
+- Заполненная или завершённая трансляция сообщает об этом без повторов. <!-- af: streams.plain-word-broadcast-refusal-dialogs-without-retries -->
+- Ошибки в окнах аккаунта видны сверху, без прокрутки. <!-- af: network-cloud.exchange-dialog-refusal-visibility-titles-and-stability -->
+- Проблемы с сертификатом объясняются, оба отпечатка - в «Подробностях». <!-- af: network-cloud.certificate-changed-fingerprints-and-inline-re-verify-on, network-cloud.first-contact-exchange-string-certificate-mismatch-refusal -->
+- Буфер обмена через сервер понятно сообщает, что произошло. <!-- af: network-cloud.exchange-clipboard-answers-and-dock-order -->
+- Неудачная загрузка по ссылке предлагает другой аккаунт. <!-- af: sharing.account-picker-recovery-on-failed-link-download -->
+- Внешнее управление честно показывает, доступен ли телефон. <!-- af: network-cloud.external-control-reachability-honesty, sharing.controller-only-offline-presence-wording -->
+- Команды для компьютеров с Windows теперь на вашем языке. <!-- af: network-cloud.external-control-windows-command-words-and-confirmation -->
+- «С моих устройств» показывает имена папок и офлайн-статус. <!-- af: network-cloud.from-my-devices-list-clarity-and-device-tap -->
+- Заново добавленные часы сразу подключаются к серверу. <!-- af: wear-os.watch-exchange-server-connection-state-and-immediate-reconnect -->
+
+---
+
+## Предыдущий релиз: 2.61.2111.238 (декабрь 2026)
 
 > Изменения с версии 2.61.2040.130
 

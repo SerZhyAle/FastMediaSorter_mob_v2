@@ -5,11 +5,54 @@ description: "Release notes for Fast Media Sorter & Organizer: what each version
 permalink: /docs/WHATS_NEW.html
 ---
 
-<sub class="doc-stamp">26.12.11 12:40</sub>
+<sub class="doc-stamp">26.12.16 17:00</sub>
 
 # What's New in Fast Media Sorter & Organizer {#whats-new-in-fastmediasorter-v2}
 
-**Current release: 2.61.2111.238** (December 2026)
+**Current release: 2.61.2161.649** (December 2026)
+
+> Changes since version 2.61.2111.238
+
+---
+
+## What's New
+
+- **Search files** - one search across phone, network and cloud folders. <!-- af: media-browsing.unified-cross-source-search -->
+- **Auto-sort rules** - sort folders your way, preview first, with Undo. <!-- af: file-operations.auto-sorting-rules-for-folders -->
+- **Compare photos** - two side by side, zoom together, keep the best. <!-- af: image-gif-viewer.side-by-side-photo-comparison -->
+- **Photo details** - edit or clear them, share without location, tag music. <!-- af: file-operations.photo-metadata-editor-privacy-strip-and-audio-tags -->
+- **Trim clip** - cut video and audio right from the player. <!-- af: media-player.quick-video-and-audio-clip-trim -->
+- **Tourist spots** - save a place, follow the arrow back, offline. <!-- af: programs-tools.tourist-saved-spots-and-return-arrow -->
+- **Tourist** - hike log, sunset countdown, turn-back time, tiles your way. <!-- af: programs-tools.tourist-safe-trip-reset-hike-log-and-summary, programs-tools.daylight-countdown-last-light-and-turn-back-time, programs-tools.tourist-dashboard-tile-customization-and-presets -->
+- **External control** - one-press commands, each set to Never, Ask or Always. <!-- af: network-cloud.external-control-two-view-one-press-panel, network-cloud.external-control-command-access-table, network-cloud.external-control-wording-and-navigation, network-cloud.external-control-google-drive-controllers-and-per-carrier, network-cloud.exchange-function-remote-verbs-and-first-sign-in -->
+- **My devices** - live server status, Sign in again, Start menu entry. <!-- af: network-cloud.live-server-status-and-check-ladder-on-my, network-cloud.exchange-row-sign-in-again-and-dialogs, settings-navigation.my-devices-entry-in-start-menu-and-direct, network-cloud.my-devices-list-entry-title-program-names-and -->
+- **Files from your devices** - saved to the incoming folder, with a notification. <!-- af: network-cloud.exchange-file-inbox-receiver -->
+- **OneDrive** - stay signed in to several accounts at once. <!-- af: network-cloud.onedrive-multiple-live-accounts -->
+- **Launcher** - a fresh desktop fits your screen, taskbar ready-pinned. <!-- af: launcher.starter-desktop-fitted-to-the-device-screen, launcher.starter-taskbar-pins-top-row-pinned-shortcuts-and, launcher.device-type-launcher-look-and-proportional-chrome -->
+- **Streams** - one tap for your broadcasts, live previews, less delay. <!-- af: streams.device-broadcast-one-tap-play, streams.broadcast-tile-live-preview, streams.target-latency-live-broadcast-buffering-and-live-edge -->
+- **Playlists** - imported channels keep their group names as categories. <!-- af: streams.playlist-import-rich-attributes-and-headers -->
+- **Share from phone** - port and password moved under For other apps. <!-- af: network-cloud.phone-sharing-keeps-port-and-sign-in-under -->
+- **Watch: music** - network tracks start playing while still copying. <!-- af: wear-os.network-track-plays-while-copied, wear-os.audio-next-track-prefetch -->
+- **Watch: voice notes** - send them to your server clipboard. <!-- af: wear-os.watch-send-to-server-clipboard-from-dictaphone-list, wear-os.clipboard-on-the-exchange-server-from-the-watch -->
+
+## What's Fixed
+
+- Cloud files now use their own folder's account. <!-- af: network-cloud.cloud-files-follow-resource-account -->
+- Dropbox accounts sharing one e-mail stay separate. <!-- af: network-cloud.dropbox-account-identity-by-account-id -->
+- Without Google Play Services, Google options stay hidden. <!-- af: network-cloud.graceful-google-sign-in-gating-without-play-services -->
+- Full or ended broadcasts say so, without endless retries. <!-- af: streams.plain-word-broadcast-refusal-dialogs-without-retries -->
+- Account dialog errors show at the top, no scrolling. <!-- af: network-cloud.exchange-dialog-refusal-visibility-titles-and-stability -->
+- Certificate problems are explained, with both fingerprints in Details. <!-- af: network-cloud.certificate-changed-fingerprints-and-inline-re-verify-on, network-cloud.first-contact-exchange-string-certificate-mismatch-refusal -->
+- Server clipboard now says clearly what happened. <!-- af: network-cloud.exchange-clipboard-answers-and-dock-order -->
+- Failed link downloads offer another saved account. <!-- af: sharing.account-picker-recovery-on-failed-link-download -->
+- External control shows honestly when the phone is reachable. <!-- af: network-cloud.external-control-reachability-honesty, sharing.controller-only-offline-presence-wording -->
+- Commands for Windows PCs now speak your language. <!-- af: network-cloud.external-control-windows-command-words-and-confirmation -->
+- From my devices shows folder names and offline status. <!-- af: network-cloud.from-my-devices-list-clarity-and-device-tap -->
+- A re-added watch reconnects to your server at once. <!-- af: wear-os.watch-exchange-server-connection-state-and-immediate-reconnect -->
+
+---
+
+## Previous Release: 2.61.2111.238 (December 2026)
 
 > Changes since version 2.61.2040.130
 
