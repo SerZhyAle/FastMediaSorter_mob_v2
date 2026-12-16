@@ -1,15 +1,15 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
 import android.content.Context
-import android.text.format.DateFormat
-import android.text.format.DateUtils
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.UnitSystemEntryPoint
+import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import dagger.hilt.android.EntryPointAccessors
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
-import java.util.Date
 import java.util.Locale
 
 /** Remaining validity of an issued one-time pairing code evaluated at a point in time. */
@@ -49,6 +49,12 @@ object ExchangeTimeFormatter {
     private const val SHORT_HASH_LENGTH = 8
     private const val FALLBACK_DAYS_ONE = 1L
 
+    // S2795: this object is not in the injection graph, so it resolves the format seam the way the
+    // project's other out-of-graph surfaces do. The system itself is read per call, so a switched
+    // setting shows on the next render.
+    @Volatile
+    private var cachedSeam: UnitSystemEntryPoint? = null
+
     /** Parses an RFC3339/ISO-8601 instant (`Z` or explicit offset) into epoch milliseconds, or null if invalid. */
     fun parseIsoInstantMs(raw: String?): Long? {
         val text = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -64,7 +70,7 @@ object ExchangeTimeFormatter {
     }
 
     /**
-     * Formats an RFC 3339 / ISO-8601 instant in the phone's own local date and time format.
+     * Formats an RFC 3339 / ISO-8601 instant as a local date and time in the app's unit system.
      * Falls back to the trimmed input if it cannot be parsed, or null when [raw] is null or blank.
      */
     fun formatLocalDateTime(context: Context, raw: String?): String? {
@@ -73,9 +79,7 @@ object ExchangeTimeFormatter {
         return if (epochMs == null) {
             text
         } else {
-            val date = DateFormat.getMediumDateFormat(context).format(Date(epochMs))
-            val time = DateFormat.getTimeFormat(context).format(Date(epochMs))
-            "$date $time"
+            formatMoment(context, Quantity.DateTime(epochMs))
         }
     }
 
@@ -162,16 +166,12 @@ object ExchangeTimeFormatter {
         nowMs: Long = System.currentTimeMillis(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): String {
-        val time = DateFormat.getTimeFormat(context).format(Date(lastSeenMs))
+        val time = formatMoment(context, Quantity.Instant(lastSeenMs))
         return when (classifyLastSeen(lastSeenMs, nowMs, zone)) {
             LastSeenBucket.TODAY -> context.getString(R.string.exchange_devices_last_seen_today, time)
             LastSeenBucket.YESTERDAY -> context.getString(R.string.exchange_devices_last_seen_yesterday, time)
             LastSeenBucket.OTHER_DATE -> {
-                val date = DateUtils.formatDateTime(
-                    context,
-                    lastSeenMs,
-                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
-                )
+                val date = formatMoment(context, Quantity.Date(lastSeenMs))
                 context.getString(R.string.exchange_devices_last_seen_date, date, time)
             }
         }
@@ -243,20 +243,23 @@ object ExchangeTimeFormatter {
         nowMs: Long,
         zone: ZoneId,
     ): String {
-        val time = DateFormat.getTimeFormat(context).format(Date(expiresAtMs))
+        val time = formatMoment(context, Quantity.Instant(expiresAtMs))
         val sameDay = Instant.ofEpochMilli(expiresAtMs).atZone(zone).toLocalDate() ==
             Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val delta = kotlin.math.abs(expiresAtMs - nowMs)
         return if (sameDay || delta <= TWELVE_HOURS_MS) {
             time
         } else {
-            val date = DateUtils.formatDateTime(
-                context,
-                expiresAtMs,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
-            )
+            val date = formatMoment(context, Quantity.Date(expiresAtMs))
             "$date $time"
         }
+    }
+
+    private fun formatMoment(context: Context, moment: Quantity): String {
+        val seam = cachedSeam ?: EntryPointAccessors
+            .fromApplication(context.applicationContext, UnitSystemEntryPoint::class.java)
+            .also { cachedSeam = it }
+        return seam.quantityFormatter().format(moment, seam.unitSystemProvider().value)
     }
 
     private fun normalizeName(name: String): String = name.trim().lowercase(Locale.ROOT)

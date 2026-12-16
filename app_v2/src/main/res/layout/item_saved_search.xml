@@ -34,8 +34,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="@dimen/text_size_normal"
                 tools:text="Recent large videos" />
 
             <TextView
@@ -44,8 +44,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_size_small"
                 tools:text="Videos, Large files, Recent" />
         </LinearLayout>
 

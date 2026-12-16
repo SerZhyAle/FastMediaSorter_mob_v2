@@ -196,7 +196,7 @@
     <string name="external_control_g_terminal">Термінал</string>
     <string name="external_control_more">Ще</string>
     <string name="external_control_not_allowed_there">Не дозволено на тому пристрої: %1$d</string>
-    <string name="external_control_verb_media_previous">Назад</string>
+    <string name="external_control_verb_media_previous">Попередній</string>
     <string name="external_control_verb_media_pause">Пауза</string>
     <string name="external_control_verb_media_next">Далі</string>
     <string name="external_control_verb_media_stop">Стоп</string>

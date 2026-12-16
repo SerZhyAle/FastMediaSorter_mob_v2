@@ -98,10 +98,10 @@ class TouristTileCustomizationActivity : BaseActivity<ActivityTouristTileCustomi
         updatePresetHighlight(binding.btnPresetAll, state.activePreset == TouristTilePreset.ALL_SENSORS)
         binding.btnResetDefault.isEnabled = !state.isDefault
 
-        binding.layoutWatchSync.isVisible = state.showWatchSync
+        binding.switchSyncToWatch.isVisible = state.showWatchSync
         binding.switchSyncToWatch.setOnCheckedChangeListener(null)
         binding.switchSyncToWatch.isChecked = state.syncToWatch
-        binding.switchSyncToWatch.setOnCheckedChangeListener { _, isChecked ->
+        binding.switchSyncToWatch.setOnCheckedChangeListener { isChecked ->
             if (isChecked != state.syncToWatch) {
                 viewModel.setSyncToWatch(isChecked)
             }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -183,7 +184,10 @@ class BrowseFileOperationsManagerSelectionTest {
             manager.allowedOperations.collect {}
         }
 
+        // stateIn shares on backgroundScope's StandardTestDispatcher, so each change needs runCurrent() to land.
         manager.enterSelection(firstFile)
+        runCurrent()
+        assertTrue(WearFileOperationKind.DELETE in manager.allowedOperations.value)
         assertFalse(WearFileOperationKind.SEND_TO_RECEIVER in manager.allowedOperations.value)
 
         receiversFlow.value = listOf(
@@ -193,6 +197,7 @@ class BrowseFileOperationsManagerSelectionTest {
                 servedOnWatch = true
             )
         )
+        runCurrent()
         assertTrue(WearFileOperationKind.SEND_TO_RECEIVER in manager.allowedOperations.value)
     }
 }

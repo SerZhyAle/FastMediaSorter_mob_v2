@@ -129,7 +129,7 @@ class ExchangeFileTransferCodecTest {
             sender = receiver,
             recipients = listOf(E2eRecipient(RECEIVER_ID, receiverKey.publicKey)),
         )
-        val untrustedKeys = ExchangeClipboardKeys(receiver, emptyList()) { _, _ -> false }
+        val untrustedKeys = ExchangeClipboardKeys(receiver, emptyList(), trust = { _, _ -> false })
         val selfResult = ExchangeFileTransferCodec.openBox(
             box = selfBox,
             wireTransferId = TRANSFER_ID,

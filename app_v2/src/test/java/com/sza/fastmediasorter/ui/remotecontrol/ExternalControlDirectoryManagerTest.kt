@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.domain.transfer.DrivePollState
 import com.sza.fastmediasorter.domain.transfer.DriveQueueSnapshots
 import com.sza.fastmediasorter.domain.transfer.OwnDriveDevices
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
+import com.sza.fastmediasorter.testing.createSftpRendezvousDevice
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
 import io.mockk.coEvery
 import io.mockk.every
@@ -86,13 +87,13 @@ class ExternalControlDirectoryManagerTest {
         kem: String?,
         online: Boolean = false,
         caps: List<String> = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1),
-    ) = SftpRendezvousDevice(
+    ) = createSftpRendezvousDevice(
         deviceId = id,
         deviceName = name,
         product = product,
-        capabilities = caps,
+        online = online,
         e2eKem = kem,
-        isOnline = online,
+        capabilities = caps,
     )
 
     private fun buildManager(
@@ -101,19 +102,23 @@ class ExternalControlDirectoryManagerTest {
         driveRecords: List<SftpRendezvousDevice>,
         sealStates: Map<Pair<String, String>, ExchangeSealState>,
     ): ExternalControlDirectoryManager {
+        // A member account on a server that carries sealed commands: acceptsCommands and mayProduce are derived.
         val entry = DeviceExchangeAccountEntry(
-            identity = "acc-1",
             host = "ex.example",
             port = 2222,
             login = "user",
             deviceId = "self-dev",
-            deviceName = "This Phone",
-            mayProduce = true,
-            acceptsCommands = true,
+            pinnedCertificate = null,
+            features = listOf(
+                DeviceExchangeAccountEntry.FEATURE_COMMAND,
+                DeviceExchangeAccountEntry.FEATURE_SEALED,
+            ),
+            accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_MEMBER,
         )
         val accounts = mockk<ManageExchangeAccountsUseCase> {
             every { entries } returns flowOf(listOf(entry))
             coEvery { sealStates(entry, any()) } returns mapOf(sharedId to ExchangeSealState.TRUSTED)
+            every { signInAgainString(entry) } returns null
         }
         val shared = mockk<AccountDirectoryShareManager> {
             every { directories } returns MutableSharedFlow<List<SharedAccountDirectory>>(replay = 1).apply {

@@ -28,7 +28,6 @@ class WearTouristSpotsReceiver @Inject constructor(
         if (!capabilityAvailability.isWatchHealthAvailable()) return
         val payload = decode(data) ?: return
         val remote = payload.spots.orEmpty().mapNotNull { it.toSavedSpotOrNull() }
-        Timber.d("FMSAND-5665: phone received watch spots count=${remote.size}")
         mergeTouristSpotsUseCase(remote, System.currentTimeMillis())
     }
 

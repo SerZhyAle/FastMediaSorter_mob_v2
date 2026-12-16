@@ -7,8 +7,7 @@ import com.sza.fastmediasorter.domain.model.autosort.AutoSortNameMatchMode
 import com.sza.fastmediasorter.domain.model.autosort.AutoSortRule
 import com.sza.fastmediasorter.domain.model.autosort.AutoSortSubfolderMode
 import com.sza.fastmediasorter.util.CaptureFileNamer
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -25,14 +24,6 @@ object AutoSortRuleMatcher {
     private val DOCUMENT_EXTENSIONS = setOf(
         "txt", "md", "log", "json", "xml", "csv", "pdf", "epub", "doc", "docx", "rtf", "odt",
     )
-
-    private val yearFormat = object : ThreadLocal<SimpleDateFormat>() {
-        override fun initialValue() = SimpleDateFormat("yyyy", Locale.US)
-    }
-
-    private val monthFormat = object : ThreadLocal<SimpleDateFormat>() {
-        override fun initialValue() = SimpleDateFormat("MM", Locale.US)
-    }
 
     fun matches(rule: AutoSortRule, file: MediaFile, nowMs: Long): Boolean {
         if (!rule.isEnabled || file.isDirectory) return false
@@ -85,12 +76,15 @@ object AutoSortRuleMatcher {
         val timestamp = file.exifDateTime?.takeIf { it > 0L }
             ?: file.createdDate.takeIf { it > 0L }
             ?: System.currentTimeMillis()
-        val date = Date(timestamp)
-        val year = yearFormat.get()!!.format(date)
+        // Folder names, not a displayed date: a fixed Gregorian Locale.US calendar keeps a file
+        // landing in the same yyyy/MM folder whatever the user's locale or unit system.
+        val calendar = Calendar.getInstance(Locale.US).apply { timeInMillis = timestamp }
+        val year = String.format(Locale.US, "%04d", calendar.get(Calendar.YEAR))
         return when (mode) {
             AutoSortSubfolderMode.NONE -> emptyList()
             AutoSortSubfolderMode.YEAR -> listOf(year)
-            AutoSortSubfolderMode.YEAR_MONTH -> listOf(year, monthFormat.get()!!.format(date))
+            AutoSortSubfolderMode.YEAR_MONTH ->
+                listOf(year, String.format(Locale.US, "%02d", calendar.get(Calendar.MONTH) + 1))
         }
     }
 

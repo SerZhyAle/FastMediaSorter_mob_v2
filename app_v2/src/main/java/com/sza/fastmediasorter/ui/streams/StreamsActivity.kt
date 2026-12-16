@@ -1019,7 +1019,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         // the affected rows only, instead of re-emitting the catalog through the filter/sort pass.
         collectOnLifecycle(deviceBroadcastsViewModel.available) { showDeviceBroadcastsSection(it) }
         collectOnLifecycle(deviceBroadcastsViewModel.state) { deviceBroadcasts.render(it) }
-        collectOnLifecycle(deviceBroadcastsViewModel.playRequests) { source -> onPlay(source) }
+        collectOnLifecycle(deviceBroadcastsViewModel.playRequests) { prepared -> onPlay(prepared.source) }
         collectOnLifecycle(deviceBroadcastsViewModel.messages) { messageRes ->
             Toast.makeText(this, messageRes, Toast.LENGTH_LONG).show()
         }

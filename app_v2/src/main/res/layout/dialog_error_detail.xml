@@ -114,7 +114,7 @@
             android:focusable="true"
             android:clickable="true"
             android:foreground="@drawable/focus_button_background"
-            app:icon="@drawable/ic_create_text_file" />
+            app:icon="@drawable/ic_save" />
 
         <!-- Optional extra action (e.g. clear log), wired in ScrollableTextDialog -->
         <com.google.android.material.button.MaterialButton

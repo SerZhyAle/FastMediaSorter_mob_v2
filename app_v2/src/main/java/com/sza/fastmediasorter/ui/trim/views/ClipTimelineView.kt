@@ -111,6 +111,15 @@ class ClipTimelineView @JvmOverloads constructor(
                     val summary = "${ClipTrimDefaults.formatTrimDuration(startMs)} - " +
                         ClipTrimDefaults.formatTrimDuration(endMs)
                     info.stateDescription = summary
+                    // D-pad left/right move only the handle that up/down selected, so TalkBack
+                    // and keyboard users must hear which one it is.
+                    info.hintText = context.getString(
+                        if (keyboardHandle == ActiveHandle.END) {
+                            R.string.clip_trim_cd_end_handle
+                        } else {
+                            R.string.clip_trim_cd_start_handle
+                        },
+                    )
                 }
             },
         )
@@ -291,6 +300,7 @@ class ClipTimelineView @JvmOverloads constructor(
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                 keyboardHandle = if (keyboardHandle == ActiveHandle.START) ActiveHandle.END else ActiveHandle.START
                 invalidate()
+                sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
                 true
             }
             KeyEvent.KEYCODE_DPAD_LEFT -> {

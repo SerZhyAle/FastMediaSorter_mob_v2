@@ -33,12 +33,11 @@ object AudioTagEditor {
 
     fun read(file: File): AudioTagValues {
         val container = containerFor(file.name)
-        val canRead = container != null && file.exists() && file.isFile && file.length() > 0L
-        return if (!canRead) {
-            AudioTagValues(isWritableFormat = container != null)
-        } else {
-            try {
-                readByContainer(file, container!!)
+        return when {
+            container == null -> AudioTagValues(isWritableFormat = false)
+            !file.exists() || !file.isFile || file.length() <= 0L -> AudioTagValues(isWritableFormat = true)
+            else -> try {
+                readByContainer(file, container)
             } catch (e: IOException) {
                 Timber.w(e, "AudioTagEditor: failed to read tags from %s", file.name)
                 AudioTagValues(isWritableFormat = true)
@@ -57,14 +56,14 @@ object AudioTagEditor {
     ): Result<Unit> {
         val container = containerFor(sourceFile.name)
         val inputFailure = validateWriteInputs(sourceFile, container)
-        if (inputFailure != null) {
-            return Result.failure(inputFailure)
+        if (inputFailure != null || container == null) {
+            return Result.failure(inputFailure ?: UnsupportedAudioTagFormatException(sourceFile.name))
         }
         if (!stageDir.exists()) stageDir.mkdirs()
         val ext = sourceFile.extension.lowercase()
         val workFile = File(stageDir, "audiotag_${UUID.randomUUID()}.$ext")
         return try {
-            writeToStagedFile(sourceFile, workFile, container!!, spec)
+            writeToStagedFile(sourceFile, workFile, container, spec)
             verifyWrittenTags(workFile, container, spec)
             commitResult(workFile, sourceFile, targetFile)
             Result.success(Unit)

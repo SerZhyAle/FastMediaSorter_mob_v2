@@ -4,17 +4,20 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
+import com.sza.fastmediasorter.core.capability.RemoteSourceId
+import com.sza.fastmediasorter.data.mutation.InMemoryMutationJournal
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
-import com.sza.fastmediasorter.domain.mutation.MutationJournal
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.MediaScanner
 import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
 import com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.testing.createMediaResource
+import com.sza.fastmediasorter.testing.withPinnedPoolDispatchers
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
 import io.mockk.coEvery
@@ -133,27 +136,30 @@ class BrowseSubfolderAndFilterBugfixTest {
                 onLoadResource = {},
             )
 
-            manager.navigateToFolder(dirItem("photos", photosPath))
-            advanceUntilIdle()
-            assertEquals(2, state.value.totalFileCount)
-            assertEquals(0, state.value.filteredOutCount)
-            assertEquals("photos", state.value.currentFolderName)
-            assertEquals(listOf(rootPath), state.value.pathStack)
+            // The manager hashes every listing on a hard-coded Default pool.
+            withPinnedPoolDispatchers(dispatcherRule.testDispatcher) {
+                manager.navigateToFolder(dirItem("photos", photosPath))
+                advanceUntilIdle()
+                assertEquals(2, state.value.totalFileCount)
+                assertEquals(0, state.value.filteredOutCount)
+                assertEquals("photos", state.value.currentFolderName)
+                assertEquals(listOf(rootPath), state.value.pathStack)
 
-            manager.navigateToFolder("$photosPath/")
-            advanceUntilIdle()
-            assertEquals(listOf(rootPath), state.value.pathStack)
-            assertEquals("photos", state.value.currentFolderName)
+                manager.navigateToFolder("$photosPath/")
+                advanceUntilIdle()
+                assertEquals(listOf(rootPath), state.value.pathStack)
+                assertEquals("photos", state.value.currentFolderName)
 
-            assertTrue(manager.navigateBack())
-            advanceUntilIdle()
-            assertTrue(state.value.isSubfolderMode)
-            assertNull(state.value.currentPath)
-            assertEquals(2, state.value.totalFileCount)
+                assertTrue(manager.navigateBack())
+                advanceUntilIdle()
+                assertTrue(state.value.isSubfolderMode)
+                assertNull(state.value.currentPath)
+                assertEquals(2, state.value.totalFileCount)
 
-            manager.navigateToFolder(dirItem("tree-deep", deepPath))
-            advanceUntilIdle()
-            assertEquals(1, state.value.totalFileCount)
+                manager.navigateToFolder(dirItem("tree-deep", deepPath))
+                advanceUntilIdle()
+                assertEquals(1, state.value.totalFileCount)
+            }
         }
 
     @Test
@@ -184,7 +190,7 @@ class BrowseSubfolderAndFilterBugfixTest {
                 syncMediaStoreUseCase = mockk(relaxed = true),
                 smbOperationsUseCase = mockk(relaxed = true),
                 cachedFileListRepository = mockk(relaxed = true),
-                mutationJournal = MutationJournal(),
+                mutationJournal = InMemoryMutationJournal(),
                 resourceId = 7L,
                 scope = TestScope(dispatcherRule.testDispatcher),
                 ioDispatcher = dispatcherRule.testDispatcher,
@@ -266,7 +272,7 @@ class BrowseSubfolderAndFilterBugfixTest {
 
     @Suppress("LongParameterList")
     private fun createLoadManager(
-        resource: com.sza.fastmediasorter.domain.model.MediaResource,
+        resource: MediaResource,
         rootPath: String,
         scannerFactory: MediaScannerFactory,
         state: MutableStateFlow<BrowseState>,
@@ -276,7 +282,8 @@ class BrowseSubfolderAndFilterBugfixTest {
         val getResourcesUseCase = mockk<GetResourcesUseCase>(relaxed = true)
         coEvery { getResourcesUseCase.getById(9L) } returns resource
         val gate = mockk<RemoteSourceAvailabilityGate>(relaxed = true)
-        every { gate.isEnabled(any()) } returns true
+        every { gate.isEnabled(any<MediaResource>()) } returns true
+        every { gate.isEnabled(any<RemoteSourceId>()) } returns true
         val cacheManager = mockk<BrowseCacheManager>(relaxed = true)
         every { cacheManager.checkCache(any(), any(), any()) } returns
             BrowseCacheManager.CacheCheckResult.UseCache(listOf(dirItem("photos", "$rootPath/photos")))

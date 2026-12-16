@@ -277,9 +277,9 @@
     <string name="setting_mic_recording_destination_default_recordings">Padrão: pasta Gravações (Música no Android 11 e anteriores)</string>
     <string name="setting_screen_recording_destination_default_movies">Padrão: pasta Filmes</string>
     <string name="drive_channel_enabled_title">Arquivos pelo Google Drive</string>
-    <string name="drive_channel_enabled_subtitle">Envie e receba arquivos entre os seus próprios dispositivos pelo seu Google Drive e anuncie suas difusões a eles, sem o servidor de intercâmbio</string>
+    <string name="drive_channel_enabled_subtitle">Envie e receba arquivos, anuncie difusões e controle seus próprios dispositivos pelo seu Google Drive, sem o servidor de intercâmbio</string>
     <string name="drive_channel_background_title">Verificar pelo Google Drive em segundo plano</string>
-    <string name="drive_channel_background_subtitle">A cada 15 minutos, para que os seus outros dispositivos possam abrir as pastas compartilhadas deste telefone com o app fechado</string>
+    <string name="drive_channel_background_subtitle">A cada 15 minutos, para que seus outros dispositivos possam abrir as pastas compartilhadas deste telefone ou enviar comandos enquanto o aplicativo está fechado</string>
     <string name="drive_channel_row_from">De %1$s</string>
     <string name="drive_channel_row_for_device">Para %1$s</string>
     <string name="drive_channel_row_for_any">Para qualquer um dos meus dispositivos</string>

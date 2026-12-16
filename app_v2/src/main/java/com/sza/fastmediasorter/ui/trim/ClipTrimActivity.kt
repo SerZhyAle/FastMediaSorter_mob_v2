@@ -20,22 +20,17 @@ import com.sza.fastmediasorter.domain.model.ClipTrimMode
 import com.sza.fastmediasorter.domain.model.ClipTrimProgress
 import com.sza.fastmediasorter.domain.model.ClipTrimSource
 import com.sza.fastmediasorter.domain.model.ClipUnavailableReason
-import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.ui.dialog.DestinationPickerDialog
 import com.sza.fastmediasorter.ui.trim.helpers.ClipTrimPreviewPlayerManager
 import com.sza.fastmediasorter.ui.trim.views.ClipTimelineView
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
 /** Activity hosting the video/audio clip trimmer screen. */
 @AndroidEntryPoint
 class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
 
     private val viewModel: ClipTrimViewModel by viewModels()
-
-    @Inject
-    lateinit var getDestinationsUseCase: GetDestinationsUseCase
 
     private lateinit var previewManager: ClipTrimPreviewPlayerManager
     private var configuredTimelineDurationMs: Long = -1L
@@ -246,7 +241,7 @@ class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
         DestinationPickerDialog(
             context = this,
             lifecycleOwner = this,
-            getDestinationsUseCase = getDestinationsUseCase,
+            getDestinationsUseCase = viewModel.getDestinationsUseCase,
             currentSelection = viewModel.uiState.value.selectedResourceId,
             title = getString(R.string.clip_trim_destination_picker_title),
             allowClear = true,

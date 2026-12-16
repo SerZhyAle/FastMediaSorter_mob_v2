@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.databinding.ActivityScheduledOperationsBinding
 import com.sza.fastmediasorter.databinding.ItemScheduledLogRowBinding
 import com.sza.fastmediasorter.domain.model.PermissionTask
+import com.sza.fastmediasorter.domain.model.ScheduledLogEntry
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScheduledRunStatus
 import com.sza.fastmediasorter.ui.autosort.AutoSortRulesActivity

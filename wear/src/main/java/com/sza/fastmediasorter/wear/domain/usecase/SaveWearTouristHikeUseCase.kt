@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.model.WearEventEnvelope
 import com.sza.fastmediasorter.wear.domain.model.WearEventEnvelopeCodec
 import com.sza.fastmediasorter.wear.domain.model.WearTouristHikeAckPayload
+import com.sza.fastmediasorter.wear.domain.model.WearTouristHikePayload
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristHike
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristHikeRules
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristTripTracker
@@ -59,7 +60,6 @@ class SaveWearTouristHikeUseCase @Inject constructor(
         val snapshot = tripTracker.current()
         val hike = WearTouristHikeRules.fromTrip(snapshot, defaultTitle, nowMillis)
         val saved = hikeStore.save(hike).getOrElse { return Result.failure(it) }
-        Timber.d("FMSAND-5666: watch hike saved id=${saved.id}")
         resetTripUseCase()
         publish(saved)
         reconcile()
@@ -85,10 +85,11 @@ class SaveWearTouristHikeUseCase @Inject constructor(
     private suspend fun publish(hike: WearTouristHike) {
         if (!capabilities.offersHealthFeatures) return
         runCatching {
+            val payload: WearTouristHikePayload = hike.toPayload()
             val envelope = WearEventEnvelope(
                 eventType = WearDataLayerPaths.EVENT_TOURIST_HIKE,
                 sentAt = System.currentTimeMillis(),
-                data = gson.toJson(hike.toPayload()).toByteArray(Charsets.UTF_8),
+                data = gson.toJson(payload).toByteArray(Charsets.UTF_8),
             )
             val request = PutDataMapRequest.create(WearDataLayerPaths.TOURIST_HIKE_PREFIX + hike.id).apply {
                 dataMap.putByteArray(PAYLOAD_KEY, envelopeCodec.encode(envelope))

@@ -374,7 +374,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-12-11 (UTC), window 2026-11-12..2026-12-09 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-16 (UTC), window 2026-11-17..2026-12-14 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -386,7 +386,7 @@ the only writer of this block and the only script that reads that API.
 Google anomalies in the window: none.
 
 Top error issues by distinct users (7):
-- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 3 users, 12 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
+- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 3 users, 13 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -396,7 +396,7 @@ Top error issues by distinct users (7):
   - `at android.os.Looper.loop (Looper.java:288)`
   - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
   - `at java.lang.reflect.Method.invoke`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 3 users, 55 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 2 users, 45 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -436,16 +436,16 @@ Top error issues by distinct users (7):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
-- `APPLICATION_NOT_RESPONDING` com.sza.fastmediasorter.core.util.GmsAvailabilityProbe.evaluate at `Executing service com.sza.fastmediasorter/androidx.work.impl.background.systemjob.SystemJobService` - 1 users, 1 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/ade2a10382cade9f63b2d5810f0c364b/details)
+- `APPLICATION_NOT_RESPONDING` java.util.ArrayList.get at `Input dispatching timed out` - 1 users, 1 reports, last versionCode 261204013 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/9567461908dddbf85f5728ad510eca1d/details)
   - `"main" tid=1 Runnable`
-  - `#00  pc 0x00000000003716ed  /apex/com.android.art/lib/libart.so (art::DumpNativeStack(std::__1::basic_ostream<char, std::__1::char_traits<char> >&, int, BacktraceMap*, char const*, art::ArtMethod*, void*, bool)+76)`
-  - `#01  pc 0x000000000044745f  /apex/com.android.art/lib/libart.so (art::Thread::DumpStack(std::__1::basic_ostream<char, std::__1::char_traits<char> >&, bool, BacktraceMap*, bool) const+214)`
-  - `#02  pc 0x000000000045e89d  /apex/com.android.art/lib/libart.so (art::DumpCheckpoint::Run(art::Thread*)+640)`
-  - `#03  pc 0x0000000000447fdb  /apex/com.android.art/lib/libart.so (art::Thread::RunCheckpointFunction()+118)`
-  - `#04  pc 0x00000000004d70f7  /apex/com.android.art/lib/libart.so (art::JniMethodFastEndWithReference(_jobject*, unsigned int, art::Thread*)+90)`
-  - `at java.lang.Class.getPublicFieldRecursive (Native method)`
-  - `at java.lang.Class.getField (Class.java:1633)`
-  - `at android.os.Parcel.readParcelableCreator (Parcel.java:3419)`
+  - `at java.util.ArrayList.get (ArrayList.java:435)`
+  - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:215)`
+  - `at androidx.recyclerview.widget.OpReorderer.reorderOps (OpReorderer.java:33)`
+  - `at androidx.recyclerview.widget.AdapterHelper.preProcess (AdapterHelper.java:93)`
+  - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
+  - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
 - `CRASH` qb/115066909 0a177c1de5a73eab8fa56f9e1b073b2be652f2e6f0716c8331c21d42b37c3368 - com.att.iqi.lib.Metric$$ExternalSyntheticBUOutline0.m at `android.os.RemoteException` - 1 users, 2 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/e588f4ab06f5fc3a43a88e10cf4ab3f6/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.net.Uri$$ExternalSyntheticBUOutline0.m (D8$$SyntheticClass)`

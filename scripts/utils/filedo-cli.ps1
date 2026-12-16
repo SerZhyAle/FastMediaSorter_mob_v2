@@ -121,7 +121,21 @@ function Resolve-FileDoCli {
     if (-not [string]::IsNullOrWhiteSpace($env:SZA_DELIVERY_ROOT)) {
         [void]$candidates.Add((Join-Path $env:SZA_DELIVERY_ROOT 'filedo.exe'))
     }
-    [void]$candidates.Add('C:\GD\tc\SZA\_APP\filedo.exe')
+    # The delivery folder that holds filedo.exe is a machine path, and project-paths.ps1 is the one
+    # file allowed to name it (S2326). That file requires PowerShell 7, so a Windows PowerShell 5.1
+    # caller skips this candidate and relies on PATH, FILEDO_CLI_EXE or SZA_DELIVERY_ROOT.
+    $commanderSink = $null
+    if (Get-Command Get-ArtifactSink -CommandType Function -ErrorAction SilentlyContinue) {
+        $commanderSink = Get-ArtifactSink -Kind Commander -Quiet
+    } elseif ($PSVersionTable.PSVersion.Major -ge 7) {
+        $projectPaths = Join-Path $PSScriptRoot 'project-paths.ps1'
+        if (Test-Path -LiteralPath $projectPaths -PathType Leaf) {
+            $commanderSink = & { . $projectPaths; Get-ArtifactSink -Kind Commander -Quiet }
+        }
+    }
+    if ($commanderSink) {
+        [void]$candidates.Add((Join-Path $commanderSink 'filedo.exe'))
+    }
 
     $exe = $null
     foreach ($c in $candidates) {

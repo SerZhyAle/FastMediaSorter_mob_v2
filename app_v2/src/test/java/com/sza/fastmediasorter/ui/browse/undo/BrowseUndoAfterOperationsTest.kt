@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.browse.undo
 
 import android.content.Context
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -25,6 +26,7 @@ import com.sza.fastmediasorter.domain.usecase.ExtractArchiveUseCase
 import com.sza.fastmediasorter.domain.usecase.ExtractProgress
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.testing.withPinnedPoolDispatchers
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.managers.BrowseArchiveManager
 import com.sza.fastmediasorter.ui.browse.managers.BrowseDeleteManager
@@ -39,6 +41,8 @@ import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferTerminalEven
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,8 +139,9 @@ class BrowseUndoAfterOperationsTest {
     }
 
     private fun seedPriorCopyUndo(): Pair<File, File> {
-        val copyOne = tempFolder.newFile("copied_photo_1.jpg").apply { writeText("photo1") }
-        val copyTwo = tempFolder.newFile("copied_photo_2.jpg").apply { writeText("photo2") }
+        // Seeded again after every operation of a test, so the copies are (re)written, not created once.
+        val copyOne = File(tempFolder.root, "copied_photo_1.jpg").apply { writeText("photo1") }
+        val copyTwo = File(tempFolder.root, "copied_photo_2.jpg").apply { writeText("photo2") }
         undoManager.saveOperation(
             UndoOperation(
                 type = FileOperationType.COPY,
@@ -156,11 +161,15 @@ class BrowseUndoAfterOperationsTest {
         type = ResourceType.LOCAL
     )
 
-    private fun mediaFile(name: String, path: String = File(tempFolder.root, name).absolutePath): MediaFile =
+    private fun mediaFile(
+        name: String,
+        path: String = File(tempFolder.root, name).absolutePath,
+        type: MediaType = MediaType.IMAGE,
+    ): MediaFile =
         MediaFile(
             name = name,
             path = path,
-            type = MediaType.IMAGE,
+            type = type,
             size = 10L,
             createdDate = 0L
         )
@@ -301,7 +310,7 @@ class BrowseUndoAfterOperationsTest {
         val extractUseCase = mockk<ExtractArchiveUseCase>()
         val createDirUseCase = mockk<CreateDirectoryUseCase>()
         val resource = localResource()
-        val zipFile = mediaFile("bundle.zip")
+        val zipFile = mediaFile("bundle.zip", type = MediaType.BINARY_ARCHIVE)
         val stateFlow = MutableStateFlow(
             BrowseState(
                 resource = resource,
@@ -312,7 +321,7 @@ class BrowseUndoAfterOperationsTest {
         every { archiveUseCase(any(), any(), any()) } returns flowOf(
             ArchiveProgress.Success(archivePath = "${resource.path}/out.zip", archivedCount = 1)
         )
-        coEvery { extractUseCase.checkArchiveAccess(any(), any()) } returns ArchiveAccessResult.Accessible
+        every { extractUseCase.validateArchiveAccess(any(), any()) } returns ArchiveAccessResult.Accessible
         coEvery { createDirUseCase(any(), any(), any()) } returns Result.success("${resource.path}/bundle")
         every { extractUseCase.invoke(any(), any(), any(), any()) } returns flowOf(
             ExtractProgress.Success(targetPath = "${resource.path}/bundle", extractedCount = 1)
@@ -339,10 +348,13 @@ class BrowseUndoAfterOperationsTest {
         advanceUntilIdle()
         assertNull("archiveSelectedFiles must clear prior undo", undoManager.undoState.value.lastOperation)
 
-        seedPriorCopyUndo()
-        manager.extractArchive(zipFile)
-        advanceUntilIdle()
-        assertNull("extractArchive must clear prior undo", undoManager.undoState.value.lastOperation)
+        // The extraction probes its target folder on a hard-coded IO pool.
+        withPinnedPoolDispatchers(testDispatcher) {
+            seedPriorCopyUndo()
+            manager.extractArchive(zipFile)
+            advanceUntilIdle()
+            assertNull("extractArchive must clear prior undo", undoManager.undoState.value.lastOperation)
+        }
     }
 
     @Test
@@ -405,7 +417,7 @@ class BrowseUndoAfterOperationsTest {
                 skippedNames = emptyList(),
                 destinationName = "Local",
                 undoOperation = null,
-                trashFallbackCount = 0
+                softDeleteFallbackCount = 0
             ),
             clearStoredMirror = false
         )
@@ -420,10 +432,10 @@ class BrowseUndoAfterOperationsTest {
                 failedCount = 1,
                 skippedCount = 0,
                 skippedNames = emptyList(),
-                errors = listOf("err"),
+                details = "err",
                 destinationName = "Local",
                 undoOperation = null,
-                trashFallbackCount = 0,
+                softDeleteFallbackCount = 0,
                 hostKeyExpected = null,
                 hostKeyActual = null
             ),
@@ -444,18 +456,28 @@ class BrowseUndoAfterOperationsTest {
         )
         assertNull("Cancelled transfer must clear prior undo", undoManager.undoState.value.lastOperation)
 
-        seedPriorCopyUndo()
-        manager.handlePathOperationResult(
-            operationType = FileOperationType.COPY,
-            sourceFiles = listOf(File("/src/a.jpg")),
-            destinationPath = tempFolder.root.absolutePath,
-            result = FileOperationResult.PartialSuccess(
-                processedCount = 1,
-                failedCount = 1,
-                errors = listOf("err")
+        // The done toast after a partial copy has no framework behind it on the plain JVM.
+        mockkStatic(Toast::class)
+        every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
+        try {
+            seedPriorCopyUndo()
+            manager.handlePathOperationResult(
+                operationType = FileOperationType.COPY,
+                sourceFiles = listOf(File("/src/a.jpg")),
+                destinationPath = tempFolder.root.absolutePath,
+                result = FileOperationResult.PartialSuccess(
+                    processedCount = 1,
+                    failedCount = 1,
+                    errors = listOf("err")
+                )
             )
-        )
-        assertNull("PartialSuccess path operation must clear prior undo", undoManager.undoState.value.lastOperation)
+            assertNull(
+                "PartialSuccess path operation must clear prior undo",
+                undoManager.undoState.value.lastOperation,
+            )
+        } finally {
+            unmockkStatic(Toast::class)
+        }
     }
 
     private fun createFileOperationsManager(

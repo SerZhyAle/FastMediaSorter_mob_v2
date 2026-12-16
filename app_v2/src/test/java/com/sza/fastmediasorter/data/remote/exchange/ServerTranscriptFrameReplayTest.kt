@@ -245,9 +245,10 @@ class ServerTranscriptFrameReplayTest {
             ExchangeClipboardKeys(
                 self = tabletSelf,
                 recipients = listOf(E2eRecipient(phoneId, E2eDeviceKey.decodeKem(phoneKem) ?: ByteArray(0))),
-            ) { from, key ->
-                from == phoneId && (E2eDeviceKey.decodeKem(phoneKem)?.contentEquals(key) == true)
-            }
+                trust = { from, key ->
+                    from == phoneId && (E2eDeviceKey.decodeKem(phoneKem)?.contentEquals(key) == true)
+                },
+            )
         }
     }
 

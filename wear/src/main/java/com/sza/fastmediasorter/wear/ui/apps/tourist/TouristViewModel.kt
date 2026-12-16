@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.wear.domain.model.UnitSystem
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristDashboardFeeds
 import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
+import com.sza.fastmediasorter.wear.domain.tourist.WearSaveSpotResult
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristFocusRequests
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristHike
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
@@ -17,7 +18,6 @@ import com.sza.fastmediasorter.wear.domain.usecase.PublishTouristHealthUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ResetWearTouristStepsUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.SaveWearTouristHikeUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.SaveWearTouristSpotUseCase
-import com.sza.fastmediasorter.wear.domain.usecase.WearSaveSpotResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 private const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
@@ -126,7 +125,6 @@ class TouristViewModel @Inject constructor(
         // FMSAND-5669: a hiking face-slot tap opens on its metric, including while this screen is already open.
         viewModelScope.launch {
             focusRequests.requests.filterNotNull().collect { metric ->
-                Timber.d("FMSAND-5669: Tourist opened on $metric from a hiking reading")
                 selectMetric(metric)
                 focusRequests.consume(metric)
             }

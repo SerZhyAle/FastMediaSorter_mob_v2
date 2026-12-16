@@ -63,7 +63,7 @@ class WearAccountFoldersViewModelTest {
             every { failure(ENTRY_ID) } returns failures
             every { currentFailure(ENTRY_ID) } answers { failures.value }
             coEvery { entry(ENTRY_ID) } returns entry
-            coEvery { invoke(entry) } returns Result.success(emptyList())
+            coEvery { this@mockk.invoke(entry) } returns Result.success(emptyList())
         }
         val attachFolder = mockk<AttachAccountFolderUseCase>()
         val savedState = SavedStateHandle(mapOf(SettingsRoutes.ARG_EXCHANGE_ENTRY to ENTRY_ID))

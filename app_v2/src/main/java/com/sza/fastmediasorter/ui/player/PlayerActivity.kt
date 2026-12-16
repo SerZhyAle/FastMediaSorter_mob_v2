@@ -933,7 +933,7 @@ class PlayerActivity :
             viewModel.state.value.isPaused
         }
         binding.btnPlayPause.text = if (isPaused) "▶" else "⏸"
-        binding.btnPlayPauseCmd.setImageResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause)
+        binding.btnPlayPauseCmd.setIconResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause)
         binding.btnPlayPauseCmd.contentDescription = getString(
             if (isPaused) R.string.play else R.string.now_playing_pause_desc
         )

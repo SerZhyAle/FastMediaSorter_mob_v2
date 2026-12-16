@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.core.security.SecretMasker
 import com.sza.fastmediasorter.util.getPackageInfoCompat
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -300,6 +301,8 @@ class OneDriveMsalAppProvider @Inject constructor(
                         listener
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: MsalException) {
                 Timber.e(e, "MSAL initialization threw MsalException")
                 if (continuation.isActive) continuation.resume(null)

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.domain.usecase
 
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristSavedSpotsRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearTouristSpotSyncPublisher
+import com.sza.fastmediasorter.wear.domain.tourist.WearSaveSpotResult
 import com.sza.fastmediasorter.wear.domain.tourist.WearSavedSpot
 import com.sza.fastmediasorter.wear.domain.tourist.WearSavedSpotsSnapshot
 import com.sza.fastmediasorter.wear.domain.tourist.WearSpotAltitudeReference
@@ -11,18 +12,6 @@ import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
 import com.sza.fastmediasorter.wear.domain.tourist.WearTripMotionPolicy
 import java.util.UUID
 import javax.inject.Inject
-
-/** FMSAND-5665: mirror of the phone's SaveSpotResult; the watch shows each as its own short message. */
-sealed interface WearSaveSpotResult {
-
-    data class Saved(val spot: WearSavedSpot) : WearSaveSpotResult
-
-    data object NoFix : WearSaveSpotResult
-
-    data object ApproximateOnly : WearSaveSpotResult
-
-    data object Full : WearSaveSpotResult
-}
 
 /**
  * FMSAND-5665: saves the watch's position as a spot in one tap and makes it the arrow's target.

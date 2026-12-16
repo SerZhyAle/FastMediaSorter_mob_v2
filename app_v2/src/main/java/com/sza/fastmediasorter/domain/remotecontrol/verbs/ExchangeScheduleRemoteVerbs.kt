@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.ScheduledLogEntryParser
 import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.TimeFilter
@@ -24,7 +25,6 @@ import com.sza.fastmediasorter.domain.repository.ScheduledRunJournalRepository
 import com.sza.fastmediasorter.domain.usecase.DeleteScheduledOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetScheduledOperationsLogUseCase
 import com.sza.fastmediasorter.domain.usecase.UpsertScheduledOperationUseCase
-import com.sza.fastmediasorter.ui.scheduledops.ScheduledLogEntryParser
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
 import kotlinx.coroutines.flow.first
 import java.time.Instant

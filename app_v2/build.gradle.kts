@@ -2454,7 +2454,10 @@ if (isNoLegalBuild) {
                     // 2026-12-10 (pre-release refresh, release 51): bumped 2026.11.23 → 2026.12.6, the
                     // latest PyPI stable; no extractor fix is nightly-only (nightly 2026.12.09.232724), so
                     // stable stays the channel. Needs an on-device link-download to verify extraction.
-                    install("yt-dlp==2026.12.6")
+                    // 2026-12-16 (pre-release refresh, release 52): bumped 2026.12.6 → 2026.12.12, the
+                    // latest PyPI stable; no extractor fix is nightly-only (nightly 2026.12.14.235905), so
+                    // stable stays the channel. Needs an on-device link-download to verify extraction.
+                    install("yt-dlp==2026.12.12")
                 }
             }
         }

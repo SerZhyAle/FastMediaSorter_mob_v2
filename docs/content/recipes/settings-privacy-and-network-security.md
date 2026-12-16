@@ -21,7 +21,7 @@ steps:
     text: |
       In **Settings**, on the **General** tab, expand **Authorization and accounts**. Tap **Saved authorizations** to open the list of sign-in sessions the in-app web browser keeps when it auto-downloads from a site that needs you signed in - review them, and remove the ones you no longer need.
 
-      **Unused credentials** sits on the same **General** tab under **Remote resources (SMB/(S)FTP/Cloud)**, appearing only once it has something to show: a saved network password or key that belongs to no resource any more, once it has sat unused past the grace period, is counted here - the button reads, for example, "Unused credentials - 12." Tap it and you get a full list by address, port and user name, never the password, before anything is removed.
+      **Unused credentials** sits on the same **General** tab under **Remote resources**, appearing only once it has something to show: a saved network password or key that belongs to no resource any more, once it has sat unused past the grace period, is counted here - the button reads, for example, "Unused credentials - 12." Tap it and you get a full list by address, port and user name, never the password, before anything is removed.
     image_bookmark:
       shot_id: settings.saved-authorizations-and-unused-credentials
       device_profile: phone
@@ -125,6 +125,6 @@ next_recipes:
     description: Remapping keys, D-pad and gamepad navigation, and the travelling focus frame.
 ---
 
-<sub class="doc-stamp">26.12.10 06:51</sub>
+<sub class="doc-stamp">26.12.16 13:00</sub>
 
 Review and clear saved sign-ins and unused network credentials, keep password screens out of the Recents preview, open and share a system diagnostic report before you ask for help, and send a crash report - automatically after a restart, by hand from any error dialog, or one that arrived from your [watch](term:watch). This page covers all of it, from [Settings](term:settings), **General** and **Management**.

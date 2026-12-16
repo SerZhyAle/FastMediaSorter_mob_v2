@@ -65,7 +65,6 @@ class NetworkAudioCopyManager @Inject constructor(
         // Reached by every way a copy can end, a cancel before its first line included, so no reader waits for nothing.
         job.invokeOnCompletion { copy.content.fail(IOException("The copy was cancelled")) }
         entries[copy.mediaUri] = Entry(copy, job)
-        Timber.d("FMSAND-4490: copy ${copy.content.file.name} started")
         copy
     }
 
@@ -112,7 +111,6 @@ class NetworkAudioCopyManager @Inject constructor(
         val file = entry.copy.content.file
         scope.launch {
             entry.job.cancelAndJoin()
-            Timber.d("FMSAND-4490: copy ${file.name} let go at ${entry.copy.content.copiedBytes} bytes")
             if (file.exists() && !file.delete()) {
                 Timber.w("Failed to delete the released copy ${file.name}")
             }

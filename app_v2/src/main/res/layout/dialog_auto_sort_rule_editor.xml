@@ -78,48 +78,50 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <com.google.android.material.checkbox.MaterialCheckBox
+            <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
                 android:id="@+id/cbTypePhotos"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/auto_sort_rule_photos" />
+                app:fcr_title="@string/auto_sort_rule_photos" />
 
-            <com.google.android.material.checkbox.MaterialCheckBox
+            <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
                 android:id="@+id/cbTypeVideos"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/auto_sort_rule_videos" />
+                app:fcr_title="@string/auto_sort_rule_videos" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <com.google.android.material.checkbox.MaterialCheckBox
+            <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
                 android:id="@+id/cbTypeAudio"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/auto_sort_rule_audio" />
+                app:fcr_title="@string/auto_sort_rule_audio" />
 
-            <com.google.android.material.checkbox.MaterialCheckBox
+            <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
                 android:id="@+id/cbTypeDocuments"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/auto_sort_rule_documents" />
+                app:fcr_title="@string/auto_sort_rule_documents" />
         </LinearLayout>
 
-        <com.google.android.material.checkbox.MaterialCheckBox
+        <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
             android:id="@+id/cbTypeArchives"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/auto_sort_rule_archives" />
+            app:fcr_title="@string/auto_sort_rule_archives" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"

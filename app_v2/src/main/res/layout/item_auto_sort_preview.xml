@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingVertical="4dp">
+    android:paddingVertical="@dimen/margin_small">
 
-    <com.google.android.material.checkbox.MaterialCheckBox
+    <!-- Title left empty: the file name and destination beside it are the row's text. -->
+    <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
         android:id="@+id/cbIncludeFile"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:checked="true" />
+        app:fcr_checked="true" />
 
     <LinearLayout
         android:layout_width="0dp"

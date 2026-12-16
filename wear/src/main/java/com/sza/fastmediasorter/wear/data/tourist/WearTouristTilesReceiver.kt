@@ -23,7 +23,6 @@ class WearTouristTilesReceiver @Inject constructor(
     suspend fun handle(data: ByteArray) {
         if (!capabilities.offersHealthFeatures) return
         val payload = decode(data) ?: return
-        Timber.d("FMSAND-5668: watch received phone tile config hidden=${payload.hiddenNames.orEmpty().size}")
         tileConfigRepository.applyPhoneSync(payload)
     }
 

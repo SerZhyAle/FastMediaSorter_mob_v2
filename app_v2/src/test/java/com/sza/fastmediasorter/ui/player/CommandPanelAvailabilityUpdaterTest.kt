@@ -9,7 +9,9 @@ import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.ui.player.helpers.CommandPanelLayoutPlanner
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBigButtonsModeManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
@@ -262,8 +264,8 @@ class CommandPanelAvailabilityUpdaterTest {
 
         animatedUpdater.update(
             state(file(MediaType.VIDEO, "https://example.com/live.m3u8")) {
-                copy(isLiveVideoStream = true)
-            }
+                copy(resource = createMediaResource(id = SyntheticResourceIds.STREAM))
+            }.also { assertTrue(it.isLiveVideoStream) }
         )
         assertFalse(binding.btnPlayPauseCmd.isVisible)
 

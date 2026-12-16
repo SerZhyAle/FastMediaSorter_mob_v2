@@ -52,6 +52,8 @@ steps:
       - **Settings** - the app's own settings, the launcher settings and quick ways into the Android system settings.
 
       The layout is not the same on every device. The desktop looks at your [device profile](term:device-profile) and the size and shape of the screen: a phone, a tablet, a TV or an e-reader each get their own section order, number of items and number of screens.
+
+      The layout is measured against your real screen, in each orientation, and filled down to the bottom edge. Sections that do not fit start folded side by side - tap a heading to open one - and gadgets are sized to the grid. Large screens start with every section open.
     image_bookmark:
       shot_id: launcher.desktop-grid-dock
       device_profile: phone
@@ -172,7 +174,7 @@ outcome: |
   Your desktop opens the way you chose - as the home screen or as the app's start window - already filled with a clock, weather, search, your media and your apps, and you can put any app, folder, channel, gadget or setting on any square with a long press.
 tips:
   - "**Switched a program on later?** Its tile appears in **App functions** by itself, in both the upright and the sideways layout, without a restart. A tile you removed by hand is not brought back, and switching a program off leaves its tile where it is."
-  - "**Want the starter layout back?** **Reset launcher settings** in the **System** group of the launcher settings returns the desktop, the pinned icons and the wallpaper to their first state, after a confirmation."
+  - "**Want the starter layout back?** **Reset launcher settings** in the **System** group of the launcher settings returns the desktop and the wallpaper to their first state, after a confirmation; icons you pinned to the taskbar stay."
   - "**On a VR headset** the choices that would make the app the headset's home screen are hidden, because the headset keeps its own."
   - "**The desktop disappeared after a restart of a car head unit?** Some head units force their factory home screen on every start. Choose Fast Media Sorter & Organizer again; if it does not stay, that device does not allow another home screen."
 next_recipes:
@@ -193,6 +195,6 @@ next_recipes:
     description: The Start button, recent and pinned apps and the status tray.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 The Fast Media Sorter & Organizer [desktop](term:desktop) is a grid of squares where you keep what you use every day: apps, your media folders, radio channels, a clock and the weather. This page shows how to switch it on, what it holds from the first minute, and how to add your own things.

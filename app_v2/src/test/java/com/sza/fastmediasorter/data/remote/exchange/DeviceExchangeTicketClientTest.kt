@@ -76,9 +76,8 @@ class DeviceExchangeTicketClientTest {
         ExchangeClipboardKeys(
             self,
             listOf(E2eRecipient(VECTOR_PC_ID, pc.key.publicKey)),
-        ) { from, key ->
-            from == VECTOR_PC_ID && key.contentEquals(pc.key.publicKey)
-        }
+            trust = { from, key -> from == VECTOR_PC_ID && key.contentEquals(pc.key.publicKey) },
+        )
     }
 
     @After

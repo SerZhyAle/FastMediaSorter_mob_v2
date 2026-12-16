@@ -90,7 +90,7 @@ steps:
     id: remote-and-send-to
     title: Switch remote source groups and Send-to targets on or off
     text: |
-      Three toggles on the **General** tab under **Remote resources (SMB/(S)FTP/Cloud)** - **Local network (Ethernet) SMB**, **Computer on the internet (S)FTP** and **In cloud resources** - turn the [network resource](term:network-resource) and cloud groups on or off; switching one off while it still has saved resources asks for confirmation first. **Send file to..**, a group on the **Management** tab, builds one toggle per possible destination for the player's "Send file to.." menu; a target that is not installed shows a label saying so instead of just disappearing.
+      Three toggles on the **General** tab under **Remote resources** - **Local network (Ethernet) SMB**, **Computer on the internet (S)FTP** and **In cloud resources** - turn the [network resource](term:network-resource) and cloud groups on or off; switching one off while it still has saved resources asks for confirmation first. **Send file to..**, a group on the **Management** tab, builds one toggle per possible destination for the player's "Send file to.." menu; a target that is not installed shows a label saying so instead of just disappearing.
     image_bookmark:
       shot_id: settings.playback-remote-source-and-send-to
       device_profile: phone
@@ -98,7 +98,7 @@ steps:
       alt: The SMB, FTP/SFTP and cloud source toggles in General settings, under Remote resources
       caption: "Remote source groups, each with its own switch."
       title: "Screenshot: Remote sources and Send-to"
-      desc: Settings, General tab, Remote resources (SMB/(S)FTP/Cloud) group with the SMB, (S)FTP and cloud toggles visible.
+      desc: Settings, General tab, Remote resources group with the SMB, (S)FTP and cloud toggles visible.
   - number: 7
     id: widgets-and-quick-launch
     title: Add a widget to the home screen, and reach the quick-access panel from the menu
@@ -162,6 +162,6 @@ next_recipes:
     description: Exporting and restoring settings, resources and favorites, and keeping devices in step.
 ---
 
-<sub class="doc-stamp">26.11.30 20:44</sub>
+<sub class="doc-stamp">26.12.16 13:00</sub>
 
 Beyond how [Settings](term:settings) looks lies how the app actually behaves day to day - whether the screen stays on, whether it plays nicely with the battery, whether it answers when another app hands it a file, and how quickly your [programs](term:program) and resources are within reach. This page covers that everyday behavior, from screen and power to the [launcher](term:launcher) and the programs panel.

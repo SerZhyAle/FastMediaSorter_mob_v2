@@ -160,8 +160,11 @@ class VoiceNoteListSendToTest {
             val actions = viewModel.uiState.first { it.actions != null }.actions!!
             viewModel.openSendTo(actions)
 
-            assertNull(viewModel.uiState.value.actions)
-            val sendTo = viewModel.uiState.value.sendTo
+            // openActions resumes from Dispatchers.IO, so this body can run nested in that thread's unconfined
+            // event loop, where uiState's combine and the operation launch are queued: wait, never read .value.
+            val opened = viewModel.uiState.first { it.sendTo != null }
+            assertNull(opened.actions)
+            val sendTo = opened.sendTo
             assertNotNull(sendTo)
             assertEquals(
                 listOf(WearSendToReceiverCatalogRepository.SERVER_CLIPBOARD_RECEIVER_ID),
@@ -170,9 +173,9 @@ class VoiceNoteListSendToTest {
 
             viewModel.sendToReceiver(sendTo.file, WearSendToReceiverCatalogRepository.SERVER_CLIPBOARD_RECEIVER_ID)
 
-            assertNull(viewModel.uiState.value.sendTo)
-            assertFalse(viewModel.operationRun.value.running)
-            assertEquals(listOf(expectedResult), viewModel.operationRun.value.results)
+            viewModel.uiState.first { it.sendTo == null }
+            val finished = viewModel.operationRun.first { !it.running && it.results.isNotEmpty() }
+            assertEquals(listOf(expectedResult), finished.results)
             verify(exactly = 1) {
                 performFileOperation(
                     files = listOf(sendTo.file),

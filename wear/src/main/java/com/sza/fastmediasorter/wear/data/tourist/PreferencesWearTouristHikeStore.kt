@@ -128,7 +128,8 @@ class PreferencesWearTouristHikeStore @Inject constructor(
     }
 
     private fun persist(list: List<WearTouristHike>): Boolean {
-        val json = gson.toJson(list.map { WearTouristHikeRecord.fromDomain(it) })
+        val records: List<WearTouristHikeRecord> = list.map { WearTouristHikeRecord.fromDomain(it) }
+        val json = gson.toJson(records)
         return prefs.edit().putString(KEY_HIKES, json).commit()
     }
 

@@ -54,7 +54,7 @@ class ResourcePinReprompter @Inject constructor(
     private fun startPrompt(
         host: AppCompatActivity,
         scope: CoroutineScope,
-        target: com.sza.fastmediasorter.domain.usecase.exchange.ResourcePinTarget,
+        target: RenewResourcePinUseCase.ResourcePinTarget,
         onAccepted: () -> Unit,
         onCancelled: () -> Unit,
     ) {

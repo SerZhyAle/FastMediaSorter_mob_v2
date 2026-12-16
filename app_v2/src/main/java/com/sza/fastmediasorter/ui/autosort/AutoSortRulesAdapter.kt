@@ -39,7 +39,9 @@ class AutoSortRulesAdapter(
             val ctx = b.root.context
             b.switchRuleEnabled.setOnCheckedChangeListener(null)
             b.switchRuleEnabled.isChecked = rule.isEnabled
-            b.switchRuleEnabled.setOnCheckedChangeListener { _, isChecked -> onToggle(rule, isChecked) }
+            // The row is the focus stop, and an untitled row inflates with an empty description.
+            b.switchRuleEnabled.contentDescription = ctx.getString(R.string.auto_sort_rule_enabled_cd)
+            b.switchRuleEnabled.setOnCheckedChangeListener { isChecked -> onToggle(rule, isChecked) }
 
             b.tvRuleName.text = rule.name
             b.tvRuleConditions.text = buildConditionsSummary(rule)

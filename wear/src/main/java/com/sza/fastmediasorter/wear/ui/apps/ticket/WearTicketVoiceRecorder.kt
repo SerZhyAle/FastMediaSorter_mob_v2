@@ -4,11 +4,11 @@ import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import com.sza.fastmediasorter.wear.di.ApplicationScope
+import com.sza.fastmediasorter.wear.di.IoDispatcher
 import com.sza.fastmediasorter.wear.util.rethrowIfCancellation
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -37,10 +37,11 @@ class WearTicketVoiceRecorder internal constructor(
     constructor(
         @ApplicationContext context: Context,
         @ApplicationScope cleanupScope: CoroutineScope,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
         context = context,
         cleanupScope = cleanupScope,
-        ioDispatcher = Dispatchers.IO,
+        ioDispatcher = ioDispatcher,
         recorderFactory = ::createMediaRecorder,
         cacheDirProvider = { File(context.cacheDir, CACHE_DIR) },
     )

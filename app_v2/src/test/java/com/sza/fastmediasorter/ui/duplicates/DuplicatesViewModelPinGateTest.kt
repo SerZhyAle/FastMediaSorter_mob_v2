@@ -53,6 +53,7 @@ class DuplicatesViewModelPinGateTest {
         detectDuplicatesUseCase = detectDuplicatesUseCase,
         deleteFilesUseCase = deleteFilesUseCase,
         hashRepository = hashRepository,
+        ioDispatcher = mainDispatcherRule.testDispatcher,
     )
 
     @Test

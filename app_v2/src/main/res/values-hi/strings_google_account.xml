@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Google Drive में साइन इन करने में विफलता</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">इस डिवाइस पर Google Play Services पुराना है, इसलिए Google Drive में साइन इन नहीं हो सकता। कृपया Play Store से Play Services को अपडेट करें।</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">प्ले सेवाओं को अपडेट करें</string>
+    <string name="s5596_google_sign_in_unavailable_summary">इस डिवाइस पर Google साइन-इन उपलब्ध नहीं है, क्योंकि Google Play Services इंस्टॉल नहीं हैं।</string>
     <string name="s0234_card_state_error_network_summary">Google से लॉग इन करने में असमर्थ। कृपया अपना इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।</string>
     <string name="s0234_card_state_error_network_cta">पुन: प्रयास करें</string>
     <string name="s0234_card_state_error_user_cancelled_summary">लॉग इन रद्द कर दिया गया है। दोबारा कोशिश करने के लिए लॉग इन पर टैप करें।</string>

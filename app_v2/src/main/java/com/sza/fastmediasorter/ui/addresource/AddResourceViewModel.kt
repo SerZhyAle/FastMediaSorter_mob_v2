@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.ui.BaseViewModel
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.cloud.CloudCachedAccountSource
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -380,12 +381,16 @@ class AddResourceViewModel @Inject constructor(
                     .map { CloudAccountChoice(key = it.accountId, label = it.username.ifBlank { it.accountId }) }
                 val cachedEmails = runCatching {
                     cloudCachedAccountSource.listCachedAccountEmails(providerName)
-                }.getOrElse { emptyList() }
+                }.getOrElse { error ->
+                    error.rethrowIfCancellation()
+                    emptyList()
+                }
                 val accounts = mergeCloudAccounts(providerName, dbAccounts, cachedEmails)
 
                 Timber.d("FMSAND-5673: account picker lists %d accounts", accounts.size)
                 sendEvent(AddResourceEvent.ShowAccountPicker(providerName, accounts))
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Timber.e(e, "Failed to load cloud accounts for $providerName")
                 sendEvent(AddResourceEvent.ShowError(context.getString(R.string.addresource_accounts_load_failed)))
             }

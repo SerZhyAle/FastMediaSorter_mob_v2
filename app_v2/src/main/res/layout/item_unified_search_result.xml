@@ -35,7 +35,7 @@
             android:paddingEnd="@dimen/token_spacing_4"
             android:paddingBottom="@dimen/token_spacing_4"
             android:textAllCaps="true"
-            android:textSize="@dimen/text_size_11sp"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge"
             android:textStyle="bold"
             tools:text="IMG" />
 
@@ -51,8 +51,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="middle"
                 android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="@dimen/text_size_normal"
                 tools:text="IMG_20261213_102030.jpg" />
 
             <TextView
@@ -61,8 +61,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="start"
                 android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_size_small"
                 tools:text="NAS Photos / 2026/Trips" />
 
             <TextView
@@ -71,8 +71,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail.Compact"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_size_11sp"
                 tools:text="4.2 MB - 2026-12-13 - Cached" />
         </LinearLayout>
 

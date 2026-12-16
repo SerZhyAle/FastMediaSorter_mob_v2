@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangePinRecorder
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTrust
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRoute
@@ -56,7 +57,10 @@ class SftpEndpointResolverTest {
     private val rendezvous = mockk<SftpRendezvousDirectory>(relaxed = true)
     private val defaultRouter = ExchangeTunnelRouter { _, _ -> null }
     private val defaultAccountClient = mockk<DeviceExchangeAccountClient>(relaxed = true)
-    private val defaultConnector = ExchangeConnector { _, _, _ -> throw IOException("unused") }
+    private val defaultConnector = object : ExchangeConnector {
+        override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection =
+            throw IOException("unused")
+    }
     private val accountStore = mockk<DeviceExchangeAccountStore>(relaxed = true)
     private val callbackSlot = slot<NetworkStateMonitor.NetworkChangeCallback>()
 
@@ -177,9 +181,11 @@ class SftpEndpointResolverTest {
     @Test
     fun `tunnel probe hands the account pinned certificate to the exchange connector`() = runBlocking {
         val recordedTrusts = mutableListOf<ExchangeTrust>()
-        val recordingConnector = ExchangeConnector { _, _, trust ->
-            recordedTrusts += trust
-            throw IOException("recorded")
+        val recordingConnector = object : ExchangeConnector {
+            override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                recordedTrusts += trust
+                throw IOException("recorded")
+            }
         }
         val entry = DeviceExchangeAccountEntry(
             host = "127.0.0.1",
@@ -221,9 +227,11 @@ class SftpEndpointResolverTest {
     fun `when the last good address fails resolveAfterFailure drops it and tries the tunnel in the same call`() =
         runBlocking {
             val recordedHosts = mutableListOf<String>()
-            val recordingConnector = ExchangeConnector { host, _, _ ->
-                recordedHosts += host
-                throw IOException("recorded")
+            val recordingConnector = object : ExchangeConnector {
+                override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                    recordedHosts += host
+                    throw IOException("recorded")
+                }
             }
             val entry = DeviceExchangeAccountEntry(
                 host = "127.0.0.1",
@@ -290,11 +298,13 @@ class SftpEndpointResolverTest {
                 devices = listOf(
                     SftpRendezvousDevice(
                         deviceId = "pc-1",
-                        name = "Desktop",
+                        deviceName = "Desktop",
                         product = "fms-lite",
                         productVersion = "26.12",
                         platform = "windows",
+                        roles = listOf(SftpRendezvousDevice.ROLE_RESOURCE_PRODUCER),
                         presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+                        updatedAtMs = 1_000L,
                         writtenAtMs = 1_000L,
                         ttlSeconds = 300L,
                     )
@@ -303,8 +313,11 @@ class SftpEndpointResolverTest {
                     SftpRendezvousResource(
                         resourceId = RESOURCE_ID,
                         deviceId = "pc-1",
+                        kind = SftpRendezvousResource.KIND_SFTP_SHARE,
                         name = "Share",
+                        descriptor = null,
                         updatedAtMs = 1_000L,
+                        writtenAtMs = 1_000L,
                         ttlSeconds = 300L,
                     )
                 ),

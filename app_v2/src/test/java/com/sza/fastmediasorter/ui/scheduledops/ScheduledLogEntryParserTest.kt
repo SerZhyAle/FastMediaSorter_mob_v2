@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.scheduledops
 
+import com.sza.fastmediasorter.domain.model.ScheduledLogEntryParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

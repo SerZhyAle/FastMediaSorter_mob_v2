@@ -21,7 +21,7 @@ steps:
     id: taskbar-edge
     title: Choose which edge the taskbar sits on
     text: |
-      Open the launcher settings - **Launcher settings** in the long-press menu - and in the **Taskbar** group tap **Taskbar position**. Pick **Bottom**, **Top**, **Left** or **Right**; on a side edge the bar runs as a column. The Start button, the pinned and recent apps, and the tray all move together as one bar, and the desktop takes whatever space is left.
+      Open the launcher settings - **Launcher settings** in the long-press menu - and in the **Taskbar** group tap **Taskbar position (portrait)** or **Taskbar position (landscape)** - each way of holding the device keeps its own edge. Pick **Bottom**, **Top**, **Left** or **Right**; on a side edge the bar runs as a column. The Start button, the pinned and recent apps, and the tray all move together as one bar, and the desktop takes whatever space is left.
 
       The initial edge depends on the [device profile](term:device-profile) - see the [settings reference](../../docs/SETTINGS_REFERENCE.html) (for example, the [car head unit](term:car-head-unit) places it at the top).
     image_bookmark:
@@ -39,6 +39,8 @@ steps:
       Touch and hold any app to pin it, or use **Pin to taskbar** from its menu. Touch and hold a pinned icon on the taskbar itself and a small menu offers **Launch** or **Unpin**.
 
       The taskbar also keeps a strip of apps you opened recently, without you pinning anything. Touch and hold one of those and the menu offers **Open**, **Pin to taskbar** - so a recent app becomes a permanent one - or **Remove from taskbar**, which only drops it from the recent strip.
+
+      The bar does not start empty: on first launch it already holds your default browser and camera (plus phone and messages on a device that can call), up to three messengers and the gallery. Shortcuts that other apps pinned to your home screen sit in the top row of the desktop, outside any section.
     image_bookmark:
       shot_id: launcher.taskbar-recent-context-menu
       device_profile: phone
@@ -122,6 +124,6 @@ next_recipes:
     description: The screen-edge gestures behind the camera actions in the quick-launch dock.
 ---
 
-<sub class="doc-stamp">26.11.30 13:45</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 The [taskbar](term:taskbar) is the one part of the [launcher](term:launcher) that never scrolls away. This page covers where it sits, pinning and managing the apps on it, the fastest ways back to your files, the quick-launch dock that opens from it, and a couple of switches that need no screen of their own.

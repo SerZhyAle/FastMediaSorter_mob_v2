@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">面板上的“隐藏/退出”选项</string>
     <string name="vr_legend_action_panel_buttons">与按钮相同的两个操作</string>
     <string name="vr_legend_footer">扣动扳机继续。面板上的“帮助”按钮会再次显示此信息。</string>
+    <string name="vr_browse_grid">网格</string>
+    <string name="vr_browse_open_failed">无法在 VR 中打开此文件。请选择其他图块，或在平面播放器中打开。</string>
 </resources>

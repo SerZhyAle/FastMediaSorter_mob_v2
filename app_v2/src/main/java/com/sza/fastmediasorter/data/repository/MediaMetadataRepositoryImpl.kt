@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.share.ShareableContent
 import com.sza.fastmediasorter.core.util.AudioMetadataLoader
+import com.sza.fastmediasorter.data.metadata.RemoteMetadataTransport
 import com.sza.fastmediasorter.data.model.TrashMetadata
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.model.AudioTagEditSpec
@@ -36,6 +37,7 @@ import com.sza.fastmediasorter.util.image.PhotoMetadataEditor
 import com.sza.fastmediasorter.util.image.UnsupportedPhotoMetadataFormatException
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -268,6 +270,8 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
             for (item in items) {
                 val itemOutcome = try {
                     processor(item, stageDir)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: IOException) {
                     Timber.w(e, "MediaMetadataRepository: I/O error on %s", item.path)
                     MetadataEditItemOutcome(

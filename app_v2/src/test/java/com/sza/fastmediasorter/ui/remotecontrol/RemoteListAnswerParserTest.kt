@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.remotecontrol
 
 import com.google.gson.JsonParser
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteArgKind
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetArg
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTargetVerb
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteListAnswerParser
@@ -57,7 +58,7 @@ class RemoteListAnswerParserTest {
             name = "share remove",
             summary = "Remove",
             risk = "writes-user-data",
-            args = listOf(RemoteTargetArg("name", RemoteTargetArg.KIND_STRING, required = true, null, emptyList(), "")),
+            args = listOf(RemoteTargetArg("name", RemoteArgKind.STRING.wire, required = true, null, emptyList(), "")),
             timeoutMs = 5_000L,
         )
         val args = RemoteListAnswerParser.buildRowActionArgs(removeVerb, row)

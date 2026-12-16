@@ -37,9 +37,10 @@ class DecideRemoteCommandUseCaseTest {
             args = listOf(RemoteVerbArg("mode", RemoteArgKind.ENUM, "m", values = listOf("audio", "video"))),
         ),
     )
-    private lateinit var handlers: Set<RemoteVerbHandler>
-    private val decider by lazy {
-        handlers = setOf(
+
+    // Lazy, not lateinit: tests read the specs before their first decide, and `commands` needs the finished set.
+    private val handlers: Set<RemoteVerbHandler> by lazy {
+        setOf(
             safeVerb,
             readVerb,
             deviceVerb,
@@ -47,8 +48,8 @@ class DecideRemoteCommandUseCaseTest {
             VersionRemoteVerb(),
             CommandsRemoteVerb(Provider { handlers }),
         )
-        DecideRemoteCommandUseCase(repository, handlers, prompter) { clock }
     }
+    private val decider by lazy { DecideRemoteCommandUseCase(repository, handlers, prompter) { clock } }
 
     private fun request(
         verb: String,
@@ -331,7 +332,8 @@ class DecideRemoteCommandUseCaseTest {
         }
     }
 
-    private class FakeRepository : RemoteControlRepository {
+    // Inner: applying command levels needs the verb specs of the handlers the outer test wires up.
+    private inner class FakeRepository : RemoteControlRepository {
         override val listening = MutableStateFlow(false)
         override val grants = MutableStateFlow<List<RemoteControllerGrant>>(emptyList())
         override val recentLog: Flow<List<RemoteCommandLogEntry>> = MutableStateFlow(emptyList())

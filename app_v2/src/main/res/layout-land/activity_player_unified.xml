@@ -113,7 +113,7 @@
         </HorizontalScrollView>
 
         <!-- Animated image play/pause - fixed anchor before slideshow/nav, visible only for decoded animated images -->
-        <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnPlayPauseCmd" android:layout_width="@dimen/token_touch_target_min" android:layout_height="@dimen/token_touch_target_min" android:layout_gravity="center_vertical" android:src="@drawable/ic_pause" android:contentDescription="@string/play_pause" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton style="@style/Widget.FastMediaSorter.Button.Icon" android:id="@+id/btnPlayPauseCmd" android:layout_width="@dimen/token_touch_target_min" android:layout_height="@dimen/token_touch_target_min" android:layout_gravity="center_vertical" android:contentDescription="@string/play_pause" android:visibility="gone" app:icon="@drawable/ic_pause" app:iconTint="@color/selector_player_button_tint" />
 
         <!-- Right anchor, as in portrait: slideshow and navigation stay at the end of the bar, not packed after the scrolling commands. -->
         <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btnSlideshowCmd" android:layout_width="@dimen/player_cmd_button_size" android:layout_height="@dimen/player_cmd_button_size" android:src="@drawable/ic_slideshow" android:contentDescription="@string/slideshow" android:visibility="gone" />

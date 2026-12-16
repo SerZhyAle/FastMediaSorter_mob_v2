@@ -79,7 +79,7 @@
                 android:clickable="true"
                 android:contentDescription="@string/auto_sort_btn_schedule"
                 android:focusable="true"
-                app:icon="@drawable/ic_schedule"
+                app:icon="@drawable/ic_widget_scheduled_tasks"
                 app:iconTint="?attr/colorOnSurface" />
         </LinearLayout>
 
@@ -89,8 +89,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/margin_tiny"
             android:visibility="gone"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="1dp">
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/card_elevation_low">
 
             <LinearLayout
                 android:layout_width="match_parent"

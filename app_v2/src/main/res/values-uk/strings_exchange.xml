@@ -38,8 +38,8 @@
     <string name="exchange_devices_last_seen_yesterday">був у мережі вчора о %1$s</string>
     <string name="exchange_devices_last_seen_date">був у мережі %1$s о %2$s</string>
     <string name="exchange_devices_device_this">Цей телефон</string>
-    <string name="exchange_devices_revoke">Видалити</string>
-    <string name="exchange_devices_revoke_confirm_title">Видалити %1$s?</string>
+    <string name="exchange_devices_revoke">Прибрати</string>
+    <string name="exchange_devices_revoke_confirm_title">Прибрати %1$s?</string>
     <string name="exchange_devices_revoke_confirm_message">Пристрій втратить доступ до облікового запису й зможе повернутися лише після нового входу.</string>
     <string name="exchange_devices_revoked">Пристрій видалено</string>
     <string name="exchange_devices_pairing_issue">Видати код сполучення</string>

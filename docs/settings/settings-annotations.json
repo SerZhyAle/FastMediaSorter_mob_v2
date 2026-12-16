@@ -2269,6 +2269,46 @@
     "ru": "Разрешает текущий запрос.",
     "uk": "Дозволяє поточний запит."
   },
+  "btnExternalControlRefusalYes": {
+    "en": "Turns external control on for your current devices after an earlier refusal.",
+    "ru": "Включает внешнее управление для текущих устройств после прежнего отказа.",
+    "uk": "Вмикає зовнішнє керування для поточних пристроїв після попередньої відмови."
+  },
+  "btnExternalControlRefusalNotNow": {
+    "en": "Hides the offer to turn external control on; it is not offered again.",
+    "ru": "Скрывает предложение включить внешнее управление; повторно оно не предлагается.",
+    "uk": "Приховує пропозицію ввімкнути зовнішнє керування; повторно її не пропонують."
+  },
+  "btnExternalControlNewDeviceYes": {
+    "en": "Allows the newly seen device to control this one.",
+    "ru": "Разрешает новому устройству управлять этим.",
+    "uk": "Дозволяє новому пристрою керувати цим."
+  },
+  "btnExternalControlNewDeviceNotNow": {
+    "en": "Dismisses the offer for the newly seen device.",
+    "ru": "Отклоняет предложение для нового устройства.",
+    "uk": "Відхиляє пропозицію для нового пристрою."
+  },
+  "btnSftpServerOtherAppsToggle": {
+    "en": "Shows or hides the port, sign-in method and password used by other apps to reach this phone.",
+    "ru": "Показывает или скрывает порт, способ входа и пароль, с которыми другие приложения подключаются к этому телефону.",
+    "uk": "Показує або ховає порт, спосіб входу та пароль, з якими інші застосунки підключаються до цього телефону."
+  },
+  "btnSftpServerTogglePassword": {
+    "en": "Shows or hides the server password on the screen.",
+    "ru": "Показывает или скрывает пароль сервера на экране.",
+    "uk": "Показує або ховає пароль сервера на екрані."
+  },
+  "btnSftpExchangeOtherAppsToggle": {
+    "en": "Shows or hides the address and sign-in details other apps use to reach the exchange server.",
+    "ru": "Показывает или скрывает адрес и данные входа, с которыми другие приложения подключаются к серверу обмена.",
+    "uk": "Показує або ховає адресу та дані входу, з якими інші застосунки підключаються до сервера обміну."
+  },
+  "btnOpenAutoSortRules": {
+    "en": "Opens the auto-sort rules.",
+    "ru": "Открывает правила автосортировки.",
+    "uk": "Відкриває правила автосортування."
+  },
   "headerExternalControlControllers": {
     "en": "Sets per-command access levels (Never, Ask, Always) per device or across all devices.",
     "ru": "Настраивает уровень доступа для каждой команды (Нельзя, Спросить, Всегда) по устройству или для всех устройств.",

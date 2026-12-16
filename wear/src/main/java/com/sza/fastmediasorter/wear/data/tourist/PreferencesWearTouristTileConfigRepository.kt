@@ -76,7 +76,6 @@ class PreferencesWearTouristTileConfigRepository @Inject constructor(
         ensureLoaded()
         mutex.withLock {
             val updated = WearTouristTileMapper.fromWatchPreset(preset, System.currentTimeMillis())
-            Timber.d("FMSAND-5668: watch standalone preset set to $preset")
             state.value = updated
             withContext(Dispatchers.IO) { persist(updated) }
         }

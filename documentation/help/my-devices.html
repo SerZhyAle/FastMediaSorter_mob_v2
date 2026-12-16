@@ -27,11 +27,11 @@
 <p class="lead">My devices holds the exchange servers that link all your own devices - phone, computer, watch, TV box. Once this phone is signed in to one, it can see the folders and broadcasts your other devices share, and they can see yours; the server only passes them along.</p>
 <h2>In this order</h2>
 <ol class="order">
-<li>Open My devices from Settings, on the General tab (the row is there in editions with network sources). With no server yet, a short message <a class="ref" href="#empty-text">2</a> says so; press Add server <a class="ref" href="#add-server">5</a> to begin.</li>
-<li>In the sign-in window, bring in the server's connection string by pasting, scanning or choosing a file <span class="nb"><a class="ref" href="#signin-string">21</a>,</span> then check the address <a class="ref" href="#signin-address">22</a> and type your login <a class="ref" href="#signin-login">23</a> and password <span class="nb"><a class="ref" href="#signin-password">24</a>.</span> If the other device gave you a pairing code, tick <a class="ref" href="#signin-code">25</a> and enter the code instead of the password, then press Sign in <span class="nb"><a class="ref" href="#signin-submit">26</a>.</span></li>
+<li>Open My devices from Settings, on the General tab (the row is there in editions with network sources). With no server yet, a short message <a class="ref" href="#empty-text">2</a> says so; press Add server <a class="ref" href="#add-server">5</a> to begin. In editions with the launcher, the Start menu has a My devices row too, and Settings search lists My devices first and opens it straight away.</li>
+<li>In the sign-in window, bring in the server's connection string by pasting, scanning or choosing a file <span class="nb"><a class="ref" href="#signin-string">21</a>,</span> then check the address <a class="ref" href="#signin-address">22</a> and type your login <a class="ref" href="#signin-login">23</a> and password <span class="nb"><a class="ref" href="#signin-password">24</a>.</span> If the other device gave you a pairing code, tick <a class="ref" href="#signin-code">25</a> and enter the code instead of the password, then press Sign in <span class="nb"><a class="ref" href="#signin-submit">26</a>.</span> If you signed in from somewhere else - a connection file, a shared string or a scanned code - My devices then opens with a note that the account is ready: sign in to the same account on your other devices. It may also ask whether those devices may look after this one (Yes or Not now); you can change that later in External control.</li>
 <li>Read What the server can see <a class="ref" href="#honest-note">4</a> once, so you know what the server learns and what stays encrypted on your devices.</li>
 <li>Each server you add becomes a card in the list <span class="nb"><a class="ref" href="#server-list">3</a>:</span> its address, your login and the state of the link, such as Connected with the number of devices.</li>
-<li>Tap a card to see the devices of that account <span class="nb"><a class="ref" href="#devices-list">18</a>.</span> To bring a new device in without typing the password there, issue a pairing code <span class="nb"><a class="ref" href="#devices-pairing">20</a>;</span> to remove a device you no longer use, press Revoke <span class="nb"><a class="ref" href="#devices-revoke">19</a>.</span></li>
+<li>Tap a card, or its Devices button, to see the devices of that account <span class="nb"><a class="ref" href="#devices-list">18</a>.</span> To bring a new device in without typing the password there, issue a pairing code <span class="nb"><a class="ref" href="#devices-pairing">20</a>;</span> to remove a device you no longer use, press Remove <span class="nb"><a class="ref" href="#devices-revoke">19</a>.</span></li>
 <li>The three dots on a card (9 to 17) hold the rest: change the address, make this server the outgoing one, connect a watch, pass the server on, sign out, and more.</li>
 <li>The three buttons at the bottom (6, 7, 8) open pages of the project website about adding a server, the server itself and connecting a watch.</li>
 </ol>
@@ -53,7 +53,7 @@
 <details class="el" id="server-list">
 <summary><span class="mk">3</span><span><span class="name">Server cards</span><span class="one">One card per exchange server you are signed in to.</span></span></summary>
 <div class="full">
-<p>A card shows the server's address, your login on it and a status line: Checking the connection.., Connected with the number of devices, or a short note about what is wrong - for example that the server does not answer or that this phone was signed out. Cards marked Outgoing are the server through which this phone publishes its folders and broadcasts. Tap a card to open the list of devices in that account; the three dots on the card open its menu.</p>
+<p>A card shows the server's address, your login on it and a status line: Checking the connection.., Connected with the number of devices, or a short note about what is wrong - for example that the server does not answer or that this phone was signed out. Cards marked Outgoing are the server through which this phone publishes its folders and broadcasts. Tap a card to open the list of devices in that account; the three dots on the card open its menu. Devices, on the card or in its menu, opens the same list. The cards keep up with the servers while the screen is open, and when a server cannot be reached, Another thing to try walks through the connection checks one by one. If a server's certificate has changed, Details shows both fingerprints, the accepted one and the new one, and Confirm and sign in again is offered there - use it only if you know why it changed.</p>
 </div>
 </details>
 <details class="el" id="honest-note">
@@ -103,7 +103,7 @@
 <details class="el" id="menu-connect-watch">
 <summary><span class="mk">11</span><span><span class="name">Connect watch</span><span class="one">Signs your watch in to this server.</span></span></summary>
 <div class="full">
-<p>The phone hands the watch a one-time code, so you type no password on the watch. Keep the watch near, unlocked and connected. The item appears only in editions with the Wear companion, and a message says if the companion is off, no watch is connected, or the watch did not answer.</p>
+<p>The phone hands the watch a one-time code, so you type no password on the watch. Keep the watch near, unlocked and connected. The item appears only in editions with the Wear companion, and a message says if the companion is off, no watch is connected, or the watch did not answer. The result arrives in a window you close yourself; with no watch connected it explains how to pair one and offers Open Settings.</p>
 </div>
 </details>
 <details class="el" id="menu-share">
@@ -121,7 +121,7 @@
 <details class="el" id="menu-sign-in-again">
 <summary><span class="mk">14</span><span><span class="name">Sign in again</span><span class="one">Opens the sign-in window with this server already filled in.</span></span></summary>
 <div class="full">
-<p>Use it when the card says that you were signed out or the sign-in was revoked, or on a new phone after a backup restore. The address, the server's certificate and your login are filled in; you type the password once. The same entry is renewed, so nothing is duplicated.</p>
+<p>Use it when the card says that you were signed out or the sign-in was revoked, or on a new phone after a backup restore. The address, the server's certificate and your login are filled in; you type the password once. The same entry is renewed, so nothing is duplicated. When a card says you were signed out, the sign-in was revoked or the password is wrong, a Sign in again button sits right on the card and in the device list, and Issue a pairing code is hidden until you are back in.</p>
 </div>
 </details>
 <details class="el" id="menu-change-password">
@@ -152,13 +152,15 @@
 <details class="el" id="devices-list">
 <summary><span class="mk">18</span><span><span class="name">Device list</span><span class="one">The devices that belong to this account, and whether each is online.</span></span></summary>
 <div class="full">
-<p>A window titled with the server's address lists every device in the account: its name, the program it runs, and Online or Offline in words. This phone is shown as This phone. A device that has paused sharing is marked so. Close shuts the window.</p>
+<p>A window titled Devices with your login lists every device in the account: its name, the program it runs under its everyday name, and Online or Offline in words. This phone is shown as This phone. Two devices with the same name are told apart by when each was last seen, plus a short ID if that is not enough. If Android paused sharing on a phone, its line says so, and opening the app there resumes it. To use a folder one of these devices shares, open Add and then From my devices - a button here takes you there, and the folders carry their shared names, grouped by account and server or by Google Drive. Close shuts the window.</p>
+<p>Through the server these devices can also pass things to each other. The account carries your clipboard too. Put Send the clipboard to the server and Get the clipboard from the server on your quick launch panel or launcher taskbar; on the taskbar they keep that order, and a long press names each icon. When nothing goes through, the message says why - no other device on the account yet, or none that can receive protected content. Getting back what this phone sent says exactly that, and Get reports an empty clipboard only when every server says so.</p>
+<p>Files that another of your devices sends through the server arrive in the app's incoming folder with a notification, and your clipboard is left alone. Guest accounts do not receive them.</p>
 </div>
 </details>
 <details class="el" id="devices-revoke">
 <summary><span class="mk">19</span><span><span class="name">Remove</span><span class="one">Cuts a device off from the account.</span></span></summary>
 <div class="full">
-<p>Every device except this phone has a Revoke button. It asks first and names the device. The device loses access and can come back only by signing in again. This phone has no such button; it leaves with Sign out on this device.</p>
+<p>Every device except this phone has a Remove button. It asks first and names the device. The device loses access and can come back only by signing in again. This phone has no such button; it leaves with Sign out on this device.</p>
 <dl class="facts">
 <dt>Undo</dt><dd>The device is removed from the account at once. To bring it back, sign in again on that device with the password or a pairing code.</dd>
 </dl>
@@ -167,14 +169,14 @@
 <details class="el" id="devices-pairing">
 <summary><span class="mk">20</span><span><span class="name">Issue a pairing code</span><span class="one">Makes a one-time code for signing in another device.</span></span></summary>
 <div class="full">
-<p>The code appears below the button together with the time it is valid until. Enter it on the other device instead of the password; it works once, so ask for a new one if it was not used. It is handy on a TV box or any device where typing a strong password is hard.</p>
+<p>The code appears below the button with the minutes it has left and the time it expires, in your local time; once that passes, it says so and you issue a new one. Enter it on the other device instead of the password; it works once. It is handy on a TV box or any device where typing a strong password is hard.</p>
 </div>
 </details>
 <h3>Sign in to an exchange server window</h3>
 <details class="el" id="signin-string">
 <summary><span class="mk">21</span><span><span class="name">Paste a server string</span><span class="one">Fills in the server from a connection string.</span></span></summary>
 <div class="full">
-<p>Paste the text you were given, press Paste to take it from the clipboard, Scan QR to read a code with the camera, or Choose file to open a file of the kind the server makes. The string holds the server's address and the fingerprint of its certificate, never a login or a password, and it fills in what it can. If it is an invitation, the window turns into creating a new account: the password is asked twice and the button reads Create account.</p>
+<p>Paste the text you were given, press Paste to take it from the clipboard, Scan QR to read a code with the camera, or Choose file to open a file of the kind the server makes. The string holds the server's address and the fingerprint of its certificate, never a login or a password, and it fills in what it can. If it is an invitation, the window turns into creating a new account: the password is asked twice and the button reads Create account. With a server that asks for an invitation password, tick Create a new account with the server's invitation password; the field appears and takes the cursor.</p>
 </div>
 </details>
 <details class="el" id="signin-address">
@@ -204,7 +206,7 @@
 <details class="el" id="signin-submit">
 <summary><span class="mk">26</span><span><span class="name">Sign in</span><span class="one">Tries the sign-in.</span></span></summary>
 <div class="full">
-<p>While the server answers, the window shows progress. If the server presents a certificate this phone does not know, a window asks you to check its fingerprint against the one the server shows and then Trust it or Cancel; do not trust a fingerprint that does not match. On success the window closes and the server appears as a card.</p>
+<p>While the server answers, the window shows progress. If the server presents a certificate this phone does not know, a window asks you to check its fingerprint against the one the server shows and then Trust it or Cancel; do not trust a fingerprint that does not match. On success the window closes and the server appears as a card. If the server says no, the reason appears at the top of the window, so there is nothing to scroll for, and once you have typed something, a tap outside does not close it. If a connection string names one certificate and the server shows another, the sign-in is refused with This is not the server the connection was made for: both fingerprints are under Details, and Close is the only button.</p>
 </div>
 </details>
 </div>

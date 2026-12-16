@@ -18,9 +18,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** Display target for an in-place resource PIN renewal prompt. */
-data class ResourcePinTarget(val resourceId: Long, val name: String)
-
 /**
  * Verifies a new PIN directly against a protected SFTP resource's owner and persists it on
  * [ExchangePinAttempt.ACCEPTED] so Browse and transfers can resume without visiting My devices.
@@ -34,6 +31,9 @@ class RenewResourcePinUseCase @Inject constructor(
     private val proofRegistry: SftpRootProofRegistry,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
+
+    /** Display target for an in-place resource PIN renewal prompt. */
+    data class ResourcePinTarget(val resourceId: Long, val name: String)
 
     /**
      * Resolves which SFTP resource should receive the renewed PIN, preferring [preferredResourceId]

@@ -110,7 +110,9 @@ class WearExchangeDirectoryClientTest {
     @Test
     fun `calling folders from main dispatcher writes list on io dispatcher`() = runBlocking {
         val mainExecutor = Executors.newSingleThreadExecutor { Thread(it, MAIN_THREAD_NAME) }
-        val ioExecutor = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD_NAME) }
+        // The control loop's blocking read holds one IO thread for the whole stream, as on Dispatchers.IO; a single
+        // thread would leave send() queued behind it forever.
+        val ioExecutor = Executors.newFixedThreadPool(IO_THREADS) { Thread(it, IO_THREAD_NAME) }
         val mainDispatcher = mainExecutor.asCoroutineDispatcher()
         val ioDispatcher = ioExecutor.asCoroutineDispatcher()
         Dispatchers.setMain(mainDispatcher)
@@ -126,13 +128,16 @@ class WearExchangeDirectoryClientTest {
             )
             every { session.send(any()) } answers {
                 val envelope = firstArg<WearExchangeEnvelope>()
-                sendThreads[envelope.type] = Thread.currentThread().name
+                // Coroutine debug mode, on under -ea, appends " @coroutine#N" to the running thread's name.
+                sendThreads[envelope.type] = Thread.currentThread().name.substringBefore(" @coroutine")
                 if (envelope.type == WearExchangeEnvelope.TYPE_LIST) {
                     incoming.put(WearExchangeEnvelope.decode("""{"schemaVersion":2,"type":"directory","revision":1}"""))
                 }
             }
-            every { session.receive() } answers { incoming.take() }
-            every { session.close() } answers { incoming.put(WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_BYE)) }
+            // A closed socket ends the blocked read; without that the loop reads on and run() never returns.
+            val closed = WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_BYE)
+            every { session.receive() } answers { incoming.take().takeUnless { it === closed } }
+            every { session.close() } answers { incoming.put(closed) }
 
             val opener = mockk<WearExchangeSessionOpener>()
             coEvery { opener.open(entry, any(), any(), any()) } returns session
@@ -165,5 +170,6 @@ class WearExchangeDirectoryClientTest {
         const val PORT = 8443
         const val MAIN_THREAD_NAME = "wear-test-main"
         const val IO_THREAD_NAME = "wear-test-io"
+        const val IO_THREADS = 4
     }
 }

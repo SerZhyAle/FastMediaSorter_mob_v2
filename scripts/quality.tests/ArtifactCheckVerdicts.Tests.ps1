@@ -68,6 +68,7 @@ function Invoke-Check([string]$Script, [string[]]$Arguments = @()) {
 }
 
 New-Item -ItemType Directory -Path (Join-Path $sandbox 'scripts/quality') -Force | Out-Null
+$savedSecretsRoot = [Environment]::GetEnvironmentVariable('SZA_SECRETS_ROOT')
 try {
     foreach ($name in 'assert-16kb-alignment.ps1', 'assert-meta-packaging-limits.ps1', 'assert-wear-64bit-abi.ps1', 'store-prepublish-thresholds.psd1') {
         Copy-Item -LiteralPath (Join-Path $repoRoot "scripts/quality/$name") -Destination (Join-Path $sandbox 'scripts/quality') -Force
@@ -224,6 +225,10 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $identityRoot 'scripts/quality') -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1') -Destination (Join-Path $identityRoot 'scripts/quality') -Force
     $identity = Join-Path $identityRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1'
+    # The gate reads the machine-level vault before the repository path, so on a workstation that
+    # holds the real signing properties the "no keystore" case would resolve them. An empty vault
+    # root keeps these cases hermetic; restored in the outer finally.
+    [Environment]::SetEnvironmentVariable('SZA_SECRETS_ROOT', (Join-Path $identityRoot 'empty-vault'))
     function Write-Gradle([string]$Module, [string]$AppId) {
         $dir = Join-Path $identityRoot $Module
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -422,6 +427,7 @@ try {
     }
 }
 finally {
+    [Environment]::SetEnvironmentVariable('SZA_SECRETS_ROOT', $savedSecretsRoot)
     Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 }
 

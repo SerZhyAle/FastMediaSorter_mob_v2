@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.ResumeState
 import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScreenType
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.TimeFilter
 
@@ -304,3 +305,31 @@ fun createResumeState(
     mediaType = mediaType,
     savedAt = savedAt,
 )
+
+/**
+ * [SftpRendezvousDevice] - one device of an exchange or Drive directory, online by default. The record wrapper
+ * members are fixed; a test that needs one of them overrides it with `copy`.
+ */
+fun createSftpRendezvousDevice(
+    deviceId: String = "device-1",
+    deviceName: String = "Test Device",
+    product: String = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
+    online: Boolean = true,
+    e2eKem: String? = null,
+    capabilities: List<String> = emptyList(),
+): SftpRendezvousDevice = SftpRendezvousDevice(
+    deviceId = deviceId,
+    deviceName = deviceName,
+    product = product,
+    productVersion = null,
+    platform = null,
+    roles = emptyList(),
+    presence = if (online) SftpRendezvousDevice.PRESENCE_ONLINE else SftpRendezvousDevice.PRESENCE_OFFLINE,
+    updatedAtMs = 0L,
+    writtenAtMs = 0L,
+    ttlSeconds = RENDEZVOUS_TTL_SECONDS,
+    capabilities = capabilities,
+    e2eKem = e2eKem,
+)
+
+private const val RENDEZVOUS_TTL_SECONDS = 300L

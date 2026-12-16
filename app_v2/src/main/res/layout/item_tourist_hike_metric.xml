@@ -14,9 +14,8 @@
 
     <TextView
         android:id="@+id/tvMetricLabel"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:importantForAccessibility="no"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?attr/colorOnSurfaceVariant"
@@ -24,10 +23,10 @@
 
     <TextView
         android:id="@+id/tvMetricValue"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/padding_normal"
-        android:gravity="end"
+        android:layout_weight="1"
         android:importantForAccessibility="no"
         android:textAppearance="?attr/textAppearanceTitleMedium"
         android:textColor="?attr/colorOnSurface"

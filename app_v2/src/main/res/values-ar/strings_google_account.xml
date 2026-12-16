@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">فشل تسجيل الدخول إلى جوجل درايف</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">خدمات جوجل بلاي على هذا الجهاز قديمة، لذا لا يمكن إتمام عملية تسجيل الدخول إلى جوجل درايف. يُرجى تحديث خدمات جوجل بلاي من متجر بلاي للمتابعة.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">تحديث خدمات بلاي</string>
+    <string name="s5596_google_sign_in_unavailable_summary">تسجيل الدخول إلى Google غير متاح على هذا الجهاز لأن خدمات Google Play غير مثبتة.</string>
     <string name="s0234_card_state_error_network_summary">تعذر تسجيل الدخول إلى جوجل. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
     <string name="s0234_card_state_error_network_cta">إعادة المحاولة</string>
     <string name="s0234_card_state_error_user_cancelled_summary">تم إلغاء تسجيل الدخول. انقر على \"تسجيل الدخول\" متى أردت المحاولة مرة أخرى.</string>

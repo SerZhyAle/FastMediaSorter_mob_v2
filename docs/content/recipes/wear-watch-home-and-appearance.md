@@ -167,6 +167,8 @@ steps:
       Both of these can also be set from the phone's Wear Companion window, and a change on either device reaches the other.
 
       The [FastMediaSorter Watch Face](https://play.google.com/store/apps/details?id=com.sza.fastmediasorter.watchface) brings its own waves and drifting particles to the watch face itself. It is a separate, free watch face for Wear OS 6 and newer, with a large time, the date, battery bars and up to eight round buttons; install it from Google Play on the watch.
+
+      In its ordinary lit view the watch face also shows the app's mark at the top centre, between the top buttons, so it is easy to spot in the face picker. The mark steps aside in ambient mode and over a photo backdrop.
     image_bookmark:
       shot_id: wear.watch-color-scheme-picker
       device_profile: watch
@@ -244,6 +246,6 @@ next_recipes:
     description: Set the watch's colors, background and more from the phone.
 ---
 
-<sub class="doc-stamp">26.12.01 13:05</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 A tour of the watch app's home screen - its sections, its recent and now-playing rows, [Favorites](term:favorites) - along with the clock, the back button, the first-run walk, and the Settings behind how it all looks.

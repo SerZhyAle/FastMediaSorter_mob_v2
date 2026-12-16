@@ -9,13 +9,14 @@ import android.os.Build
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.repository.LaunchStats
 import com.sza.fastmediasorter.util.getPackageInfoCompat
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.util.resolveActivityCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -29,6 +30,7 @@ import javax.inject.Inject
  */
 class ResolveStarterTaskbarPinsUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     data class MessengerCandidate(
@@ -52,7 +54,7 @@ class ResolveStarterTaskbarPinsUseCase @Inject constructor(
         launchStats: Map<String, LaunchStats> = emptyMap(),
         includeFrequentApps: Boolean = false,
         nowMillis: Long = System.currentTimeMillis(),
-    ): List<LauncherCellCommand.App> = withContext(Dispatchers.IO) {
+    ): List<LauncherCellCommand.App> = withContext(ioDispatcher) {
         val snapshot = captureDeviceSnapshot()
         selectStarterPackages(
             snapshot = snapshot,

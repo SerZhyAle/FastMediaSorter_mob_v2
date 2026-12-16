@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">پینل پر چھپائیں / باہر نکلیں۔</string>
     <string name="vr_legend_action_panel_buttons">بٹن کے طور پر ایک ہی دو اعمال</string>
     <string name="vr_legend_footer">جاری رکھنے کے لیے ٹرگر کو کھینچیں۔ پینل پر HELP بٹن اسے دوبارہ دکھاتا ہے۔</string>
+    <string name="vr_browse_grid">گرڈ</string>
+    <string name="vr_browse_open_failed">یہ فائل VR میں نہیں کھل سکی۔ کوئی اور ٹائل منتخب کریں یا اسے فلیٹ پلیئر میں کھولیں۔</string>
 </resources>

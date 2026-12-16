@@ -3,8 +3,10 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.os.Build
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureCode
@@ -65,19 +67,23 @@ class PlayerBroadcastEndManager @Inject constructor(
         host.lifecycle.addObserver(this)
         sourceRemovalWatch?.cancel()
         sourceRemovalWatch = host.lifecycleScope.launch {
-            BroadcastPlaybackSessions.removedSessions.collect { removed ->
-                val currentHost = activity ?: return@collect
-                val playingPath = currentHost._videoPlayerManager?.currentFilePath
-                val matches = removed.sourceId == currentSourceId ||
-                    (currentPath != null && currentPath in removed.playedUrls) ||
-                    (playingPath != null && playingPath in removed.playedUrls)
-                if (matches) {
-                    Timber.i("PlayerBroadcastEndManager: channel removed while open - closing player")
-                    onPipDismissed()
-                    dialog?.dismiss()
-                    dialog = null
-                    currentHost._videoPlayerManager?.releasePlayer()
-                    currentHost.finish()
+            // CREATED rather than STARTED: removedSessions does not replay, and a channel deleted while this
+            // player waits stopped in the back stack must still close it.
+            host.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                BroadcastPlaybackSessions.removedSessions.collect { removed ->
+                    val currentHost = activity ?: return@collect
+                    val playingPath = currentHost._videoPlayerManager?.currentFilePath
+                    val matches = removed.sourceId == currentSourceId ||
+                        (currentPath != null && currentPath in removed.playedUrls) ||
+                        (playingPath != null && playingPath in removed.playedUrls)
+                    if (matches) {
+                        Timber.i("PlayerBroadcastEndManager: channel removed while open - closing player")
+                        onPipDismissed()
+                        dialog?.dismiss()
+                        dialog = null
+                        currentHost._videoPlayerManager?.releasePlayer()
+                        currentHost.finish()
+                    }
                 }
             }
         }

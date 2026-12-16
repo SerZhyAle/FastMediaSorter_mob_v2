@@ -9,6 +9,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.util.showBoundToHost
 
 /**
  * FMSAND-5666: rename, delete and clear confirmations of the Hike Log. They only collect the answer;
@@ -81,7 +82,7 @@ class TouristHikeDialogsManager(private val activity: Activity) {
     private fun show(dialog: AlertDialog) {
         openDialog?.dismiss()
         openDialog = dialog
-        dialog.show()
+        dialog.showBoundToHost(activity)
     }
 
     private companion object {

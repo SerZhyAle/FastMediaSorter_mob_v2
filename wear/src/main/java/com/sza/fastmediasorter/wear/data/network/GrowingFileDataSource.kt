@@ -9,7 +9,6 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import com.sza.fastmediasorter.wear.util.GrowingFile
-import timber.log.Timber
 import java.io.EOFException
 import java.io.RandomAccessFile
 
@@ -32,7 +31,6 @@ internal class GrowingFileDataSource(private val content: GrowingFile) : BaseDat
     override fun open(dataSpec: DataSpec): Long {
         openedUri = dataSpec.uri
         transferInitializing(dataSpec)
-        Timber.d("FMSAND-4490: read from byte ${dataSpec.position}, copied ${content.copiedBytes}")
         val available = content.awaitLength() - dataSpec.position
         if (available < 0) {
             throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)

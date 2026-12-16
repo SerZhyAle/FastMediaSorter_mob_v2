@@ -124,7 +124,8 @@ class TouristHikeRepositoryImpl @Inject constructor(
     }
 
     private fun persist(list: List<TouristHike>) {
-        val json = gson.toJson(list.map { TouristHikeRecord.fromDomain(it) })
+        val records: List<TouristHikeRecord> = list.map { TouristHikeRecord.fromDomain(it) }
+        val json = gson.toJson(records)
         if (!prefs.edit().putString(KEY_HIKES, json).commit()) {
             throw IOException("Hike log not written")
         }

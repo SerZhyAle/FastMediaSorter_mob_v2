@@ -1,13 +1,12 @@
-package com.sza.fastmediasorter.domain.usecase.launcher
+package com.sza.fastmediasorter.domain.launcher
 
-import com.sza.fastmediasorter.domain.launcher.ConfiguredWidgetInstanceCleaner
 import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
 import com.sza.fastmediasorter.domain.repository.LauncherSectionVisibilityRepository
 import javax.inject.Inject
 
 /**
  * FMSAND-5678: the desktop and the two stores keyed by its cells, as one collaborator of
- * [ResetLauncherToDefaultsUseCase].
+ * [com.sza.fastmediasorter.domain.usecase.launcher.ResetLauncherToDefaultsUseCase].
  *
  * The cells themselves, the configured widget instances behind widget cells and the fold state of
  * section headers share a key - a desktop cell - which is what makes them a group rather than a bag.

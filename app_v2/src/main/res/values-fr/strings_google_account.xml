@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Échec de la connexion à Google Drive</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">Les services Google Play installés sur cet appareil sont obsolètes. La connexion à Google Drive est donc impossible. Veuillez mettre à jour les services Play depuis le Play Store pour continuer.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">Mise à jour des services de jeu</string>
+    <string name="s5596_google_sign_in_unavailable_summary">La connexion avec Google n\'est pas disponible sur cet appareil, car les services Google Play ne sont pas installés.</string>
     <string name="s0234_card_state_error_network_summary">Impossible de se connecter à Google. Veuillez vérifier votre connexion Internet et réessayer.</string>
     <string name="s0234_card_state_error_network_cta">Réessayer</string>
     <string name="s0234_card_state_error_user_cancelled_summary">Connexion annulée. Appuyez sur « Se connecter » lorsque vous souhaitez réessayer.</string>

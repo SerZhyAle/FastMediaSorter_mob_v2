@@ -124,6 +124,7 @@ tips:
   - "**A HEIC or AVIF photo shows a notice instead of a picture?** Your Android version cannot draw that format. The notice names the Android version the picture needs. You can still copy, move and share the file."
   - "**Sort while you look.** The same full-screen player can copy, move or delete the photo you are looking at. See [Copy, move and delete files](page:storage.file-copy-move-delete)."
   - "**Let the photos change by themselves.** Start a [slideshow](page:images.slideshow-and-transitions) and the viewer moves to the next picture on its own."
+  - "**Which of two near-identical shots is better?** Select both in the file list and tap **Compare**, or choose **Compare with next** in the player menu; duplicate groups offer **Compare** too. The photos sit side by side and zoom and pan together (**Sync zoom** lets them move apart), each with its details and **Keep this**, Favorite, Move and Delete."
 next_recipes:
   - title: Editing photos, rotate, crop, colors and GIF tools
     url: page:images.editing-photos
@@ -142,6 +143,6 @@ next_recipes:
     description: Find the photo you want faster with thumbnails, sorting and filters.
 ---
 
-<sub class="doc-stamp">26.10.19 16:16</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 The [image viewer](term:image-viewer) shows one picture at a time on the whole screen. Swipe to move between photos, pinch to zoom, turn a sideways photo for a moment and pause animated pictures - all without changing your files.

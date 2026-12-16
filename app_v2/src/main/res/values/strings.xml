@@ -2041,7 +2041,7 @@
     <string name="default_player_choose_in_settings">In system settings, choose Fast Media Sorter &amp; Organizer as the default app for this type.</string>
     <string name="s0413_audio_track_skipped">Skipped \"%1$s\" - this file cannot be played.</string>
     <string name="s0413_audio_queue_unplayable">Nothing here could be played.</string>
-    <string name="settings_remote_sources_title">Remote resources (SMB/(S)FTP/Cloud)</string>
+    <string name="settings_remote_sources_title">Remote resources</string>
     <string name="settings_remote_source_smb_title">Local network (SMB)</string>
     <string name="settings_remote_source_smb_subtitle">Shared folders on your home network or NAS</string>
     <string name="settings_remote_source_smb_help_title">SMB sources</string>
@@ -4149,7 +4149,6 @@
     <string name="settings_sftp_server_enable_subtitle">Other devices on your network can open the folders you pick</string>
     <string name="settings_sftp_server_status_off">Off</string>
     <string name="settings_sftp_server_status_starting">Starting..</string>
-    <string name="settings_sftp_server_status_running">Running at %1$s</string>
     <string name="settings_sftp_server_status_no_network">Running, but the phone is not on Wi-Fi - other devices reach it through the exchange server or via Google Drive</string>
     <string name="settings_sftp_server_failure_no_folders">Add at least one folder to share, then turn the server on</string>
     <string name="settings_sftp_server_failure_no_credential">Add a public key or switch to password login, then turn the server on</string>
@@ -4340,7 +4339,6 @@
     <string name="settings_sftp_exchange_status_waiting">Connects when phone sharing starts</string>
     <string name="settings_sftp_exchange_status_connecting">Connecting to the exchange server..</string>
     <string name="settings_sftp_exchange_status_registered">Reachable from anywhere through %1$s</string>
-    <string name="settings_sftp_exchange_status_registered_port">Reachable from anywhere through %1$s. Other apps: %2$s</string>
     <string name="settings_sftp_exchange_new_link">New access link</string>
     <string name="settings_sftp_exchange_new_link_done">Codes shared earlier no longer open this server</string>
     <string name="settings_sftp_server_legacy_qr">Code for older app versions</string>
@@ -5129,7 +5127,7 @@
     <string name="auto_sort_all_folders">All folders</string>
     <string name="auto_sort_btn_add">Add rule</string>
     <string name="auto_sort_btn_preview_run">Preview and run</string>
-    <string name="auto_sort_btn_schedule">Schedule..</string>
+    <string name="auto_sort_btn_schedule">Scheduled operations..</string>
     <string name="auto_sort_empty_title">No auto-sorting rules yet</string>
     <string name="auto_sort_empty_desc">Rules sort mixed folders into target folders by media type, filename, size, or age. You always see a preview before anything moves.</string>
     <string name="auto_sort_template_by_media">Sort by media type</string>
@@ -5251,8 +5249,8 @@
     <string name="unified_search_empty_searched_cached">Nothing matched in %1$s (saved lists were used). Refresh online sources to check for new files.</string>
     <string name="unified_search_empty_no_sources">No searchable sources are available right now. Add a folder or enable a source on the main screen.</string>
     <string name="unified_search_action_open_folder">Open folder</string>
-    <string name="unified_search_action_more_cd">File actions</string>
-    <string name="unified_search_delete_saved_cd">Remove saved search</string>
+    <string name="unified_search_action_more_cd">More actions for this file</string>
+    <string name="unified_search_delete_saved_cd">Delete saved search</string>
     <string name="unified_search_delete_confirm_title">Delete file?</string>
     <string name="unified_search_delete_confirm_message">This will remove %1$s from %2$s.</string>
     <string name="unified_search_file_deleted_toast">Deleted.</string>
@@ -5383,4 +5381,5 @@
     <string name="launcher_settings_single_line_captions_subtitle">Shorten long tile names to a single line</string>
     <string name="launcher_settings_strong_focus_frame_title">Prominent focus frame</string>
     <string name="launcher_settings_strong_focus_frame_subtitle">Draw a thicker high-contrast frame around the focused tile</string>
+    <string name="tourist_adjust_tiles_action">Adjust tiles</string>
 </resources>

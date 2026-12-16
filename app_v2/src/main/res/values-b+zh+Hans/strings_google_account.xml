@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Google 云端硬盘登录失败</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">此设备上的 Google Play 服务版本过旧，因此无法完成 Google 云端硬盘的登录。请从 Play 商店更新 Play 服务以继续。</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">更新 Play 服务</string>
+    <string name="s5596_google_sign_in_unavailable_summary">此设备上无法使用 Google 登录，因为未安装 Google Play 服务。</string>
     <string name="s0234_card_state_error_network_summary">登录时无法连接到 Google。请检查您的网络连接并重试。</string>
     <string name="s0234_card_state_error_network_cta">重试</string>
     <string name="s0234_card_state_error_user_cancelled_summary">登录已取消。点击“登录”即可再次尝试。</string>

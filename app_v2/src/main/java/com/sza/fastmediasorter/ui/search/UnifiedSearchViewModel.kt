@@ -10,6 +10,8 @@ import com.sza.fastmediasorter.domain.model.search.UnifiedSearchFilter
 import com.sza.fastmediasorter.domain.model.search.UnifiedSearchQuickFilter
 import com.sza.fastmediasorter.domain.model.search.UnifiedSearchResultItem
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.search.DeleteSearchResultFileUseCase
 import com.sza.fastmediasorter.domain.usecase.search.ExecuteUnifiedSearchUseCase
 import com.sza.fastmediasorter.domain.usecase.search.ManageRecentSearchQueriesUseCase
@@ -17,13 +19,13 @@ import com.sza.fastmediasorter.domain.usecase.search.ManageSavedSearchesUseCase
 import com.sza.fastmediasorter.domain.usecase.search.RefreshUnifiedSearchSourcesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -71,13 +73,15 @@ class UnifiedSearchViewModel @Inject constructor(
     private val manageSavedSearchesUseCase: ManageSavedSearchesUseCase,
     private val manageRecentSearchQueriesUseCase: ManageRecentSearchQueriesUseCase,
     private val deleteSearchResultFileUseCase: DeleteSearchResultFileUseCase,
+    val fileOperationUseCase: FileOperationUseCase,
+    val getDestinationsUseCase: GetDestinationsUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(UnifiedSearchUiState())
     val state: StateFlow<UnifiedSearchUiState> = _state.asStateFlow()
 
-    private val _events = MutableSharedFlow<UnifiedSearchEvent>(extraBufferCapacity = EVENT_BUFFER)
-    val events: SharedFlow<UnifiedSearchEvent> = _events.asSharedFlow()
+    private val _events = Channel<UnifiedSearchEvent>(Channel.BUFFERED)
+    val events: Flow<UnifiedSearchEvent> = _events.receiveAsFlow()
 
     private var searchJob: Job? = null
     private var refreshJob: Job? = null
@@ -148,7 +152,7 @@ class UnifiedSearchViewModel @Inject constructor(
         val currentFilter = _state.value.filter
         viewModelScope.launch {
             if (manageSavedSearchesUseCase.save(name, currentFilter)) {
-                _events.tryEmit(UnifiedSearchEvent.ShowMessageRes(savedMessageRes))
+                _events.trySend(UnifiedSearchEvent.ShowMessageRes(savedMessageRes))
             }
         }
     }
@@ -156,7 +160,7 @@ class UnifiedSearchViewModel @Inject constructor(
     fun onDeleteSavedSearch(id: String, deletedMessageRes: Int) {
         viewModelScope.launch {
             manageSavedSearchesUseCase.delete(id)
-            _events.tryEmit(UnifiedSearchEvent.ShowMessageRes(deletedMessageRes))
+            _events.trySend(UnifiedSearchEvent.ShowMessageRes(deletedMessageRes))
         }
     }
 
@@ -190,14 +194,14 @@ class UnifiedSearchViewModel @Inject constructor(
                 }
                 lastRefreshFailedSources = refreshResult.failedSources
                 if (refreshResult.refreshedCount > 0) {
-                    _events.tryEmit(
+                    _events.trySend(
                         UnifiedSearchEvent.ShowMessageRes(
                             resId = refreshedToastRes,
                             intArg = refreshResult.refreshedCount,
                         )
                     )
                 } else {
-                    _events.tryEmit(UnifiedSearchEvent.ShowMessageRes(noneToastRes))
+                    _events.trySend(UnifiedSearchEvent.ShowMessageRes(noneToastRes))
                 }
                 if (!_state.value.filter.isEmpty()) {
                     scheduleSearch(_state.value.filter, debounceMs = 0L)
@@ -219,7 +223,7 @@ class UnifiedSearchViewModel @Inject constructor(
             val resource = deleteSearchResultFileUseCase.getResourceForItem(item.resourceId)
             if (resource != null) {
                 val settings = deleteSearchResultFileUseCase.getSettingsSnapshot()
-                _events.tryEmit(
+                _events.trySend(
                     UnifiedSearchEvent.DispatchResourceAction(item, resource, settings, actionKind)
                 )
             }
@@ -237,10 +241,10 @@ class UnifiedSearchViewModel @Inject constructor(
                 result is FileOperationResult.PartialSuccess
             if (removed) {
                 removeResultFromState(item)
-                _events.tryEmit(UnifiedSearchEvent.ShowMessageRes(deletedToastRes))
+                _events.trySend(UnifiedSearchEvent.ShowMessageRes(deletedToastRes))
             } else {
                 Timber.w("UnifiedSearchViewModel: delete failed for %s (%s)", item.file.path, result)
-                _events.tryEmit(UnifiedSearchEvent.ShowMessageRes(failedToastRes))
+                _events.trySend(UnifiedSearchEvent.ShowMessageRes(failedToastRes))
             }
         }
     }
@@ -302,6 +306,5 @@ class UnifiedSearchViewModel @Inject constructor(
 
     private companion object {
         const val QUERY_DEBOUNCE_MS = 250L
-        const val EVENT_BUFFER = 16
     }
 }

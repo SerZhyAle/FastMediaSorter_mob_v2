@@ -8,16 +8,6 @@ import com.sza.fastmediasorter.data.cloud.datasource.CloudDataSourceFactory
 import com.sza.fastmediasorter.data.cloud.datasource.asResolver
 import javax.inject.Inject
 
-/** Result of preparing the cloud stream [DataSource.Factory] for playback. */
-sealed interface CloudPlaybackStreamResult {
-
-    /** Stream factory ready for ExoPlayer setup. */
-    data class Ready(val dataSourceFactory: DataSource.Factory) : CloudPlaybackStreamResult
-
-    /** The target account has no active session; UI should surface sign-in prompt for [providerDisplayName]. */
-    data class AuthRequired(val providerDisplayName: String) : CloudPlaybackStreamResult
-}
-
 /**
  * Acquires the account bound to a `cloud://` playback path and builds the [DataSource.Factory]
  * so ExoPlayer opens the stream with an already-authenticated client.
@@ -25,6 +15,16 @@ sealed interface CloudPlaybackStreamResult {
 class PrepareCloudPlaybackStreamUseCase @Inject constructor(
     private val accountClients: CloudAccountClients
 ) {
+
+    /** Result of preparing the cloud stream [DataSource.Factory] for playback. */
+    sealed interface CloudPlaybackStreamResult {
+
+        /** Stream factory ready for ExoPlayer setup. */
+        data class Ready(val dataSourceFactory: DataSource.Factory) : CloudPlaybackStreamResult
+
+        /** The target account has no active session; UI should surface sign-in prompt for [providerDisplayName]. */
+        data class AuthRequired(val providerDisplayName: String) : CloudPlaybackStreamResult
+    }
 
     fun hasNamedAccount(path: String): Boolean = CloudLocations.accountOf(path) != null
 

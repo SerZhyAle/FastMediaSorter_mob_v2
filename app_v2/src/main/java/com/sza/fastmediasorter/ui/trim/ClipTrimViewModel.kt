@@ -45,7 +45,7 @@ class ClipTrimViewModel @Inject constructor(
     private val prepareClipTrimSourceUseCase: PrepareClipTrimSourceUseCase,
     private val trimMediaClipUseCase: TrimMediaClipUseCase,
     private val saveTrimmedClipUseCase: SaveTrimmedClipUseCase,
-    private val getDestinationsUseCase: GetDestinationsUseCase,
+    val getDestinationsUseCase: GetDestinationsUseCase,
     private val mediaClipTrimmer: MediaClipTrimmer,
     private val clipSourceResolver: ClipSourceResolver,
 ) : ViewModel() {

@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Anmeldung bei Google Drive fehlgeschlagen</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">Die Google Play-Dienste auf diesem Gerät sind veraltet, daher kann die Anmeldung bei Google Drive nicht abgeschlossen werden. Aktualisieren Sie die Play-Dienste im Play Store, um fortzufahren.</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">Play-Dienste aktualisieren</string>
+    <string name="s5596_google_sign_in_unavailable_summary">Die Google-Anmeldung ist auf diesem Gerät nicht verfügbar, weil die Google Play-Dienste nicht installiert sind.</string>
     <string name="s0234_card_state_error_network_summary">Die Anmeldung konnte Google nicht erreichen. Überprüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.</string>
     <string name="s0234_card_state_error_network_cta">Wiederholen</string>
     <string name="s0234_card_state_error_user_cancelled_summary">Anmeldung abgebrochen. Tippen Sie auf „Anmelden“, wenn Sie es erneut versuchen möchten.</string>

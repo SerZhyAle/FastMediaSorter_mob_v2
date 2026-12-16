@@ -1,6 +1,4 @@
-package com.sza.fastmediasorter.ui.scheduledops
-
-import com.sza.fastmediasorter.domain.model.ScheduledRunStatus
+package com.sza.fastmediasorter.domain.model
 
 /**
  * One parsed run-history line. [raw] always carries the original line, so an entry the parser could

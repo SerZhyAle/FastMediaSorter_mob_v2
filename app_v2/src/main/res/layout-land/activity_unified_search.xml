@@ -197,8 +197,8 @@
             android:layout_marginEnd="@dimen/token_spacing_12"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="@dimen/text_size_small" />
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+            android:textColor="?android:attr/textColorSecondary" />
 
         <TextView
             android:id="@+id/tvSkippedSources"
@@ -207,8 +207,8 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
             android:textColor="?android:attr/textColorSecondary"
-            android:textSize="@dimen/text_size_small"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
@@ -248,8 +248,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/token_spacing_8"
                     android:text="@string/unified_search_landing_hint"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="@dimen/text_size_small" />
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+                    android:textColor="?android:attr/textColorSecondary" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -271,8 +271,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/token_spacing_4"
                             android:text="@string/unified_search_saved_section"
+                            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
                             android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="@dimen/text_size_normal"
                             android:textStyle="bold" />
 
                         <androidx.recyclerview.widget.RecyclerView
@@ -302,8 +302,8 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/unified_search_recent_section"
+                                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
                                 android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="@dimen/text_size_normal"
                                 android:textStyle="bold" />
 
                             <com.google.android.material.button.MaterialButton
@@ -353,8 +353,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_size_normal" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Title"
+                android:textColor="?android:attr/textColorSecondary" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEmptyRefreshOnline"

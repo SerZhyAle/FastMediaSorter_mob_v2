@@ -66,7 +66,6 @@ class WearTicketSubmitReceiver @Inject constructor(
         val fallbackRequestId = channel.path.substringAfterLast('/', "").takeIf {
             it.isNotBlank() && channel.path.startsWith("${WearDataLayerPaths.WATCH_TICKET_SUBMIT}/")
         }.orEmpty()
-        Timber.d("FMSAND-5642: phone received watch ticket channel path=%s", channel.path)
         scope.launch(ioDispatcher) {
             val tempDir = File(context.cacheDir, "$INCOMING_DIR/${UUID.randomUUID()}")
             try {

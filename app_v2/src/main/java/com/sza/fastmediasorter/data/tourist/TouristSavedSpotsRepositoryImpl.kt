@@ -59,7 +59,6 @@ class TouristSavedSpotsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun upsert(spot: SavedSpot) = write { current ->
-        Timber.d("FMSAND-5665: phone spot upsert deleted=${spot.deleted} live=${current.live.size}")
         val others = current.spots.filterNot { it.id == spot.id }
         current.copy(spots = others + spot)
     }
@@ -110,7 +109,8 @@ class TouristSavedSpotsRepositoryImpl @Inject constructor(
     }
 
     private fun persist(snapshot: SavedSpotsSnapshot) {
-        val json = gson.toJson(snapshot.spots.map { SavedSpotRecord.fromDomain(it) })
+        val records: List<SavedSpotRecord> = snapshot.spots.map { SavedSpotRecord.fromDomain(it) }
+        val json = gson.toJson(records)
         prefs.edit()
             .putString(KEY_SPOTS, json)
             .putString(KEY_ACTIVE_ID, snapshot.activeId)

@@ -58,7 +58,7 @@ class ExchangeRemoteVerbsTest {
         }
         val sftpServer = mockk<SftpServerRepository> {
             every { state } returns MutableStateFlow(SftpServerState.Running(2222, listOf("127.0.0.1")))
-            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = true))
+            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = true, shareId = SHARE_ID))
         }
         val broadcast = mockk<BroadcastSourceController> {
             every { state } returns MutableStateFlow(BroadcastState.Idle)
@@ -97,7 +97,7 @@ class ExchangeRemoteVerbsTest {
         }
         val sftpServer = mockk<SftpServerRepository> {
             every { state } returns MutableStateFlow(SftpServerState.Stopped)
-            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = false))
+            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = false, shareId = SHARE_ID))
         }
         val broadcast = mockk<BroadcastSourceController> {
             every { state } returns MutableStateFlow(BroadcastState.Idle)
@@ -129,7 +129,7 @@ class ExchangeRemoteVerbsTest {
         }
         val sftpServer = mockk<SftpServerRepository> {
             every { state } returns MutableStateFlow(SftpServerState.Stopped)
-            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = false))
+            every { exchangeConfig } returns flowOf(SftpExchangeConfig(enabled = false, shareId = SHARE_ID))
         }
         val broadcast = mockk<BroadcastSourceController> {
             every { state } returns MutableStateFlow(BroadcastState.Idle)
@@ -319,5 +319,9 @@ class ExchangeRemoteVerbsTest {
         )
         assertEquals("Remove scheduled task #99", removeVerb.describeForPrompt(context, missingArgs))
         assertEquals("Run scheduled task #99 now", runVerb.describeForPrompt(context, missingArgs))
+    }
+
+    private companion object {
+        const val SHARE_ID = "q3Vb7YtK0xP2mN9sLfR4wA"
     }
 }

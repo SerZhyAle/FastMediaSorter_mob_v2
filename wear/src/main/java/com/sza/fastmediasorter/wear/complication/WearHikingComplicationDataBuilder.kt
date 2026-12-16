@@ -18,7 +18,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -35,7 +34,6 @@ class WearHikingComplicationDataBuilder @Inject constructor(
 ) {
 
     suspend fun build(reading: WearHikingReading, tapRequestCode: Int): ComplicationData {
-        Timber.d("FMSAND-5669: hiking complication requested for $reading")
         // The barometer wait and the store reads stay off the main thread the service answers on.
         val (unitSystem, value) = withContext(Dispatchers.IO) {
             preferences.unitSystem.first() to loadReading(reading)

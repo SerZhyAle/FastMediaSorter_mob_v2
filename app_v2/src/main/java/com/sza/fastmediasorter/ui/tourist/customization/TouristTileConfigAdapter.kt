@@ -118,7 +118,7 @@ class TouristTileConfigAdapter(
             binding.switchTileVisible.isChecked = row.visible
             binding.switchTileVisible.contentDescription =
                 context.getString(R.string.tourist_customize_tile_visible, labelText)
-            binding.switchTileVisible.setOnCheckedChangeListener { _, checked ->
+            binding.switchTileVisible.setOnCheckedChangeListener { checked ->
                 if (checked != row.visible) {
                     onToggleVisible(row.tile, checked)
                 }

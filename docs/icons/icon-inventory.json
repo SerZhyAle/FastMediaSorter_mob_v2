@@ -25,6 +25,14 @@
   },
   {
     "surface": "player-command",
+    "key": "COMPARE_WITH_NEXT",
+    "feature": "compare_with_next",
+    "drawable": "ic_compare_photos",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "player-command",
     "key": "COMPRESS_COPY",
     "feature": "menu_compress_copy",
     "drawable": "ic_compress",
@@ -529,6 +537,14 @@
   },
   {
     "surface": "player-command",
+    "key": "TRIM_CLIP",
+    "feature": "menu_trim_clip",
+    "drawable": "ic_trim_clip",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "player-command",
     "key": "UNDO",
     "feature": "undo",
     "drawable": "ic_undo",
@@ -636,6 +652,14 @@
     "key": "auto_rotate",
     "feature": "app_launch_panel_os_auto_rotate",
     "drawable": "ic_screen_rotation",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "program-nav",
+    "key": "auto_sort_rules",
+    "feature": "auto_sort_rules_title",
+    "drawable": "ic_sort",
     "assetFormat": "vector",
     "public": true
   },
@@ -1012,6 +1036,14 @@
     "key": "tourist_info",
     "feature": "tourist_info_title",
     "drawable": "ic_tourist",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "program-nav",
+    "key": "unified_search",
+    "feature": "unified_search_title",
+    "drawable": "ic_search",
     "assetFormat": "vector",
     "public": true
   },
@@ -1644,6 +1676,14 @@
     "key": "rowCropImagesToFullscreen",
     "feature": "pref_crop_images_fullscreen_title",
     "drawable": "ic_crop",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowCustomizeTouristTiles",
+    "feature": "tourist_customize_tiles_title",
+    "drawable": "ic_tune",
     "assetFormat": "vector",
     "public": true
   },

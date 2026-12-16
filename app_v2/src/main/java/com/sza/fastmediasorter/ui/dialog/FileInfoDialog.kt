@@ -93,8 +93,9 @@ class FileInfoDialog(
         displayFileInfo()
         
         scope.launch {
-            if (mediaFile.type == MediaType.AUDIO && audioDisplayHelper != null) {
-                audioDisplayHelper!!.displayDetailed(mediaFile)
+            val audioHelper = audioDisplayHelper
+            if (mediaFile.type == MediaType.AUDIO && audioHelper != null) {
+                audioHelper.displayDetailed(mediaFile)
             } else {
                 val details = metadataHelper.getDetailedInfo(mediaFile)
                 updateDetailedInfo(details)
@@ -164,8 +165,9 @@ class FileInfoDialog(
         binding.tvAudioAlbum?.visibility = View.GONE
 
         scope.launch {
-            if (mediaFile.type == MediaType.AUDIO && audioDisplayHelper != null) {
-                audioDisplayHelper!!.displayDetailed(mediaFile)
+            val audioHelper = audioDisplayHelper
+            if (mediaFile.type == MediaType.AUDIO && audioHelper != null) {
+                audioHelper.displayDetailed(mediaFile)
             } else {
                 val details = metadataHelper.getDetailedInfo(mediaFile)
                 updateDetailedInfo(details)

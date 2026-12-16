@@ -1,7 +1,6 @@
 package com.sza.fastmediasorter.ui.search
 
 import android.content.Context
-import android.text.format.DateFormat
 import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
@@ -15,8 +14,8 @@ import com.sza.fastmediasorter.databinding.ItemUnifiedSearchResultBinding
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.search.UnifiedSearchQueryMatcher
 import com.sza.fastmediasorter.domain.model.search.UnifiedSearchResultItem
+import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 import com.sza.fastmediasorter.ui.common.MediaTypeColorCatalog
-import java.util.Date
 
 /** Renders cross-source search results with type badge, metadata, source/subfolder, and actions. */
 class UnifiedSearchResultAdapter(
@@ -74,7 +73,7 @@ class UnifiedSearchResultAdapter(
         }
         val timestamp = UnifiedSearchQueryMatcher.effectiveTimestamp(item.file)
         if (timestamp > 0L) {
-            parts.add(DateFormat.getDateFormat(context).format(Date(timestamp)))
+            parts.add(AdapterFileInfoFormatter.formatShortDate(context, timestamp))
         }
         if (item.fromCache) {
             parts.add(context.getString(R.string.unified_search_cached_badge))

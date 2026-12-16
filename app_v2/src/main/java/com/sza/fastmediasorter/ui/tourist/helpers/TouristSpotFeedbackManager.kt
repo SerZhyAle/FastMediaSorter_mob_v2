@@ -3,8 +3,8 @@ package com.sza.fastmediasorter.ui.tourist.helpers
 import android.view.View
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpot
-import com.sza.fastmediasorter.domain.usecase.tourist.SaveSpotResult
 
 /**
  * FMSAND-5665: turns a save outcome into one message, each with the single action that resolves it -

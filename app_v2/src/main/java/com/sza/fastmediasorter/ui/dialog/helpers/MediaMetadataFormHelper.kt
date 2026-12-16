@@ -10,10 +10,9 @@ import com.sza.fastmediasorter.domain.model.AudioTagEditSpec
 import com.sza.fastmediasorter.domain.model.MetadataBatchInspection
 import com.sza.fastmediasorter.domain.model.MetadataEditTargetType
 import com.sza.fastmediasorter.domain.model.PhotoMetadataEditSpec
+import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
 import com.sza.fastmediasorter.util.showBoundToHost
-import java.text.DateFormat
 import java.util.Calendar
-import java.util.Date
 
 /**
  * Owns view binding, form state, date/time pickers, and edit-spec extraction for
@@ -202,9 +201,8 @@ internal class MediaMetadataFormHelper(
     }
 
     private fun updateSelectedDateTimeLabel() {
-        val formatted = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-            .format(Date(pickedCalendar.timeInMillis))
-        binding.tvSelectedDateTime.text = formatted
+        binding.tvSelectedDateTime.text =
+            AdapterFileInfoFormatter.formatTimestamp(context, pickedCalendar.timeInMillis)
     }
 
     private fun bindAudioSection(inspection: MetadataBatchInspection) {

@@ -140,6 +140,8 @@ steps:
       - **Resource for saving frames** - the folder for the pictures. When none is chosen, they go to Downloads.
       - **Frame file type:** - **PNG** or **JPG** (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)).
       - **Save video frames to clipboard** - also puts each frame on the clipboard, ready to paste into a chat.
+
+      Want the moment rather than a still? **Trim**, in the player menu of a video or audio file and on the banner after a recording, cuts out just that part: drag the two ends, check with **Play selection**, name the clip and keep it in the same folder or choose another. The cut avoids re-encoding where it can; when an exact cut needs it, the app says so. The original can go to trash afterwards if you like. Live broadcasts cannot be trimmed.
     image_bookmark:
       shot_id: player.save-frame-menu
       device_profile: phone
@@ -217,6 +219,6 @@ next_recipes:
     description: Play the video on your TV.
 ---
 
-<sub class="doc-stamp">26.10.19 16:16</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Play videos full screen or with the command panel, move between them with taps and swipes, zoom in, resume where you stopped, save still frames as pictures and sort your videos while you watch.

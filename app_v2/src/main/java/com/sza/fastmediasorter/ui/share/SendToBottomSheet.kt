@@ -86,12 +86,9 @@ class SendToBottomSheet : BaseAppBottomSheet() {
         binding.tvSendToFileName.text = fileName
 
         val hasPhotos = currentContent.hasPhotoContent()
-        binding.llCleanShare.isVisible = hasPhotos
+        binding.switchCleanShare.isVisible = hasPhotos
         if (hasPhotos) {
             binding.switchCleanShare.isChecked = initialCleanShare
-            binding.llCleanShare.setOnClickListener {
-                binding.switchCleanShare.toggle()
-            }
         }
 
         val receivers = menuManager.receiversFor(requireActivity(), currentContent, currentSettings)

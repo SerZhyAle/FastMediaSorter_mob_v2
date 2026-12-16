@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangePinRecorder
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTrust
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelRoute
@@ -98,9 +99,11 @@ class SftpConnectionTesterTest {
     @Test
     fun `testConnection hands the account pinned certificate to the exchange connector`() = runTest {
         val recordedTrusts = mutableListOf<ExchangeTrust>()
-        val recordingConnector = ExchangeConnector { _, _, trust ->
-            recordedTrusts += trust
-            throw IOException("recorded")
+        val recordingConnector = object : ExchangeConnector {
+            override fun connect(host: String, port: Int, trust: ExchangeTrust): ExchangeConnection {
+                recordedTrusts += trust
+                throw IOException("recorded")
+            }
         }
         val entry = DeviceExchangeAccountEntry(
             host = "127.0.0.1",

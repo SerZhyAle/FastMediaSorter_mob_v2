@@ -101,6 +101,8 @@ steps:
       Which slots exist and how the editor looks depends on your watch face; the [Wear OS Help Center](https://support.google.com/wearos) describes the usual steps. The word "complication" appears only in that editor, never in the app itself.
 
       On the separate [FastMediaSorter Watch Face](https://play.google.com/store/apps/details?id=com.sza.fastmediasorter.watchface), a free watch face for Wear OS 6 and newer, the up to eight round buttons are complication slots too: set each one in the face editor on the watch, or from the phone's Wear settings, and choose Fast Media Sorter & Organizer shortcuts or other watch data. The buttons appear together with the FastMediaSorter watch app.
+
+      *Sideload version only:* among the choices are live hiking readings - the next sunrise or sunset, air pressure with its trend, altitude and trip distance - for the round buttons of the FastMediaSorter Watch Face or a slot on any other Wear OS face.
     image_bookmark:
       shot_id: wear.complication-now-playing
       device_profile: watch
@@ -134,6 +136,6 @@ next_recipes:
     description: Get the network resources a Resource tile can point at.
 ---
 
-<sub class="doc-stamp">26.11.30 13:45</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Add the Fast Media Sorter & Organizer [tiles](term:tile) to the watch's tile carousel, point a Resource or Stream tile at the place you want, and put the Last Resource, Favorites and Now Playing [complications](term:complication) on your watch face.

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.tourist
 
 import androidx.lifecycle.SavedStateHandle
+import com.sza.fastmediasorter.domain.model.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpot
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpotsSnapshot
 import com.sza.fastmediasorter.domain.model.tourist.TouristCounterState
@@ -20,10 +21,8 @@ import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristDashboardUse
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristTileConfigUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristWaypointUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveWatchTouristHealthUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristHikeUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristSpotUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.TouristDashboardFeeds
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.clearMocks
 import io.mockk.every

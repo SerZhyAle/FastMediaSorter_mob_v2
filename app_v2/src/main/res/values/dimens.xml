@@ -1097,6 +1097,8 @@
     <dimen name="tourist_counter_minus_width">96dp</dimen>
     <dimen name="tourist_counter_portrait_max_width">600dp</dimen>
     <dimen name="tourist_counter_land_max_width">960dp</dimen>
+    <!-- A saved-spot row carries a label and a distance line, so it keeps the two-line list height. -->
+    <dimen name="tourist_saved_spot_min_height">56dp</dimen>
 
     <!-- S3256: Dim screen clock and status overlay dimensions -->
     <dimen name="launcher_cell_outline_width">1dp</dimen>

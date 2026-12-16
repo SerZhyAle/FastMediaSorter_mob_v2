@@ -17,7 +17,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,7 +46,7 @@ class ExchangeDirectoryRepositoryTest {
             coEvery { snapshot(any()) } returns Result.failure(IOException("no drive"))
         }
         val driveIds = mockk<SftpRendezvousIdentityStore> {
-            every { deviceId() } returns "phone-drive"
+            coEvery { deviceId() } returns "phone-drive"
         }
         val sealed = mockk<ExchangeSealedContentOpener> {
             coEvery { open(entry, directory) } returns directory
@@ -65,7 +64,8 @@ class ExchangeDirectoryRepositoryTest {
         val allListings = mutableListOf<ExchangeDirectoryListing>()
         val job1 = launch { repo.observe(MODES).collect(sectionListings::add) }
         val job2 = launch { repo.observeAllBroadcasts(MODES).collect(allListings::add) }
-        advanceUntilIdle()
+        // The shared upstream runs in backgroundScope, whose tasks advanceUntilIdle never runs.
+        testScheduler.runCurrent()
 
         assertEquals(1, watchCount.get())
         assertEquals(listOf("b1"), broadcastIds(sectionListings.last()))
@@ -97,7 +97,7 @@ class ExchangeDirectoryRepositoryTest {
                 coEvery { snapshot(any()) } returns Result.failure(IOException("no drive"))
             }
             val driveIds = mockk<SftpRendezvousIdentityStore> {
-                every { deviceId() } returns "phone-drive"
+                coEvery { deviceId() } returns "phone-drive"
             }
             val sealed = mockk<ExchangeSealedContentOpener> {
                 coEvery { open(entry, directory) } returns directory

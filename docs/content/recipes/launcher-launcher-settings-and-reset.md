@@ -31,7 +31,7 @@ steps:
     id: reset
     title: Start the desktop over
     text: |
-      In the **System** group, tap the labeled **Reset launcher settings** button. After a confirmation, the desktop layout, the taskbar pins, the recent-apps history, every launcher setting and the wallpaper return to the state they had right after installation. Your resources, favorites and the app's general settings are never touched.
+      In the **System** group, tap the labeled **Reset launcher settings** button. After a confirmation, the desktop layout, the recent-apps history, every launcher setting and the wallpaper return to the state they had right after installation. Icons you pinned to the taskbar stay; if you had none, the starter pins are put back. Your resources, favorites and the app's general settings are never touched.
     image_bookmark:
       shot_id: launcher.settings-reset-button
       device_profile: phone
@@ -52,6 +52,8 @@ steps:
     title: How a fresh desktop is seeded for your device
     text: |
       The first desktop - and every reset - is laid out for the [device profile](term:device-profile) Fast Media Sorter & Organizer detected: a car head unit, a tablet, a TV, a phone or a photo frame each get their own section order, icon density, taskbar layout and item count (see the [settings reference](../../docs/SETTINGS_REFERENCE.html)), and a third-party app only gets a cell when it is actually installed; every section is auto-sorted right after the re-seed. Only a feature that is both built into your build and switched on gets a cell at first seed - turn one on later and its cell appears by itself, without another reset. On a device with Google Play services, a **Google** section carries the installed apps from an approved list - Play Store, Chrome, Gmail, Search, Photos, Drive, Maps, YouTube, YouTube Music, Calendar - placed after your content and before **App functions**; without Play services, no section appears at all. The very first group of widgets opens with one cell chosen for your device - an interactive Google Maps frame for a car head unit, or YouTube in its own group on a tablet.
+
+      The starting look follows the device type as well, and taskbar icons and page dots are sized in proportion to the desktop squares, so they stay balanced on a small phone and a big screen alike.
     image_bookmark:
       shot_id: launcher.reset-fresh-desktop-seed
       device_profile: phone
@@ -112,6 +114,7 @@ tips:
   - "**Reset removed a shortcut you added by hand?** Only automatic and pinned shortcuts come back on their own - add your own squares again the way you did the first time. See [Your launcher desktop](page:launcher.desktop-grid-and-icons)."
   - "**Section heading hard to read?** Titles are already drawn to stay legible over a light wallpaper; if a custom photo still fights with it, try a different **Widget backdrop opacity**."
   - "**Using a keyboard or a TV remote?** See [Keyboard, D-pad and Android TV control](page:general.keyboard-dpad-tv-navigation)."
+  - "**Shared links download right away.** Share a link and pick **Download media file(s)**. If you would also like the option of dropping the link onto the desktop, turn on **Offer to place incoming links on desktop** in the **Desktop** group - it is off until you do."
 next_recipes:
   - title: Your launcher desktop
     url: page:launcher.desktop-grid-and-icons
@@ -130,6 +133,6 @@ next_recipes:
     description: Edge swipes, the clock's own gestures, and the double tap that locks the screen.
 ---
 
-<sub class="doc-stamp">26.12.13 18:50</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Fourteen-odd rows of launcher settings are easier to use folded into a few groups than laid out in one long list, and a single **Reset launcher settings** button undoes an experiment without touching anything outside the [launcher](term:launcher). This page covers both, plus how a fresh [desktop](term:desktop) is seeded and how its sections and icons stay readable.

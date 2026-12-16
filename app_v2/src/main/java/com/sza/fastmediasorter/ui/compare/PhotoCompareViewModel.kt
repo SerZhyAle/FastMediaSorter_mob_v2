@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.compare
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.domain.compare.CompareImageRequest
 import com.sza.fastmediasorter.domain.compare.ComparePaneSlot
 import com.sza.fastmediasorter.domain.compare.ComparePhotoItem
@@ -20,8 +21,9 @@ import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetSettingsSnapshotUseCase
 import com.sza.fastmediasorter.domain.usecase.ResolveCompareImageRequestUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,6 +102,7 @@ class PhotoCompareViewModel @Inject constructor(
     val getDestinationsUseCase: GetDestinationsUseCase,
     private val resolveCompareImageRequestUseCase: ResolveCompareImageRequestUseCase,
     private val mutationRecorder: MutationRecorder,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PhotoCompareUiState())
@@ -124,7 +127,7 @@ class PhotoCompareViewModel @Inject constructor(
                 secondPane = current.secondPane.copy(item = second, isLoading = true, hasError = false),
             )
         }
-        viewModelScope.launch(Dispatchers.IO + backgroundErrorHandler) {
+        viewModelScope.launch(ioDispatcher + backgroundErrorHandler) {
             loadInitialMetadata(first, second)
         }
     }
@@ -140,7 +143,7 @@ class PhotoCompareViewModel @Inject constructor(
 
     fun retryPane(slot: ComparePaneSlot) {
         val item = _state.value.pane(slot).item ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             resolvePaneRequest(slot, item, incrementVersion = true)
         }
     }
@@ -180,7 +183,7 @@ class PhotoCompareViewModel @Inject constructor(
     fun toggleFavorite(slot: ComparePaneSlot) {
         val pane = _state.value.pane(slot)
         val item = pane.item ?: return
-        viewModelScope.launch(Dispatchers.IO + backgroundErrorHandler) {
+        viewModelScope.launch(ioDispatcher + backgroundErrorHandler) {
             try {
                 val resourceId = item.resourceId ?: pane.resource?.id ?: DEFAULT_RESOURCE_ID
                 favoritesUseCase.toggleFavorite(item.toMediaFile(), resourceId)
@@ -188,6 +191,8 @@ class PhotoCompareViewModel @Inject constructor(
                 updatePane(slot) { current ->
                     current.copy(item = current.item?.copy(isFavorite = updatedFavorite))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IOException) {
                 Timber.e(e, "PhotoCompareViewModel: toggleFavorite IO failed for %s", item.path)
             } catch (e: IllegalStateException) {
@@ -257,7 +262,7 @@ class PhotoCompareViewModel @Inject constructor(
         val item = pane.item
         if (current.isActionBusy || item == null) return
         _state.update { it.copy(isActionBusy = true) }
-        viewModelScope.launch(Dispatchers.IO + backgroundErrorHandler) {
+        viewModelScope.launch(ioDispatcher + backgroundErrorHandler) {
             executeDelete(slot, pane, item)
         }
     }
@@ -290,6 +295,8 @@ class PhotoCompareViewModel @Inject constructor(
                     toastResId = R.string.compare_deleted_toast,
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             handleDeleteFailure(item.path, e)
         } catch (e: SecurityException) {
@@ -335,6 +342,8 @@ class PhotoCompareViewModel @Inject constructor(
             }
             resolvePaneRequest(ComparePaneSlot.FIRST, firstUpdated, incrementVersion = true)
             resolvePaneRequest(ComparePaneSlot.SECOND, secondUpdated, incrementVersion = true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             markBothPanesFailed(e)
         } catch (e: IllegalStateException) {
@@ -363,6 +372,8 @@ class PhotoCompareViewModel @Inject constructor(
                     loadVersion = if (incrementVersion) pane.loadVersion + 1 else pane.loadVersion,
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             markPaneRequestFailed(slot, item.path, e)
         } catch (e: IllegalArgumentException) {

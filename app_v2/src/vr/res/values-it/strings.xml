@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">NASCONDI / ESCI dal pannello</string>
     <string name="vr_legend_action_panel_buttons">Le stesse due azioni dei pulsanti</string>
     <string name="vr_legend_footer">Premi il grilletto per continuare. Il pulsante HELP sul pannello lo conferma.</string>
+    <string name="vr_browse_grid">GRIGLIA</string>
+    <string name="vr_browse_open_failed">Impossibile aprire questo file in VR. Scegli un altro riquadro o aprilo nel lettore piatto.</string>
 </resources>

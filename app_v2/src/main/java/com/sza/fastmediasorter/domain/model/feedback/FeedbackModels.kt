@@ -27,6 +27,10 @@ data class FeedbackFolderChoice(
     val directConfigured: Boolean
         get() = directStatus !is TicketDirectChannelStatus.NotConfigured
 
+    /** S5554: true while at least one ticket-inbox computer on the account is ready to receive. */
+    val directReady: Boolean
+        get() = directStatus is TicketDirectChannelStatus.Ready
+
     /** S5554: display names of ready ticket-inbox computers on the exchange account. */
     val directReceiverNames: List<String>
         get() = (directStatus as? TicketDirectChannelStatus.Ready)?.receiverNames.orEmpty()

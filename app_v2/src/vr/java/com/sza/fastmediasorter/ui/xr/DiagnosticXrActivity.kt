@@ -118,7 +118,7 @@ class DiagnosticXrActivity : ComponentActivity(), SurfaceHolder.Callback {
     private val hudBanner by lazy { VrHudBannerRenderer(runtime) }
 
     // S0989: image texture decoding (budget sampling, Glide pool, RGBA copy) extracted to a helper.
-    private val textureDecoder by lazy { VrTextureDecoder(applicationContext) }
+    private val textureDecoder by lazy { VrTextureDecoder(applicationContext, ioDispatcher) }
 
     private var renderThread: DiagnosticXrRenderThread? = null
     private lateinit var surfaceView: SurfaceView

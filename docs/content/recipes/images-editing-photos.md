@@ -150,6 +150,7 @@ tips:
   - "**Just want to look at a sideways photo?** Use **Rotate 90°** in the three-dots menu of the viewer. It turns the picture on screen only and leaves the file alone - see [Viewing photos, GIFs and zoom gestures](page:images.viewer-and-gestures)."
   - "**Want to draw or write on a photo?** That is a separate tool - see [drawing and image markup](page:tools.drawing-and-image-markup)."
   - "**A new file landed in Downloads?** That happens when the photo's folder cannot be written to, for example a folder the app may only read. Move the file where you want it afterwards."
+  - "**Hide what a photo says about you.** **Edit or clear details** (in the file menu or the file info window) removes the location, camera and software tags or the date, sets or shifts the capture time and adds a description; save in place, **Save as copy** or **Share clean copy**. **Send to..** has **Share without private details** as well, and the same window edits artist, title and album tags of MP3, FLAC and M4A files without re-encoding the sound."
 next_recipes:
   - title: Viewing photos, GIFs and zoom gestures
     url: page:images.viewer-and-gestures
@@ -168,6 +169,6 @@ next_recipes:
     description: Draw, write and mark up on top of a picture.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Turn, mirror and crop a photo, make a small copy to send, brighten a dark picture or give it a black-and-white look, and change the speed of an animated GIF - right in the [image viewer](term:image-viewer), without a separate editor.

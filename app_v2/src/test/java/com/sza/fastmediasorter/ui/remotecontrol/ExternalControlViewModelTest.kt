@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.remotecontrol
 import android.content.Context
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
-import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
@@ -17,6 +16,7 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
+import com.sza.fastmediasorter.testing.createSftpRendezvousDevice
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlController
@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -138,7 +139,7 @@ class ExternalControlViewModelTest {
     @Test
     fun `new device offer shows unoffered device while opted in and hides after offered`() =
         runTest(testDispatcher) {
-            val device = SftpRendezvousDevice(
+            val device = createSftpRendezvousDevice(
                 deviceId = "pc-2",
                 deviceName = "Work PC",
                 product = "fms-windows",
@@ -171,8 +172,8 @@ class ExternalControlViewModelTest {
     @Test
     fun `initial picker selects all-devices when none allowed else first allowed and undo restores snapshots`() =
         runTest(testDispatcher) {
-            val dev1 = SftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
-            val dev2 = SftpRendezvousDevice("d2", "Work PC", "fms-windows", e2eKem = "k2")
+            val dev1 = createSftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
+            val dev2 = createSftpRendezvousDevice("d2", "Work PC", "fms-windows", e2eKem = "k2")
             val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
             val d2Key = RemoteControllerKey("d2", RemoteTransport.SERVER)
             val handler = fakeHandler("status") { true }
@@ -226,7 +227,7 @@ class ExternalControlViewModelTest {
 
     @Test
     fun `save failure sets tableSaveFailed and keeps undo state unchanged`() = runTest(testDispatcher) {
-        val dev1 = SftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
+        val dev1 = createSftpRendezvousDevice("d1", "Home PC", "fms-windows", e2eKem = "k1")
         val d1Key = RemoteControllerKey("d1", RemoteTransport.SERVER)
         val handler = fakeHandler("status") { true }
         val manage = mockk<ManageRemoteControlUseCase>(relaxed = true) {
@@ -268,8 +269,8 @@ class ExternalControlViewModelTest {
         runTest(testDispatcher) {
             val sharedId = "shared-1"
             val driveOnlyId = "drive-only"
-            val sharedDev = SftpRendezvousDevice(sharedId, "Laptop", "fms-windows", e2eKem = "k1")
-            val driveDev = SftpRendezvousDevice(driveOnlyId, "Phone", "fms-android", e2eKem = "k2")
+            val sharedDev = createSftpRendezvousDevice(sharedId, "Laptop", "fms-windows", e2eKem = "k1")
+            val driveDev = createSftpRendezvousDevice(driveOnlyId, "Phone", "fms-android", e2eKem = "k2")
             val handler = fakeHandler("status") { true }
             val grantsFlow = MutableStateFlow(
                 listOf(
@@ -305,6 +306,11 @@ class ExternalControlViewModelTest {
                 every { refusalReofferDismissed } returns flowOf(true)
                 every { optedInViaPrompt } returns flowOf(false)
                 every { offeredDeviceIds } returns flowOf(emptySet())
+                // As in the repository, a revoke drops the grant, so the next state emission no longer judges it.
+                coEvery { revoke(any(), any()) } answers {
+                    val key = RemoteControllerKey(firstArg(), secondArg())
+                    grantsFlow.update { held -> held.filterNot { it.key == key } }
+                }
             }
             val directoryManager = mockk<ExternalControlDirectoryManager> {
                 every { observe() } returns directoryFlow

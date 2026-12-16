@@ -840,7 +840,6 @@ class VideoPlayerViewModel @Inject constructor(
         val streamUrl = networkSelection?.streamChannelUrl
         val activeSelection = networkSelection ?: selectedMediaManager.getSelectedFileById(fileId)
         val fileTarget = resolveNowPlayingFileTarget(state.mediaFile, activeSelection, NOW_PLAYING_VIDEO_MIME)
-        Timber.d("FMSAND-5644: video publishPlaybackState hasStream=${streamUrl != null}")
         viewModelScope.launch {
             publishPlaybackStateUseCase(payload)
             if (title.isNotBlank()) {

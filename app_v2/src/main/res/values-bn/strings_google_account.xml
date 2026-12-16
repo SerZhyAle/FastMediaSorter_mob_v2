@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">গুগল ড্রাইভে সাইন-ইন ব্যর্থ হয়েছে</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">এই ডিভাইসে Google Play Services পুরোনো সংস্করণ হওয়ায় Google Drive-এ সাইন ইন করা যাচ্ছে না। চালিয়ে যাওয়ার জন্য Play Store থেকে Play Services আপডেট করুন।</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">প্লে পরিষেবাগুলি আপডেট করুন</string>
+    <string name="s5596_google_sign_in_unavailable_summary">এই ডিভাইসে Google সাইন-ইন উপলব্ধ নয়, কারণ Google Play Services ইনস্টল করা নেই।</string>
     <string name="s0234_card_state_error_network_summary">সাইন-ইন গুগলের সাথে সংযোগ স্থাপন করতে পারেনি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন।</string>
     <string name="s0234_card_state_error_network_cta">পুনরায় চেষ্টা করুন</string>
     <string name="s0234_card_state_error_user_cancelled_summary">সাইন-ইন বাতিল করা হয়েছে। পুনরায় চেষ্টা করার জন্য, অনুগ্রহ করে \'সাইন ইন\'-এ ট্যাপ করুন।</string>

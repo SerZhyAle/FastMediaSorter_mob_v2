@@ -70,7 +70,7 @@ object WearTicketZipBuilder {
         gson: Gson
     ) {
         val wireGson = gson.newBuilder().disableHtmlEscaping().create()
-        val stampedMeta = meta.copy(formatVersion = WearTicketSubmitMeta.FORMAT_VERSION)
+        val stampedMeta: WearTicketSubmitMeta = meta.copy(formatVersion = WearTicketSubmitMeta.FORMAT_VERSION)
         val stamp = STAMP_FORMAT.format(Instant.ofEpochMilli(stampedMeta.capturedAtEpochMillis))
         val logBody = buildString {
             appendLine("device: ${stampedMeta.deviceModel} (Android ${stampedMeta.androidRelease})")

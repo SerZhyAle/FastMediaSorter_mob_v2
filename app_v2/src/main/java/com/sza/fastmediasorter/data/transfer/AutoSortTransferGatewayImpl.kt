@@ -40,7 +40,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
                 else -> File(resource.path).let { it.exists() && it.isDirectory }
             }
         }.onFailure { throwable ->
-            if (throwable is Exception) throwable.rethrowIfCancellation()
+            throwable.rethrowIfCancellation()
             Timber.w(throwable, "AutoSortTransferGateway: reachability probe failed for %s", resource.name)
         }.getOrDefault(false)
     }
@@ -51,7 +51,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
             return@withContext runCatching {
                 checkLocalFolderWritableUseCase(resource.path)
             }.onFailure { throwable ->
-                if (throwable is Exception) throwable.rethrowIfCancellation()
+                throwable.rethrowIfCancellation()
             }.getOrDefault(false)
         }
         true
@@ -67,7 +67,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
                 strategy.listEntries(directoryPath).getOrThrow().map { it.name }.toSet()
             }
         }.onFailure { throwable ->
-            if (throwable is Exception) throwable.rethrowIfCancellation()
+            throwable.rethrowIfCancellation()
             Timber.w(throwable, "AutoSortTransferGateway: listExistingNames failed for %s", directoryPath)
         }
     }
@@ -90,7 +90,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
             }
             currentPath
         }.onFailure { throwable ->
-            if (throwable is Exception) throwable.rethrowIfCancellation()
+            throwable.rethrowIfCancellation()
             Timber.w(throwable, "AutoSortTransferGateway: ensureDirectoryChain failed for %s", basePath)
         }
     }
@@ -108,7 +108,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
                 unifiedFileOperationHandler.findFreeName(directoryPath, desiredFileName).getOrThrow()
             }
         }.onFailure { throwable ->
-            if (throwable is Exception) throwable.rethrowIfCancellation()
+            throwable.rethrowIfCancellation()
             Timber.w(
                 throwable,
                 "AutoSortTransferGateway: findFreeName failed for %s/%s",
@@ -158,7 +158,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
         runCatching {
             strategyFor(path).deleteFile(path).getOrThrow()
         }.onFailure { throwable ->
-            if (throwable is Exception) throwable.rethrowIfCancellation()
+            throwable.rethrowIfCancellation()
         }
     }
 

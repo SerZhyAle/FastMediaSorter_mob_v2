@@ -29,9 +29,10 @@
 <li>If a card at the top asks for a permission <span class="nb"><a class="ref" href="#permission-card">1</a>,</span> press its button <span class="nb"><a class="ref" href="#permission-action">2</a>.</span> Speed, altitude, coordinates and sun times need location; steps need physical activity.</li>
 <li>The large tile <a class="ref" href="#main-tile">3</a> shows one reading, speed to begin with. Tap any tile in the grid <a class="ref" href="#tiles">14</a> to bring it up to the top; the app remembers your choice.</li>
 <li>Read the value <span class="nb"><a class="ref" href="#reading">5</a>.</span> Some tiles add a picture: the coordinates <span class="nb"><a class="ref" href="#coordinates-view">6</a>,</span> a compass rose <span class="nb"><a class="ref" href="#compass-rose">7</a>,</span> an arrow <a class="ref" href="#direction-arrow">8</a> or a level bubble <span class="nb"><a class="ref" href="#level-bubble">9</a>.</span> The line below <a class="ref" href="#detail-line">13</a> gives the context.</li>
-<li>Trip tiles keep adding up as you move. Reset <a class="ref" href="#main-reset">4</a> on the large tile, or Reset trip <span class="nb"><a class="ref" href="#reset-trip">17</a>,</span> starts them again from zero.</li>
+<li>Trip tiles keep adding up as you move. Reset trip <a class="ref" href="#reset-trip">17</a> starts them again from zero, and asks first when there is something to lose; Reset <a class="ref" href="#main-reset">4</a> on the Steps tile clears only the step count.</li>
 <li>Map <a class="ref" href="#open-map">15</a> shows where you are in a map app, and Share <a class="ref" href="#share-location">16</a> sends your position to someone.</li>
 <li>SOS signal <a class="ref" href="#sos">18</a> opens the emergency signal. The Stopwatch tile has its own keys: Start / Stop <span class="nb"><a class="ref" href="#stopwatch-toggle">10</a>,</span> Reset <a class="ref" href="#stopwatch-reset">11</a> and Open stopwatch <span class="nb"><a class="ref" href="#stopwatch-open">12</a>.</span> The Counter tile opens the counter when you tap it.</li>
+<li>Save spot remembers where you stand, Hike log keeps the walks you saved, and Adjust tiles at the top of the screen picks which tiles you see.</li>
 </ol>
 <h2>The elements</h2>
 <div class="elements">
@@ -56,11 +57,11 @@
 </div>
 </details>
 <details class="el" id="main-reset">
-<summary><span class="mk">4</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Reset</span><span class="one">Starts the trip, or the step count, again from zero.</span></span></summary>
+<summary><span class="mk">4</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Reset</span><span class="one">Starts the step count again from zero.</span></span></summary>
 <div class="full">
-<p>The key is shown only on the tiles that accumulate: Speed, Steps, Trip distance, Ascent, Time on trip, Moving time and Average speed. On Steps it resets only the steps; on the others it resets the whole trip (distance, top speed, ascent, times and average speed together). There is no question first.</p>
+<p>The key is shown only on the Steps tile and sets the step count back to zero. There is no question first. The rest of the trip is cleared with Reset trip.</p>
 <dl class="facts">
-<dt>Undo</dt><dd>The trip, or the steps, return to zero at once and cannot be restored.</dd>
+<dt>Undo</dt><dd>The step count returns to zero at once and cannot be restored.</dd>
 </dl>
 </div>
 </details>
@@ -118,15 +119,18 @@
 <details class="el" id="detail-line">
 <summary><span class="mk">13</span><span><span class="name">Detail line</span><span class="one">A line under the reading that explains it.</span></span></summary>
 <div class="full">
-<p>It differs from tile to tile: for Speed the top speed and the trip distance, for Satellites how many are used and in view, for Sun / Daylight sunrise and sunset, for Level the pitch and roll, and so on. When the value is only a guess it says Approximate and what it is waiting for.</p>
+<p>It differs from tile to tile: for Speed the top speed and the trip distance, for Satellites how many are used and in view, for Sun / Daylight first and last light, for Level the pitch and roll, and so on. When the value is only a guess it says Approximate and what it is waiting for.</p>
 </div>
 </details>
 <h3>Other tiles</h3>
 <details class="el" id="tiles">
 <summary><span class="mk">14</span><span><span class="name">Other tiles</span><span class="one">All the other readings, in a grid of two columns; tap one to bring it to the top.</span></span></summary>
 <div class="full">
-<p>The grid lists every tile except the one at the top. Tiles whose hardware your phone lacks are left out, not shown empty. Trip and movement: Speed, Altitude, Steps, Trip distance, Ascent, Slope, Time on trip, Moving time, Average speed, Cadence and Course. Position and sensors: Compass, Coordinates, Satellites, GPS accuracy, Level, Light, Magnetic field, Pressure and Barometric altitude. Sun and weather: Sun / Daylight, Weather, Dew point, Wind, Feels like, Humidity, UV index, Chance of precipitation, Cloud cover and Visibility. Watch: Heart rate and Body temperature, in editions that pair with a watch. Tools: Stopwatch and Counter.</p>
+<p>The grid lists every tile except the one at the top. Tiles whose hardware your phone lacks are left out, not shown empty. Trip and movement: Speed, Altitude, Steps, Trip distance, Ascent, Slope, Time on trip, Moving time, Average speed, Cadence and Course. Position and sensors: Compass, Coordinates, Satellites, GPS accuracy, Level, Light, Magnetic field, Pressure, Barometric altitude and Saved spot. Sun and weather: Sun / Daylight, Weather, Dew point, Wind, Feels like, Humidity, UV index, Chance of precipitation, Cloud cover and Visibility. Watch: Heart rate and Body temperature, in editions that pair with a watch. Tools: Stopwatch and Counter.</p>
 <p>Steps and Cadence need a step counter and the physical activity permission, and Pressure and Barometric altitude need a barometer. The weather tiles need a GPS fix and an internet connection. The watch tiles show your watch's latest reading, or ask you to open Tourist on the watch.</p>
+<p>Save spot marks where you stand - a car, a camp, a trailhead - and keeps up to 50 such places. Put the Saved spot tile on top and an arrow shows the way back, with the straight-line distance, the bearing and how much higher or lower it lies, all without internet. My spots lists them: rename, delete, open in a map or share. Saved spots stay on this phone and are left out of backups.</p>
+<p>The Sun / Daylight tile counts down the light you have: time to sunset, first and last light, a note when less than an hour is left, and a Lights button when under 30 minutes remain or the sun is down. On a day trip it also suggests when to turn back to be home before sunset, assuming the way back takes as long as the way out. Far north or south it says Midnight sun or Polar night instead.</p>
+<p>Not every tile earns its place. Adjust tiles at the top of the screen hides tiles, reorders them by dragging or with Move up and Move down, applies a preset - Day hike, Navigation &amp; Sensors or All sensors - and can sync the layout to your watch.</p>
 </div>
 </details>
 <h3>Action buttons</h3>
@@ -145,9 +149,10 @@
 <details class="el" id="reset-trip">
 <summary><span class="mk">17</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Reset Trip</span><span class="one">Starts the trip again from zero.</span></span></summary>
 <div class="full">
-<p>It clears the trip distance, top speed, ascent, time on trip, moving time and average speed together. When the large tile is Steps, it resets the step count instead. It works from any tile and does not ask first.</p>
+<p>It clears the trip distance, top speed, ascent, time on trip, moving time and average speed together, from any tile. If something is recorded, it asks Save this walk before resetting?: Save and reset puts the walk into the Hike log under a name you can change, Reset without saving drops it. An empty trip just says there is nothing to reset.</p>
+<p>Hike log keeps the walks you saved on reset, with no limit. Open one for its summary in your units; rename, delete or share it, or use Save to file to put a text copy in Documents.</p>
 <dl class="facts">
-<dt>Undo</dt><dd>The trip returns to zero at once and the values cannot be restored.</dd>
+<dt>Undo</dt><dd>Reset without saving cannot be undone; a saved walk stays in the Hike log.</dd>
 </dl>
 </div>
 </details>

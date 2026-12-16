@@ -50,7 +50,8 @@ class SafTreeServerNodeTest {
     private val context: Context = mockk()
     private val folders = mutableMapOf<String, List<Doc>>()
 
-    /** One entry per provider query: a document id, or a folder id followed by `/*` for its children. */
+    // Kotlin nests block comments, so the children marker (folder id, slash, star) cannot be spelled out in KDoc.
+    /** One entry per provider query: a document id, or a folder id followed by slash-star for its children. */
     private val queried = mutableListOf<String>()
     private var withheldColumn: String? = null
     private var grant = PackageManager.PERMISSION_GRANTED

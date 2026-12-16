@@ -57,6 +57,8 @@ steps:
       A live TV channel keeps only the last few minutes of its broadcast available. If a slow moment leaves the player too far behind, that part has already disappeared from the server. Instead of calling the channel dead, Fast Media Sorter & Organizer jumps back to the current moment of the broadcast and carries on. You may notice a small jump in the picture; there is no dialog and the channel keeps its green mark.
 
       Short network drops and busy servers are treated the same way: the player tries again a few times, waiting a little longer each time, before it gives up. The picture follows the broadcast closely, so a live channel stays live.
+
+      A Live Broadcast from another phone gets the same care: the player buffers as much as the broadcaster's delay target asks for, and if a backlog builds up at the start or after a burst, it quietly works it off and returns to the live moment.
     image_bookmark:
       shot_id: streams.hls-dash-buffering-live-edge
       device_profile: phone
@@ -140,6 +142,6 @@ next_recipes:
     description: Check channels in bulk and clean up the ones that no longer play.
 ---
 
-<sub class="doc-stamp">26.12.05 07:46</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 A weak connection does not have to spoil a live [stream](term:stream): Fast Media Sorter & Organizer buffers, reconnects, catches up with live TV and adjusts the picture quality on its own, and tells you plainly when it is your connection and when it is the channel.

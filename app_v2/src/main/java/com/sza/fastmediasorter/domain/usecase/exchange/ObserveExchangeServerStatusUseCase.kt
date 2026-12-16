@@ -11,14 +11,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 
-/** Live snapshot of what background exchange streams and connectivity report for every tracked entry. */
-data class ExchangeLiveStatusSnapshot(
-    val streamHealth: Map<String, ExchangeStreamHealth>,
-    val tunnelDirectory: TunnelDirectory?,
-    val internetAvailable: Boolean,
-    val reconnectSignal: Long,
-)
-
 /**
  * Combines live control-stream health from the outgoing tunnel and receive-only streams with network state so
  * "My devices" follows connection drops and recoveries without displacing an active control stream.
@@ -28,6 +20,14 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
     private val receivers: ExchangeReceiverControlStreams,
     private val networkStateMonitor: NetworkStateMonitor,
 ) {
+
+    /** Live snapshot of what background exchange streams and connectivity report for every tracked entry. */
+    data class ExchangeLiveStatusSnapshot(
+        val streamHealth: Map<String, ExchangeStreamHealth>,
+        val tunnelDirectory: TunnelDirectory?,
+        val internetAvailable: Boolean,
+        val reconnectSignal: Long,
+    )
 
     fun observeLive(): Flow<ExchangeLiveStatusSnapshot> = combine(
         tunnel.streamHealth,

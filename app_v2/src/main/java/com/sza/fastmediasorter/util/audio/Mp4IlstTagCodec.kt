@@ -246,16 +246,14 @@ object Mp4IlstTagCodec {
     private fun decodeIlstText(payload: ByteArray): String? {
         val children = parseChildAtoms(payload, 0, payload.size)
         val dataAtom = children.firstOrNull { it.typeBytes.contentEquals(FOURCC_DATA) }
-        val valid = dataAtom != null && dataAtom.payload.size > DATA_HEADER_SIZE
-        return if (valid) {
+            ?.takeIf { it.payload.size > DATA_HEADER_SIZE }
+        return dataAtom?.let { atom ->
             String(
-                dataAtom!!.payload,
+                atom.payload,
                 DATA_HEADER_SIZE,
-                dataAtom.payload.size - DATA_HEADER_SIZE,
+                atom.payload.size - DATA_HEADER_SIZE,
                 Charsets.UTF_8,
             ).trim().ifEmpty { null }
-        } else {
-            null
         }
     }
 

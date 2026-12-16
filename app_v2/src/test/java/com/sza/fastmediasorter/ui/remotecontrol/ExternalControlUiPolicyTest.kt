@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
+import com.sza.fastmediasorter.testing.createSftpRendezvousDevice
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlUiPolicy
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlController
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlTarget
@@ -98,11 +99,11 @@ class ExternalControlUiPolicyTest {
         name: String,
         product: String = "fms-android",
         online: Boolean = true,
-    ) = SftpRendezvousDevice(
+    ): SftpRendezvousDevice = createSftpRendezvousDevice(
         deviceId = id,
         deviceName = name,
         product = product,
-        isOnline = online,
+        online = online,
     )
 
     private fun target(

@@ -377,6 +377,19 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <!-- Command = a labelled button of the main screen's command bar. It parents the button's own Label
+         token so the weight does not change, and takes the bar's per-bucket label size, which
+         MainLayoutChromeManager also applies at runtime. -->
+    <style name="TextAppearance.FastMediaSorter.Bar.Command" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">@dimen/main_cmd_text_size</item>
+    </style>
+
+    <!-- Compact = the third line of a three-line result row (size, date, state), drawn one step under
+         the Detail size before the scale existed and kept there. -->
+    <style name="TextAppearance.FastMediaSorter.Item.Detail.Compact" parent="TextAppearance.FastMediaSorter.Item.Detail">
+        <item name="android:textSize">@dimen/text_size_11sp</item>
+    </style>
+
     <!-- S0536: canonical on/off switch look. Parent-only (Material3 default) - the app theme binds this
          via materialSwitchStyle so any bare MaterialSwitch matches the one inside SettingsToggleRow. -->
     <style name="Widget.FastMediaSorter.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />

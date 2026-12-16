@@ -7,7 +7,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.data.network.datasource.TsPacketFormat
-import com.sza.fastmediasorter.domain.usecase.CloudPlaybackStreamResult
+import com.sza.fastmediasorter.domain.usecase.PrepareCloudPlaybackStreamUseCase.CloudPlaybackStreamResult
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
 

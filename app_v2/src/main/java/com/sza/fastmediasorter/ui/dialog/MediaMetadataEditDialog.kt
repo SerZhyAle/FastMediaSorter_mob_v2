@@ -4,7 +4,6 @@ import android.app.Dialog
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
@@ -22,6 +21,7 @@ import com.sza.fastmediasorter.domain.model.MetadataEditTargetType
 import com.sza.fastmediasorter.domain.model.MetadataSaveMode
 import com.sza.fastmediasorter.domain.model.MetadataSaveOptions
 import com.sza.fastmediasorter.domain.model.PhotoMetadataEditSpec
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.dialog.helpers.MediaMetadataFormHelper
 import com.sza.fastmediasorter.util.showBoundToHost
@@ -46,10 +46,6 @@ class MediaMetadataEditDialog(
     private val onSaved: () -> Unit = {},
 ) : Dialog(context) {
 
-    private companion object {
-        const val WIDTH_RATIO = 0.92
-    }
-
     private lateinit var binding: DialogMediaMetadataEditBinding
     private lateinit var formHelper: MediaMetadataFormHelper
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -63,10 +59,7 @@ class MediaMetadataEditDialog(
         super.onCreate(savedInstanceState)
         binding = DialogMediaMetadataEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        window?.setLayout(
-            (context.resources.displayMetrics.widthPixels * WIDTH_RATIO).toInt(),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-        )
+        DialogWindowSizer.applyTo(this)
         formHelper = MediaMetadataFormHelper(context, binding)
         setupButtons()
         loadInspection()

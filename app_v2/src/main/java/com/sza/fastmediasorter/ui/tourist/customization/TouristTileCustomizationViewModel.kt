@@ -2,16 +2,13 @@ package com.sza.fastmediasorter.ui.tourist.customization
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sza.fastmediasorter.core.capability.CapabilityAvailability
-import com.sza.fastmediasorter.domain.model.sensors.SensorCapability
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileConfig
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileLayoutResolver
 import com.sza.fastmediasorter.domain.model.tourist.TouristTilePreset
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
-import com.sza.fastmediasorter.domain.model.tourist.isOfferedFor
-import com.sza.fastmediasorter.domain.repository.SensorAvailabilityRepository
 import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristTileConfigUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristTileConfigUseCase.TileConfigEditResult
+import com.sza.fastmediasorter.domain.usecase.tourist.GetOfferedTouristTilesUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristTileConfigUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -55,14 +52,10 @@ sealed interface TileCustomizationEvent {
 class TouristTileCustomizationViewModel @Inject constructor(
     observeTileConfigUseCase: ObserveTouristTileConfigUseCase,
     private val editTileConfigUseCase: EditTouristTileConfigUseCase,
-    sensorAvailabilityRepository: SensorAvailabilityRepository,
-    capabilityAvailability: CapabilityAvailability,
+    getOfferedTilesUseCase: GetOfferedTouristTilesUseCase,
 ) : ViewModel() {
 
-    private val offeredTiles: List<TouristTileType> = buildOfferedTiles(
-        sensorAvailabilityRepository,
-        capabilityAvailability,
-    )
+    private val offeredTiles: List<TouristTileType> = getOfferedTilesUseCase()
 
     private val eventChannel = Channel<TileCustomizationEvent>(Channel.BUFFERED)
     val events: Flow<TileCustomizationEvent> = eventChannel.receiveAsFlow()
@@ -132,17 +125,6 @@ class TouristTileCustomizationViewModel @Inject constructor(
             syncToWatch = config.syncToWatch,
             isDefault = activePreset == TouristTilePreset.ALL_SENSORS && ordered == offeredTiles,
         )
-    }
-
-    private fun buildOfferedTiles(
-        sensorAvailabilityRepository: SensorAvailabilityRepository,
-        capabilityAvailability: CapabilityAvailability,
-    ): List<TouristTileType> {
-        val capabilities = SensorCapability.entries
-            .filter { sensorAvailabilityRepository.isAvailable(it) }
-            .toSet()
-        val watchOffered = capabilityAvailability.isWatchHealthAvailable()
-        return TouristTileType.entries.filter { it.isOfferedFor(capabilities, watchOffered) }
     }
 
     private companion object {

@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/compare_load_failed"
-            android:textAppearance="?attr/textAppearanceBody2"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
             android:textColor="@android:color/white" />
 
         <com.google.android.material.button.MaterialButton
@@ -50,7 +50,7 @@
             android:focusable="true"
             android:foreground="@drawable/focus_button_background"
             android:text="@string/compare_retry"
-            app:icon="@drawable/ic_refresh" />
+            app:icon="@drawable/ic_replay" />
 
     </LinearLayout>
 
@@ -70,7 +70,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="middle"
             android:singleLine="true"
-            android:textAppearance="?attr/textAppearanceBody2"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
             android:textColor="@android:color/white"
             tools:text="IMG_20261214_051055.jpg" />
 
@@ -80,7 +80,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textAppearance="?attr/textAppearanceCaption"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
             android:textColor="@android:color/white"
             tools:text="4032x3024 - 3.4 MB - 2026-12-14" />
 

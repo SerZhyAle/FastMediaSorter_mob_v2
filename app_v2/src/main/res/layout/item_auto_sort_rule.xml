@@ -7,8 +7,8 @@
     android:layout_marginBottom="@dimen/margin_tiny"
     android:focusable="true"
     android:foreground="@drawable/focus_button_background"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="2dp">
+    app:cardCornerRadius="@dimen/card_corner_radius"
+    app:cardElevation="@dimen/card_elevation">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,12 +22,11 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
+            <!-- Title left empty: the rule name beside it is its own text; the adapter sets the content description. -->
+            <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                 android:id="@+id/switchRuleEnabled"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/margin_tiny"
-                android:contentDescription="@string/auto_sort_rule_enabled_cd" />
+                android:layout_height="wrap_content" />
 
             <TextView
                 android:id="@+id/tvRuleName"
@@ -64,14 +63,14 @@
             android:id="@+id/tvRuleConditions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/margin_tiny"
             android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <TextView
             android:id="@+id/tvRuleTarget"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/margin_tiny"
             android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <LinearLayout

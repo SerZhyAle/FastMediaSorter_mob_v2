@@ -955,7 +955,7 @@
     <string name="error_details_title">Деталі помилки</string>
     <string name="error_dialog_hide_details">▼ Деталі</string>
     <string name="error_dialog_save_to_file">Зберегти у файл</string>
-    <string name="error_dialog_share">Надіслати</string>
+    <string name="error_dialog_share">Поділитися</string>
     <string name="error_dialog_show_details">▶ Деталі</string>
     <string name="error_log_save_failed">Не вдалося зберегти лог помилки</string>
     <string name="error_saved_to_downloads">Лог помилки збережено у Downloads</string>
@@ -1954,7 +1954,7 @@
     <string name="default_player_choose_in_settings">У системних налаштуваннях оберіть Fast Media Sorter &amp; Organizer додатком за замовчуванням для цього типу.</string>
     <string name="s0413_audio_track_skipped">Пропущено файл «%1$s» - не вдалося відтворити.</string>
     <string name="s0413_audio_queue_unplayable">Не вдалося відтворити жоден файл.</string>
-    <string name="settings_remote_sources_title">Віддалені ресурси (SMB/(S)FTP/Хмара)</string>
+    <string name="settings_remote_sources_title">Віддалені ресурси</string>
     <string name="settings_remote_source_smb_title">Локальна мережа (SMB)</string>
     <string name="settings_remote_source_smb_subtitle">Спільні папки в домашній мережі або на NAS</string>
     <string name="settings_remote_source_smb_help_title">Джерела SMB</string>
@@ -2096,7 +2096,7 @@
     <string name="statistics_report_tech_device">Пристрій</string>
     <string name="statistics_report_tech_android">Android</string>
     <string name="statistics_report_unknown">невідомо</string>
-    <string name="error_dialog_report_to_author">Надіслати звіт про збій автору</string>
+    <string name="error_dialog_report_to_author">Надіслати звіт про збій автору ел. поштою</string>
     <string name="crash_report_email_subject">Звіт про збій Fast Media Sorter &amp; Organizer</string>
     <string name="crash_report_email_body_intro">Технічні дані та журнал застосунку додано.</string>
     <string name="crash_prompt_title">Надіслати звіт про збій?</string>
@@ -4071,7 +4071,6 @@
     <string name="settings_sftp_server_enable_subtitle">Інші пристрої у вашій мережі зможуть відкрити вибрані папки</string>
     <string name="settings_sftp_server_status_off">Вимкнено</string>
     <string name="settings_sftp_server_status_starting">Запуск..</string>
-    <string name="settings_sftp_server_status_running">Працює: %1$s</string>
     <string name="settings_sftp_server_status_no_network">Працює, але телефон не в мережі Wi-Fi - інші пристрої підключаються до нього через сервер обміну або через Google Drive</string>
     <string name="settings_sftp_server_failure_no_folders">Додайте хоча б одну папку і знову увімкніть сервер</string>
     <string name="settings_sftp_server_failure_no_credential">Додайте відкритий ключ або увімкніть вхід за паролем, потім знову увімкніть сервер</string>
@@ -4262,7 +4261,6 @@
     <string name="settings_sftp_exchange_status_waiting">Підключиться, коли ввімкнеться доступ із телефона</string>
     <string name="settings_sftp_exchange_status_connecting">Підключення до сервера обміну..</string>
     <string name="settings_sftp_exchange_status_registered">Доступний звідусіль через %1$s</string>
-    <string name="settings_sftp_exchange_status_registered_port">Доступний звідусіль через %1$s. Інші застосунки: %2$s</string>
     <string name="settings_sftp_exchange_new_link">Нове посилання доступу</string>
     <string name="settings_sftp_exchange_new_link_done">Коди, видані раніше, більше не відкривають цей сервер</string>
     <string name="settings_sftp_server_legacy_qr">Код для старих версій застосунку</string>
@@ -5000,7 +4998,7 @@
     <string name="compare_kept_toast">Вибране фото залишено.</string>
     <string name="compare_pane_first_cd">Перше фото для порівняння</string>
     <string name="compare_pane_second_cd">Друге фото для порівняння</string>
-    <string name="compare_retry">Повторити</string>
+    <string name="compare_retry">Повторити спробу</string>
     <string name="share_without_private_details">Поділитися без особистих даних</string>
     <string name="share_without_private_details_hint">Видалить геолокацію, дані камери та теги програм із тимчасової копії</string>
     <string name="share_clean_copy_failed">Не вдалося підготувати очищену копію - оригінал не надіслано.</string>
@@ -5053,7 +5051,7 @@
     <string name="auto_sort_all_folders">Усі теки</string>
     <string name="auto_sort_btn_add">Додати правило</string>
     <string name="auto_sort_btn_preview_run">Перегляд і запуск</string>
-    <string name="auto_sort_btn_schedule">Розклад..</string>
+    <string name="auto_sort_btn_schedule">Операції за розкладом..</string>
     <string name="auto_sort_empty_title">Правил автосортування ще немає</string>
     <string name="auto_sort_empty_desc">Правила розкладають файли зі змішаної теки до цільових тек за типом, іменем, розміром або віком. Перед переміщенням завжди відкривається попередній перегляд.</string>
     <string name="auto_sort_template_by_media">Сортувати за типом медіа</string>
@@ -5067,8 +5065,8 @@
     <string name="auto_sort_rule_photos_by_date">Фото за роком і місяцем</string>
     <string name="auto_sort_rule_screenshots">Скриншоти</string>
     <string name="auto_sort_rule_enabled_cd">Увімкнути правило</string>
-    <string name="auto_sort_move_up">Вгору</string>
-    <string name="auto_sort_move_down">Вниз</string>
+    <string name="auto_sort_move_up">Перемістити вгору</string>
+    <string name="auto_sort_move_down">Перемістити вниз</string>
     <string name="auto_sort_editor_title_new">Нове правило автосортування</string>
     <string name="auto_sort_editor_title_edit">Редагувати правило автосортування</string>
     <string name="auto_sort_rule_name_hint">Назва правила</string>
@@ -5175,7 +5173,7 @@
     <string name="unified_search_empty_searched_cached">У %1$s нічого не знайдено (використано збережені списки). Оновіть мережеві джерела, щоб перевірити нові файли.</string>
     <string name="unified_search_empty_no_sources">Зараз немає доступних джерел для пошуку. Додайте папку або увімкніть джерело на головному екрані.</string>
     <string name="unified_search_action_open_folder">Відкрити папку</string>
-    <string name="unified_search_action_more_cd">Дії з файлом</string>
+    <string name="unified_search_action_more_cd">Ще дії з файлом</string>
     <string name="unified_search_delete_saved_cd">Видалити збережений пошук</string>
     <string name="unified_search_delete_confirm_title">Видалити файл?</string>
     <string name="unified_search_delete_confirm_message">Файл %1$s буде видалено з %2$s.</string>
@@ -5215,7 +5213,7 @@
     <string name="tourist_spot_active">Вибрано</string>
     <string name="tourist_spot_list_title">Мої місця</string>
     <string name="tourist_spot_list_empty">Збережених місць поки немає</string>
-    <string name="tourist_spot_action_open_map">Відкрити на мапі</string>
+    <string name="tourist_spot_action_open_map">Відкрити на карті</string>
     <string name="tourist_spot_action_share">Поділитися</string>
     <string name="tourist_spot_action_delete">Видалити місце</string>
     <string name="tourist_spot_save">Зберегти</string>
@@ -5309,4 +5307,5 @@
     <string name="launcher_settings_single_line_captions_subtitle">Скорочувати довгі назви плиток до одного рядка</string>
     <string name="launcher_settings_strong_focus_frame_title">Яскрава рамка фокуса</string>
     <string name="launcher_settings_strong_focus_frame_subtitle">Малювати товстішу контрастну рамку навколо вибраної плитки</string>
+    <string name="tourist_adjust_tiles_action">Налаштувати плитки</string>
 </resources>

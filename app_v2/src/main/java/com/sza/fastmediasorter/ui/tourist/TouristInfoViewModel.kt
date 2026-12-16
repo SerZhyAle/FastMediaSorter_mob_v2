@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.domain.model.sensors.AttitudeReading
+import com.sza.fastmediasorter.domain.model.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpotsSnapshot
 import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
 import com.sza.fastmediasorter.domain.model.tourist.TouristHike
@@ -15,10 +16,8 @@ import com.sza.fastmediasorter.domain.model.tourist.isOffered
 import com.sza.fastmediasorter.domain.tourist.TouristHikeRules
 import com.sza.fastmediasorter.domain.usecase.tourist.EditTouristSpotsUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.ObserveTouristWaypointUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristHikeUseCase
 import com.sza.fastmediasorter.domain.usecase.tourist.SaveTouristSpotUseCase
-import com.sza.fastmediasorter.domain.usecase.tourist.TouristDashboardFeeds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -42,7 +41,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -186,7 +184,6 @@ class TouristInfoViewModel @Inject constructor(
         viewModelScope.launch {
             val trip = saveTouristHikeUseCase.currentTrip()
             val empty = TouristHikeRules.isEmpty(trip)
-            Timber.d("FMSAND-5666: phone trip reset empty=$empty")
             val event = if (empty) {
                 TripResetEvent.TripEmpty
             } else {

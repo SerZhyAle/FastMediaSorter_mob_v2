@@ -22,10 +22,10 @@ import com.sza.fastmediasorter.domain.model.ExchangeCastResult
 import com.sza.fastmediasorter.domain.model.ExchangeCastRules
 import com.sza.fastmediasorter.domain.model.ExchangeCastTarget
 import com.sza.fastmediasorter.domain.model.ExchangeEndpointPair
+import com.sza.fastmediasorter.domain.player.BackgroundPlaybackActivity
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamBroadcastUseCase
-import com.sza.fastmediasorter.ui.player.AudioPlaybackService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -80,7 +80,7 @@ class ExchangeCastCoordinator internal constructor(
     private val remoteControl: RemoteControlRepository,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val playbackActive: StateFlow<Boolean> = AudioPlaybackService.playbackActive,
+    private val playbackActive: StateFlow<Boolean> = BackgroundPlaybackActivity.active,
     initialForeground: Boolean = false,
 ) {
 
@@ -113,7 +113,7 @@ class ExchangeCastCoordinator internal constructor(
         remoteControl = remoteControl,
         scope = scope,
         ioDispatcher = ioDispatcher,
-        playbackActive = AudioPlaybackService.playbackActive,
+        playbackActive = BackgroundPlaybackActivity.active,
         initialForeground = false,
     )
 

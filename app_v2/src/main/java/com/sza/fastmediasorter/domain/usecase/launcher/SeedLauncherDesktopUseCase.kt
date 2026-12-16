@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import android.content.Context
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.core.launcher.LauncherScreenClass
 import com.sza.fastmediasorter.core.launcher.LauncherScreenClassifier
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.launcher.AppShortcutDataSource
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.launcher.LauncherDesktopStores
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.isAllFilesPredefined
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCell
@@ -32,7 +34,7 @@ import com.sza.fastmediasorter.domain.usecase.apps.QueryThirdPartyAppsUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.ResolveInstalledPackagesUseCase
 import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilityUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -67,6 +69,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
     private val appShortcuts: AppShortcutDataSource,
     private val seedStarterTaskbarPins: SeedStarterTaskbarPinsUseCase,
     @ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     private val desktop: LauncherDesktopRepository get() = desktopStores.desktop
@@ -97,7 +100,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
     suspend fun seedOrientation(
         orientation: LauncherOrientation,
         grid: LauncherMeasuredGrid,
-    ): SeedOutcome = withContext(Dispatchers.IO) {
+    ): SeedOutcome = withContext(ioDispatcher) {
         runCatching {
             desktop.normalizeSectionSpans()
             val state = desktop.state()
@@ -150,7 +153,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
      * screen; the first rotation seeds just the other orientation, so it answers false and must not
      * move the user off the screen he is on. False also for the already-seeded exit and a failed seed.
      */
-    suspend operator fun invoke(portraitColumns: Int, landscapeColumns: Int): Boolean = withContext(Dispatchers.IO) {
+    suspend operator fun invoke(portraitColumns: Int, landscapeColumns: Int): Boolean = withContext(ioDispatcher) {
         runCatching {
             // S1642: ahead of the already-seeded exit on purpose - a desktop seeded by an earlier build is
             // exactly the one carrying full-row headers, and it is the one this would otherwise skip.

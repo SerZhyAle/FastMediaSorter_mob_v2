@@ -56,7 +56,7 @@ class DriveCommandSendManagerTest {
     }
     private val trustStore = mockk<DriveCommandTrustStore>().also {
         coEvery { it.state(controller.deviceId, target.deviceId, any()) } returns DriveCommandTrustState.TRUSTED
-        coEvery { it.trusted(controller.deviceId) } returns mapOf(target.deviceId to target.key.publicKey)
+        coEvery { it.trusted(controller.deviceId) } returns mapOf(target.deviceId to target.key.kem)
     }
     private val keyStore = mockk<DeviceExchangeE2eKeyStore>().also {
         coEvery { it.keyFor(controller.deviceId) } returns controller.key

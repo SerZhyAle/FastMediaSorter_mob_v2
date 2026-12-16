@@ -47,7 +47,7 @@ class UnifiedSearchStore @Inject constructor(
     override suspend fun saveSearch(entry: SavedSearchEntry) {
         context.unifiedSearchDataStore.edit { prefs ->
             val existing = decodeSavedSearches(prefs[KEY_SAVED_SEARCHES])
-            val updated = (listOf(entry) + existing.filterNot { it.id == entry.id })
+            val updated: List<SavedSearchEntry> = (listOf(entry) + existing.filterNot { it.id == entry.id })
                 .take(MAX_SAVED_SEARCHES)
             prefs[KEY_SAVED_SEARCHES] = gson.toJson(updated)
         }
@@ -56,7 +56,7 @@ class UnifiedSearchStore @Inject constructor(
     override suspend fun deleteSavedSearch(id: String) {
         context.unifiedSearchDataStore.edit { prefs ->
             val existing = decodeSavedSearches(prefs[KEY_SAVED_SEARCHES])
-            val updated = existing.filterNot { it.id == id }
+            val updated: List<SavedSearchEntry> = existing.filterNot { it.id == id }
             if (updated.isEmpty()) {
                 prefs.remove(KEY_SAVED_SEARCHES)
             } else {
@@ -75,10 +75,10 @@ class UnifiedSearchStore @Inject constructor(
         if (trimmed.isEmpty()) return
         context.unifiedSearchDataStore.edit { prefs ->
             val existing = decodeRecentQueries(prefs[KEY_RECENT_QUERIES])
-            val updated = (
+            val updatedQueries: List<String> = (
                 listOf(trimmed) + existing.filterNot { it.equals(trimmed, ignoreCase = true) }
                 ).take(MAX_RECENT_QUERIES)
-            prefs[KEY_RECENT_QUERIES] = gson.toJson(updated)
+            prefs[KEY_RECENT_QUERIES] = gson.toJson(updatedQueries)
         }
     }
 

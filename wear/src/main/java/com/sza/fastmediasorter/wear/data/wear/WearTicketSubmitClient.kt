@@ -43,7 +43,6 @@ class WearTicketSubmitClient @Inject constructor(
         voiceFile: File,
         voiceDurationMillis: Long
     ): WearTicketSubmitOutcome = withContext(Dispatchers.IO) {
-        Timber.d("FMSAND-5642: watch submitting ticket durMs=%d", voiceDurationMillis)
         if (!voiceFile.isFile || voiceFile.length() <= 0L) {
             return@withContext WearTicketSubmitOutcome.VoiceMissing
         }

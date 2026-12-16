@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">提交工单</string>
-    <string name="ticket_inbox_row_subtitle">给自己发送一个带有语音备注、截图和日志的任务 - 它会通过你的 Google Drive 送达你的电脑</string>
+    <string name="ticket_inbox_row_subtitle">给自己发一个任务，附语音备忘、截图和日志 - 它会通过您的账户、共享文件夹或 Google 云端硬盘到达电脑</string>
     <string name="ticket_inbox_text_hint">需要做什么</string>
     <string name="ticket_inbox_project_label">项目</string>
     <string name="ticket_inbox_project_none">无项目 - 在电脑上分拣</string>
@@ -21,7 +21,7 @@
     <string name="ticket_inbox_state_queued">已排队 - 网络恢复后立即发出</string>
     <string name="ticket_inbox_state_waiting">等待发送到云端硬盘：%1$s</string>
     <string name="ticket_inbox_state_sent">已在云端硬盘 - 等待电脑处理</string>
-    <string name="ticket_inbox_state_processed">已处理：%1$s</string>
+    <string name="ticket_inbox_state_processed">已登记：%1$s</string>
     <string name="ticket_inbox_state_failed">被电脑拒绝：%1$s</string>
     <string name="ticket_inbox_empty_draft">请先输入文字或添加附件</string>
     <string name="ticket_inbox_queued_notice">工单已排队等待发送</string>
@@ -44,8 +44,8 @@
     <string name="ticket_inbox_refusal_version">那边的程序版本太旧，无法处理 - 请更新</string>
     <string name="ticket_inbox_refusal_filing">这次未能建单 - 请稍后重试</string>
     <string name="ticket_inbox_refusal_generic">无法读取 - 请重新发送</string>
-    <string name="ticket_inbox_refusal_incomplete">部分文件未能及时到达电脑 - 点按“重新发送”或打开编辑</string>
-    <string name="ticket_inbox_resend">重试发送工单</string>
+    <string name="ticket_inbox_refusal_incomplete">部分文件未及时送达电脑 - 点按“重新发送”，或打开编辑</string>
+    <string name="ticket_inbox_resend">重新发送</string>
     <string name="ticket_inbox_restore">将工单恢复到表单</string>
     <string name="ticket_inbox_resent_notice">工单已排队等待重新发送</string>
     <string name="ticket_inbox_resend_failed">无法重新发送工单：%1$s</string>
@@ -57,7 +57,8 @@
     <string name="ticket_inbox_voice_caption">录音</string>
     <string name="ticket_inbox_attach_caption">文件</string>
     <string name="ticket_inbox_logs_caption">日志</string>
-    <string name="ticket_inbox_destination_exchange_direct">这台电脑（交换账户）</string>
+    <string name="ticket_inbox_destination_exchange_direct">我的电脑（Share Manager）</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">我的电脑（%1$s，Share Manager）</string>
     <string name="ticket_inbox_state_direct_sent">已在服务器上 - 等待电脑处理</string>
     <string name="ticket_inbox_state_direct_received">电脑已收到</string>
     <string name="ticket_inbox_state_direct_waiting">等待发送到电脑：%1$s</string>
@@ -66,9 +67,24 @@
     <string name="ticket_inbox_direct_reason_capacity">服务器当前繁忙。工单会保留在你的手机上，稍后会重新发送。</string>
     <string name="ticket_inbox_direct_reason_not_supported">此交换服务器暂不支持直接工单。请更新服务器，或选择其他目的地。</string>
     <string name="ticket_inbox_direct_reason_guest">访客账户无法发送直接工单。请使用你自己的账户登录，或选择其他目的地。</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">交换服务器这次未接收该工单。工单仍保存在您的手机上，会再次发送。</string>
     <string name="ticket_inbox_direct_reason_unavailable">无法连接交换服务器 - 请检查网络连接，稍后再试。</string>
-    <string name="ticket_inbox_refusal_expired">工单在电脑打开之前已过期 - 点按“重新发送”以发送新的工单</string>
+    <string name="ticket_inbox_refusal_expired">电脑打开前工单已过期 - 点按“重新发送”发一个新的</string>
     <string name="ticket_inbox_intro">给自己的任务：它会送达你的电脑。若要写给其他人，请使用“发送反馈”。</string>
     <string name="ticket_inbox_account">Google 账号：%1$s</string>
     <string name="ticket_inbox_account_none">尚未登录任何 Google 账号。在你允许访问 Google Drive 之前，工单会一直留在此手机上。</string>
+    <string name="ticket_inbox_too_large">笔记过大（上限 %1$d MB）- 请删除至少 %2$d MB 的附件</string>
+    <string name="ticket_inbox_too_many_files">此笔记中的文件过多（上限 %1$d 个）- 请删除至少 %2$d 个</string>
+    <string name="ticket_inbox_state_processed_triage">正在电脑上等待分拣（%1$s）</string>
+    <string name="ticket_inbox_triage_label">在电脑上分拣</string>
+    <string name="ticket_inbox_refusal_not_found">未登记 - 服务器已不再保存此笔记。点按“重新发送”再发一次。</string>
+    <string name="ticket_inbox_refusal_already_filed">此笔记已在电脑上登记</string>
+    <string name="ticket_inbox_refusal_already_filed_as">此笔记已登记为 %1$s</string>
+    <string name="ticket_inbox_duplicate_filed_title">已登记</string>
+    <string name="ticket_inbox_duplicate_filed_message">此笔记已登记为 %1$s。如果想另外登记一条笔记，请编辑文字。</string>
+    <string name="ticket_inbox_duplicate_pending_title">已在列表中</string>
+    <string name="ticket_inbox_duplicate_pending_message">此笔记正在投递中。再次发送会产生重复。</string>
+    <string name="ticket_inbox_duplicate_send_anyway">仍要发送</string>
+    <string name="ticket_inbox_state_sending">正在发送..</string>
+    <string name="ticket_inbox_state_sending_progress">正在发送：%1$s / %2$s</string>
 </resources>

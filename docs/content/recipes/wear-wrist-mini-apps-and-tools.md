@@ -106,6 +106,8 @@ steps:
       Every note gets a readable title built from when it was recorded, and it appears alongside your other audio. Press and hold a note for the same file menu an ordinary file gets, including rename - which is what tells apart two notes taken a second apart - as well as send and delete. A setting chooses whether a finished note is sent to the phone automatically or held until you send it yourself; a note recorded out of the phone's reach is marked as waiting and leaves on its own once the link is back.
 
       If the watch's own note store ever fails to open - a corrupt file, or an update it cannot read - the app rebuilds its list from the recordings still saved on the watch instead of losing them. The recovered notes wait for you to send them by hand so nothing goes out twice, and the list explains once that it was rebuilt.
+
+      A note's menu also offers **Send to..**, with **Clipboard on the server** among the choices once the watch has loaded your exchange servers.
     image_bookmark:
       shot_id: wear.voice-recorder-notes-list
       device_profile: watch
@@ -153,6 +155,10 @@ steps:
       **Tourist** wraps your speed, altitude, compass, coordinates, satellites, steps, trip distance, sun times and heart rate into a set of content-width tiles you can scroll and promote to the top; the compass draws as a large rotating needle, and a **Grant access** button appears only while the location permission is still missing. Body temperature shows up where the watch itself reports a temperature sensor. Its Steps and Heart Rate tiles mirror what Motion Monitor and Heart Rate measure in detail - see [viewing health and sensor info](page:wear.health-and-activity-metrics).
 
       Swimming or running with a wet or busy screen? Tap the lock icon on the active panel to lock touch - the readings keep updating, but nothing you brush against the glass can change them. Only a press of a watch button unlocks it again.
+
+      Too many tiles? Switch **Tourist: Day hike preset** in watch Settings between the day-hike set and all tiles, or arrange the tiles on the phone and copy that layout to the watch.
+
+      *Sideload version only.* **Save spot** remembers where you are in one tap, and **Spots** opens a saved spot with an arrow pointing back to it; the phone and watch lists merge once they reconnect. Resetting a trip asks first, **Recent hikes** lists the latest ones, and saved hikes are passed on to the phone.
     image_bookmark:
       shot_id: wear.tourist-dashboard-lock
       device_profile: watch
@@ -194,6 +200,8 @@ steps:
     title: Send text between the watch and the phone
     text: |
       **Clipboard** carries text both ways between the watch and the paired phone, one explicit action on each side. On the watch, open **Clipboard** to see what your watch's clipboard holds and send it to the phone, which drops the text straight onto its own clipboard and lets you know it arrived. From the phone, the Wear Companion window carries a matching action to send its own clipboard to the watch. Either side always states the outcome - taken, no device in reach, no answer, or the reason the other side declined - so a send never fails silently. Only text travels this way; files and pictures keep their own transfer - see [browsing files on the watch](page:wear.watch-file-manager).
+
+      To put a photo, a file or a recording on your exchange server instead, open its **Send to..** menu - the Clipboard screen reminds you of that.
     image_bookmark:
       shot_id: wear.clipboard-screen
       device_profile: watch
@@ -240,6 +248,6 @@ next_recipes:
     description: The Wear Companion window these Send to phone and Clipboard actions land in.
 ---
 
-<sub class="doc-stamp">26.12.01 13:02</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 The watch's [programs](term:program) turn the wrist into a small toolbox - a [calculator](term:calculator), a [Network Monitor](term:network-monitor), a mini-game, a stopwatch, a water flashlight, a voice recorder, System information, Tourist, Phone camera, Clipboard and an on-request [screenshot](term:screenshot) - each reachable straight from the watch, with or without the phone nearby.

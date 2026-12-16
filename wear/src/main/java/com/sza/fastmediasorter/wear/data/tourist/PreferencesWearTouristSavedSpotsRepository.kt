@@ -61,7 +61,6 @@ class PreferencesWearTouristSavedSpotsRepository @Inject constructor(
     }
 
     override suspend fun upsert(spot: WearSavedSpot) = write { current ->
-        Timber.d("FMSAND-5665: watch spot upsert deleted=${spot.deleted} live=${current.live.size}")
         val others = current.spots.filterNot { it.id == spot.id }
         current.copy(spots = others + spot)
     }
@@ -112,7 +111,8 @@ class PreferencesWearTouristSavedSpotsRepository @Inject constructor(
     }
 
     private fun persist(snapshot: WearSavedSpotsSnapshot) {
-        val json = gson.toJson(snapshot.spots.map { WearSavedSpotRecord.fromDomain(it) })
+        val records: List<WearSavedSpotRecord> = snapshot.spots.map { WearSavedSpotRecord.fromDomain(it) }
+        val json = gson.toJson(records)
         prefs.edit()
             .putString(KEY_SPOTS, json)
             .putString(KEY_ACTIVE_ID, snapshot.activeId)

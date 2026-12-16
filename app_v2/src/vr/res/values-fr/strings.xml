@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">Masquer/Sortir sur le panneau</string>
     <string name="vr_legend_action_panel_buttons">Les mêmes deux actions sous forme de boutons</string>
     <string name="vr_legend_footer">Appuyez sur la gâchette pour continuer. Le bouton AIDE du panneau l\'indique à nouveau.</string>
+    <string name="vr_browse_grid">GRILLE</string>
+    <string name="vr_browse_open_failed">Impossible d\'ouvrir ce fichier en VR. Choisissez une autre vignette ou ouvrez-le dans le lecteur à plat.</string>
 </resources>

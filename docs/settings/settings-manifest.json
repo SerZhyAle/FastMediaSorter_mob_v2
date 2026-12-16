@@ -1481,16 +1481,6 @@
       "titleUk": "Дозволити"
     },
     {
-      "key": "btnExternalControlAllowAll",
-      "sectionId": "general",
-      "destination": "GENERAL",
-      "layout": "external_control_content",
-      "kind": "BUTTON",
-      "titleEn": "Allow all devices",
-      "titleRu": "Разрешить все устройства",
-      "titleUk": "Дозволити всі пристрої"
-    },
-    {
       "key": "btnExternalControlDecline",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -1509,6 +1499,46 @@
       "titleEn": "Open the full log",
       "titleRu": "Открыть весь журнал",
       "titleUk": "Відкрити весь журнал"
+    },
+    {
+      "key": "btnExternalControlNewDeviceNotNow",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "BUTTON",
+      "titleEn": "Not now",
+      "titleRu": "Не сейчас",
+      "titleUk": "Не зараз"
+    },
+    {
+      "key": "btnExternalControlNewDeviceYes",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "BUTTON",
+      "titleEn": "Yes",
+      "titleRu": "Да",
+      "titleUk": "Так"
+    },
+    {
+      "key": "btnExternalControlRefusalNotNow",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "BUTTON",
+      "titleEn": "Not now",
+      "titleRu": "Не сейчас",
+      "titleUk": "Не зараз"
+    },
+    {
+      "key": "btnExternalControlRefusalYes",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "BUTTON",
+      "titleEn": "Yes",
+      "titleRu": "Да",
+      "titleUk": "Так"
     },
     {
       "key": "btnExternalControlStateAction",
@@ -1751,6 +1781,16 @@
       "titleUk": "Нове посилання доступу"
     },
     {
+      "key": "btnSftpExchangeOtherAppsToggle",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "BUTTON",
+      "titleEn": "For other apps",
+      "titleRu": "Для других приложений",
+      "titleUk": "Для інших застосунків"
+    },
+    {
       "key": "btnSftpExchangePortal",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -1791,6 +1831,16 @@
       "titleUk": "Новий пароль"
     },
     {
+      "key": "btnSftpServerOtherAppsToggle",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "BUTTON",
+      "titleEn": "For other apps",
+      "titleRu": "Для других приложений",
+      "titleUk": "Для інших застосунків"
+    },
+    {
       "key": "btnSftpServerPortal",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -1809,6 +1859,16 @@
       "titleEn": "Show pairing code",
       "titleRu": "Показать код для подключения",
       "titleUk": "Показати код для підключення"
+    },
+    {
+      "key": "btnSftpServerTogglePassword",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "BUTTON",
+      "titleEn": "Show password",
+      "titleRu": "Показать пароль",
+      "titleUk": "Показати пароль"
     },
     {
       "key": "btnShareLogs",
@@ -2066,9 +2126,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "SECTION_HEADER",
-      "titleEn": "Remote resources (SMB/(S)FTP/Cloud)",
-      "titleRu": "Удалённые ресурсы (SMB/(S)FTP/Облако)",
-      "titleUk": "Віддалені ресурси (SMB/(S)FTP/Хмара)"
+      "titleEn": "Remote resources",
+      "titleRu": "Удалённые ресурсы",
+      "titleUk": "Віддалені ресурси"
     },
     {
       "key": "headerSftpExchange",
@@ -3271,6 +3331,16 @@
       "titleUk": "Програма для запуску"
     },
     {
+      "key": "rowLauncherCaptionSize",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_settings",
+      "kind": "DROPDOWN_ROW",
+      "titleEn": "Tile caption size",
+      "titleRu": "Размер подписей плиток",
+      "titleUk": "Розмір підписів плиток"
+    },
+    {
       "key": "rowLauncherDensity",
       "sectionId": "launcher",
       "destination": "GENERAL",
@@ -3401,6 +3471,16 @@
       "titleUk": "Заблокувати робочий стіл"
     },
     {
+      "key": "rowLauncherOfferIncomingLinksOnDesktop",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_settings",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Offer to place incoming links on desktop",
+      "titleRu": "Предлагать размещать на рабочий стол входящие ссылки",
+      "titleUk": "Пропонувати розміщувати вхідні посилання на робочому столі"
+    },
+    {
       "key": "rowLauncherOpenHomeSettings",
       "sectionId": "launcher",
       "destination": "GENERAL",
@@ -3469,6 +3549,26 @@
       "titleEn": "Show status tray",
       "titleRu": "Показывать трей статуса",
       "titleUk": "Показувати трей статусу"
+    },
+    {
+      "key": "rowLauncherSingleLineCaptions",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_settings",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "One-line tile captions",
+      "titleRu": "Подписи плиток в одну строку",
+      "titleUk": "Підписи плиток в один рядок"
+    },
+    {
+      "key": "rowLauncherStrongFocusFrame",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_settings",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Prominent focus frame",
+      "titleRu": "Яркая рамка фокуса",
+      "titleUk": "Яскрава рамка фокуса"
     },
     {
       "key": "rowLauncherTaskbarPlacement",
@@ -4039,6 +4139,16 @@
       "titleEn": "Default sort mode",
       "titleRu": "Режим сортировки по умолчанию",
       "titleUk": "Режим сортування за замовчуванням"
+    },
+    {
+      "key": "btnOpenAutoSortRules",
+      "sectionId": "scheduled_operations",
+      "destination": "OPERATIONS",
+      "layout": "activity_scheduled_operations",
+      "kind": "BUTTON",
+      "titleEn": "Manage",
+      "titleRu": "Настроить",
+      "titleUk": "Налаштувати"
     },
     {
       "key": "btnScheduledHistoryClear",

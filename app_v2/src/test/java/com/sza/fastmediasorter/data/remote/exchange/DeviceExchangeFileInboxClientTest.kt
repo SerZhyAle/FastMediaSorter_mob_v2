@@ -192,7 +192,10 @@ class DeviceExchangeFileInboxClientTest {
         val fakeLive = object : LiveControlStream {
             override val welcome = DeviceExchangeWelcome(
                 account = "alice",
+                publicEndpoint = null,
+                keepaliveSeconds = null,
                 features = listOf("files", "sealed"),
+                serverVersion = null,
                 accountKind = "member",
             )
 
@@ -261,7 +264,10 @@ class DeviceExchangeFileInboxClientTest {
             val fakeLive = object : LiveControlStream {
                 override val welcome = DeviceExchangeWelcome(
                     account = "alice",
+                    publicEndpoint = null,
+                    keepaliveSeconds = null,
                     features = listOf("files", "sealed"),
+                    serverVersion = null,
                     accountKind = "member",
                 )
 
@@ -416,6 +422,7 @@ class DeviceExchangeFileInboxClientTest {
                     JsonObject().apply {
                         addProperty("deviceId", SENDER_ID)
                         addProperty("deviceName", SENDER_NAME)
+                        addProperty("product", "fms-windows")
                         addProperty("e2eKem", senderKey.kem)
                         add("capabilities", JsonArray().apply { add("e2e-v1") })
                         add("roles", JsonArray())

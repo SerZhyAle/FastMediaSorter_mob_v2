@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketLimitException
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
-import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketUploadProgress
@@ -133,12 +132,11 @@ class TicketComposerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            var previousDirectStatus: TicketDirectChannelStatus? = null
+            var wasDirectReady = false
             observeFolders().collect { choice ->
                 foldersState.value = choice
-                val becameReady = choice.directStatus is TicketDirectChannelStatus.Ready &&
-                    previousDirectStatus !is TicketDirectChannelStatus.Ready
-                previousDirectStatus = choice.directStatus
+                val becameReady = choice.directReady && !wasDirectReady
+                wasDirectReady = choice.directReady
                 if (becameReady) {
                     if (mutableState.value.destination == TicketDestination.ExchangeDirect &&
                         mutableState.value.projects == null
@@ -197,8 +195,7 @@ class TicketComposerViewModel @Inject constructor(
         }
 
     private fun defaultDestination(choice: FeedbackFolderChoice, driveAccount: String?): TicketDestination {
-        val directReadyOrSole =
-            choice.directStatus is TicketDirectChannelStatus.Ready || choice.folders.isEmpty()
+        val directReadyOrSole = choice.directReady || choice.folders.isEmpty()
         return if (choice.directConfigured && driveAccount == null && directReadyOrSole) {
             TicketDestination.ExchangeDirect
         } else {

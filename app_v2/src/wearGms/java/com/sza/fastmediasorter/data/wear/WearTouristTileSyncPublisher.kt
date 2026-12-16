@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.WearEventEnvelope
+import com.sza.fastmediasorter.domain.model.WearTouristTilesPayload
 import com.sza.fastmediasorter.domain.model.toWire
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileConfig
 import com.sza.fastmediasorter.domain.repository.TouristTileSyncPublisher
@@ -28,13 +29,12 @@ class WearTouristTileSyncPublisher @Inject constructor(
         if (!isSupported || !config.syncToWatch) return
         runCatching {
             val now = System.currentTimeMillis()
-            val payload = config.toWire(now)
+            val payload: WearTouristTilesPayload = config.toWire(now)
             val envelope = WearEventEnvelope(
                 eventType = WearDataLayerPaths.EVENT_TOURIST_TILES,
                 sentAt = now,
                 data = gson.toJson(payload).toByteArray(Charsets.UTF_8),
             )
-            Timber.d("FMSAND-5668: phone publishing tile config hidden=${config.hiddenNames.size}")
             wearableRepository.putEnvelopeDataItem(WearDataLayerPaths.TOURIST_TILES_FROM_PHONE, envelope)
         }.onFailure { e ->
             e.rethrowIfCancellation()

@@ -63,9 +63,11 @@ class DeviceExchangeClipboardClientTest {
     private val self = E2eSelf(DEVICE_ID, E2eDeviceKey.generate())
     private val peer = E2eSelf(PEER_ID, E2eDeviceKey.generate())
     private val keys = ExchangeClipboardKeySource {
-        ExchangeClipboardKeys(self, listOf(E2eRecipient(PEER_ID, peer.key.publicKey))) { from, key ->
-            from == PEER_ID && key.contentEquals(peer.key.publicKey)
-        }
+        ExchangeClipboardKeys(
+            self,
+            listOf(E2eRecipient(PEER_ID, peer.key.publicKey)),
+            trust = { from, key -> from == PEER_ID && key.contentEquals(peer.key.publicKey) },
+        )
     }
 
     @After
@@ -187,7 +189,7 @@ class DeviceExchangeClipboardClientTest {
     @Test
     fun `a put with no other device in the account sends nothing and returns NoOtherDevice`() = runBlocking {
         val seen = serve(welcome()) { _, _, _ -> }
-        val alone = ExchangeClipboardKeySource { ExchangeClipboardKeys(self, emptyList()) { _, _ -> false } }
+        val alone = ExchangeClipboardKeySource { ExchangeClipboardKeys(self, emptyList(), trust = { _, _ -> false }) }
 
         val source = ByteArrayInputStream(PAYLOAD)
         val result = client.put(entry, fileMeta(), sha256(PAYLOAD), source, alone) {}.result

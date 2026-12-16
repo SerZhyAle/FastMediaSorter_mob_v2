@@ -67,4 +67,6 @@
     <string name="vr_legend_input_panel_buttons">OCULTAR/SAIR no painel</string>
     <string name="vr_legend_action_panel_buttons">As mesmas duas ações que os botões.</string>
     <string name="vr_legend_footer">Puxe o gatilho para continuar. O botão AJUDA no painel mostra isso novamente.</string>
+    <string name="vr_browse_grid">GRADE</string>
+    <string name="vr_browse_open_failed">Não foi possível abrir este arquivo em VR. Escolha outro bloco ou abra-o no player plano.</string>
 </resources>

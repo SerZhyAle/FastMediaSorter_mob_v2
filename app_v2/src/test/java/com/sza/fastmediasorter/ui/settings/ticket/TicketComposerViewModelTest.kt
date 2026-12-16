@@ -511,9 +511,10 @@ class TicketComposerViewModelTest {
     @Test
     fun `duplicate send prompts first and stages only after confirmDuplicateSend`() = runTest {
         val existing = entry(failure = null, state = TicketOutboxState.PROCESSED)
-        coEvery { observeOutbox.findDuplicate(any()) } returns existing
         coEvery { fileTicket(any()) } returns Result.success("pkt-dup-override")
         val viewModel = viewModel()
+        // viewModel() stubs findDuplicate to null and MockK answers with the last stub, so this one goes after it.
+        coEvery { observeOutbox.findDuplicate(any()) } returns existing
         advanceUntilIdle()
 
         viewModel.send("Same ticket", 0)
@@ -603,7 +604,8 @@ class TicketComposerViewModelTest {
             ),
         )
 
-        val pollJob = launch { viewModel.pollDirectChannel(intervalMs = TEST_POLL_MS) }
+        // The poll never returns while an account is configured; in the foreground advanceUntilIdle never ends.
+        val pollJob = backgroundScope.launch { viewModel.pollDirectChannel(intervalMs = TEST_POLL_MS) }
         advanceTimeBy(TEST_POLL_MS + 1L)
         coVerify(atLeast = 1) { observeFolders.refreshDirectStatus() }
 

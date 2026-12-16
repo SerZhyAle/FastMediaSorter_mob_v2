@@ -2853,5 +2853,212 @@
       "de",
       "it"
     ]
+  },
+  {
+    "key": "streams_device_broadcast_mode_video_audio",
+    "locales": [
+      "it"
+    ]
+  },
+  {
+    "key": "external_control_summary_targets",
+    "locales": [
+      "de",
+      "it"
+    ]
+  },
+  {
+    "key": "external_control_g_terminal",
+    "locales": [
+      "de",
+      "es",
+      "fr"
+    ]
+  },
+  {
+    "key": "external_control_verb_media_pause",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "external_control_verb_volume",
+    "locales": [
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "external_control_verb_screenshot",
+    "locales": [
+      "de",
+      "it"
+    ]
+  },
+  {
+    "key": "external_control_field_text",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "external_control_field_minutes",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "external_control_state_line_volume",
+    "locales": [
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "metadata_shift_minutes_hint",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "metadata_audio_album_hint",
+    "locales": [
+      "de",
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "auto_sort_rule_photos",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "auto_sort_rule_videos",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "auto_sort_rule_audio",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "auto_sort_rule_documents",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "auto_sort_rule_archives",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "auto_sort_rule_screenshots",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "auto_sort_action_label",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "clip_trim_total_duration",
+    "locales": [
+      "es"
+    ]
+  },
+  {
+    "key": "clip_trim_selected_duration",
+    "locales": [
+      "de",
+      "es",
+      "it"
+    ]
+  },
+  {
+    "key": "clip_trim_change_destination",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "unified_search_chip_photos",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "unified_search_chip_videos",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "unified_search_chip_audio",
+    "locales": [
+      "de",
+      "es",
+      "fr",
+      "it"
+    ]
+  },
+  {
+    "key": "unified_search_chip_documents",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "unified_search_skip_reason_offline",
+    "locales": [
+      "de",
+      "it"
+    ]
+  },
+  {
+    "key": "tourist_hike_label_distance",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "wear_face_slot_opt_hike_altitude",
+    "locales": [
+      "fr",
+      "pt"
+    ]
+  },
+  {
+    "key": "launcher_settings_caption_size_default",
+    "locales": [
+      "de",
+      "es"
+    ]
+  },
+  {
+    "key": "wear_hiking_label_altitude",
+    "locales": [
+      "fr",
+      "pt"
+    ]
+  },
+  {
+    "key": "wear_hiking_altitude_a11y",
+    "locales": [
+      "fr"
+    ]
   }
 ]

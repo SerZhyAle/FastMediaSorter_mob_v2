@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.data.repository
+package com.sza.fastmediasorter.data.metadata
 
 import android.content.Context
 import com.sza.fastmediasorter.core.util.PathUtils

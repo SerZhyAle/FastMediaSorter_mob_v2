@@ -29,7 +29,7 @@ class AutoSortPreviewAdapter(
             val ctx = b.root.context
             b.cbIncludeFile.setOnCheckedChangeListener(null)
             b.cbIncludeFile.isChecked = item.selected
-            b.cbIncludeFile.setOnCheckedChangeListener { _, isChecked ->
+            b.cbIncludeFile.setOnCheckedChangeListener { isChecked ->
                 onToggleItem(item.file.path, isChecked)
             }
             b.tvSourceFileName.text = item.file.name

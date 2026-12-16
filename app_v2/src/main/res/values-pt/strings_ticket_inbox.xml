@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">Abrir um ticket</string>
-    <string name="ticket_inbox_row_subtitle">Envie para você mesmo uma tarefa com nota de voz, capturas de tela e logs - ela chega ao seu computador pelo seu Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Envie a si mesmo uma tarefa com nota de voz, capturas de tela e registros - ela chega ao seu computador pela sua conta, por uma pasta compartilhada ou pelo Google Drive</string>
     <string name="ticket_inbox_text_hint">O que precisa ser feito</string>
     <string name="ticket_inbox_project_label">Projeto</string>
     <string name="ticket_inbox_project_none">Sem projeto - classifique no PC</string>
@@ -21,7 +21,7 @@
     <string name="ticket_inbox_state_queued">Na fila - será enviado assim que a rede voltar</string>
     <string name="ticket_inbox_state_waiting">Aguardando envio ao Drive: %1$s</string>
     <string name="ticket_inbox_state_sent">No Drive - aguardando o PC</string>
-    <string name="ticket_inbox_state_processed">processado: %1$s</string>
+    <string name="ticket_inbox_state_processed">Registrado: %1$s</string>
     <string name="ticket_inbox_state_failed">Recusado pelo PC: %1$s</string>
     <string name="ticket_inbox_empty_draft">Escreva o texto ou anexe algo primeiro</string>
     <string name="ticket_inbox_queued_notice">Ticket na fila para envio</string>
@@ -45,7 +45,7 @@
     <string name="ticket_inbox_refusal_filing">não foi possível registrar desta vez - tente mais tarde</string>
     <string name="ticket_inbox_refusal_generic">não foi possível ler - envie novamente</string>
     <string name="ticket_inbox_refusal_incomplete">nem todos os arquivos chegaram ao PC a tempo - toque em \"Reenviar\" ou abra para editar</string>
-    <string name="ticket_inbox_resend">Tentar enviar o ticket novamente</string>
+    <string name="ticket_inbox_resend">Reenviar</string>
     <string name="ticket_inbox_restore">Restaurar o ticket no formulário</string>
     <string name="ticket_inbox_resent_notice">Ticket na fila para reenvio</string>
     <string name="ticket_inbox_resend_failed">Não foi possível reenviar o ticket: %1$s</string>
@@ -56,7 +56,8 @@
     <string name="ticket_inbox_restore_confirm_action">Substituir</string>
     <string name="ticket_inbox_voice_caption">Gravar</string>
     <string name="ticket_inbox_attach_caption">Arquivo</string>
-    <string name="ticket_inbox_destination_exchange_direct">Este computador (conta de intercâmbio)</string>
+    <string name="ticket_inbox_destination_exchange_direct">Meu computador (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">Meu computador (%1$s, Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">No servidor - aguardando o computador</string>
     <string name="ticket_inbox_state_direct_received">Recebido pelo computador</string>
     <string name="ticket_inbox_state_direct_waiting">Aguardando envio ao computador: %1$s</string>
@@ -65,9 +66,24 @@
     <string name="ticket_inbox_direct_reason_capacity">O servidor está ocupado no momento. O ticket fica no seu telefone e será enviado novamente.</string>
     <string name="ticket_inbox_direct_reason_not_supported">Este servidor de intercâmbio ainda não oferece suporte a tickets diretos. Atualize o servidor ou escolha outro destino.</string>
     <string name="ticket_inbox_direct_reason_guest">Uma conta de convidado não pode enviar tickets diretos. Entre com a sua própria conta ou escolha outro destino.</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">O servidor de intercâmbio não aceitou o ticket desta vez. O ticket continua no telefone e será enviado de novo.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Não foi possível alcançar o servidor de intercâmbio - verifique sua conexão e tente novamente mais tarde.</string>
-    <string name="ticket_inbox_refusal_expired">o ticket expirou antes de o computador abri-lo - toque em Reenviar para enviar um novo</string>
+    <string name="ticket_inbox_refusal_expired">o ticket expirou antes de o computador abri-lo - toque em \"Reenviar\" para mandar um novo</string>
     <string name="ticket_inbox_intro">Uma tarefa para você mesmo: ela é entregue ao seu computador. Para escrever a outra pessoa, use Enviar feedback.</string>
     <string name="ticket_inbox_account">Conta do Google: %1$s</string>
     <string name="ticket_inbox_account_none">Nenhuma conta do Google está conectada ainda. O ticket aguarda neste telefone até você permitir o acesso ao Google Drive.</string>
+    <string name="ticket_inbox_too_large">A nota é grande demais (limite de %1$d MB) - remova pelo menos %2$d MB de anexos</string>
+    <string name="ticket_inbox_too_many_files">Há arquivos demais nesta nota (limite de %1$d) - remova pelo menos %2$d</string>
+    <string name="ticket_inbox_state_processed_triage">Aguardando a triagem no computador (%1$s)</string>
+    <string name="ticket_inbox_triage_label">Triagem no computador</string>
+    <string name="ticket_inbox_refusal_not_found">Não registrado - o servidor não guarda mais esta nota. Toque em \"Reenviar\" para mandá-la de novo.</string>
+    <string name="ticket_inbox_refusal_already_filed">Esta nota já está registrada no computador</string>
+    <string name="ticket_inbox_refusal_already_filed_as">Esta nota já está registrada como %1$s</string>
+    <string name="ticket_inbox_duplicate_filed_title">Já registrada</string>
+    <string name="ticket_inbox_duplicate_filed_message">Esta nota já está registrada como %1$s. Edite o texto se quiser registrar uma nota separada.</string>
+    <string name="ticket_inbox_duplicate_pending_title">Já está na lista</string>
+    <string name="ticket_inbox_duplicate_pending_message">Esta nota já está sendo entregue. Enviá-la de novo criaria uma duplicata.</string>
+    <string name="ticket_inbox_duplicate_send_anyway">Enviar mesmo assim</string>
+    <string name="ticket_inbox_state_sending">Enviando..</string>
+    <string name="ticket_inbox_state_sending_progress">Enviando: %1$s de %2$s</string>
 </resources>

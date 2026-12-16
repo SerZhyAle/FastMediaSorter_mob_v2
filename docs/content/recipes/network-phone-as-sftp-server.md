@@ -53,6 +53,8 @@ steps:
       Another phone with Fast Media Sorter & Organizer pairs by code and needs nothing here. For any other app, open **For other apps** at the bottom of the card and choose **Password** or **SSH key**. With **Password**, the app already generated one; tap **New password** any time to replace it. With **SSH key**, paste the public keys of whoever should connect into **Public keys, one per line** - the phone never needs their private key, only what proves it.
 
       While the server is running, the current sign-in details are shown there too, the password hidden until you tap **Show password**: "Login: fms, password: 7f3kQ2mN" or "Login: fms, sign in with your SSH key" - so you can read them off to whoever is connecting without hunting for them elsewhere. The login name itself is fixed; only the password or the accepted keys change.
+
+      **For other apps** opens whether sharing is on or off, so you can set the port, the sign-in method or a new password before you switch it on. The main card itself keeps to the switch, your folders and the pairing code.
     image_bookmark:
       shot_id: network.phone-as-sftp-server-auth-mode
       device_profile: phone
@@ -131,6 +133,6 @@ next_recipes:
     description: The overview of every kind of network and cloud place this app can open.
 ---
 
-<sub class="doc-stamp">26.12.16 12:41</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Share folders straight from this phone over SFTP - pick them with the folder picker, sign in with a password or an SSH key, and pair another Fast Media Sorter & Organizer in one scan instead of typing an address.

@@ -7,13 +7,11 @@ import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.bumptech.glide.load.resource.gif.GifDrawable
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.signature.ObjectKey
 import com.github.chrisbanes.photoview.PhotoView
-import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.core.util.MemoryTier
 import com.sza.fastmediasorter.di.memoryPressureDecodeFormatResolver
 import com.sza.fastmediasorter.domain.compare.CompareImageRequest
@@ -61,6 +59,7 @@ class PhotoCompareImageLoader(
         onLoaded: (width: Int?, height: Int?) -> Unit,
         onLoadFailed: () -> Unit,
     ) {
+        // No crossfade: a fading pane blends the outgoing photo into the one being compared.
         var builder = Glide.with(context)
             .load(request.glideModel)
             .signature(ObjectKey(request.cacheKey))
@@ -68,12 +67,7 @@ class PhotoCompareImageLoader(
             .format(decodeFormatResolver.decodeFormat())
             .override(maxDimension, maxDimension)
             .priority(Priority.HIGH)
-
-        if (memoryTier == MemoryTier.LOW || !AnimationPolicy.isAnimationAllowed) {
-            builder = builder.dontAnimate()
-        } else {
-            builder = builder.transition(DrawableTransitionOptions.withCrossFade(CROSSFADE_MS))
-        }
+            .dontAnimate()
 
         val fallback = request.fallbackThumbnailModel
         if (fallback != null) {
@@ -171,6 +165,5 @@ class PhotoCompareImageLoader(
     private companion object {
         const val LOW_TIER_MAX_DIM_PX = 1280
         const val DEFAULT_MAX_DIM_PX = 2048
-        const val CROSSFADE_MS = 120
     }
 }

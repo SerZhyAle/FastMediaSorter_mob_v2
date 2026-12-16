@@ -22,9 +22,9 @@ import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ApplyStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.DiagnoseExchangeFailureUseCase
-import com.sza.fastmediasorter.domain.usecase.exchange.ExchangeLiveStatusSnapshot
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveExchangeServerStatusUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ObserveExchangeServerStatusUseCase.ExchangeLiveStatusSnapshot
 import com.sza.fastmediasorter.domain.usecase.exchange.ResolveStandardSettingsSealUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.SaveStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.intake.DispatchIntakeTextUseCase
@@ -180,7 +180,14 @@ class MyDevicesViewModelTest {
         coEvery {
             accounts.register(SERVER, LOGIN, SECRET, INVITATION, null, STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.Enrolled(
-            DeviceExchangeWelcome(LOGIN, null, null, COMMAND_FEATURES, DeviceExchangeAccountEntry.ACCOUNT_KIND_MEMBER)
+            DeviceExchangeWelcome(
+                LOGIN,
+                null,
+                null,
+                COMMAND_FEATURES,
+                serverVersion = null,
+                accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_MEMBER,
+            )
         )
         val model = createModel()
         val request = ExchangeSignInRequest(
@@ -208,7 +215,14 @@ class MyDevicesViewModelTest {
         coEvery {
             accounts.signIn(SERVER, LOGIN, SECRET, false, STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.Enrolled(
-            DeviceExchangeWelcome(LOGIN, null, null, COMMAND_FEATURES, DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST)
+            DeviceExchangeWelcome(
+                LOGIN,
+                null,
+                null,
+                COMMAND_FEATURES,
+                serverVersion = null,
+                accountKind = DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST,
+            )
         )
         val model = createModel()
         val request = ExchangeSignInRequest(SERVER, LOGIN, SECRET, pairingCode = false, stringPin = STRING_PIN)

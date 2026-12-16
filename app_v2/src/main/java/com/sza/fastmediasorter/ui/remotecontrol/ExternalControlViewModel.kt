@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -269,7 +270,12 @@ internal class ExternalControlViewModel @Inject constructor(
 
     private suspend fun revokeInvalidGrant(deviceId: String, transport: RemoteTransport) {
         try {
-            writes.withLock { manage.revoke(deviceId, transport) }
+            writes.withLock {
+                // The picker's own write re-emits the state before the grants flow catches up,
+                // so a grant an earlier pass removed can be judged twice.
+                val key = RemoteControllerKey(deviceId, transport)
+                if (manage.grants.first().any { it.key == key }) manage.revoke(deviceId, transport)
+            }
         } catch (error: IOException) {
             Timber.w(error, "Could not remove an invalid External control grant")
         }

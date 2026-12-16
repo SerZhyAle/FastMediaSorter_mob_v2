@@ -1,14 +1,16 @@
 package com.sza.fastmediasorter.ui.tourist.helpers
 
 import android.app.Activity
-import android.text.format.DateFormat
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.UnitSystemEntryPoint
 import com.sza.fastmediasorter.databinding.DialogTouristSpotLabelBinding
-import java.util.Date
+import com.sza.fastmediasorter.domain.model.Quantity
+import com.sza.fastmediasorter.util.showBoundToHost
+import dagger.hilt.android.EntryPointAccessors
 
 /**
  * FMSAND-5665: the spot-name dialog and the delete confirmation. Both only collect the user's answer;
@@ -17,6 +19,12 @@ import java.util.Date
 class TouristSpotDialogsManager(private val activity: Activity) {
 
     private var openDialog: AlertDialog? = null
+
+    // S2795: built by hand rather than by Hilt, so it reaches the format seam the way the project's
+    // other out-of-graph surfaces do. The system itself is read per call.
+    private val unitSeam: UnitSystemEntryPoint by lazy {
+        EntryPointAccessors.fromApplication(activity.applicationContext, UnitSystemEntryPoint::class.java)
+    }
 
     /** The presets are Car, Camp, Trailhead and the current time - a name that needs no typing. */
     fun showLabel(currentLabel: String, onConfirm: (String) -> Unit) {
@@ -57,8 +65,9 @@ class TouristSpotDialogsManager(private val activity: Activity) {
         show(dialog)
     }
 
-    /** A time label in the user's own clock format, e.g. "14:05" or "2:05 PM". */
-    fun timeLabel(): String = DateFormat.getTimeFormat(activity).format(Date())
+    /** A time label in the clock of the app's unit system, e.g. "14:05" or "2:05 PM". */
+    fun timeLabel(): String = unitSeam.quantityFormatter()
+        .format(Quantity.Instant(System.currentTimeMillis()), unitSeam.unitSystemProvider().value)
 
     fun dismiss() {
         openDialog?.dismiss()
@@ -75,7 +84,7 @@ class TouristSpotDialogsManager(private val activity: Activity) {
     private fun show(dialog: AlertDialog) {
         openDialog?.dismiss()
         openDialog = dialog
-        dialog.show()
+        dialog.showBoundToHost(activity)
     }
 
     private companion object {

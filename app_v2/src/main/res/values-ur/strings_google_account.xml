@@ -23,6 +23,7 @@
     <string name="s0234_error_dialog_title">Google Drive سائن ان ناکام ہو گیا۔</string>
     <string name="s0234_card_state_error_play_services_outdated_summary">اس ڈیوائس پر Google Play سروسز پرانی ہیں، لہذا Google Drive میں سائن ان کرنا مکمل نہیں ہو سکتا۔ جاری رکھنے کے لیے Play Store سے Play سروسز کو اپ ڈیٹ کریں۔</string>
     <string name="s0234_card_state_error_play_services_outdated_cta">پلے سروسز کو اپ ڈیٹ کریں۔</string>
+    <string name="s5596_google_sign_in_unavailable_summary">اس آلے پر Google سائن ان دستیاب نہیں، کیونکہ Google Play Services انسٹال نہیں ہیں۔</string>
     <string name="s0234_card_state_error_network_summary">سائن ان Google تک نہیں پہنچ سکا۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
     <string name="s0234_card_state_error_network_cta">دوبارہ کوشش کریں۔</string>
     <string name="s0234_card_state_error_user_cancelled_summary">سائن ان منسوخ کر دیا گیا۔ جب بھی آپ دوبارہ کوشش کرنا چاہیں سائن ان پر ٹیپ کریں۔</string>

@@ -77,7 +77,6 @@ class WearExchangeControlStreams internal constructor(
 
     /** Clears any recorded failure for [identity] and forces its control loop to start again. */
     fun restart(identity: String) {
-        Timber.d("FMSAND-5566: control stream restart queued")
         mutableFailures.update { it - identity }
         restarts.update { current ->
             current + (identity to (current[identity] ?: INITIAL_RESTART_TOKEN) + RESTART_TOKEN_STEP)
@@ -196,7 +195,6 @@ class WearExchangeControlStreams internal constructor(
         try {
             // Server enforces FirstFrameTimeout after welcome and counts a device online from the first envelope.
             if (sendQuietly(session, KEEPALIVE)) {
-                Timber.d("FMSAND-5563: watch control stream sent initial keepalive")
                 val stream =
                     WearExchangeLiveStream(identity, generation, session.welcome.publicEndpoint, session.welcome)
                 mutableLive.update { it + (identity to stream) }

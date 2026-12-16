@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.BackupAutoSortRule
 import com.sza.fastmediasorter.domain.model.BackupExchangeAccount
 import com.sza.fastmediasorter.domain.model.BackupHostPort
 import com.sza.fastmediasorter.domain.model.BackupLauncherRecent
@@ -725,31 +726,4 @@ data class BackupCookie(
     val secure: Boolean = false,
     val httpOnly: Boolean = false,
     val expiresAtEpochMillis: Long? = null
-)
-
-/** FMSAND-5615: serializable folder auto-sorting rule referencing resources by path+type and exchange id. */
-data class BackupAutoSortRule(
-    val name: String = "",
-    val sourceResourcePath: String = "",
-    val sourceResourceType: String = "LOCAL",
-    val sourceExchangeAccount: String? = null,
-    val sourceExchangeResourceId: String? = null,
-    val priorityOrder: Int = 0,
-    val isEnabled: Boolean = true,
-    val mediaTypesMask: Int = 0,
-    val namePattern: String? = null,
-    val nameMatchMode: String = "CONTAINS",
-    val minSizeBytes: Long? = null,
-    val maxSizeBytes: Long? = null,
-    val minAgeDays: Int? = null,
-    val maxAgeDays: Int? = null,
-    val action: String = "MOVE",
-    val targetResourcePath: String = "",
-    val targetResourceType: String = "LOCAL",
-    val targetExchangeAccount: String? = null,
-    val targetExchangeResourceId: String? = null,
-    val targetSubfolder: String? = null,
-    val subfolderMode: String = "NONE",
-    val createdAt: Long = 0L,
-    val updatedAt: Long = 0L
 )

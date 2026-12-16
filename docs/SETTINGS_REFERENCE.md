@@ -35,6 +35,10 @@ _Generated from the app. Do not edit by hand._
 | Allow | Allows the current request. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
+| Not now | Dismisses the offer for the newly seen device. |
+| Yes | Allows the newly seen device to control this one. |
+| Not now | Hides the offer to turn external control on; it is not offered again. |
+| Yes | Turns external control on for your current devices after an earlier refusal. |
 | Open exchange settings | Opens exchange settings or opens sign-in again, depending on what the connection needs. |
 | How-To Guides | Opens step-by-step how-to guides for the app's main features. |
 | Import Favorites | Imports a previously exported favorites list from a file. Available when Favorites is enabled. |
@@ -59,12 +63,15 @@ _Generated from the app. Do not edit by hand._
 | About folders through the exchange server | Opens the portal page about sharing a folder on this phone and opening it on another of your devices from any network. |
 | My devices | Opens My devices, where you add, move, share and remove your exchange servers. |
 | New access link | Issues a new access link: every code shared before stops opening this server through the exchange server. |
+| For other apps | Shows or hides the address and sign-in details other apps use to reach the exchange server. |
 | About access from outside the home network | Opens the portal page about reaching your shared folders from outside the home network, step by step. |
 | Add folder | Picks a folder through the system picker and adds it to the folders the server shares. |
 | Code for older app versions | Shows the pairing code without the exchange server part, for a Fast Media Sorter & Organizer too old to read the new code; it connects on the local network only. |
 | New password | Replaces the server login password with a new random one; clients need the new password afterwards. |
+| For other apps | Shows or hides the port, sign-in method and password used by other apps to reach this phone. |
 | About the phone as a server | Opens the portal page about the phone as a server: how long it keeps running, launcher mode and mobile data. |
 | Show pairing code | Shows a pairing code with the address, login and host key fingerprint for another Fast Media Sorter & Organizer to scan. |
+| Show password | Shows or hides the server password on the screen. |
 | Share Debug Logs | Shares the current debug log via the system share sheet. |
 | Show Log | Opens the full app log for review within the app. |
 | Current Session Log | Opens the log for the current app session only. |
@@ -90,7 +97,7 @@ _Generated from the app. Do not edit by hand._
 | File browser interface | Settings that control the layout and behavior of the file browser. |
 | General interface settings | Settings that control the overall look and interaction style of the app. |
 | Resource list interface | Settings that control which optional panels and menus appear in the resource list. |
-| Remote resources (SMB/(S)FTP/Cloud) | Settings for connecting to remote file sources: SMB network shares, FTP/SFTP servers, and cloud storage. |
+| Remote resources | Settings for connecting to remote file sources: SMB network shares, FTP/SFTP servers, and cloud storage. |
 | Access from anywhere | Groups the ways a phone share is reached from outside the home network: through Google Drive and through an exchange server. |
 | Share from phone | Groups the embedded SFTP server: share folders picked on this phone with other devices on the network. |
 | Statistics and debug logs | Usage statistics kept on the device, and sharing or saving the debug logs. |
@@ -395,6 +402,7 @@ _Settings -> General -> System launcher settings_
 | App to launch | The app this direction launches. Shown only while the direction is set to launch an app; the reset control beside it clears the choice without changing the action. |
 | All apps: swipe up | Chooses what this swipe does on the All apps panel. The list is deliberately short: back to the desktop, expand all apps, launch a chosen app, lock the screen, or unused. Screen lock is offered only in builds that can perform it. This direction runs only after the list is scrolled to its end; by default it expands the full app list instead of the alphabetical sections. |
 | App to launch | The app this direction launches. Shown only while the direction is set to launch an app; the reset control beside it clears the choice without changing the action. |
+| Tile caption size | Sets the text size of shortcut captions on the launcher desktop (Normal, Large, or Extra large). |
 | Grid density | Sets how many icons the launcher desktop grid fits per row and column; large cells (sparse grid) by default. |
 | Double tap to lock the screen | Lets a double tap on empty desktop space lock the screen; where the device lock is out of reach the launcher blacks the screen out instead. On by default. |
 | Swipe down | Chooses a launcher swipe action from the same available actions as edge gestures. Selecting Open app or Open URL then asks for its target. By default, it opens the notification shade when the system action is available. The list also carries the launcher's own routes - All apps, and the next and previous desktop screen. |
@@ -408,6 +416,7 @@ _Settings -> General -> System launcher settings_
 | Notifications from other apps on the top bar | Shows one icon per other app that has pending notifications in the launcher top bar, with how many it has. Their title, text and attachments are never read. On by default and inert until the system grants notification access. |
 | Keep screen on while charging | Keeps the desktop lit for as long as a charger is connected, wired or wireless, even when Prevent sleep is off. While it is on, the screen timeout when on charge is not used. Off by default; when the charger is unplugged the usual screen settings apply again. |
 | Lock desktop | Blocks long-press entry into desktop edit mode; the Start-menu entry stays reachable. |
+| Offer to place incoming links on desktop | Adds the launcher desktop place target to the Android share sheet for incoming links. Off by default, so sharing a link skips the target submenu and downloads media files immediately. |
 | Change home screen | Opens Android's default-launcher chooser to switch the system home screen. Hidden on Googlebook and XR, where the system does not let another app become the home screen. |
 | Hide system status bar | Replaces the system status bar with the launcher's own clock/status area; off keeps the Android status bar. |
 | Screen timeout | Turns the screen off after a chosen period of inactivity on the launcher desktop - locking the device where a system lock is reachable, or showing a black screen where it is not. On by default after 30 seconds; presets of 5 to 300 seconds, a custom number of seconds, or never (off). Car head unit and photo-frame profiles start with never. |
@@ -415,6 +424,8 @@ _Settings -> General -> System launcher settings_
 | Show pinned apps | Shows pinned apps on the launcher desktop. |
 | Show recent apps | Shows recently used apps on the launcher desktop. |
 | Show status tray | Master switch for the launcher's tray block; the switches below it decide which indicators the block contains. |
+| One-line tile captions | Limits desktop shortcut captions to a single line with an ellipsis instead of wrapping onto two lines. |
+| Prominent focus frame | Draws a thicker high-contrast frame around the focused desktop tile and taskbar control for remote or D-pad navigation. |
 | Taskbar position (portrait) | Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop in portrait orientation; on the left or right it becomes a column. |
 | Taskbar position (landscape) | Puts the taskbar with the Start button along the bottom, top, left or right edge of the desktop in landscape orientation (right edge by default); on the left or right it becomes a column. |
 | Taskbar rows | Sets how many rows tall the Start panel is drawn: a taller panel holds more recent apps and stacks the tray indicators one above another. |

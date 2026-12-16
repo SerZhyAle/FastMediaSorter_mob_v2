@@ -73,10 +73,10 @@
         android:src="@drawable/ic_arrow_downward"
         app:tint="?attr/colorOnSurfaceVariant" />
 
-    <com.google.android.material.materialswitch.MaterialSwitch
+    <!-- Title left empty: the tile label beside the arrows names the row; the adapter sets the content description. -->
+    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
         android:id="@+id/switchTileVisible"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/margin_small"
-        android:focusable="true" />
+        android:layout_marginStart="@dimen/margin_small" />
 </LinearLayout>

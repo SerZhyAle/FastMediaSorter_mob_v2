@@ -25,6 +25,8 @@ steps:
       Switch [Streams](term:streams-screen) to [grid view](term:grid-view) and video channels start filling in with a real picture: a frame captured from the live feed itself, refreshed while you browse. Fast Media Sorter & Organizer keeps that frame on the phone, so the next time you open Streams the channel already shows it instead of a blank tile while a fresh one is captured in the background.
 
       Every tile in the grid fills in at once when the screen opens, rather than one picture trickling in after another while you wait.
+
+      Broadcast channels get a live preview too, over the same protected route the player uses. A broadcast with nothing to show just keeps a calm placeholder, with no failed mark.
     image_bookmark:
       shot_id: streams.channel-grid
       device_profile: phone
@@ -158,6 +160,6 @@ next_recipes:
     description: Install, update and delete the channel preview atlas, station logos and other downloadable extras by hand.
 ---
 
-<sub class="doc-stamp">26.12.05 07:46</sub>
+<sub class="doc-stamp">26.12.16 15:21</sub>
 
 Every [channel](term:channel) in [Streams](term:streams-screen) always shows something - a live frame, a downloaded logo, a small favicon, a flag, or a plain icon - and a small dot and badge next to it tell you whether it is worth a tap. This page explains what each picture and badge means and where the channel picture packs come from.

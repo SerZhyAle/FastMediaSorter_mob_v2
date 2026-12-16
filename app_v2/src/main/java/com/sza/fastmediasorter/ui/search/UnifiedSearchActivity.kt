@@ -5,8 +5,6 @@ import android.content.Intent
 import androidx.activity.viewModels
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityUnifiedSearchBinding
-import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
-import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.search.helpers.UnifiedSearchFileActionsManager
 import com.sza.fastmediasorter.ui.search.helpers.UnifiedSearchScreenManager
@@ -17,12 +15,6 @@ import javax.inject.Inject
 /** Thin host for cross-source unified search; all UI logic lives in [UnifiedSearchScreenManager]. */
 @AndroidEntryPoint
 class UnifiedSearchActivity : BaseActivity<ActivityUnifiedSearchBinding>() {
-
-    @Inject
-    lateinit var fileOperationUseCase: FileOperationUseCase
-
-    @Inject
-    lateinit var getDestinationsUseCase: GetDestinationsUseCase
 
     @Inject
     lateinit var sendToMenuManager: SendToMenuManager
@@ -39,8 +31,8 @@ class UnifiedSearchActivity : BaseActivity<ActivityUnifiedSearchBinding>() {
         val actionsManager = UnifiedSearchFileActionsManager(
             activity = this,
             viewModel = viewModel,
-            fileOperationUseCase = fileOperationUseCase,
-            getDestinationsUseCase = getDestinationsUseCase,
+            fileOperationUseCase = viewModel.fileOperationUseCase,
+            getDestinationsUseCase = viewModel.getDestinationsUseCase,
             sendToMenuManager = sendToMenuManager,
         )
         screenManager = UnifiedSearchScreenManager(

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.tourist
 
+import com.sza.fastmediasorter.domain.model.tourist.SaveSpotResult
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpot
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpotsSnapshot
 import com.sza.fastmediasorter.domain.model.tourist.SpotAltitudeReference
@@ -11,20 +12,6 @@ import com.sza.fastmediasorter.domain.repository.TouristSavedSpotsRepository
 import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
 import java.util.UUID
 import javax.inject.Inject
-
-/** FMSAND-5665: why a save did or did not happen; the screen turns each into its own message. */
-sealed interface SaveSpotResult {
-
-    data class Saved(val spot: SavedSpot) : SaveSpotResult
-
-    /** No position yet, or one too coarse to walk back to. */
-    data object NoFix : SaveSpotResult
-
-    /** Only approximate location is granted; a spot saved from it could be hundreds of metres off. */
-    data object ApproximateOnly : SaveSpotResult
-
-    data object Full : SaveSpotResult
-}
 
 /**
  * FMSAND-5665: saves the current position as a spot and makes it the arrow's target.

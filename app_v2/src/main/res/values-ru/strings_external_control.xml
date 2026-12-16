@@ -196,7 +196,7 @@
     <string name="external_control_g_terminal">Терминал</string>
     <string name="external_control_more">Ещё</string>
     <string name="external_control_not_allowed_there">Не разрешено на том устройстве: %1$d</string>
-    <string name="external_control_verb_media_previous">Назад</string>
+    <string name="external_control_verb_media_previous">Предыдущий</string>
     <string name="external_control_verb_media_pause">Пауза</string>
     <string name="external_control_verb_media_next">Дальше</string>
     <string name="external_control_verb_media_stop">Стоп</string>
@@ -226,7 +226,7 @@
     <string name="external_control_verb_schedule_history">История</string>
     <string name="external_control_verb_schedule_add">Добавить</string>
     <string name="external_control_verb_schedule_run">Запустить</string>
-    <string name="external_control_verb_schedule_remove">Удалить</string>
+    <string name="external_control_verb_schedule_remove">Убрать</string>
     <string name="external_control_verb_device_exec">Выполнить команду</string>
     <string name="external_control_field_title">Заголовок</string>
     <string name="external_control_field_text">Текст</string>

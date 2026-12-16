@@ -343,7 +343,6 @@ class ExchangeReceiverControlStreams internal constructor(
                 if (!sendQuietly(session, KEEPALIVE)) {
                     Outcome.SHORT_WELCOMED
                 } else {
-                    Timber.d("FMSAND-5563: receiver control stream sent initial keepalive")
                     keepalive = launch { keepalive(session, pacer) }
                     offlineWatch = launchInternetLossWatch(this, entry, session)
                     sessionGates[entry.identity] = gate

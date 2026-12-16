@@ -79,6 +79,7 @@
                     android:layout_height="wrap_content"
                     android:focusable="true"
                     android:nextFocusDown="@id/btnSaveHikeFile"
+                    android:nextFocusRight="@id/btnSaveHikeFile"
                     android:text="@string/tourist_hike_share"
                     app:icon="@drawable/ic_share">
 
@@ -94,6 +95,7 @@
                     android:focusable="true"
                     android:nextFocusUp="@id/btnShareHike"
                     android:nextFocusDown="@id/btnRenameHike"
+                    android:nextFocusLeft="@id/btnShareHike"
                     android:text="@string/tourist_hike_save_file" />
 
                 <com.google.android.material.button.MaterialButton
@@ -105,6 +107,7 @@
                     android:focusable="true"
                     android:nextFocusUp="@id/btnSaveHikeFile"
                     android:nextFocusDown="@id/btnDeleteHike"
+                    android:nextFocusRight="@id/btnDeleteHike"
                     android:text="@string/tourist_hike_rename" />
 
                 <com.google.android.material.button.MaterialButton
@@ -115,6 +118,7 @@
                     android:layout_marginTop="@dimen/margin_small"
                     android:focusable="true"
                     android:nextFocusUp="@id/btnRenameHike"
+                    android:nextFocusLeft="@id/btnRenameHike"
                     android:text="@string/tourist_hike_delete"
                     app:icon="@drawable/ic_delete" />
             </LinearLayout>

@@ -479,7 +479,7 @@ class ApplyBackupPayloadUseCase @Inject constructor(
                     toInsert.add(BackupMapper.toAutoSortRuleEntity(mapped))
                 }
             }.onFailure { throwable ->
-                if (throwable is Exception) throwable.rethrowIfCancellation()
+                throwable.rethrowIfCancellation()
                 Timber.w(throwable, "ApplyBackup: skip auto-sort rule %s", backupRule.name)
             }
         }

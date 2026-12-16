@@ -11,8 +11,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogTouristTripResetBinding
 import com.sza.fastmediasorter.domain.model.tourist.TouristHike
 import com.sza.fastmediasorter.ui.tourist.TouristInfoViewModel.TripResetEvent
-import java.text.DateFormat
-import java.util.Date
+import com.sza.fastmediasorter.util.showBoundToHost
 
 /**
  * FMSAND-5666: the confirmation before a non-empty trip is reset. It only collects the answer; saving
@@ -64,7 +63,7 @@ class TouristTripResetDialogManager(
         dialog.setOnShowListener { binding.btnTripResetSave.requestFocus() }
         openDialog?.dismiss()
         openDialog = dialog
-        dialog.show()
+        dialog.showBoundToHost(activity)
     }
 
     fun dismiss() {
@@ -81,7 +80,7 @@ class TouristTripResetDialogManager(
     )
 
     private fun defaultTitle(atMillis: Long): String {
-        val date = DateFormat.getDateInstance(DateFormat.SHORT).format(Date(atMillis))
+        val date = valueFormatter.calendarDate(atMillis)
         return activity.getString(R.string.tourist_hike_default_title, date)
     }
 }

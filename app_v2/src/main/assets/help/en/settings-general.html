@@ -9,7 +9,6 @@
 <link rel="stylesheet" href="../help.css">
 </head>
 <body class="help">
-<div class="doc-stamp">26.12.16 12:42</div>
 <main class="container">
 <nav class="help-crumbs" aria-label="Help index">
 <a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>Settings: General</span>
@@ -126,7 +125,7 @@
 <p>Pick an action such as open in player, send to, info, favorite, copy, move, rename, extract archive or delete, or no action at all. Actions that change files work only in folders you can write to.</p>
 </div>
 </details>
-<h3>Remote resources (SMB/(S)FTP/Cloud)</h3>
+<h3>Remote resources</h3>
 <details class="el" id="smb">
 <summary><span class="mk">16</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,4H4C2.9,4 2,4.9 2,6L2,18C2,19.1 2.9,20 4,20H20C21.1,20 22,19.1 22,18V8C22,6.9 21.1,6 20,6H12L10,4ZM7,16a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM11.5,12a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM16,16a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM10.993,15.232L12.503,13.889L11.507,12.768L9.997,14.111ZM14.497,13.889L16.007,15.232L17.003,14.111L15.493,12.768Z" fill="currentColor" fill-rule="evenodd"/></svg>Local network (SMB)</span><span class="one">Turns on connecting to shared folders on your local network.</span></span></summary>
 <div class="full">
@@ -209,7 +208,8 @@
 <details class="el" id="file-ticket">
 <summary><span class="mk">28</span><span><span class="name">File a ticket</span><span class="one">Sends yourself a task that reaches your computer.</span></span></summary>
 <div class="full">
-<p>Write what needs doing, add a voice note, files or the app logs, and press Send. The ticket goes to your own Google Drive, where a program on your computer picks it up; if you added a network folder of that computer, you can send it there instead. The form names the Google account it uses, and the list below it shows what happened to each ticket. To tell someone else about a problem, use Send feedback.</p>
+<p>Write what needs doing, add a voice note, files or the app logs, pick where it goes under Deliver to, and press Send. The choices are your own Google Drive, where a program on your computer picks it up; a network folder of that computer; or My computer (Share Manager), straight through your exchange server, with the computer's name and state beside it. The form remembers your choice, puts the keyboard away when you send, and also opens from the Programs menu and My devices. It names the Google account it uses.</p>
+<p>The list below shows what happened to each ticket and updates by itself; a ticket stays with the account that sent it. Waiting to be sorted on the computer means it arrived and is in the queue there. If the server no longer keeps a note, Resend sends it again, and sending the same note twice warns you first. To tell someone else about a problem, use Send feedback.</p>
 </div>
 </details>
 <details class="el" id="reset-settings">
@@ -310,14 +310,17 @@
 <details class="el" id="external-control">
 <summary><span class="mk">43</span><span><span class="name">External control</span><span class="one">A separate screen where you decide what your other devices may do with this one, and where you control them.</span></span></summary>
 <div class="full">
-<p>It opens from this tab, under Access from anywhere, with Open External control. The switch next to that button is the same one the screen has. The screen first decides who may control this device and what each of them may do. Below that it lists your other devices that accept commands and sends them.</p>
+<p>It opens from this tab, under Access from anywhere, with Open External control - and also from the launcher Start menu, from My devices and from Settings search. The switch next to that button is the same one the screen has.</p>
+<p>The screen has two views. Control others lists your other devices that accept commands, and sends them. Who controls this one decides who may control this device and what each of them may do. Sections fold, their headings keep a short summary, and two toolbar buttons fold or open them all.</p>
+<p>After a first sign-in to an exchange server the app may ask whether your other devices on that account may look after this one (Yes or Not now), and it asks again when a new device joins. Commands that lack a permission here are left out. An automation tool on this phone can open this screen; opening it changes nothing.</p>
 <p>Use the ? button or F1 on that screen to read about the part you are on.</p>
 </div>
 </details>
 <details class="el" id="external-control-this-device">
 <summary><span class="mk">44</span><span><span class="name">This device</span><span class="one">Turns command listening on or off and shows whether commands can arrive now.</span></span></summary>
 <div class="full">
-<p>Listen to commands from my other devices stays off until you turn it on. The line under it says how things stand: off, no connected exchange server carries commands, sign in to the account again, the server cannot be reached, or ready.</p>
+<p>Listen to commands from my other devices stays off until you turn it on. The line under it says how things stand: off, neither an exchange server nor Google Drive is connected for commands, sign in to the account again, nothing can be reached right now, or ready.</p>
+<p>The phone answers while the app is open, playing or sharing; switch to another app and your other devices see it go offline. To receive commands through Google Drive, also turn on Files via Google Drive in Settings, under Pending device transfers.</p>
 <p>When there is something you can do about it, a button under the line leads there: Open exchange settings or Sign in again.</p>
 <dl class="facts">
 <dt>Undo</dt><dd>Turn the switch off, and commands from other devices are no longer accepted.</dd>
@@ -337,6 +340,7 @@
 <p>With listening on, the section shows a command access table. Pick All devices at the top of Set up for to view or change every listed device together, or pick one device with its current summary (no access, safe only, everything allowed, or set by hand).</p>
 <p>Use the buttons above the table (Deny everything, Safe only, Ask about everything, Allow everything, or Same for all devices) for whole-table changes, and Put it back to undo the last bulk, group, or All devices change.</p>
 <p>Each row is one command (with the four basic status commands sharing one row) and three columns: Never, Ask, Always. Rows are grouped by kind, and each group header sets its whole group. Commands marked Asks on this device every time never offer Always. Raising any command outside Safe commands to Always asks once to confirm first. If a change cannot be saved, the screen says so and restores the earlier levels.</p>
+<p>Devices that reach you through your Google account are listed as well, each labelled Exchange server or via GD, and each of those two ways keeps its own grants. A device that only controls others shows Last seen while it is offline.</p>
 <dl class="facts">
 <dt>Undo</dt><dd>Use Put it back right after a bulk or All devices change, or choose Never / Deny everything.</dd>
 </dl>
@@ -345,7 +349,7 @@
 <details class="el" id="external-control-commands">
 <summary><span class="mk">47</span><span><span class="name">Commands this program accepts</span><span class="one">Every command this app can be asked to run.</span></span></summary>
 <div class="full">
-<p>A read-only list, folded when the screen opens. Each line says what a command does and its kind. Some are marked Asks on this device every time: they wait for your answer even when their kind is set to Always allow.</p>
+<p>A read-only list, folded when the screen opens. Each line says in plain words what a command does, such as showing shared folders or running a scheduled task, and its kind. Some are marked Asks on this device every time: they wait for your answer even when their kind is set to Always allow.</p>
 </div>
 </details>
 <details class="el" id="external-control-log">
@@ -357,14 +361,15 @@
 <details class="el" id="external-control-targets">
 <summary><span class="mk">49</span><span><span class="name">Devices you can control</span><span class="one">Your other devices that you can send commands to.</span></span></summary>
 <div class="full">
-<p>Lists the devices of your account whose program takes commands: the program, the device name, whether it is online and that it is reached through the exchange server. Choose one to see what it can be asked. A device whose key is missing or has changed shows why and cannot be chosen.</p>
+<p>A picker of the devices of your account whose program takes commands: the program, the device name, whether it is online and how it is reached - Exchange server or via GD. Online devices come first, so the order stays put. Under the picker, a line fills in by itself with what the chosen device reports: battery and charging, screen on, off or locked, volume, keep awake, and the exchange server it is connected to, by name. A device whose key is missing or has changed shows why and cannot be chosen.</p>
 <p>A device runs your command only after its own External control screen has listening turned on and allows this phone and that kind of command. So do that on the other device first.</p>
 </div>
 </details>
 <details class="el" id="external-control-target-commands">
 <summary><span class="mk">50</span><span><span class="name">Commands</span><span class="one">What the chosen device can be asked to do.</span></span></summary>
 <div class="full">
-<p>The list comes from that device, so a new command of its program shows up without updating this app. Fill in the fields a command has and choose Send. A command that changes data or sends it off that device asks you to confirm first. The line under the command waits for the answer and then shows the result, or why the command did not run and what to do. If that device asks for a confirmation, confirm it there - without an answer in time the command is not run.</p>
+<p>One press per command, grouped by what you want: Sound, Screen, Power, Find and notify, Broadcasts, Shared folders, Schedule, Terminal. Volume and brightness are sliders, and media has its own buttons. A command that needs input opens a small form right there, with the optional fields behind More, and lists such as shared folders or broadcasts have buttons on each row. The list comes from that device, so a new command of its program shows up without updating this app; what it does not allow is gathered under Not allowed on that device.</p>
+<p>A command that changes data or sends it off that device asks you to confirm first, naming the action and the device - and for a shared folder, the folder. Windows commands appear in your app's language, and if a computer does not answer after a restart, the screen suggests signing in to Windows on it. The answer shows under the group; a request to share a folder can say that it is waiting for a confirmation there, is already waiting, is already shared, or that too many requests are waiting. If that device asks for a confirmation, confirm it there - without an answer in time the command is not run.</p>
 </div>
 </details>
 <details class="el" id="external-control-sent">

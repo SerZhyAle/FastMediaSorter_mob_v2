@@ -89,6 +89,9 @@ class TouristTileValueFormatter(
         return quantityFormatter.format(Quantity.Instant(millis), system)
     }
 
+    /** Field order and separators are the seam's decision too, the same as [clockTime]. */
+    fun calendarDate(epochMillis: Long): String = quantityFormatter.format(Quantity.Date(epochMillis), system)
+
     /** The speed detail line takes its two units as arguments - see strategic ADR-3. */
     fun speedDetail(maxSpeedKmh: Float, tripMetres: Double): String {
         val trip = tripReading(tripMetres)

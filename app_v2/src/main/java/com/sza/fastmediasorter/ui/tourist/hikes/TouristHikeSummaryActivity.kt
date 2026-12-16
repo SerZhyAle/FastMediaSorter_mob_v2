@@ -100,7 +100,6 @@ class TouristHikeSummaryActivity : BaseActivity<ActivityTouristHikeSummaryBindin
     }
 
     private fun saveToFile(hike: TouristHike) {
-        Timber.d("FMSAND-5666: hike summary export id=${hike.id}")
         // A fixed label: the walk title is free text, and the file namer does not clean path characters.
         textExportManager.export(renderer.toText(hike), EXPORT_LABEL, R.string.tourist_hike_export_failed)
     }

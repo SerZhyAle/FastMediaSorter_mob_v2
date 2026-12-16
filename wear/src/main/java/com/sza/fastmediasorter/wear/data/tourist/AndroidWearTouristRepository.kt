@@ -202,7 +202,6 @@ class AndroidWearTouristRepository @Inject constructor(
 
     // Runs after the trip is persisted, so a failed hiking write can never cost the trip its last state.
     private suspend fun refreshHikingOnExit(state: WearTouristState) {
-        Timber.d("FMSAND-5669: Tourist closed - storing the hiking fix and redrawing the readings")
         try {
             WearHikingFix.from(state, System.currentTimeMillis())?.let { hikingTracker.recordFix(it) }
             hikingTracker.mergePressureSamples(tripTracker.snapshot.value.pressureSamples)

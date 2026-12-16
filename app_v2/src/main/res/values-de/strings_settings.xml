@@ -276,9 +276,9 @@
     <string name="setting_mic_recording_destination_default_recordings">Standard: Ordner Aufnahmen (Musik unter Android 11 und älter)</string>
     <string name="setting_screen_recording_destination_default_movies">Standard: Ordner Filme</string>
     <string name="drive_channel_enabled_title">Dateien über Google Drive</string>
-    <string name="drive_channel_enabled_subtitle">Dateien zwischen deinen eigenen Geräten über dein Google Drive senden und empfangen und deine Übertragungen auf ihnen ankündigen, ohne den Austauschserver</string>
+    <string name="drive_channel_enabled_subtitle">Dateien senden und empfangen, Übertragungen ankündigen und deine eigenen Geräte über dein Google Drive steuern, ohne den Austauschserver</string>
     <string name="drive_channel_background_title">Im Hintergrund über Google Drive prüfen</string>
-    <string name="drive_channel_background_subtitle">Alle 15 Minuten, damit deine anderen Geräte die freigegebenen Ordner dieses Telefons öffnen können, während die App geschlossen ist</string>
+    <string name="drive_channel_background_subtitle">Alle 15 Minuten, damit deine anderen Geräte die freigegebenen Ordner dieses Telefons öffnen oder Befehle senden können, während die App geschlossen ist</string>
     <string name="drive_channel_row_from">Von %1$s</string>
     <string name="drive_channel_row_for_device">Für %1$s</string>
     <string name="drive_channel_row_for_any">Für jedes meiner Geräte</string>

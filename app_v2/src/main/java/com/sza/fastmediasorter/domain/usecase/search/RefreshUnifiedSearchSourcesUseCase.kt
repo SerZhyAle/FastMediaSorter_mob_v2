@@ -26,12 +26,6 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
-/** Summary of an explicit online remote-source refresh triggered from Unified Search. */
-data class RefreshRemoteSourcesResult(
-    val refreshedCount: Int,
-    val failedSources: List<SkippedSearchSource>,
-)
-
 /**
  * Explicitly refreshes reachable, enabled, non-PIN remote/cloud sources with bounded concurrency
  * and stores fresh snapshots in [CachedFileListRepository] so follow-up unified searches reflect
@@ -45,6 +39,12 @@ class RefreshUnifiedSearchSourcesUseCase @Inject constructor(
     private val remoteSourceAvailabilityGate: RemoteSourceAvailabilityGate,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
+
+    /** Summary of an explicit online remote-source refresh triggered from Unified Search. */
+    data class RefreshRemoteSourcesResult(
+        val refreshedCount: Int,
+        val failedSources: List<SkippedSearchSource>,
+    )
 
     suspend operator fun invoke(
         onProgress: ((completed: Int, total: Int, currentName: String) -> Unit)? = null,

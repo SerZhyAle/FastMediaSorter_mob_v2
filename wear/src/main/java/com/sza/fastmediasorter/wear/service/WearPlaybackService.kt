@@ -383,7 +383,6 @@ class WearPlaybackService : MediaSessionService() {
         val file = if (handedTitle == null) playbackSetManager.currentSet.value?.current else null
         val networkSourceId = intent.getStringExtra(EXTRA_NETWORK_SOURCE_ID)
         val copy = trackManager?.onHandedOffItem(uri, networkSourceId, file)
-        Timber.d("FMSAND-4490: background took over, network copy held: ${copy != null}")
         val handed = backgroundSessionState.takeHandedBroadcast(uri)
         broadcastWalk?.cancel()
         broadcastRoute = handed?.route
@@ -524,7 +523,6 @@ class WearPlaybackService : MediaSessionService() {
             networkSourceIdOverride = trackManager?.networkSourceId,
             isDirectStream = currentStreamMediaKind != null || currentStreamChannelUrl != null
         )
-        Timber.d("FMSAND-5644: service publishPlaybackState hasStream=${streamUrl != null}")
         serviceScope.launch {
             publishPlaybackStateUseCase(payload)
             nowPlayingRepository.setNowPlaying(

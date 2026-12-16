@@ -75,7 +75,6 @@ class WearTouristHikeReceiver @Inject constructor(
             Timber.w("Watch hike without an id or a title - dropped")
             return
         }
-        Timber.d("FMSAND-5666: phone imported watch hike id=${hike.id}")
         runCatching { hikeRepository.importIfAbsent(hike) }
             .onFailure { e ->
                 e.rethrowIfCancellation()

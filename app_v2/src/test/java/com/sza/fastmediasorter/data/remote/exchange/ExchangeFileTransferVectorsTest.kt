@@ -71,9 +71,11 @@ class ExchangeFileTransferVectorsTest {
         )
         val senderKey = E2eBytes.fromHex(requireNotNull(senderPub))
         val expectedSender = requireNotNull(senderId)
-        val keys = ExchangeClipboardKeys(self, emptyList()) { from, key ->
-            from == expectedSender && key.contentEquals(senderKey)
-        }
+        val keys = ExchangeClipboardKeys(
+            self,
+            emptyList(),
+            trust = { from, key -> from == expectedSender && key.contentEquals(senderKey) },
+        )
         val sealedBytes = E2eBytes.fromB64url(requireNotNull(sealedB64))
         val opened = ExchangeFileTransferCodec.openBox(
             box = requireNotNull(box),

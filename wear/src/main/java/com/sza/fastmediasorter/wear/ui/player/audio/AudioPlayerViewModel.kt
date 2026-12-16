@@ -232,7 +232,6 @@ class AudioPlayerViewModel @Inject constructor(
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_READY -> {
-                    Timber.d("FMSAND-4490: player ready at ${networkTrack.copiedBytes} copied bytes")
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -732,7 +731,6 @@ class AudioPlayerViewModel @Inject constructor(
         currentCoroutineContext().ensureActive()
         opened.fold(
             onSuccess = { copy ->
-                Timber.d("FMSAND-4490: player started at ${copy.content.copiedBytes} copied bytes")
                 exoPlayer.setMediaItem(Uri.parse(copy.mediaUri).toPlayerItem(selected.file.toPlayerMetadata(), copy))
                 exoPlayer.prepare()
                 exoPlayer.playWhenReady = true
@@ -941,7 +939,6 @@ class AudioPlayerViewModel @Inject constructor(
         val streamUrl = networkSelection?.streamChannelUrl
         val activeSelection = networkSelection ?: selectedMediaManager.getSelectedFileById(fileId)
         val fileTarget = resolveNowPlayingFileTarget(state.mediaFile, activeSelection, NOW_PLAYING_AUDIO_MIME)
-        Timber.d("FMSAND-5644: audio publishPlaybackState hasStream=${streamUrl != null}")
         viewModelScope.launch {
             publishPlaybackStateUseCase(payload)
             if (title.isNotBlank()) {

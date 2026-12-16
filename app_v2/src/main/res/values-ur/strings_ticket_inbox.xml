@@ -3,7 +3,7 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">ٹکٹ جمع کریں</string>
-    <string name="ticket_inbox_row_subtitle">خود کو وائس نوٹ، اسکرین شاٹس اور لاگز کے ساتھ ایک کام بھیجیں - یہ آپ کے Google Drive کے ذریعے آپ کے کمپیوٹر تک پہنچتا ہے</string>
+    <string name="ticket_inbox_row_subtitle">خود کو وائس نوٹ، اسکرین شاٹس اور لاگز کے ساتھ ایک کام بھیجیں - یہ آپ کے اکاؤنٹ، شیئر کیے گئے فولڈر یا Google Drive کے ذریعے آپ کے کمپیوٹر تک پہنچتا ہے</string>
     <string name="ticket_inbox_text_hint">کیا کرنا ہے</string>
     <string name="ticket_inbox_project_label">پروجیکٹ</string>
     <string name="ticket_inbox_project_none">کوئی پروجیکٹ نہیں - اسے PC پر ترتیب دیں</string>
@@ -21,7 +21,7 @@
     <string name="ticket_inbox_state_queued">قطار میں - نیٹ ورک بحال ہوتے ہی بھیج دیا جائے گا</string>
     <string name="ticket_inbox_state_waiting">Drive پر بھیجنے کا انتظار: %1$s</string>
     <string name="ticket_inbox_state_sent">Drive پر - PC کا انتظار</string>
-    <string name="ticket_inbox_state_processed">پروسیس ہو گیا: %1$s</string>
+    <string name="ticket_inbox_state_processed">درج ہو گیا: %1$s</string>
     <string name="ticket_inbox_state_failed">PC نے مسترد کر دیا: %1$s</string>
     <string name="ticket_inbox_empty_draft">پہلے متن لکھیں یا کچھ منسلک کریں</string>
     <string name="ticket_inbox_queued_notice">ٹکٹ بھیجنے کے لیے قطار میں شامل</string>
@@ -45,7 +45,7 @@
     <string name="ticket_inbox_refusal_filing">اس بار اسے درج نہیں کیا جا سکا - بعد میں دوبارہ کوشش کریں</string>
     <string name="ticket_inbox_refusal_generic">اسے پڑھا نہیں جا سکا - دوبارہ بھیجیں</string>
     <string name="ticket_inbox_refusal_incomplete">تمام فائلیں وقت پر PC تک نہیں پہنچیں - \"دوبارہ بھیجیں\" پر ٹیپ کریں یا ترمیم کے لیے کھولیں</string>
-    <string name="ticket_inbox_resend">ٹکٹ دوبارہ بھیجنے کی کوشش کریں</string>
+    <string name="ticket_inbox_resend">دوبارہ بھیجیں</string>
     <string name="ticket_inbox_restore">ٹکٹ کو فارم میں واپس لائیں</string>
     <string name="ticket_inbox_resent_notice">ٹکٹ دوبارہ بھیجنے کے لیے قطار میں شامل</string>
     <string name="ticket_inbox_resend_failed">ٹکٹ دوبارہ نہیں بھیجا جا سکا: %1$s</string>
@@ -57,7 +57,8 @@
     <string name="ticket_inbox_voice_caption">ریکارڈ</string>
     <string name="ticket_inbox_attach_caption">فائل</string>
     <string name="ticket_inbox_logs_caption">لاگ</string>
-    <string name="ticket_inbox_destination_exchange_direct">یہ کمپیوٹر (تبادلہ اکاؤنٹ)</string>
+    <string name="ticket_inbox_destination_exchange_direct">میرا کمپیوٹر (Share Manager)</string>
+    <string name="ticket_inbox_destination_exchange_direct_named">میرا کمپیوٹر (%1$s، Share Manager)</string>
     <string name="ticket_inbox_state_direct_sent">سرور پر - کمپیوٹر کا انتظار</string>
     <string name="ticket_inbox_state_direct_received">کمپیوٹر کو مل گیا</string>
     <string name="ticket_inbox_state_direct_waiting">کمپیوٹر کو بھیجنے کا انتظار: %1$s</string>
@@ -66,9 +67,24 @@
     <string name="ticket_inbox_direct_reason_capacity">سرور ابھی مصروف ہے۔ ٹکٹ آپ کے فون پر رہے گا اور دوبارہ بھیجا جائے گا۔</string>
     <string name="ticket_inbox_direct_reason_not_supported">یہ تبادلہ سرور ابھی براہ راست ٹکٹ کی حمایت نہیں کرتا۔ سرور اپ ڈیٹ کریں یا کوئی دوسری منزل چنیں۔</string>
     <string name="ticket_inbox_direct_reason_guest">مہمان اکاؤنٹ براہ راست ٹکٹ نہیں بھیج سکتا۔ اپنے اکاؤنٹ سے سائن ان کریں یا کوئی دوسری منزل چنیں۔</string>
+    <string name="ticket_inbox_direct_reason_not_accepted">تبادلہ سرور نے اس بار ٹکٹ قبول نہیں کیا۔ ٹکٹ آپ کے فون پر رہے گا اور دوبارہ بھیجا جائے گا۔</string>
     <string name="ticket_inbox_direct_reason_unavailable">تبادلہ سرور تک رسائی نہیں ہو سکی - اپنا کنکشن چیک کریں اور بعد میں دوبارہ کوشش کریں۔</string>
     <string name="ticket_inbox_refusal_expired">کمپیوٹر کے کھولنے سے پہلے ٹکٹ کی میعاد ختم ہو گئی - نیا بھیجنے کے لیے \"دوبارہ بھیجیں\" پر ٹیپ کریں</string>
     <string name="ticket_inbox_intro">اپنے لیے ایک کام: یہ آپ کے کمپیوٹر تک پہنچایا جاتا ہے۔ کسی اور کو لکھنے کے لیے \"فیڈ بیک بھیجیں\" استعمال کریں۔</string>
     <string name="ticket_inbox_account">Google اکاؤنٹ: %1$s</string>
     <string name="ticket_inbox_account_none">ابھی کوئی Google اکاؤنٹ سائن ان نہیں ہے۔ جب تک آپ Google Drive تک رسائی کی اجازت نہیں دیتے، ٹکٹ اس فون پر انتظار کرتا ہے۔</string>
+    <string name="ticket_inbox_too_large">نوٹ بہت بڑا ہے (حد %1$d MB) - کم از کم %2$d MB کی منسلکات ہٹائیں</string>
+    <string name="ticket_inbox_too_many_files">اس نوٹ میں بہت زیادہ فائلیں ہیں (حد %1$d) - کم از کم %2$d ہٹائیں</string>
+    <string name="ticket_inbox_state_processed_triage">کمپیوٹر پر چھانٹی کے انتظار میں (%1$s)</string>
+    <string name="ticket_inbox_triage_label">کمپیوٹر پر چھانٹی ہو رہی ہے</string>
+    <string name="ticket_inbox_refusal_not_found">درج نہیں ہوا - سرور کے پاس اب یہ نوٹ نہیں ہے۔ دوبارہ بھیجنے کے لیے \"دوبارہ بھیجیں\" پر ٹیپ کریں۔</string>
+    <string name="ticket_inbox_refusal_already_filed">یہ نوٹ کمپیوٹر پر پہلے ہی درج ہو چکا ہے</string>
+    <string name="ticket_inbox_refusal_already_filed_as">یہ نوٹ پہلے ہی %1$s کے طور پر درج ہو چکا ہے</string>
+    <string name="ticket_inbox_duplicate_filed_title">پہلے ہی درج ہو چکا ہے</string>
+    <string name="ticket_inbox_duplicate_filed_message">یہ نوٹ پہلے ہی %1$s کے طور پر درج ہو چکا ہے۔ الگ نوٹ درج کرنا ہو تو متن بدلیں۔</string>
+    <string name="ticket_inbox_duplicate_pending_title">پہلے سے فہرست میں ہے</string>
+    <string name="ticket_inbox_duplicate_pending_message">یہ نوٹ پہلے ہی بھیجا جا رہا ہے۔ دوبارہ بھیجنے سے ڈپلیکیٹ بن جائے گا۔</string>
+    <string name="ticket_inbox_duplicate_send_anyway">پھر بھی بھیجیں</string>
+    <string name="ticket_inbox_state_sending">بھیجا جا رہا ہے..</string>
+    <string name="ticket_inbox_state_sending_progress">بھیجا جا رہا ہے: %2$s میں سے %1$s</string>
 </resources>

@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** S4554: one attachment the composer picked; [uri] is opened by the data layer, never parsed here. */
 data class TicketAttachmentSource(
@@ -106,6 +107,7 @@ interface TicketInboxRepository {
     suspend fun saveLastDestination(destination: TicketDestination) = Unit
 
     private companion object {
-        val NO_ACTIVE_UPLOAD: StateFlow<TicketUploadProgress?> = MutableStateFlow(null)
+        private val noActiveUpload = MutableStateFlow<TicketUploadProgress?>(null)
+        val NO_ACTIVE_UPLOAD: StateFlow<TicketUploadProgress?> = noActiveUpload.asStateFlow()
     }
 }

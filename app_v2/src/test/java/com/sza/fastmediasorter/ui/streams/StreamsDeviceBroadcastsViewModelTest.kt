@@ -67,7 +67,7 @@ class StreamsDeviceBroadcastsViewModelTest {
 
             vm.onBroadcastChosen(item)
 
-            val source = vm.playRequests.first()
+            val source = vm.playRequests.first().source
             assertEquals("live:b-one-tap", source.id)
             assertEquals("LAB CLOCK", source.title)
             assertEquals("VIDEO", source.mediaKind)

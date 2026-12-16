@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcast
 import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcasts
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
@@ -55,8 +54,9 @@ class StreamsDeviceBroadcastsViewModel @Inject constructor(
     private val _messages = Channel<Int>(Channel.BUFFERED)
     val messages: Flow<Int> = _messages.receiveAsFlow()
 
-    private val _playRequests = Channel<StreamSourceEntity>(Channel.BUFFERED)
-    val playRequests: Flow<StreamSourceEntity> = _playRequests.receiveAsFlow()
+    // The use case's own prepared result travels to the screen, so the persistence row type stays out of this layer.
+    private val _playRequests = Channel<ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready>(Channel.BUFFERED)
+    val playRequests: Flow<ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready> = _playRequests.receiveAsFlow()
 
     private var watch: Job? = null
     private var started = false
@@ -90,7 +90,7 @@ class StreamsDeviceBroadcastsViewModel @Inject constructor(
             return
         }
         when (val prep = liveSources.preparePlayback(item)) {
-            is ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready -> _playRequests.trySend(prep.source)
+            is ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.Ready -> _playRequests.trySend(prep)
             ObserveLiveBroadcastSourcesUseCase.PlaybackPrep.UnsupportedVersion -> {
                 Timber.i("LIVE-BROADCAST: device broadcast schema above supported, format-unsupported")
                 _messages.trySend(ExchangeMessageText.what(ExchangeMessage.FORMAT_UNSUPPORTED))
