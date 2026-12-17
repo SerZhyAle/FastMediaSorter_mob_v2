@@ -20,7 +20,7 @@ permalink: /docs/README-hi.html
 
 सीधे APK इंस्टॉल कर रहे हैं? Android एक ऐसे पैकेज के बारे में चेतावनी देता है जिसे उसने पहले नहीं देखा - [यह चेतावनी क्यों दिखती है, और क्या टैप करें](INSTALL_TRUST.md).
 
-**📘 उपयोगकर्ता दस्तावेज़ीकरण:** [हर सुविधा के लिए चरण-दर-चरण गाइड, खोज के साथ](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 उपयोगकर्ता दस्तावेज़ीकरण:** [हर सुविधा के लिए चरण-दर-चरण गाइड, खोज के साथ](https://fastmediasorter.sza.od.ua/documentation/)
 
 ## प्रोजेक्ट के बारे में
 
@@ -246,7 +246,7 @@ Downloads फ़ोल्डर अस्त-व्यस्त हो गया
 
 **🗺️ Documentation Map / Карта документации:** [सभी दस्तावेज़ देखें / Все документы](DOCS_MAP.md)
 
-**🌐 आधिकारिक वेबसाइट:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 आधिकारिक वेबसाइट:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### कैनोनिकल स्रोत (सत्य का एकल स्रोत)
 
@@ -472,7 +472,7 @@ Pull request का स्वागत है. बड़े बदलावो�
 ## संपर्क 📧
 
 - **डेवलपर**: <sza@ukr.net>
-- **वेबसाइट**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **वेबसाइट**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## लाइसेंस 📄

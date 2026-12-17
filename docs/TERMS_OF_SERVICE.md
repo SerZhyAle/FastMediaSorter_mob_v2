@@ -63,7 +63,7 @@ When you use cloud storage integration (Google Drive, OneDrive, Dropbox):
 - Your data is subject to the respective provider's Privacy Policy
 - You can revoke access at any time through your account settings
 
-For complete privacy details, see our [Privacy Policy](https://serzhyale.github.io/FastMediaSorter_mob_v2/PRIVACY_POLICY).
+For complete privacy details, see our [Privacy Policy](https://fastmediasorter.sza.od.ua/docs/PRIVACY_POLICY.html).
 
 ## 6. Disclaimer of Warranties
 

@@ -20,7 +20,7 @@ permalink: /docs/README-fr.html
 
 Vous installez l'APK directement ? Android affiche un avertissement pour un paquet qu'il n'a encore jamais vu - [pourquoi cet avertissement apparaît, et sur quoi appuyer](INSTALL_TRUST.md).
 
-**📘 Documentation utilisateur :** [guides pas à pas pour chaque fonctionnalité, avec recherche](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 Documentation utilisateur :** [guides pas à pas pour chaque fonctionnalité, avec recherche](https://fastmediasorter.sza.od.ua/documentation/)
 
 ## À propos du projet
 
@@ -246,7 +246,7 @@ Installez Fast Media Sorter & Organizer sur n'importe quel boîtier Android TV (
 
 **🗺️ Documentation Map / Карта документации :** [View all docs / Все документы](DOCS_MAP.md)
 
-**🌐 Site officiel :** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 Site officiel :** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### Sources canoniques (source unique de vérité)
 
@@ -472,7 +472,7 @@ Les pull requests sont les bienvenues. Pour des changements majeurs, veuillez d'
 ## Contact 📧
 
 - **Développeur** : <sza@ukr.net>
-- **Site web** : [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **Site web** : [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues** : [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## Licence 📄

@@ -332,13 +332,13 @@ Downloads folder cluttered? Open it in the source panel, set up destination butt
 
 **🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](docs/DOCS_MAP.md)
 
-**🌐 Official Website:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 Official Website:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
-**📘 User Documentation:** [step-by-step guides for every feature, with search](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 User Documentation:** [step-by-step guides for every feature, with search](https://fastmediasorter.sza.od.ua/documentation/)
 
-**❓ In-app Help:** [a help page for each main screen](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/help/index.html) - inside the app the `?` button and F1 open the same pages without internet.
+**❓ In-app Help:** [a help page for each main screen](https://fastmediasorter.sza.od.ua/documentation/help/index.html) - inside the app the `?` button and F1 open the same pages without internet.
 
-**🔁 Media Exchange Portal:** [which way fits you to move and open media between your own phone, watch, TV, VR headset and Windows PC](https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/media-exchange-portal/)
+**🔁 Media Exchange Portal:** [which way fits you to move and open media between your own phone, watch, TV, VR headset and Windows PC](https://fastmediasorter.sza.od.ua/docs/media-exchange-portal/)
 
 ### Canonical Sources (Single Source of Truth)
 
@@ -570,7 +570,7 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 
 - **Developer**: <sza@ukr.net>
 - **Author's page**: [https://sza.od.ua](https://sza.od.ua)
-- **Website**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **Website**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## License 📄

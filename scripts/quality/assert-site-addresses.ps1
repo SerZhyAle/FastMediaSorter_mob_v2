@@ -260,7 +260,7 @@ function Test-HeldAddressRecordShape($Record, [int]$Number) {
             $findings.Add("$where address '$address' must be site-relative without a scheme, fragment or query (the site root is '/').")
             return $false
         }
-        if ($kind -eq 'sibling' -and ($address -notmatch '^https://serzhyale\.github\.io/' -or $address.StartsWith("$script:SiteBaseUrl/"))) {
+        if ($kind -eq 'sibling' -and ($address -notmatch '^https://serzhyale\.github\.io/' -or (ConvertTo-HeldAddress -Url $address).Kind -eq 'site')) {
             $findings.Add("$where sibling '$address' must be a full URL of another serzhyale.github.io site.")
             return $false
         }

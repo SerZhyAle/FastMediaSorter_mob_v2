@@ -51,6 +51,8 @@ if (-not $OutputPath) {
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'DocumentationShell.ps1')
 . (Join-Path $PSScriptRoot 'lib/portal-glyphs.ps1')
+. (Join-Path $PSScriptRoot 'lib/site-base.ps1')
+$siteBase = Get-SiteBaseUrl
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $termbaseFile = Join-Path $repoRoot $TermbasePath
 $manifestFile = Join-Path $repoRoot $ManifestPath
@@ -376,16 +378,16 @@ layout: null
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>$pageTitle</title>
     <meta name="description" content="$pageDesc">
-    <link rel="canonical" href="https://serzhyale.github.io/FastMediaSorter_mob_v2$pagePermalink">
-    <link rel="alternate" hreflang="en" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index.html">
-    <link rel="alternate" hreflang="ru" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index-ru.html">
-    <link rel="alternate" hreflang="uk" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index-uk.html">
-    <link rel="alternate" hreflang="x-default" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index.html">
+    <link rel="canonical" href="$siteBase$pagePermalink">
+    <link rel="alternate" hreflang="en" href="$siteBase/documentation/subject-index.html">
+    <link rel="alternate" hreflang="ru" href="$siteBase/documentation/subject-index-ru.html">
+    <link rel="alternate" hreflang="uk" href="$siteBase/documentation/subject-index-uk.html">
+    <link rel="alternate" hreflang="x-default" href="$siteBase/documentation/subject-index.html">
     <meta property="og:type" content="article">
-    <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2$pagePermalink">
+    <meta property="og:url" content="$siteBase$pagePermalink">
     <meta property="og:title" content="$pageTitle">
     <meta property="og:description" content="$pageDesc">
-    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta property="og:image" content="$siteBase/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
@@ -394,7 +396,7 @@ layout: null
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="$pageTitle">
     <meta name="twitter:description" content="$pageDesc">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta name="twitter:image" content="$siteBase/assets/og/og-image.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -406,29 +408,29 @@ layout: null
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://serzhyale.github.io/FastMediaSorter_mob_v2/"
+          "item": "$siteBase/"
         },
         {
           "@type": "ListItem",
           "position": 2,
           "name": "Documentation",
-          "item": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/"
+          "item": "$siteBase/documentation/"
         },
         {
           "@type": "ListItem",
           "position": 3,
           "name": "Subject Index",
-          "item": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index.html"
+          "item": "$siteBase/documentation/subject-index.html"
         }
       ]
     },
     {
       "@type": "CollectionPage",
-      "isPartOf": { "@type": "WebSite", "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/", "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/", "name": "Fast Media Sorter & Organizer" },
+      "isPartOf": { "@type": "WebSite", "@id": "$siteBase/", "url": "$siteBase/", "name": "Fast Media Sorter & Organizer" },
       "name": "Fast Media Sorter & Organizer Subject Index",
       "description": "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter & Organizer documentation across all 105 guides and recipes.",
       "inLanguage": "en",
-      "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index.html"
+      "url": "$siteBase/documentation/subject-index.html"
     }
   ]
 }

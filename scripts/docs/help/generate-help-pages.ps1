@@ -143,7 +143,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../lib/help-captures.ps1')
 
 $script:SourceLocale = 'en'
-$script:SiteBase = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
+$script:SiteBase = $script:SiteBaseUrl + '/'
 $script:SupportUrl = 'https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues'
 $script:RtlLocales = @('ar', 'ur')
 $script:MaxSteps = 7
@@ -556,11 +556,12 @@ function Get-ImageHref {
 }
 
 function Get-SitePageHref {
-    param([string]$CanonicalPath, [string]$Locale)
+    param([string]$CanonicalPath, [string]$Locale, [string]$Target)
     $path = $CanonicalPath.TrimStart('/')
     if ($Locale -ne $script:SourceLocale) {
         $path = [regex]::Replace($path, '\.html$', "-$($Locale.ToLowerInvariant()).html")
     }
+    if ($Target -eq 'assets') { return "$script:LegacySiteBaseUrl/$path" }
     return $script:SiteBase + $path
 }
 
@@ -635,7 +636,7 @@ function New-RelatedHtml {
             $row = $script:Manifest[[string]$pageRef]
             if ($null -eq $row) { Add-Problem "help '$HelpId': related pageId '$pageRef' is not in docs-pages-manifest.jsonl"; continue }
             if ((Get-Prop $row 'is_published') -eq $false) { Add-Problem "help '$HelpId': related pageId '$pageRef' is not published"; continue }
-            $href = Get-SitePageHref ([string](Get-Prop $row 'canonical_path')) $Locale
+            $href = Get-SitePageHref ([string](Get-Prop $row 'canonical_path')) $Locale $Target
             $items.Add("<li><a href=`"$href`"><b>$(ConvertTo-HtmlText ([string](Get-Prop $row 'title')))</b><span class=`"pill gold`">$($Ui.KindGuide)</span></a></li>")
         } elseif ($urlRef) {
             if ($urlRef -notmatch '^https://') { Add-Problem "help '$HelpId': related url '$urlRef' is not https"; continue }

@@ -7,7 +7,7 @@ permalink: /docs/wear/
 
 # <img src="../icons/doc/ic_watch.png" alt="" width="24" height="24" style="vertical-align:text-bottom"> FastMedia Wear OS Portal
 
-[📱 Main App Home](../README.md) | [📖 All Step-by-Step Guides](../howto/index.md) | [📘 Watch documentation](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/#wear) | [Русский](index-ru.md) | [Українська](index-uk.md)
+[📱 Main App Home](../README.md) | [📖 All Step-by-Step Guides](../howto/index.md) | [📘 Watch documentation](https://fastmediasorter.sza.od.ua/documentation/#wear) | [Русский](index-ru.md) | [Українська](index-uk.md)
 
 Welcome to the **FastMedia Wear OS Web Portal** - your complete guide to the standalone media player, network resource browser, and smartwatch companion for Wear OS. FastMedia Wear pairs seamlessly with the [Fast Media Sorter & Organizer Main Application](../README.md) for phones and tablets.
 

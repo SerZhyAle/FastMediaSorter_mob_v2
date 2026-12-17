@@ -63,7 +63,7 @@ If you would rather verify than trust: every release has a `.sha256` file beside
 - It never opens a port and never asks for administrator rights on its own: the server is off until you switch it on, and the window shows the address it answers on.
 - It never writes a password, a token or an invitation into its log.
 
-The same list is in the [privacy policy](https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/PRIVACY_POLICY.html).
+The same list is in the [privacy policy](https://fastmediasorter.sza.od.ua/docs/PRIVACY_POLICY.html).
 
 ## First run {#first-run}
 

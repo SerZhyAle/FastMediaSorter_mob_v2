@@ -3680,6 +3680,15 @@ scripts/docs/lib/site-addresses.ps1
   (no param block)
 ```
 
+### site-base.ps1
+Reads the public site URL and path from the GitHub Pages configuration.
+
+```
+scripts/docs/lib/site-base.ps1
+  Reads the public site URL and path from the GitHub Pages configuration.
+  (no param block)
+```
+
 ### site-facts.ps1
 The site's product facts - public editions, their count and the Android version of a minSdk - read from their sources, never typed (SITE-REPRESENTATION 0.1 rules 3 and 4, S4100).
 
@@ -5434,6 +5443,21 @@ scripts/quality/assert-new-lexemes-translated.ps1
     -OutDir                   [String]
     -Quiet                    [SwitchParameter]
   Exit: 0 - every string reaches all thirteen declared locales, or its gap predates the rule.; 1 - new untranslated strings exist; the release is blocked until they are translated.; 2 - the gate cannot verify: the producer is missing, the baseline is missing, or the
+```
+
+### assert-new-string-keys.ps1
+FMSAND-5704 per-ticket gate: a string name the change ADDS to a module's strings file must be referenced.
+
+```
+scripts/quality/assert-new-string-keys.ps1
+  FMSAND-5704 per-ticket gate: a string name the change ADDS to a module's strings file must be referenced.
+  Params:
+    -ChangedFiles         [String[]]
+    -Gate                 [SwitchParameter]
+    -Module               [String] = 'app_v2'
+    -File                 [String] = 'strings.xml'
+    -Quiet                [SwitchParameter]
+  Exit: 0 - no added name is unreferenced, or the strings file is not among the changed files.; 1 - under -Gate: at least one added name is unreferenced and not in the baseline.; 2 - cannot verify: no resolvable HEAD, or git grep failed. Never conflated with 0.
 ```
 
 ### assert-no-line-budget.ps1
@@ -7202,6 +7226,15 @@ scripts/quality.tests/locale-identical-allowlist.Tests.ps1
   Exit: 0 - every assertion passed.; 1 - at least one assertion failed.
 ```
 
+### new-string-keys.Tests.ps1
+Subject: scripts/quality/assert-new-string-keys.ps1
+
+```
+scripts/quality.tests/new-string-keys.Tests.ps1
+  Subject: scripts/quality/assert-new-string-keys.ps1
+  (no param block)
+```
+
 ### PartitionAuditSlices.Tests.ps1
 S3556: contract suite for scripts/quality/partition-audit-slices.ps1.
 
@@ -8437,6 +8470,15 @@ scripts/quality/lib/post-change-gate-argvs.ps1
   (no param block)
 ```
 
+### post-change-new-string-keys-gate.ps1
+FMSAND-5704: the facade's call site for assert-new-string-keys.ps1, kept out of post-change.ps1 to hold that file under the 2000-line ceiling (CLAUDE.md Rule 2).
+
+```
+scripts/quality/lib/post-change-new-string-keys-gate.ps1
+  FMSAND-5704: the facade's call site for assert-new-string-keys.ps1, kept out of post-change.ps1 to hold that file under the 2000-line ceiling (CLAUDE.md Rule 2).
+  (no param block)
+```
+
 ### post-change-register-new-files.ps1
 post-change.ps1 library: register the untracked files of the changed set with git before the gates.
 
@@ -9514,7 +9556,7 @@ scripts/site/assert-site-head.ps1
   Params:
     -Scope            [String[]] = @('landing', 'portal', 'docs')
     -Root             [String] = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    -BaseUrl          [String] = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
+    -BaseUrl          [String]
     -MaxLines         [Int32] = 80
   Exit: 0 every judged page passes; 1 at least one violation; 2 could not judge: an unknown -Scope, or the root or a page set is missing
 ```

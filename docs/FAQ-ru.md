@@ -468,7 +468,7 @@ WorkManager не является точным будильником. Огра�
 - 📧 **Email:** [sza@ukr.net](mailto:sza@ukr.net) - для любых вопросов: помощь с настройкой, описание ошибки, пожелания к функциям
 - 🌐 **Страница автора:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **Сообщить об ошибке:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - предпочтительно для воспроизводимых багов; укажите версию Android и что вы делали в момент ошибки
-- 📖 **Полная документация:** [Портал документации](https://serzhyale.github.io/FastMediaSorter_mob_v2/index-ru.html)
+- 📖 **Полная документация:** [Портал документации](https://fastmediasorter.sza.od.ua/index-ru.html)
 
 > **Не хватает функции?** Создайте issue на [GitHub](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) или напишите на sza@ukr.net.
 

@@ -20,7 +20,7 @@ permalink: /docs/README-zh-hans.html
 
 直接安装 APK？Android 会对它未见过的安装包发出警告 - [了解警告为什么出现、该点什么](INSTALL_TRUST.md)。
 
-**📘 用户文档：**[覆盖每个功能的分步指南，支持搜索](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 用户文档：**[覆盖每个功能的分步指南，支持搜索](https://fastmediasorter.sza.od.ua/documentation/)
 
 ## 关于项目
 
@@ -246,7 +246,7 @@ Fast Media Sorter & Organizer 支持广泛的格式：
 
 **🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](DOCS_MAP.md)
 
-**🌐 官方网站：** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 官方网站：** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### 权威来源（唯一可信来源）
 
@@ -472,7 +472,7 @@ Remove-Item install.ps1  # External: Maestro installer
 ## 联系方式 📧
 
 - **开发者：** <sza@ukr.net>
-- **网站：** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **网站：** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues：** [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## 许可证 📄

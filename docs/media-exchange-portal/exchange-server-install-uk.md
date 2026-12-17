@@ -1,5 +1,5 @@
 ---
-source_sha256: 9b674df94f3f6a0ef120682fab87582e552400326cf4a75d5600eba74dbd4aa6
+source_sha256: d726f733eb63ab129ea5fe848c317e753e478ea386bc32f6a401af47d8691f16
 layout: doc
 title: "Media Exchange Server: встановлення й перевірка"
 description: "Який пакет для Windows несе сервер обміну, що Windows каже про інсталятор і що натискати, перший запуск у Share Manager, адреса, на яку телефонують пристрої, і як перевірити, що сервер працює з іншої мережі."
@@ -64,7 +64,7 @@ permalink: /docs/media-exchange-portal/exchange-server-install-uk.html
 - Вона ніколи не відкриває порт і не просить прав адміністратора сама: сервер вимкнений, доки ви його не ввімкнете, а вікно показує адресу, за якою він відповідає.
 - Вона ніколи не пише в журнал пароль, токен чи запрошення.
 
-Той самий список - у [політиці конфіденційності](https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/PRIVACY_POLICY-uk.html).
+Той самий список - у [політиці конфіденційності](https://fastmediasorter.sza.od.ua/docs/PRIVACY_POLICY-uk.html).
 
 ## Перший запуск {#first-run}
 

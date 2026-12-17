@@ -70,7 +70,8 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $docRoot = Join-Path $repoRoot 'documentation'
 $manifestPath = Join-Path $repoRoot 'docs/docs-pages-manifest.jsonl'
-$siteBaseUrl = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
+. (Join-Path $PSScriptRoot 'lib/site-base.ps1')
+$siteBaseUrl = (Get-SiteBaseUrl) + '/'
 
 function Resolve-RepoPath([string]$path) {
     if ([IO.Path]::IsPathRooted($path)) { return [IO.Path]::GetFullPath($path) }

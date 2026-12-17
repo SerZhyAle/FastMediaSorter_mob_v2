@@ -418,7 +418,7 @@ WorkManager নির্ভুল অ্যালার্ম নয়। ব�
 - 📧 **ইমেইল:** [sza@ukr.net](mailto:sza@ukr.net) - যেকোনো কিছুর জন্য: সেটআপ সাহায্য, বাগের বর্ণনা, ফিচারের অনুরোধ
 - 🌐 **লেখকের পাতা:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **বাগ রিপোর্ট:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - পুনরুৎপাদনযোগ্য বাগের জন্য অগ্রাধিকারপ্রাপ্ত; Android সংস্করণ এবং আপনি কী করছিলেন তা অন্তর্ভুক্ত করুন
-- 📖 **সম্পূর্ণ ডকুমেন্টেশন:** [Documentation Portal](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **সম্পূর্ণ ডকুমেন্টেশন:** [Documentation Portal](https://fastmediasorter.sza.od.ua/)
 
 > **এখনও নেই এমন একটি ফিচার চান?** লিখুন - অ্যাপের অনেক ফিচার যোগ করা হয়েছে কারণ কেউ চেয়েছিল। ব্যবহারের ক্ষেত্রে যুক্তিসঙ্গত হলে, এটি তৈরি করা হয়।
 

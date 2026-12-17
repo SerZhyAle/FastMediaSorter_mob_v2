@@ -89,5 +89,5 @@
     AdvertisingPages = @('index.html', 'index-*.html')
 
     # The site's own origin: canonical and alternate links point here and are not third-party.
-    FirstParty = @('serzhyale.github.io')
+    FirstParty = @('fastmediasorter.sza.od.ua', 'serzhyale.github.io')
 }

@@ -2,8 +2,8 @@
 theme: jekyll-theme-cayman
 title: Fast Media Sorter - a complete shell for your Android device
 description: "A complete shell for your Android device: home screen, media player, live streams, app launching, a replacement for stock apps, a watch companion, device monitoring and a full file manager for local, network and cloud storage."
-url: "https://serzhyale.github.io"
-baseurl: "/FastMediaSorter_mob_v2"
+url: "https://fastmediasorter.sza.od.ua"
+baseurl: ""
 markdown: kramdown
 author:
   name: SerZhyAle

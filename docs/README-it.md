@@ -20,7 +20,7 @@ permalink: /docs/README-it.html
 
 Installi l'APK direttamente? Android avvisa quando si tratta di un pacchetto che non ha mai visto prima - [perché appare l'avviso e cosa toccare](INSTALL_TRUST.md).
 
-**📘 Documentazione utente:** [guide passo passo per ogni funzionalità, con ricerca](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 Documentazione utente:** [guide passo passo per ogni funzionalità, con ricerca](https://fastmediasorter.sza.od.ua/documentation/)
 
 ## Informazioni sul progetto
 
@@ -246,7 +246,7 @@ Installa Fast Media Sorter & Organizer su qualsiasi box Android TV (Xiaomi Mi Bo
 
 **🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](DOCS_MAP.md)
 
-**🌐 Sito ufficiale:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 Sito ufficiale:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### Fonti canoniche (Single Source of Truth)
 
@@ -472,7 +472,7 @@ Le pull request sono benvenute. Per modifiche importanti, apri prima una issue p
 ## Contatti 📧
 
 - **Sviluppatore**: <sza@ukr.net>
-- **Sito web**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **Sito web**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## Licenza 📄

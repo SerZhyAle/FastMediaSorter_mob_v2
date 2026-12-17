@@ -31,8 +31,12 @@ param (
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path $RepoRoot).Path.TrimEnd('\', '/')
 $docRoot = Join-Path $repoRoot $Path
-$siteBase = 'FastMediaSorter_mob_v2'
-$siteHost = 'https://serzhyale.github.io'
+. (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
+$siteBaseUrl = Get-SiteBaseUrl -RepoRoot $repoRoot
+$siteBasePath = ([uri]$siteBaseUrl).AbsolutePath.TrimEnd('/')
+$absoluteSitePrefix = '^(?:' + [regex]::Escape($siteBaseUrl) + '|' +
+    [regex]::Escape($script:LegacySiteBaseUrl) + ')(?=/|[?#]|$)/?'
+$siteBasePathPrefix = '^' + [regex]::Escape($siteBasePath) + '(?=/|$)'
 
 $pageManifestPath = Join-Path $repoRoot 'docs/docs-pages-manifest.jsonl'
 if (-not (Test-Path $pageManifestPath)) {
@@ -121,10 +125,11 @@ $fragmentFailures = [System.Collections.Generic.List[string]]::new()
 function Test-HtmlFragment([string]$ownAddress, [string]$href) {
     if (-not $CheckFragments -or -not $href.Contains('#')) { return }
     $normalized = [Net.WebUtility]::HtmlDecode($href)
-    $prefix = "$siteHost/$siteBase"
-    if ($normalized.StartsWith($prefix + '/')) { $normalized = '/' + $normalized.Substring($prefix.Length + 1) }
+    if ($normalized -match $absoluteSitePrefix) { $normalized = $normalized -replace $absoluteSitePrefix, '/' }
     elseif ($normalized -match '^(?:[a-z]+:|//|\{)') { return }
-    $normalized = $normalized -replace ('^/' + [regex]::Escape($siteBase) + '/'), '/'
+    elseif ($siteBasePath -and $normalized -match $siteBasePathPrefix) {
+        $normalized = $normalized.Substring($siteBasePath.Length)
+    }
     $uri = [Uri]::new([Uri]::new("https://docs.invalid/$ownAddress"), $normalized)
     $target = [Uri]::UnescapeDataString($uri.AbsolutePath.TrimStart('/'))
     if ($target -eq '' -or $target.EndsWith('/')) { $target += 'index.html' }
@@ -156,8 +161,7 @@ $broken = [ordered]@{}
 $resolved = @{}
 # obtainium: is the app-install deep link of the landing "Add to Obtainium" button - an address the
 # Obtainium app answers, never a page of this site, so it is not looked up in the address set.
-$externalPattern = '^(https?:|mailto:|javascript:|tel:|data:|obtainium:|#|\{\{|\{%)'
-$sitePrefix = [regex]::Escape("$siteHost/$siteBase")
+$externalPattern = '^(https?:|//|mailto:|javascript:|tel:|data:|obtainium:|#|\{\{|\{%)'
 
 foreach ($file in $docFiles) {
     $fileRelPath = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
@@ -172,11 +176,15 @@ foreach ($file in $docFiles) {
         $key = "$base|$rawHref"
         if (-not $resolved.ContainsKey($key)) {
             $h = $rawHref
-            if ($h -match "^$sitePrefix/?(.*)$") { $h = '/' + $Matches[1] }
+            if ($h -match $absoluteSitePrefix) { $h = $h -replace $absoluteSitePrefix, '/' }
             elseif ($h -match $externalPattern) { $resolved[$key] = ''; $validLinks++; continue }
             $h = $h -replace '[?#].*$', ''
             if (-not $h) { $resolved[$key] = ''; $validLinks++; continue }
-            $joined = if ($h.StartsWith('/')) { ($h -replace "^/$siteBase(/|$)", '/').TrimStart('/') } else { $base + $h }
+            $joined = if ($h.StartsWith('/')) {
+                ($h -replace $siteBasePathPrefix, '').TrimStart('/')
+            } else {
+                $base + $h
+            }
             $parts = [System.Collections.Generic.List[string]]::new()
             foreach ($seg in $joined.Split('/')) {
                 if ($seg -eq '..') { if ($parts.Count -gt 0) { $parts.RemoveAt($parts.Count - 1) } }

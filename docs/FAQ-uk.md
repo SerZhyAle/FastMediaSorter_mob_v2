@@ -465,7 +465,7 @@ WorkManager не є точним будильником. Батарея, мер�
 - 📧 **Email:** [sza@ukr.net](mailto:sza@ukr.net) - для будь-яких питань: допомога з налаштуванням, опис помилки, побажання до функцій
 - 🌐 **Сторінка автора:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **Повідомити про помилку:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - бажано для відтворюваних багів; вкажіть версію Android і що ви робили в момент помилки
-- 📖 **Повна документація:** [Портал документації](https://serzhyale.github.io/FastMediaSorter_mob_v2/index-uk.html)
+- 📖 **Повна документація:** [Портал документації](https://fastmediasorter.sza.od.ua/index-uk.html)
 
 > **Бракує функції?** Створіть issue на [GitHub](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) або напишіть на sza@ukr.net.
 

@@ -169,7 +169,8 @@ if ($DryRun) {
 $creds = Resolve-GitHubCredential
 Write-Host "Credential mode: $($creds.Mode)" -ForegroundColor Green
 
-$homepage = "https://serzhyale.github.io/FastMediaSorter_mob_v2/"
+. (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
+$homepage = (Get-SiteBaseUrl) + '/'
 
 # ----------------------------------------------------------------------
 # HTTP helpers

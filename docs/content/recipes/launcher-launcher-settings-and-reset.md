@@ -114,7 +114,7 @@ tips:
   - "**Reset removed a shortcut you added by hand?** Only automatic and pinned shortcuts come back on their own - add your own squares again the way you did the first time. See [Your launcher desktop](page:launcher.desktop-grid-and-icons)."
   - "**Section heading hard to read?** Titles are already drawn to stay legible over a light wallpaper; if a custom photo still fights with it, try a different **Widget backdrop opacity**."
   - "**Using a keyboard or a TV remote?** See [Keyboard, D-pad and Android TV control](page:general.keyboard-dpad-tv-navigation)."
-  - "**Shared links download right away.** Share a link and pick **Download media file(s)**. If you would also like the option of dropping the link onto the desktop, turn on **Offer to place incoming links on desktop** in the **Desktop** group - it is off until you do."
+  - "**Shared links download right away.** Share a link and pick **Download media file(s)**. If you would also like the option of dropping the link onto the desktop, turn on **Offer to place incoming links on desktop** in the **Desktop** group. See the [settings reference](../../docs/SETTINGS_REFERENCE.html) for the default."
 next_recipes:
   - title: Your launcher desktop
     url: page:launcher.desktop-grid-and-icons

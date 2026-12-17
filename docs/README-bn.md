@@ -20,7 +20,7 @@ permalink: /docs/README-bn.html
 
 সরাসরি APK ইনস্টল করছেন? Android এমন একটি প্যাকেজ সম্পর্কে সতর্ক করে যা এটি আগে দেখেনি - [কেন এই সতর্কতা আসে এবং কী ট্যাপ করতে হবে](INSTALL_TRUST.md)।
 
-**📘 ব্যবহারকারীর ডকুমেন্টেশন:** [সার্চসহ প্রতিটি ফিচারের জন্য ধাপে ধাপে গাইড](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 ব্যবহারকারীর ডকুমেন্টেশন:** [সার্চসহ প্রতিটি ফিচারের জন্য ধাপে ধাপে গাইড](https://fastmediasorter.sza.od.ua/documentation/)
 
 ## প্রকল্প সম্পর্কে
 
@@ -246,7 +246,7 @@ Downloads ফোল্ডার অগোছালো? সোর্স প্য
 
 **🗺️ ডকুমেন্টেশন মানচিত্র:** [সব ডকুমেন্ট দেখুন](DOCS_MAP.md)
 
-**🌐 অফিসিয়াল ওয়েবসাইট:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 অফিসিয়াল ওয়েবসাইট:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### ক্যানোনিকাল উৎস (Single Source of Truth)
 
@@ -472,7 +472,7 @@ Pull request স্বাগত। বড় পরিবর্তনের জ�
 ## যোগাযোগ 📧
 
 - **ডেভেলপার**: <sza@ukr.net>
-- **ওয়েবসাইট**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **ওয়েবসাইট**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## লাইসেন্স 📄

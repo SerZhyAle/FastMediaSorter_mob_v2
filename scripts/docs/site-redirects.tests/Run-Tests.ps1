@@ -169,7 +169,8 @@ try {
     $map = New-Site; $sites.Add($map)
     Add-Record $map 'demo.html' 'documentation/demo/new-feature.html'
     [void](Invoke-Generator $map)
-    $siteBase = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
+    . (Join-Path $RepoRoot 'scripts/docs/lib/site-base.ps1')
+    $siteBase = Get-SiteBaseUrl -RepoRoot $RepoRoot
     Write-Text $map 'sitemap.xml' "<urlset><url><loc>$siteBase/documentation/demo.html</loc></url></urlset>`n"
     Assert-That ((Invoke-Gate $map 'redirects').Exit -eq 0) 'a deeper page sharing the file name is not the forwarder'
     Write-Text $map 'sitemap.xml' "<urlset><url><loc>$siteBase/demo.html</loc></url></urlset>`n"

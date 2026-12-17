@@ -1027,7 +1027,8 @@ Write-Host "Found $($recipeFiles.Count) external Markdown recipes in $ContentDir
 $compiledCount = 0
 $mismatches = 0
 
-$script:SiteBase = ([string]((Get-Content (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).site.baseUrl)).TrimEnd('/')
+. (Join-Path $PSScriptRoot 'lib/site-base.ps1')
+$script:SiteBase = Get-SiteBaseUrl
 # The landings' 1200x630 social card (S1268, finding F21): the 180x180 touch icon it replaces is no
 # share card, and a step screenshot is a portrait phone frame a card crops to nothing.
 $script:DefaultOgImage = "$script:SiteBase/assets/og/og-image.png"
