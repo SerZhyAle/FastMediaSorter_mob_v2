@@ -16,7 +16,11 @@ class ExchangeSealing(
     private val trusted: Map<String, String>,
     /** This device's own record, as the server lists it, carries `e2eKem` (1.12 item FB). */
     val selfListed: Boolean = false,
+    /** Program name (`product`) per device id, as the account's directory lists it. */
+    private val products: Map<String, String> = emptyMap(),
 ) {
+    fun productOf(deviceId: String): String? = products[deviceId]
+
     /** The opening check of item DH: [fromKey] is the key this device trusts for [from]. */
     fun trusts(from: String, fromKey: ByteArray): Boolean = E2eRecipients.trusts(trusted, from, fromKey)
 

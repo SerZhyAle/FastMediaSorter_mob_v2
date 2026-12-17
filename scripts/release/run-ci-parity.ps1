@@ -4,7 +4,7 @@
     Run here the checks GitHub's CI runs, so a red is found before the push and not after it.
 
 .DESCRIPTION
-    Release Step 6b of /skill-release, between the docs commit and the push of the DEBUG branch.
+    Manual pre-push diagnosis; not a /skill-release step since FMSAND-5702 (CI Step 7b is the authoritative run).
     Every other local check is scoped to a ticket's changed files, and the ratchet gates judge a
     per-file delta; the whole-tree state that CI judges therefore drifts unseen from ticket to
     ticket and surfaces only on GitHub, once per release. Measured 2026-10-21 on the run that

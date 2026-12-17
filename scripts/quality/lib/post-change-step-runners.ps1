@@ -163,8 +163,17 @@ function Write-StepResult(
     # Advisory SKIP lines carry what the gate found, so they print even on a quiet run.
     [switch]$AlwaysShow
 ) {
-    Write-GateTelemetryRecord -Runner 'post-change' -Gate $Label -Status $Status `
-        -ExitCode $ExitCode -ElapsedMs ([Math]::Max($ElapsedMs, 0))
+    # The journal mixes per-ticket -ScopeToFile closures (seconds) with the release tier's whole-tree runs
+    # (minutes) under one gate label; without the marker generate-gate-tiers.ps1 medians both together and
+    # reads a one-file gate as a 80 s gate. Absent variable (a suite dot-sourcing this file) writes no marker.
+    $scopeFlag = Get-Variable -Name ScopeToFile -ValueOnly -ErrorAction SilentlyContinue
+    $recordScope = if ($null -eq $scopeFlag) { '' } elseif ([bool]$scopeFlag) { 'set' } else { 'tree' }
+    $telemetryArgs = @{
+        Runner = 'post-change'; Gate = $Label; Status = $Status
+        ExitCode = $ExitCode; ElapsedMs = [Math]::Max($ElapsedMs, 0)
+    }
+    if ($recordScope) { $telemetryArgs['Scope'] = $recordScope }
+    Write-GateTelemetryRecord @telemetryArgs
     if ($Status -eq 'PASS') { $script:PassedCount++ }
 
     $color = switch ($Status) {
@@ -308,6 +317,7 @@ function Invoke-Gate([string]$Label, [scriptblock]$Action) {
     }
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     Reset-PooledElapsedMs
+    $script:GateReplayHit = $null
 
     try {
         $global:LASTEXITCODE = 0
@@ -318,6 +328,12 @@ function Invoke-Gate([string]$Label, [scriptblock]$Action) {
         }
 
         $sw.Stop()
+        # FMSAND-5698: a replayed pass is journalled as a skip, never as an executed run, because
+        # generate-gate-tiers.ps1 ranks gates by the median of executed runs.
+        if ($null -ne $script:GateReplayHit) {
+            Skip-Step $Label (Get-GateReplaySkipNote $script:GateReplayHit)
+            return
+        }
         if (Test-NotApplicableVerdict -Lines $script:CaptureLines) {
             Add-NotApplicableStep -Label $Label -ElapsedMs (Get-StepElapsedMs $sw)
             return
@@ -425,11 +441,16 @@ function Invoke-AdvisoryStep([string]$Label, [scriptblock]$Action, [string]$Advi
     }
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     Reset-PooledElapsedMs
+    $script:GateReplayHit = $null
     try {
         $global:LASTEXITCODE = 0
         Invoke-CapturedAction $Action
         $exitCode = if ($LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
         $sw.Stop()
+        if ($exitCode -eq 0 -and $null -ne $script:GateReplayHit) {
+            Skip-Step $Label (Get-GateReplaySkipNote $script:GateReplayHit)
+            return
+        }
         if ($exitCode -ne 0) {
             # Most advisory gates are project-wide ratchets whose finding may belong to another
             # ticket's WIP. A caller that knows better (the preflight judges YOUR files only)
@@ -479,6 +500,8 @@ function Invoke-FixedInputGate([string]$Label, [string[]]$Argv, [string]$GateScr
     $elapsedMs = Get-PooledElapsedMs
     # Replayed inside the verdict wrapper below, which captures it again and prints it only on red.
     $childLines = @($script:CaptureLines)
+    # Carried into the wrapper's action, because the wrapper clears it before running that action.
+    $replayHit = $script:GateReplayHit
 
     if ($exitCode -eq 3) {
         Invoke-AdvisoryStep $Label { $childLines | ForEach-Object { Write-Host $_ }; $global:LASTEXITCODE = 3 } `
@@ -493,6 +516,7 @@ function Invoke-FixedInputGate([string]$Label, [string[]]$Argv, [string]$GateScr
     Invoke-Gate $Label {
         $childLines | ForEach-Object { Write-Host $_ }
         if ($null -ne $elapsedMs) { Set-PooledElapsedMs $elapsedMs }
+        $script:GateReplayHit = $replayHit
         $global:LASTEXITCODE = $exitCode
     }
 }

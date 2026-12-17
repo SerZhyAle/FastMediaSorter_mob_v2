@@ -54,7 +54,7 @@ class AccountDirectoryShareManager @Inject constructor(
     /** Alive only while somebody collects it; the last value is dropped with the last collector. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val directories: SharedFlow<List<SharedAccountDirectory>> = accounts.entries
-        .map { held -> held.filter(DeviceExchangeAccountEntry::acceptsCommands) }
+        .map { held -> held.filter { it.acceptsCommands || it.takesPartInSchedule } }
         .distinctUntilChanged { old, new -> old.map(::streamKey) == new.map(::streamKey) }
         .flatMapLatest { entries ->
             if (entries.isEmpty()) {

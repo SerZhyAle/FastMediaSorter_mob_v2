@@ -21,6 +21,10 @@
     Exit codes: none - this is a library; it returns values and throws, the CLI maps them to codes.
 #>
 
+if (-not (Get-Command Move-FileDoItem -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+}
+
 function Get-ReleaseCampaignRoot {
     if ($env:FMS_RELEASE_CAMPAIGN_ROOT) { return $env:FMS_RELEASE_CAMPAIGN_ROOT }
     $repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -51,7 +55,7 @@ function Write-ReleaseCampaignRecord($Record) {
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$path.tmp"
     [System.IO.File]::WriteAllText($tmp, ($Record | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
-    Move-Item -LiteralPath $tmp -Destination $path -Force
+    Move-FileDoItem -Source $tmp -Destination $path -Replace -Permanent
 }
 
 function Get-ActiveReleaseCampaign {

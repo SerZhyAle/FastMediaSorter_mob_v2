@@ -4,7 +4,7 @@ title: "Privacy Policy for Fast Media Sorter & Organizer"
 description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.12.15 15:10</sub>
+<sub class="doc-stamp">26.12.17 11:03</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
@@ -212,6 +212,7 @@ This section applies when you connect your own devices to each other, the way yo
 - A request and the phone's answer travel encrypted between the two devices. The exchange server sees only that a request happened, when, and how large it was, never what it asked.
 - The decisions - the switch, the devices you chose and what each may do - the list of requests already handled and the log of the latest requests stay on this phone. They are not part of the Android backup, of the settings export or of an import, and clearing the app's data erases them. Nothing from the log is sent anywhere, and the log does not keep the details of a request.
 - A command that needs your say asks you in a notification with Allow and Decline; with no answer in a minute, or with notifications off, it is declined.
+- A device you allowed can ask you a short question with two to four answers. The question, the answers and the one you tap travel sealed end to end, so the exchange server cannot read them. Your answer goes back only to the device that asked. While "Allow answering questions from the lock screen" is off, which it is by default and after a reset, the locked screen hides the question and you unlock the phone before your answer counts. The list of answered questions stays on this phone, is not part of the Android backup or the settings export, and is erased when you delete the exchange account or reset the settings.
 
 ### Via Google Drive
 

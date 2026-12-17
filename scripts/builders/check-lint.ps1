@@ -73,6 +73,7 @@ if ($Regenerate -and -not $Reason) {
 $domain = if ($Module -eq 'wear') { 'Build.Wear' } else { 'Build.Phone' }
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\quality\lib\check-subject.ps1"
 Enter-BuildLockOrExit -Reason "check-lint.ps1 -Module $Module" -Domain $domain
 try {
@@ -83,7 +84,7 @@ try {
     $baseline = Join-Path $projectRoot "$Module\lint-baseline.xml"
     if ($Regenerate) {
         if (Test-Path -LiteralPath $baseline) {
-            Remove-Item -LiteralPath $baseline -Force
+            Remove-FileDoItem -Path $baseline -Permanent
             Write-Host "Deleted $Module\lint-baseline.xml - this run rewrites it." -ForegroundColor Yellow
         }
         else {

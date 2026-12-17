@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -131,6 +132,9 @@ class YtDlpExtractionStrategy @Inject constructor(
             val result = EXECUTOR.submit<Any> {
                 runCatching {
                     val py = Python.getInstance()
+                    if (InstagramPhotoPostRoute.matches(url)) {
+                        return@runCatching extractPhotoPost(py, url, cookieFile, sessionUa) { activeCookieFile = null }
+                    }
                     val ytdlp = py.getModule("yt_dlp")
                     // Must be a native Python dict - yt-dlp calls opts.get(key, default)
                     // with 2 args internally. Kotlin Map.get() only accepts 1 arg, causing
@@ -569,6 +573,33 @@ class YtDlpExtractionStrategy @Inject constructor(
         opts.callAttr("pop", "cookiefile")
         onCookiesDropped()
         ytdlp.callAttr("YoutubeDL", opts).callAttr("extract_info", url, false)
+    }
+
+    /**
+     * A `/p/` post has no video, so yt-dlp is asked for the images through `extract_post_images`.
+     * Same refused-session recovery as [extractInfo]: the logged-in branch gives up on a refused
+     * session, and only a cookie-less run reaches the logged-out branch that can read a public post.
+     */
+    private fun extractPhotoPost(
+        py: Python,
+        url: String,
+        cookieFile: File?,
+        userAgent: String,
+        onCookiesDropped: () -> Unit,
+    ): OpenResult {
+        val utils = py.getModule("ytdlp_utils")
+        val host = url.toHttpUrlOrNull()?.host.orEmpty()
+        val images = try {
+            utils.callAttr("extract_post_images", url, cookieFile?.absolutePath, userAgent)
+        } catch (e: PyException) {
+            if (!recordRefusedSessionIfApplicable(host, e.message, cookieFile != null)) throw e
+            Timber.w(e, "YtDlpExtractionStrategy: photo post session refused, retrying without cookies host=%s", host)
+            onCookiesDropped()
+            utils.callAttr("extract_post_images", url, null, userAgent)
+        }
+        val urls = images.asList().map { it.toString() }
+        Timber.d("YtDlpExtractionStrategy: photo post images=%d url=%s", urls.size, url)
+        return InstagramPhotoPostRoute.resultFor(urls, null)
     }
 
     internal fun recordRefusedSessionIfApplicable(

@@ -43,7 +43,7 @@ class SystemInfoDialogManager @Inject constructor(
             .setTitle(R.string.system_info_reveal_confirm_title)
             .setMessage(R.string.system_info_reveal_confirm_text)
             .setPositiveButton(R.string.system_info_copy_full_report) { _, _ ->
-                context.copyTextToClipboard("System info", fullText)
+                context.copyTextToClipboard("System info", fullText, sensitive = true)
             }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(context)

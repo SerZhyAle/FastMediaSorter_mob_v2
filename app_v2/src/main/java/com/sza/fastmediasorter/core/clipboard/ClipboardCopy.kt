@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.core.clipboard
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.core.content.getSystemService
 import com.sza.fastmediasorter.R
@@ -21,9 +23,19 @@ import com.sza.fastmediasorter.R
  * [ImageClipboardWriter], which needs a file, an IO dispatcher and a failure result this function has no
  * use for.
  */
-internal fun Context.copyTextToClipboard(label: String, text: String) {
+internal fun Context.copyTextToClipboard(
+    label: String,
+    text: String,
+    sensitive: Boolean = false
+) {
     val clipboard = getSystemService<ClipboardManager>() ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    val clip = ClipData.newPlainText(label, text)
+    if (sensitive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+    }
+    clipboard.setPrimaryClip(clip)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         // Android 13 shows its own clipboard preview on every copy, so a second confirmation there would
         // stack two messages over the same action. Below it the toast is the only feedback there is, and

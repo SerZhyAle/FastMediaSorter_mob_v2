@@ -522,18 +522,13 @@ function Get-LooseSymbolSources {
     }
 
     if ((Test-Path -LiteralPath $Path -PathType Leaf) -and $Path.EndsWith('.zip')) {
-        $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
-        try {
-            return @(
-                $zip.Entries |
-                    Where-Object { $_.FullName.EndsWith('.so.dbg') -or $_.FullName.EndsWith('.so') } |
-                    ForEach-Object { [pscustomobject]@{ Relative = $_.FullName; FromZip = $Path } } |
-                    Sort-Object Relative
-            )
-        }
-        finally {
-            $zip.Dispose()
-        }
+        $entries = @(Get-FileDoZipEntries -Archive $Path)
+        return @(
+            $entries |
+                Where-Object { $_.FullName.EndsWith('.so.dbg') -or $_.FullName.EndsWith('.so') } |
+                ForEach-Object { [pscustomobject]@{ Relative = $_.FullName; FromZip = $Path } } |
+                Sort-Object Relative
+        )
     }
 
     $root = (Resolve-Path -LiteralPath $Path).Path

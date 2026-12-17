@@ -1,7 +1,10 @@
 package com.sza.fastmediasorter.di
 
+import com.sza.fastmediasorter.domain.launcher.LauncherGadgetVisual
+import com.sza.fastmediasorter.domain.launcher.LauncherGadgetVisualProvider
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.launcher.LauncherModeContractImpl
+import com.sza.fastmediasorter.ui.launcher.gadget.LauncherGadgetRegistry
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,4 +22,18 @@ object LauncherModeModule {
     @Provides
     @Singleton
     fun provideLauncherModeContract(): LauncherModeContract = LauncherModeContractImpl()
+
+    @Provides
+    @Singleton
+    fun provideLauncherGadgetVisualProvider(
+        registry: LauncherGadgetRegistry,
+    ): LauncherGadgetVisualProvider = LauncherGadgetVisualProvider { key ->
+        registry.byKey(key)?.let { gadget ->
+            LauncherGadgetVisual(
+                labelRes = gadget.labelRes,
+                iconRes = gadget.iconRes,
+                iconTintable = gadget.iconTintable,
+            )
+        }
+    }
 }

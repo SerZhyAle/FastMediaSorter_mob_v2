@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.data.security.e2e.E2eOpenResult
 import com.sza.fastmediasorter.data.security.e2e.E2eRandom
 import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
+import com.sza.fastmediasorter.data.security.e2e.E2eSelf
 import com.sza.fastmediasorter.domain.remotecontrol.DecideRemoteCommandUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
@@ -33,6 +34,23 @@ class RemoteCommandReply(
     /** The decision refused the request, so the log line is the answer of record (DEVICE-EXCHANGE 1.30 item HJ). */
     val refused: Boolean = false
 )
+
+/** A box opened on arrival, so a withdrawal can be routed around the serial queue (REMOTE-CONTROL rule 12). */
+class RemoteOpenedCommand internal constructor(
+    internal val requestId: String,
+    internal val opened: E2eOpenResult.Opened,
+    internal val self: E2eSelf,
+    internal val transport: RemoteTransport,
+    internal val sealing: suspend () -> ExchangeSealing,
+    val outOfBand: Boolean,
+)
+
+/** One request after its turn: the reply is ready, or it waits for a person off the serial queue. */
+sealed interface RemoteCommandTurn {
+    class Ready(val reply: RemoteCommandReply) : RemoteCommandTurn
+
+    class Waiting(val reply: suspend () -> RemoteCommandReply) : RemoteCommandTurn
+}
 
 /**
  * One `command-request` frame (DEVICE-EXCHANGE 1.18 item GC) from box to sealed answer. The box is opened under
@@ -62,7 +80,19 @@ class RemoteCommandAnswerManager internal constructor(
         envelope: DeviceExchangeEnvelope,
         transport: RemoteTransport,
         sealing: suspend () -> ExchangeSealing,
-    ): RemoteCommandReply? {
+    ): RemoteCommandReply? = open(envelope, transport, sealing)?.let { command ->
+        when (val turn = take(command)) {
+            is RemoteCommandTurn.Ready -> turn.reply
+            is RemoteCommandTurn.Waiting -> turn.reply()
+        }
+    }
+
+    /** Opens the box on arrival; null when it did not open, and the log says `sealed-failed`. */
+    suspend fun open(
+        envelope: DeviceExchangeEnvelope,
+        transport: RemoteTransport,
+        sealing: suspend () -> ExchangeSealing,
+    ): RemoteOpenedCommand? {
         val requestId = envelope.string(KEY_REQUEST_ID)?.takeIf(REQUEST_ID::matches)
         val current = sealing()
         val self = current.self
@@ -76,17 +106,33 @@ class RemoteCommandAnswerManager internal constructor(
             repository.appendLog(sealedFailed())
             return null
         }
-        val decision = decision(requestId, opened, transport, sealing)
+        val verb = readRequest(requestId, opened.from, opened.payload, transport)?.verb
+        val outOfBand = verb != null && decide.isOutOfBand(verb)
+        return RemoteOpenedCommand(requestId, opened, self, transport, sealing, outOfBand)
+    }
+
+    /** Judges an opened request on its turn; a waiting one is sealed when its final answer comes. */
+    suspend fun take(command: RemoteOpenedCommand): RemoteCommandTurn {
+        val decision = decision(command.requestId, command.opened, command.transport, command.sealing)
+        val pending = decision.pending
+        return if (pending == null) {
+            RemoteCommandTurn.Ready(seal(command, decision))
+        } else {
+            RemoteCommandTurn.Waiting { seal(command, RemoteDecision(pending())) }
+        }
+    }
+
+    private fun seal(command: RemoteOpenedCommand, decision: RemoteDecision): RemoteCommandReply {
         val box = E2eSealedBox.seal(
             answerPayload(decision.answer),
-            E2eSealedBox.commandResultContext(requestId),
-            self,
-            listOf(E2eRecipient(opened.from, opened.fromKey)),
+            E2eSealedBox.commandResultContext(command.requestId),
+            command.self,
+            listOf(E2eRecipient(command.opened.from, command.opened.fromKey)),
             random,
         )
         val result = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_COMMAND_RESULT) {
-            addProperty(KEY_TO_DEVICE_ID, opened.from)
-            addProperty(KEY_REQUEST_ID, requestId)
+            addProperty(KEY_TO_DEVICE_ID, command.opened.from)
+            addProperty(KEY_REQUEST_ID, command.requestId)
             add(KEY_BOX, box)
         }
         return RemoteCommandReply(result, decision.afterAnswer, decision.answer.isRefusal)
@@ -101,6 +147,7 @@ class RemoteCommandAnswerManager internal constructor(
         val payload = opened.payload
         val version = payload.get(KEY_VERSION)?.takeIf(::isWholeNumber)?.asInt
         val request = readRequest(requestId, opened.from, payload, transport)
+            ?.copy(senderProduct = sealing().productOf(opened.from))
         val directory = RemoteControllerDirectory { deviceId ->
             if (sealing().trusts(deviceId, opened.fromKey)) {
                 RemoteControllerMembership.PRESENT

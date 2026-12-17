@@ -57,6 +57,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -242,7 +244,7 @@ function Write-DeterministicZip {
         [Parameter(Mandatory = $true)][object[]]$Entries,
         [System.IO.Compression.CompressionLevel]$CompressionLevel = [System.IO.Compression.CompressionLevel]::NoCompression
     )
-    if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force }
+    if (Test-Path -LiteralPath $Path) { Remove-FileDoItem -Path $Path -Permanent }
     $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
         $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false)
@@ -397,8 +399,8 @@ try {
         -TileW $script:PreviewTileW -TileH $script:PreviewTileH -Cols $script:PreviewCols `
         -OutZip $PreviewTilePackRaw
 
-    Copy-Item -LiteralPath $LogoAtlasPath -Destination (Join-Path $stagingOut 'stream-logo-sheet-valid.webp') -Force
-    Copy-Item -LiteralPath $PreviewAtlasPath -Destination (Join-Path $stagingOut 'channel-preview-sheet-valid.webp') -Force
+    Copy-FileDoItem -Source $LogoAtlasPath -Destination (Join-Path $stagingOut 'stream-logo-sheet-valid.webp') -Replace -Permanent
+    Copy-FileDoItem -Source $PreviewAtlasPath -Destination (Join-Path $stagingOut 'channel-preview-sheet-valid.webp') -Replace -Permanent
     Write-Utf8LfFile -Path (Join-Path $stagingOut 'stream-logo-coords-valid.json') -Text (Get-Content -LiteralPath $LogoCoordsPath -Raw)
     Write-Utf8LfFile -Path (Join-Path $stagingOut 'channel-preview-coords-valid.json') -Text (Get-Content -LiteralPath $PreviewCoordsPath -Raw)
 
@@ -500,7 +502,7 @@ try {
 
     # Prove Assert-AtlasBudget rejects and deletes an over-cap favicon sheet.
     $probePngCopy = Join-Path $workDir 'favicon-atlas-probe.png'
-    Copy-Item -LiteralPath $overCapPng -Destination $probePngCopy -Force
+    Copy-FileDoItem -Source $overCapPng -Destination $probePngCopy -Replace -Permanent
     $budgetThrew = $false
     try {
         Assert-AtlasBudget -Path $probePngCopy -Tiles 1
@@ -589,39 +591,29 @@ try {
         finally { $z.Dispose() }
     }
 
-    $zNonDec = [System.IO.Compression.ZipFile]::OpenRead($nonDecimalOut)
-    try {
-        if (-not ($zNonDec.Entries | Where-Object { $_.FullName -eq 'cover.webp' })) {
-            $verifyFailures.Add('tile-pack-non-decimal-entry.zip missing cover.webp')
-        }
+    $zNonDecEntries = @(Get-FileDoZipEntries -Archive $nonDecimalOut)
+    if (-not ($zNonDecEntries | Where-Object { $_.FullName -eq 'cover.webp' })) {
+        $verifyFailures.Add('tile-pack-non-decimal-entry.zip missing cover.webp')
     }
-    finally { $zNonDec.Dispose() }
 
     $truncFailed = $false
     try {
-        $zTrunc = [System.IO.Compression.ZipFile]::OpenRead($truncatedOut)
-        $zTrunc.Dispose()
+        $null = Get-FileDoZipEntries -Archive $truncatedOut
     }
     catch { $truncFailed = $true }
     if (-not $truncFailed) { $verifyFailures.Add('tile-pack-truncated.zip opened without error') }
 
-    $zCat = [System.IO.Compression.ZipFile]::OpenRead($catalogOverCapOut)
-    try {
-        if ($zCat.Entries.Count -ne 2 -or $zCat.Entries[0].FullName -ne 'streams.csv' -or
-            $zCat.Entries[1].FullName -ne 'favicon-atlas.png' -or $zCat.Entries[1].Length -ne $targetPngBytes) {
-            $verifyFailures.Add('catalog-sheet-over-cap.zip failed entry order or uncompressed size check')
-        }
+    $zCatEntries = @(Get-FileDoZipEntries -Archive $catalogOverCapOut)
+    if ($zCatEntries.Count -ne 2 -or $zCatEntries[0].FullName -ne 'streams.csv' -or
+        $zCatEntries[1].FullName -ne 'favicon-atlas.png' -or $zCatEntries[1].UncompressedSize -ne $targetPngBytes) {
+        $verifyFailures.Add('catalog-sheet-over-cap.zip failed entry order or uncompressed size check')
     }
-    finally { $zCat.Dispose() }
 
-    $zWebp = [System.IO.Compression.ZipFile]::OpenRead($sheetOverCapOut)
-    try {
-        if ($zWebp.Entries.Count -ne 1 -or $zWebp.Entries[0].FullName -ne 'stream-logo-atlas-over-cap.webp' -or
-            $zWebp.Entries[0].Length -ne $targetWebpBytes) {
-            $verifyFailures.Add('sheet-over-cap-logo.webp.zip failed entry name or uncompressed size check')
-        }
+    $zWebpEntries = @(Get-FileDoZipEntries -Archive $sheetOverCapOut)
+    if ($zWebpEntries.Count -ne 1 -or $zWebpEntries[0].FullName -ne 'stream-logo-atlas-over-cap.webp' -or
+        $zWebpEntries[0].UncompressedSize -ne $targetWebpBytes) {
+        $verifyFailures.Add('sheet-over-cap-logo.webp.zip failed entry name or uncompressed size check')
     }
-    finally { $zWebp.Dispose() }
 
     if ($verifyFailures.Count -gt 0) {
         Stop-VectorExport -Code 1 -Message ("FAIL - self-verification failed: " + ($verifyFailures -join '; '))
@@ -647,9 +639,11 @@ try {
         [ordered]@{ file = 'sheet-over-cap-logo.webp.zip'; group = 'sheet-negative'; expected = 'decodable WebP (50331650 B > 48 MiB) refused/discarded for exceeding sheet byte ceiling' }
     )
 
+    $stagingHashes = Get-FileDoDirSha256Map -Path $stagingOut
     $vectorIndexRows = foreach ($spec in $vectorSpecs) {
         $p = Join-Path $stagingOut $spec.file
-        $h = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+        $h = $stagingHashes[$spec.file]
+        if (-not $h) { $h = Get-FileDoSha256 -Path $p }
         [ordered]@{
             file     = $spec.file
             group    = $spec.group
@@ -676,7 +670,8 @@ try {
     $provLines.Add('version: 2.14')
     $provLines.Add('generator: pwsh -NoProfile -File scripts/streams/export-artwork-vectors.ps1')
     foreach ($pf in $provFiles) {
-        $ph = (Get-FileHash -LiteralPath $pf.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $ph = $stagingHashes[$pf.Name]
+        if (-not $ph) { $ph = Get-FileDoSha256 -Path $pf.FullName }
         $provLines.Add("sha256 $($pf.Name) $ph")
     }
     $provOut = Join-Path $stagingOut 'PROVENANCE.txt'
@@ -687,7 +682,7 @@ try {
     }
     $written = 0
     foreach ($item in (Get-ChildItem -LiteralPath $stagingOut -File | Sort-Object Name)) {
-        Copy-Item -LiteralPath $item.FullName -Destination (Join-Path $targetDir $item.Name) -Force
+        Copy-FileDoItem -Source $item.FullName -Destination (Join-Path $targetDir $item.Name) -Replace -Permanent
         $written++
     }
 
@@ -697,6 +692,6 @@ try {
 finally {
     Pop-Location
     if (Test-Path -LiteralPath $workDir) {
-        Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $workDir -Permanent -IgnoreErrors
     }
 }

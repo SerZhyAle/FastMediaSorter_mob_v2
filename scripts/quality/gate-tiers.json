@@ -8,829 +8,936 @@
   "fastLineSeconds": 5.0,
   "minRuns": 5,
   "windowDays": 30,
-  "measured": "2026-11-15",
+  "measured": "2026-12-17",
   "source": "temp/metrics/gate-executions.jsonl, executed runs (PASS/FAIL), median of elapsedMs; runner post-change -> gates, runner assert-fast-gates -> scripts",
   "gates": {
     "a11y-semantics-gate": {
       "tier": "fast",
-      "medianSec": 1.18,
-      "runs": 418
-    },
-    "acceptance-probe-gate": {
-      "tier": "release",
-      "medianSec": 6.92,
-      "runs": 3
+      "medianSec": 1.5,
+      "runs": 1251
     },
     "activity-locale-wrapper-gate": {
       "tier": "fast",
-      "medianSec": 0.37,
-      "runs": 556
+      "medianSec": 0.41,
+      "runs": 1494
     },
     "all-features-gate": {
-      "tier": "fast",
-      "medianSec": 3.5,
-      "runs": 39
+      "tier": "release",
+      "medianSec": 5.43,
+      "runs": 76
     },
     "always-loaded-budget-gate": {
       "tier": "fast",
-      "medianSec": 0.8,
-      "runs": 31
-    },
-    "android-xr-manifest-gate": {
-      "tier": "fast",
-      "medianSec": 0.5,
-      "runs": 9
+      "medianSec": 0.94,
+      "runs": 35
     },
     "androidtest-compile-gate": {
       "tier": "release",
-      "medianSec": 127.53,
-      "runs": 6
+      "medianSec": 43.4,
+      "runs": 22
     },
     "baseline-inventory-gate": {
       "tier": "fast",
-      "medianSec": 2.75,
-      "runs": 57
+      "medianSec": 2.86,
+      "runs": 107
     },
     "bridge-scenario-coverage-gate": {
       "tier": "fast",
-      "medianSec": 0.31,
-      "runs": 11
+      "medianSec": 0.34,
+      "runs": 47
     },
     "catalog-sync": {
       "tier": "release",
-      "medianSec": 15.81,
-      "runs": 170
+      "medianSec": 14.57,
+      "runs": 4
     },
     "check-subject-gate": {
       "tier": "fast",
-      "medianSec": 2.56,
-      "runs": 87
+      "medianSec": 3.09,
+      "runs": 114
     },
     "ci-cost-map": {
       "tier": "fast",
-      "medianSec": 0.95,
-      "runs": 537
+      "medianSec": 1.0,
+      "runs": 1567
     },
     "code-domain-writers-gate": {
       "tier": "fast",
-      "medianSec": 0.0,
-      "runs": 173
-    },
-    "codex-transcript-hygiene-gate": {
-      "tier": "release",
-      "medianSec": 27.79,
-      "runs": 48
+      "medianSec": 2.12,
+      "runs": 325
     },
     "credential-encryption-gate": {
       "tier": "fast",
-      "medianSec": 1.03,
-      "runs": 608
+      "medianSec": 1.39,
+      "runs": 1654
     },
     "ctor-arg-slots-gate": {
       "tier": "fast",
-      "medianSec": 0.29,
-      "runs": 602
+      "medianSec": 0.3,
+      "runs": 1648
+    },
+    "detekt-baseline-absorption": {
+      "tier": "fast",
+      "medianSec": 2.66,
+      "runs": 8
+    },
+    "detekt-baseline-split-sync": {
+      "tier": "fast",
+      "medianSec": 2.51,
+      "runs": 8
     },
     "detekt-format": {
       "tier": "fast",
-      "medianSec": 2.72,
-      "runs": 674
+      "medianSec": 3.07,
+      "runs": 1920
     },
     "detekt-gate": {
-      "tier": "release",
-      "medianSec": 22.28,
-      "runs": 28
+      "tier": "fast",
+      "medianSec": 1.88,
+      "runs": 127
     },
     "detekt-preflight": {
       "tier": "fast",
-      "medianSec": 0.34,
-      "runs": 101
+      "medianSec": 0.36,
+      "runs": 401
     },
     "dev-log": {
       "tier": "fast",
-      "medianSec": 1.1,
-      "runs": 477
+      "medianSec": 1.24,
+      "runs": 1016
     },
     "diagnostics-redaction-gate": {
       "tier": "fast",
-      "medianSec": 1.01,
-      "runs": 608
+      "medianSec": 1.28,
+      "runs": 1654
     },
     "dialog-cancel-style-gate": {
       "tier": "fast",
-      "medianSec": 0.91,
-      "runs": 50
+      "medianSec": 1.08,
+      "runs": 152
     },
     "doc-house-style": {
       "tier": "fast",
-      "medianSec": 0.39,
-      "runs": 220
+      "medianSec": 0.4,
+      "runs": 538
     },
     "doc-pin-drift": {
       "tier": "fast",
-      "medianSec": 0.95,
-      "runs": 536
+      "medianSec": 1.0,
+      "runs": 1562
     },
     "doc-pins-sync": {
       "tier": "fast",
-      "medianSec": 0.64,
-      "runs": 537
+      "medianSec": 0.75,
+      "runs": 1567
     },
     "doc-script-references": {
       "tier": "fast",
-      "medianSec": 2.63,
-      "runs": 362
+      "medianSec": 2.73,
+      "runs": 829
     },
     "doc-stamp": {
       "tier": "fast",
-      "medianSec": 0.36,
-      "runs": 477
+      "medianSec": 0.38,
+      "runs": 1016
     },
     "docs-crosslinks": {
       "tier": "release",
-      "medianSec": 6.06,
-      "runs": 63
+      "medianSec": 7.13,
+      "runs": 59
     },
     "docs-external-content": {
       "tier": "release",
-      "medianSec": 17.55,
-      "runs": 63
+      "medianSec": 14.73,
+      "runs": 59
     },
     "docs-hub-shell": {
-      "tier": "release",
-      "medianSec": 0.82,
-      "runs": 4
+      "tier": "fast",
+      "medianSec": 1.01,
+      "runs": 23
     },
     "docs-portal-ui-ux": {
       "tier": "release",
-      "medianSec": 13.2,
-      "runs": 63
+      "medianSec": 9.97,
+      "runs": 59
     },
     "docs-screenshots": {
       "tier": "fast",
-      "medianSec": 2.12,
-      "runs": 111
+      "medianSec": 2.22,
+      "runs": 215
+    },
+    "docs-screenshots-clean": {
+      "tier": "fast",
+      "medianSec": 2.35,
+      "runs": 28
     },
     "docs-search": {
       "tier": "fast",
-      "medianSec": 0.78,
-      "runs": 111
+      "medianSec": 0.8,
+      "runs": 215
     },
     "docs-termbase": {
       "tier": "fast",
-      "medianSec": 2.08,
-      "runs": 70
+      "medianSec": 2.45,
+      "runs": 159
     },
     "document-registry": {
       "tier": "fast",
       "medianSec": 0.0,
-      "runs": 121
+      "runs": 276
     },
     "dotsource-tracked": {
       "tier": "fast",
-      "medianSec": 0.5,
-      "runs": 184
+      "medianSec": 0.58,
+      "runs": 337
     },
     "fgs-notification-gate": {
       "tier": "fast",
-      "medianSec": 0.36,
-      "runs": 653
+      "medianSec": 0.4,
+      "runs": 1796
     },
     "fileop-journal-pairing-gate": {
       "tier": "fast",
-      "medianSec": 0.49,
-      "runs": 9
+      "medianSec": 0.53,
+      "runs": 112
     },
     "flavor-matrix-doc-gate": {
       "tier": "fast",
-      "medianSec": 2.08,
-      "runs": 60
+      "medianSec": 2.43,
+      "runs": 140
     },
     "focus-highlight-gate": {
       "tier": "fast",
-      "medianSec": 0.9,
-      "runs": 244
+      "medianSec": 1.06,
+      "runs": 805
     },
     "focus-parity-gate": {
       "tier": "fast",
-      "medianSec": 0.45,
-      "runs": 159
+      "medianSec": 0.48,
+      "runs": 478
     },
     "gate-placement-gate": {
       "tier": "fast",
-      "medianSec": 1.88,
-      "runs": 130
+      "medianSec": 1.99,
+      "runs": 194
     },
     "gson-persistence-contract-gate": {
       "tier": "release",
-      "medianSec": 6.51,
-      "runs": 263
+      "medianSec": 7.08,
+      "runs": 136
     },
     "help-map-gate": {
       "tier": "fast",
-      "medianSec": 2.38,
-      "runs": 881
+      "medianSec": 2.99,
+      "runs": 2455
     },
     "howto-settings-paths-gate": {
       "tier": "fast",
-      "medianSec": 0.85,
-      "runs": 29
+      "medianSec": 0.89,
+      "runs": 67
     },
     "icon-contract-gate": {
       "tier": "release",
-      "medianSec": 10.57,
-      "runs": 114
+      "medianSec": 10.29,
+      "runs": 122
     },
     "icon-style-gate": {
       "tier": "fast",
-      "medianSec": 0.76,
-      "runs": 144
+      "medianSec": 0.86,
+      "runs": 510
+    },
+    "internal-doc-links": {
+      "tier": "fast",
+      "medianSec": 1.42,
+      "runs": 54
     },
     "launcher-reset-coverage-gate": {
       "tier": "fast",
-      "medianSec": 0.35,
-      "runs": 886
+      "medianSec": 0.38,
+      "runs": 2472
     },
     "layout-variant-id-parity-gate": {
       "tier": "fast",
-      "medianSec": 0.43,
-      "runs": 159
+      "medianSec": 0.47,
+      "runs": 478
     },
     "listener-symmetry-gate": {
       "tier": "fast",
-      "medianSec": 1.04,
-      "runs": 607
+      "medianSec": 1.36,
+      "runs": 1649
     },
     "log-redaction-gate": {
       "tier": "fast",
-      "medianSec": 1.02,
-      "runs": 608
+      "medianSec": 1.4,
+      "runs": 1655
     },
     "manifest-risk-gate": {
       "tier": "fast",
       "medianSec": 0.64,
-      "runs": 46
+      "runs": 169
     },
     "migration-schema-conformance-gate": {
       "tier": "fast",
-      "medianSec": 0.64,
-      "runs": 13
+      "medianSec": 0.69,
+      "runs": 40
     },
     "migration-test-pairing-gate": {
       "tier": "fast",
-      "medianSec": 0.43,
-      "runs": 13
+      "medianSec": 0.45,
+      "runs": 40
     },
     "mutation-producer-registration-gate": {
-      "tier": "fast",
-      "medianSec": 4.39,
-      "runs": 331
+      "tier": "release",
+      "medianSec": 5.25,
+      "runs": 820
     },
     "neuroslop-gate": {
-      "tier": "release",
-      "medianSec": 8.93,
-      "runs": 284
+      "tier": "fast",
+      "medianSec": 4.5,
+      "runs": 144,
+      "pinned": "FMSAND-5704"
     },
     "new-lexeme-count": {
       "tier": "release",
-      "medianSec": 14.81,
-      "runs": 25
+      "medianSec": 15.39,
+      "runs": 37
     },
     "no-secrets-gate": {
       "tier": "fast",
-      "medianSec": 0.5,
-      "runs": 892
+      "medianSec": 0.57,
+      "runs": 2480
     },
     "no-test-retry-gate": {
       "tier": "fast",
-      "medianSec": 1.2,
-      "runs": 335
+      "medianSec": 1.55,
+      "runs": 900
     },
     "orientation-implied-feature-gate": {
       "tier": "fast",
-      "medianSec": 0.54,
-      "runs": 34
+      "medianSec": 0.55,
+      "runs": 120
     },
     "orientation-layout-pairing-gate": {
       "tier": "fast",
-      "medianSec": 0.56,
-      "runs": 106
+      "medianSec": 0.62,
+      "runs": 361
     },
     "oss-notices-gate": {
       "tier": "fast",
-      "medianSec": 1.66,
-      "runs": 26
+      "medianSec": 1.76,
+      "runs": 111
     },
     "portal-pages": {
       "tier": "fast",
-      "medianSec": 2.79,
-      "runs": 33
+      "medianSec": 2.94,
+      "runs": 42
     },
     "quantity-format-seam-gate": {
       "tier": "release",
-      "medianSec": 9.87,
-      "runs": 280
+      "medianSec": 10.24,
+      "runs": 143
     },
     "released-addresses": {
       "tier": "fast",
-      "medianSec": 2.52,
-      "runs": 251
+      "medianSec": 3.22,
+      "runs": 640
     },
     "resource-link-gate": {
       "tier": "release",
-      "medianSec": 7.38,
-      "runs": 104
+      "medianSec": 11.52,
+      "runs": 102
     },
     "rtl-layout-attrs-gate": {
       "tier": "fast",
-      "medianSec": 0.73,
-      "runs": 159
+      "medianSec": 0.89,
+      "runs": 478
     },
     "rule-digest-sync-gate": {
       "tier": "fast",
-      "medianSec": 0.5,
-      "runs": 30
+      "medianSec": 0.55,
+      "runs": 54
     },
     "script-cheatsheet-sync-gate": {
       "tier": "release",
-      "medianSec": 6.89,
-      "runs": 178
+      "medianSec": 8.0,
+      "runs": 59
     },
     "script-file-size": {
       "tier": "fast",
-      "medianSec": 0.28,
-      "runs": 184
+      "medianSec": 0.3,
+      "runs": 337
     },
     "script-suite-regression": {
       "tier": "release",
-      "medianSec": 71.66,
-      "runs": 119
+      "medianSec": 167.42,
+      "runs": 42
+    },
+    "set-baseline-rise-gate": {
+      "tier": "fast",
+      "medianSec": 1.29,
+      "runs": 36
     },
     "settings-doc-sync-gate": {
       "tier": "fast",
-      "medianSec": 2.82,
-      "runs": 53
+      "medianSec": 3.72,
+      "runs": 172
     },
     "showcase-inventory": {
       "tier": "fast",
-      "medianSec": 1.0,
-      "runs": 47
+      "medianSec": 1.03,
+      "runs": 96
     },
     "site-addresses": {
       "tier": "release",
-      "medianSec": 11.47,
-      "runs": 75
+      "medianSec": 10.98,
+      "runs": 108
     },
     "site-facts": {
       "tier": "release",
-      "medianSec": 10.18,
-      "runs": 60
+      "medianSec": 8.57,
+      "runs": 65
     },
     "site-origins": {
       "tier": "fast",
-      "medianSec": 2.2,
-      "runs": 244
+      "medianSec": 2.17,
+      "runs": 646
+    },
+    "site-representation-pages": {
+      "tier": "fast",
+      "medianSec": 3.67,
+      "runs": 31
     },
     "string-format-gate": {
       "tier": "release",
-      "medianSec": 7.35,
-      "runs": 74
+      "medianSec": 7.43,
+      "runs": 52
     },
     "strings-audit": {
       "tier": "release",
-      "medianSec": 14.36,
-      "runs": 74
+      "medianSec": 14.74,
+      "runs": 52
     },
     "suite-tracked": {
       "tier": "fast",
-      "medianSec": 1.14,
-      "runs": 107
+      "medianSec": 1.48,
+      "runs": 173
     },
     "ticket-log-audit": {
       "tier": "release",
-      "medianSec": 7.1,
-      "runs": 606
+      "medianSec": 7.33,
+      "runs": 143
     },
     "ui-sweep-catalog-gate": {
       "tier": "fast",
-      "medianSec": 2.85,
-      "runs": 36
+      "medianSec": 3.55,
+      "runs": 128
+    },
+    "uniform-glyph-sets-gate": {
+      "tier": "fast",
+      "medianSec": 1.06,
+      "runs": 62
     },
     "wear-canonical-key-parity-gate": {
       "tier": "fast",
-      "medianSec": 2.55,
-      "runs": 122
+      "medianSec": 3.2,
+      "runs": 380
     },
     "wear-mirrored-strings-gate": {
       "tier": "fast",
-      "medianSec": 0.49,
-      "runs": 123
+      "medianSec": 0.51,
+      "runs": 361
     },
     "wear-settings-parity-gate": {
       "tier": "fast",
-      "medianSec": 2.6,
-      "runs": 128
+      "medianSec": 3.18,
+      "runs": 397
     },
     "wear-walk-contract-gate": {
       "tier": "fast",
-      "medianSec": 2.67,
-      "runs": 35
+      "medianSec": 3.14,
+      "runs": 97
+    },
+    "wear-wire-nullability-gate": {
+      "tier": "release",
+      "medianSec": 10.62,
+      "runs": 6
     },
     "wear-wire-vocabulary-parity-gate": {
       "tier": "fast",
-      "medianSec": 0.58,
-      "runs": 16
+      "medianSec": 0.64,
+      "runs": 157
     },
-    "docs-screenshots-clean": {
+    "new-string-keys-gate": {
       "tier": "fast",
       "medianSec": 2.4,
-      "runs": 13
+      "runs": 0,
+      "pinned": "FMSAND-5704"
     }
   },
   "scripts": {
     "(batch)": {
       "tier": "release",
-      "medianSec": 67.93,
-      "runs": 103
+      "medianSec": 70.58,
+      "runs": 114
     },
     "assert-acceptance-preconditions.ps1": {
       "tier": "fast",
-      "medianSec": 1.57,
-      "runs": 104
+      "medianSec": 1.27,
+      "runs": 114
     },
     "assert-activity-locale-wrapper.ps1": {
       "tier": "fast",
-      "medianSec": 3.45,
-      "runs": 104
+      "medianSec": 3.61,
+      "runs": 114
     },
     "assert-always-loaded-budget.ps1": {
       "tier": "fast",
-      "medianSec": 1.17,
-      "runs": 103
+      "medianSec": 1.25,
+      "runs": 114
     },
     "assert-backup-rules-consistent.ps1": {
       "tier": "fast",
-      "medianSec": 0.66,
-      "runs": 103
+      "medianSec": 0.58,
+      "runs": 114
     },
     "assert-bridge-scenario-coverage.ps1": {
       "tier": "fast",
-      "medianSec": 0.69,
-      "runs": 104
+      "medianSec": 0.58,
+      "runs": 114
     },
     "assert-ci-cost-map.ps1": {
       "tier": "fast",
-      "medianSec": 0.72,
-      "runs": 104
+      "medianSec": 0.66,
+      "runs": 114
     },
     "assert-code-domain-writers.ps1": {
       "tier": "fast",
-      "medianSec": 2.87,
-      "runs": 103
+      "medianSec": 2.84,
+      "runs": 114
     },
     "assert-contract-pointers.ps1": {
       "tier": "fast",
-      "medianSec": 0.84,
-      "runs": 103
+      "medianSec": 0.93,
+      "runs": 114
     },
     "assert-credential-encryption.ps1": {
-      "tier": "fast",
-      "medianSec": 1.89,
-      "runs": 104
+      "tier": "release",
+      "medianSec": 5.14,
+      "runs": 114
     },
     "assert-ctor-arg-slots.ps1": {
       "tier": "release",
-      "medianSec": 10.42,
-      "runs": 75
+      "medianSec": 11.56,
+      "runs": 23
     },
     "assert-detekt-baseline-absorption.ps1": {
-      "tier": "release",
-      "medianSec": 3.87,
-      "runs": 75
-    },
-    "assert-detekt.ps1": {
-      "tier": "release",
-      "medianSec": 68.36,
-      "runs": 5
+      "tier": "fast",
+      "medianSec": 3.75,
+      "runs": 23
     },
     "assert-device-ready-module.ps1": {
       "tier": "fast",
-      "medianSec": 0.93,
-      "runs": 104
+      "medianSec": 3.52,
+      "runs": 114
     },
     "assert-diagnostics-redaction.ps1": {
       "tier": "fast",
-      "medianSec": 1.41,
-      "runs": 104
+      "medianSec": 1.49,
+      "runs": 114
     },
     "assert-doc-pin-drift.ps1": {
       "tier": "fast",
-      "medianSec": 1.88,
-      "runs": 104
+      "medianSec": 1.87,
+      "runs": 114
     },
     "assert-enum-persistence-contract.ps1": {
       "tier": "release",
-      "medianSec": 53.23,
-      "runs": 75
+      "medianSec": 53.61,
+      "runs": 23
     },
     "assert-exit-contract.ps1": {
       "tier": "release",
-      "medianSec": 32.14,
-      "runs": 76
+      "medianSec": 46.83,
+      "runs": 23
     },
     "assert-fdsec-vectors-provenance.ps1": {
       "tier": "fast",
       "medianSec": 0.62,
-      "runs": 103
+      "runs": 114
     },
     "assert-file-line-ceiling.ps1": {
       "tier": "fast",
-      "medianSec": 2.04,
-      "runs": 103
+      "medianSec": 2.15,
+      "runs": 114
     },
     "assert-flavor-binding-coverage.ps1": {
       "tier": "release",
-      "medianSec": 5.02,
-      "runs": 104
+      "medianSec": 5.07,
+      "runs": 23
     },
     "assert-flavor-matrix-docs.ps1": {
       "tier": "fast",
-      "medianSec": 3.0,
-      "runs": 103
+      "medianSec": 2.9,
+      "runs": 114
     },
     "assert-gate-hints-sync.ps1": {
       "tier": "fast",
-      "medianSec": 0.74,
-      "runs": 103
+      "medianSec": 0.56,
+      "runs": 114
     },
     "assert-gate-placement.ps1": {
       "tier": "fast",
-      "medianSec": 2.64,
-      "runs": 103
+      "medianSec": 2.45,
+      "runs": 114
     },
     "assert-gson-persistence-contract.ps1": {
       "tier": "release",
-      "medianSec": 8.76,
-      "runs": 75
+      "medianSec": 10.25,
+      "runs": 23
     },
     "assert-help-map.ps1": {
       "tier": "fast",
-      "medianSec": 3.99,
-      "runs": 103
+      "medianSec": 4.1,
+      "runs": 114
     },
     "assert-hook-inventory.ps1": {
       "tier": "fast",
-      "medianSec": 0.79,
-      "runs": 103
+      "medianSec": 0.71,
+      "runs": 114
     },
     "assert-invoked-tracked.ps1": {
       "tier": "release",
-      "medianSec": 52.81,
-      "runs": 76
+      "medianSec": 50.0,
+      "runs": 23
     },
     "assert-launcher-contrast.ps1": {
       "tier": "fast",
-      "medianSec": 0.78,
-      "runs": 104
+      "medianSec": 0.74,
+      "runs": 114
     },
     "assert-launcher-reset-coverage.ps1": {
       "tier": "fast",
-      "medianSec": 0.63,
-      "runs": 103
+      "medianSec": 0.56,
+      "runs": 114
     },
     "assert-layout-variant-id-parity.ps1": {
       "tier": "fast",
-      "medianSec": 0.87,
-      "runs": 103
+      "medianSec": 0.71,
+      "runs": 114
     },
     "assert-lint-baseline-absorption.ps1": {
       "tier": "fast",
-      "medianSec": 2.03,
-      "runs": 103
+      "medianSec": 2.12,
+      "runs": 114
     },
     "assert-listener-symmetry.ps1": {
-      "tier": "fast",
-      "medianSec": 1.96,
-      "runs": 104
+      "tier": "release",
+      "medianSec": 7.87,
+      "runs": 114
     },
     "assert-log-redaction.ps1": {
       "tier": "fast",
-      "medianSec": 1.84,
-      "runs": 104
+      "medianSec": 2.09,
+      "runs": 114
     },
     "assert-maestro-oracle.ps1": {
       "tier": "fast",
-      "medianSec": 0.77,
-      "runs": 104
+      "medianSec": 0.73,
+      "runs": 114
     },
     "assert-memory-budget.ps1": {
       "tier": "release",
-      "medianSec": 6.12,
-      "runs": 75
+      "medianSec": 7.06,
+      "runs": 23
     },
     "assert-migration-schema-conformance.ps1": {
       "tier": "fast",
-      "medianSec": 1.37,
-      "runs": 104
+      "medianSec": 1.38,
+      "runs": 114
     },
     "assert-migration-test-pairing.ps1": {
       "tier": "fast",
-      "medianSec": 0.97,
-      "runs": 104
+      "medianSec": 0.88,
+      "runs": 114
     },
     "assert-module-version-parity.ps1": {
       "tier": "fast",
-      "medianSec": 0.67,
-      "runs": 104
+      "medianSec": 0.65,
+      "runs": 114
     },
     "assert-no-line-budget.ps1": {
       "tier": "fast",
-      "medianSec": 2.24,
-      "runs": 103
+      "medianSec": 1.82,
+      "runs": 114
     },
     "assert-no-ticket-logs.ps1": {
       "tier": "release",
-      "medianSec": 16.57,
-      "runs": 76
+      "medianSec": 17.87,
+      "runs": 23
     },
     "assert-notification-small-icon.ps1": {
       "tier": "release",
-      "medianSec": 15.81,
-      "runs": 75
+      "medianSec": 16.44,
+      "runs": 23
     },
     "assert-orientation-implied-feature.ps1": {
       "tier": "fast",
-      "medianSec": 0.82,
-      "runs": 104
+      "medianSec": 0.75,
+      "runs": 114
     },
     "assert-orientation-layout-pairing.ps1": {
       "tier": "fast",
-      "medianSec": 0.9,
-      "runs": 104
+      "medianSec": 0.88,
+      "runs": 114
     },
     "assert-orphaned-merged-resources.ps1": {
       "tier": "release",
-      "medianSec": 12.13,
-      "runs": 75
+      "medianSec": 7.53,
+      "runs": 23
     },
     "assert-packaging-excludes-parity.ps1": {
       "tier": "fast",
-      "medianSec": 0.67,
-      "runs": 104
+      "medianSec": 0.65,
+      "runs": 114
     },
     "assert-qualified-gradle-tasks.ps1": {
       "tier": "release",
-      "medianSec": 11.52,
-      "runs": 76
+      "medianSec": 11.88,
+      "runs": 23
     },
     "assert-qualifier-shadowing.ps1": {
       "tier": "fast",
-      "medianSec": 0.98,
-      "runs": 103
+      "medianSec": 1.04,
+      "runs": 114
     },
     "assert-quantity-format-seam.ps1": {
       "tier": "release",
-      "medianSec": 12.35,
-      "runs": 76
+      "medianSec": 12.81,
+      "runs": 23
     },
     "assert-resource-icon-parity.ps1": {
       "tier": "fast",
-      "medianSec": 1.25,
-      "runs": 104
+      "medianSec": 1.39,
+      "runs": 114
     },
     "assert-retired-dependency-names.ps1": {
       "tier": "release",
-      "medianSec": 14.52,
-      "runs": 75
+      "medianSec": 15.74,
+      "runs": 23
     },
     "assert-rule-digest-sync.ps1": {
       "tier": "fast",
-      "medianSec": 0.67,
-      "runs": 103
+      "medianSec": 0.65,
+      "runs": 114
     },
     "assert-script-described.ps1": {
       "tier": "release",
-      "medianSec": 5.92,
-      "runs": 75
+      "medianSec": 5.69,
+      "runs": 23
     },
     "assert-script-parses.ps1": {
       "tier": "fast",
-      "medianSec": 1.98,
-      "runs": 104
+      "medianSec": 2.09,
+      "runs": 114
     },
     "assert-script-references.ps1": {
       "tier": "release",
-      "medianSec": 48.55,
-      "runs": 75
+      "medianSec": 51.01,
+      "runs": 23
     },
     "assert-sensitive-settings-annotated.ps1": {
       "tier": "fast",
-      "medianSec": 0.64,
-      "runs": 103
+      "medianSec": 0.55,
+      "runs": 114
     },
     "assert-shared-test-flavor-scope.ps1": {
       "tier": "release",
-      "medianSec": 5.78,
-      "runs": 75
+      "medianSec": 5.98,
+      "runs": 23
     },
     "assert-source-gates.ps1": {
-      "tier": "fast",
-      "medianSec": 4.13,
-      "runs": 76
+      "tier": "release",
+      "medianSec": 45.52,
+      "runs": 114
     },
     "assert-spec-catalog-valid.ps1": {
       "tier": "release",
-      "medianSec": 5.9,
-      "runs": 76
+      "medianSec": 10.48,
+      "runs": 23
     },
     "assert-stream-asset-revisions.ps1": {
       "tier": "fast",
-      "medianSec": 0.67,
-      "runs": 103
+      "medianSec": 0.66,
+      "runs": 114
     },
     "assert-tactical-step-form.ps1": {
       "tier": "fast",
-      "medianSec": 1.44,
-      "runs": 103
+      "medianSec": 1.31,
+      "runs": 114
     },
     "assert-ticket-acceptance-probes.ps1": {
       "tier": "release",
-      "medianSec": 10.43,
-      "runs": 76
+      "medianSec": 12.65,
+      "runs": 23
     },
     "assert-ui-sweep-catalog.ps1": {
       "tier": "release",
-      "medianSec": 6.98,
-      "runs": 76
+      "medianSec": 7.44,
+      "runs": 23
+    },
+    "assert-uniform-glyph-sets.ps1": {
+      "tier": "fast",
+      "medianSec": 1.14,
+      "runs": 23
     },
     "assert-wear-canonical-key-parity.ps1": {
       "tier": "fast",
-      "medianSec": 0.94,
-      "runs": 104
+      "medianSec": 0.56,
+      "runs": 114
     },
     "assert-wear-record-merge-parity.ps1": {
       "tier": "fast",
-      "medianSec": 0.59,
-      "runs": 104
+      "medianSec": 0.53,
+      "runs": 114
     },
     "assert-wear-route-literals.ps1": {
       "tier": "release",
-      "medianSec": 5.09,
-      "runs": 76
+      "medianSec": 5.03,
+      "runs": 23
     },
     "assert-wear-settings-parity.ps1": {
       "tier": "fast",
-      "medianSec": 2.8,
-      "runs": 104
+      "medianSec": 2.9,
+      "runs": 114
     },
     "assert-wear-walk-contract.ps1": {
       "tier": "fast",
-      "medianSec": 3.66,
-      "runs": 104
+      "medianSec": 3.61,
+      "runs": 114
     },
     "assert-wear-wire-nullability.ps1": {
       "tier": "release",
-      "medianSec": 0.74,
-      "runs": 76
+      "medianSec": 0.71,
+      "runs": 23
     },
     "assert-wear-wire-vocabulary-parity.ps1": {
       "tier": "fast",
-      "medianSec": 1.14,
-      "runs": 104
+      "medianSec": 0.92,
+      "runs": 114
     },
-    "assert-showcase-inventory.ps1": {
+    "assert-a11y-semantics.ps1": {
       "tier": "fast",
-      "medianSec": 1.0,
+      "medianSec": 1.5,
       "runs": 0
     },
-    "assert-no-test-retry.ps1": {
-      "tier": "fast",
-      "medianSec": 1.2,
+    "assert-allfeatures-sync.ps1": {
+      "tier": "release",
+      "medianSec": 5.43,
       "runs": 0
     },
-    "assert-uniform-glyph-sets.ps1": {
+    "assert-android-xr-manifest.ps1": {
       "tier": "release",
       "medianSec": null,
       "runs": 0
     },
-    "assert-android-xr-manifest.ps1": {
+    "split-detekt-baseline.ps1": {
       "tier": "fast",
-      "medianSec": 0.5,
-      "runs": 0
-    },
-    "assert-icon-style.ps1": {
-      "tier": "fast",
-      "medianSec": 0.76,
-      "runs": 0
-    },
-    "assert-fgs-notifications.ps1": {
-      "tier": "fast",
-      "medianSec": 0.36,
+      "medianSec": 2.51,
       "runs": 0
     },
     "assert-dialog-cancel-style.ps1": {
       "tier": "fast",
-      "medianSec": 0.91,
+      "medianSec": 1.08,
+      "runs": 0
+    },
+    "assert-doc-house-style.ps1": {
+      "tier": "fast",
+      "medianSec": 0.4,
+      "runs": 0
+    },
+    "generate-toolchain-pins.ps1": {
+      "tier": "fast",
+      "medianSec": 0.75,
+      "runs": 0
+    },
+    "assert-docs-crosslinks.ps1": {
+      "tier": "release",
+      "medianSec": 7.13,
+      "runs": 0
+    },
+    "assert-docs-external-content.ps1": {
+      "tier": "release",
+      "medianSec": 14.73,
+      "runs": 0
+    },
+    "assert-docs-hub-shell.ps1": {
+      "tier": "fast",
+      "medianSec": 1.01,
+      "runs": 0
+    },
+    "assert-docs-portal-ui-ux.ps1": {
+      "tier": "release",
+      "medianSec": 9.97,
+      "runs": 0
+    },
+    "assert-docs-screenshots.ps1": {
+      "tier": "fast",
+      "medianSec": 2.22,
+      "runs": 0
+    },
+    "assert-docs-screenshots-clean.ps1": {
+      "tier": "fast",
+      "medianSec": 2.35,
+      "runs": 0
+    },
+    "assert-docs-search.ps1": {
+      "tier": "fast",
+      "medianSec": 0.8,
+      "runs": 0
+    },
+    "assert-docs-termbase.ps1": {
+      "tier": "fast",
+      "medianSec": 2.45,
+      "runs": 0
+    },
+    "assert-fgs-notifications.ps1": {
+      "tier": "fast",
+      "medianSec": 0.4,
+      "runs": 0
+    },
+    "assert-fileop-journal-pairing.ps1": {
+      "tier": "fast",
+      "medianSec": 0.53,
+      "runs": 0
+    },
+    "assert-focus-highlight.ps1": {
+      "tier": "fast",
+      "medianSec": 1.06,
+      "runs": 0
+    },
+    "assert-focus-parity.ps1": {
+      "tier": "fast",
+      "medianSec": 0.48,
+      "runs": 0
+    },
+    "assert-howto-settings-paths.ps1": {
+      "tier": "fast",
+      "medianSec": 0.89,
+      "runs": 0
+    },
+    "assert-icon-contract.ps1": {
+      "tier": "release",
+      "medianSec": 10.29,
+      "runs": 0
+    },
+    "assert-icon-style.ps1": {
+      "tier": "fast",
+      "medianSec": 0.86,
+      "runs": 0
+    },
+    "assert-internal-doc-links.ps1": {
+      "tier": "fast",
+      "medianSec": 1.42,
       "runs": 0
     },
     "assert-manifest-risk-diff.ps1": {
@@ -838,169 +945,79 @@
       "medianSec": 0.64,
       "runs": 0
     },
-    "assert-rtl-layout-attrs.ps1": {
-      "tier": "fast",
-      "medianSec": 0.73,
-      "runs": 0
-    },
-    "assert-a11y-semantics.ps1": {
-      "tier": "fast",
-      "medianSec": 1.18,
-      "runs": 0
-    },
-    "assert-doc-house-style.ps1": {
-      "tier": "fast",
-      "medianSec": 0.39,
-      "runs": 0
-    },
-    "assert-docs-external-content.ps1": {
-      "tier": "release",
-      "medianSec": 17.55,
-      "runs": 0
-    },
-    "assert-howto-settings-paths.ps1": {
-      "tier": "fast",
-      "medianSec": 0.85,
-      "runs": 0
-    },
-    "assert-site-facts.ps1": {
-      "tier": "release",
-      "medianSec": 10.18,
-      "runs": 0
-    },
-    "assert-site-representation-pages.ps1": {
-      "tier": "fast",
-      "medianSec": 1.5,
-      "runs": 0
-    },
-    "assert-internal-doc-links.ps1": {
-      "tier": "release",
-      "medianSec": null,
-      "runs": 0
-    },
-    "assert-docs-seo-limits.ps1": {
-      "tier": "release",
-      "medianSec": null,
-      "runs": 0
-    },
-    "generate-toolchain-pins.ps1": {
-      "tier": "fast",
-      "medianSec": 0.64,
-      "runs": 0
-    },
-    "assert-docs-hub-shell.ps1": {
-      "tier": "release",
-      "medianSec": 0.82,
-      "runs": 0
-    },
-    "assert-fileop-journal-pairing.ps1": {
-      "tier": "fast",
-      "medianSec": 0.49,
-      "runs": 0
-    },
-    "assert-oss-notices.ps1": {
-      "tier": "fast",
-      "medianSec": 1.66,
-      "runs": 0
-    },
-    "assert-allfeatures-sync.ps1": {
-      "tier": "fast",
-      "medianSec": 3.5,
-      "runs": 0
-    },
-    "assert-focus-parity.ps1": {
-      "tier": "fast",
-      "medianSec": 0.45,
-      "runs": 0
-    },
-    "check_strings_localized.ps1": {
-      "tier": "release",
-      "medianSec": 14.36,
-      "runs": 0
-    },
-    "assert-docs-portal-ui-ux.ps1": {
-      "tier": "release",
-      "medianSec": 13.2,
-      "runs": 0
-    },
     "assert-mutation-producer-registration.ps1": {
-      "tier": "fast",
-      "medianSec": 4.39,
-      "runs": 0
-    },
-    "assert-released-addresses.ps1": {
-      "tier": "fast",
-      "medianSec": 2.52,
-      "runs": 0
-    },
-    "assert-string-format.ps1": {
       "tier": "release",
-      "medianSec": 7.35,
+      "medianSec": 5.25,
       "runs": 0
     },
-    "assert-docs-termbase.ps1": {
+    "assert-neuroslop.ps1": {
       "tier": "fast",
-      "medianSec": 2.08,
-      "runs": 0
-    },
-    "assert-focus-highlight.ps1": {
-      "tier": "fast",
-      "medianSec": 0.9,
-      "runs": 0
-    },
-    "assert-site-origins.ps1": {
-      "tier": "fast",
-      "medianSec": 2.2,
+      "medianSec": 4.5,
       "runs": 0
     },
     "assert-no-secrets.ps1": {
       "tier": "fast",
-      "medianSec": 0.5,
+      "medianSec": 0.57,
       "runs": 0
     },
-    "assert-docs-crosslinks.ps1": {
-      "tier": "release",
-      "medianSec": 6.06,
-      "runs": 0
-    },
-    "assert-site-addresses.ps1": {
-      "tier": "release",
-      "medianSec": 11.47,
-      "runs": 0
-    },
-    "assert-docs-screenshots.ps1": {
+    "assert-no-test-retry.ps1": {
       "tier": "fast",
-      "medianSec": 2.12,
+      "medianSec": 1.55,
       "runs": 0
     },
-    "split-detekt-baseline.ps1": {
-      "tier": "release",
-      "medianSec": null,
-      "runs": 0
-    },
-    "assert-docs-search.ps1": {
+    "assert-oss-notices.ps1": {
       "tier": "fast",
-      "medianSec": 0.78,
+      "medianSec": 1.76,
       "runs": 0
     },
     "assert-portal-pages.ps1": {
       "tier": "fast",
-      "medianSec": 2.79,
+      "medianSec": 2.94,
       "runs": 0
     },
-    "assert-icon-contract.ps1": {
-      "tier": "release",
-      "medianSec": 10.57,
-      "runs": 0
-    },
-    "assert-neuroslop.ps1": {
-      "tier": "release",
-      "medianSec": 8.93,
-      "runs": 0
-    },
-    "assert-docs-screenshots-clean.ps1": {
+    "assert-released-addresses.ps1": {
       "tier": "fast",
-      "medianSec": 2.4,
+      "medianSec": 3.22,
+      "runs": 0
+    },
+    "assert-rtl-layout-attrs.ps1": {
+      "tier": "fast",
+      "medianSec": 0.89,
+      "runs": 0
+    },
+    "assert-showcase-inventory.ps1": {
+      "tier": "fast",
+      "medianSec": 1.03,
+      "runs": 0
+    },
+    "assert-site-addresses.ps1": {
+      "tier": "release",
+      "medianSec": 10.98,
+      "runs": 0
+    },
+    "assert-site-facts.ps1": {
+      "tier": "release",
+      "medianSec": 8.57,
+      "runs": 0
+    },
+    "assert-site-origins.ps1": {
+      "tier": "fast",
+      "medianSec": 2.17,
+      "runs": 0
+    },
+    "assert-site-representation-pages.ps1": {
+      "tier": "fast",
+      "medianSec": 3.67,
+      "runs": 0
+    },
+    "assert-string-format.ps1": {
+      "tier": "release",
+      "medianSec": 7.43,
+      "runs": 0
+    },
+    "check_strings_localized.ps1": {
+      "tier": "release",
+      "medianSec": 14.74,
       "runs": 0
     }
   },

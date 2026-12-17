@@ -4,6 +4,10 @@
 #>
 
 
+if (-not (Get-Command Get-FileDoZipEntries -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+}
+
 function Invoke-CatalogMaintenance {
     param([string[]]$SkipUrls = @())
     if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
@@ -269,31 +273,27 @@ function Assert-CatalogZipEntries {
         [Parameter(Mandatory = $true)][bool]$BundledAtlas,
         [bool]$BundledCollections = $false
     )
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $ZipPath).Path)
-    try {
-        $entryNames = @($archive.Entries | ForEach-Object { $_.FullName })
-        $first = if ($entryNames.Count -gt 0) { $entryNames[0] } else { '' }
-        if ($first -cne 'streams.csv') {
-            throw "Compat invariant violated: zip entry 0 is '$first', expected exactly 'streams.csv' first."
-        }
-        if ($BundledAtlas -and -not ($entryNames -ccontains 'favicon-atlas.png')) {
-            throw ("Compat invariant violated: an atlas was bundled but no entry is named exactly 'favicon-atlas.png' (entries: {0})." -f ($entryNames -join ', '))
-        }
-        if ($BundledCollections -and -not ($entryNames -ccontains 'collections.json')) {
-            throw ("Compat invariant violated: collections were bundled but no entry is named exactly 'collections.json' (entries: {0})." -f ($entryNames -join ', '))
-        }
-        # S2669: both released parsers - phone and watch - take ANY .csv entry as a stream table and
-        # load a second one as the fallback bank when streams.csv itself fails to parse. A payload
-        # that is not the bank must therefore never carry that extension, or a user whose bank
-        # stumbled is shown the other file's contents as their catalog.
-        $strayCsv = @($entryNames | Where-Object { $_ -cne 'streams.csv' -and $_.ToLowerInvariant().EndsWith('.csv') })
-        if ($strayCsv.Count -gt 0) {
-            throw ("Compat invariant violated: entry '{0}' ends in .csv but is not the bank. Released builds load any .csv entry as a fallback stream table, so such a payload reaches users as their catalog. Rename it." -f $strayCsv[0])
-        }
-        return $entryNames
+    $entries = @(Get-FileDoZipEntries -Archive (Resolve-Path $ZipPath).Path)
+    $entryNames = @($entries | ForEach-Object { $_.FullName })
+    $first = if ($entryNames.Count -gt 0) { $entryNames[0] } else { '' }
+    if ($first -cne 'streams.csv') {
+        throw "Compat invariant violated: zip entry 0 is '$first', expected exactly 'streams.csv' first."
     }
-    finally { $archive.Dispose() }
+    if ($BundledAtlas -and -not ($entryNames -ccontains 'favicon-atlas.png')) {
+        throw ("Compat invariant violated: an atlas was bundled but no entry is named exactly 'favicon-atlas.png' (entries: {0})." -f ($entryNames -join ', '))
+    }
+    if ($BundledCollections -and -not ($entryNames -ccontains 'collections.json')) {
+        throw ("Compat invariant violated: collections were bundled but no entry is named exactly 'collections.json' (entries: {0})." -f ($entryNames -join ', '))
+    }
+    # S2669: both released parsers - phone and watch - take ANY .csv entry as a stream table and
+    # load a second one as the fallback bank when streams.csv itself fails to parse. A payload
+    # that is not the bank must therefore never carry that extension, or a user whose bank
+    # stumbled is shown the other file's contents as their catalog.
+    $strayCsv = @($entryNames | Where-Object { $_ -cne 'streams.csv' -and $_.ToLowerInvariant().EndsWith('.csv') })
+    if ($strayCsv.Count -gt 0) {
+        throw ("Compat invariant violated: entry '{0}' ends in .csv but is not the bank. Released builds load any .csv entry as a fallback stream table, so such a payload reaches users as their catalog. Rename it." -f $strayCsv[0])
+    }
+    return $entryNames
 }
 
 # Zip the catalog CSV (+ favicon atlas when present) and (re-)upload it as the GitHub Release asset
@@ -344,7 +344,8 @@ function Invoke-PublishCatalog {
     Write-Host ("Publishing catalog ({0} rows): zipping {1} -> {2} .." -f $rowCount, $CsvPath, $zip) -ForegroundColor Cyan
 
     # CSV first (entry 0) - always present.
-    Compress-Archive -Path $CsvPath -DestinationPath $zip -Force
+    if (Test-Path -LiteralPath $zip) { Remove-FileDoItem -Path $zip -Permanent }
+    Add-FileDoZipEntry -Archive $zip -Source $CsvPath -Replace
     Write-Host ("  + {0} ({1:N1} KB) [entry 0]" -f (Split-Path -Leaf $CsvPath), ((Get-Item $CsvPath).Length / 1KB)) -ForegroundColor DarkGray
 
     # Atlas appended after the CSV, only if it exists and fits the size budget.
@@ -352,7 +353,7 @@ function Invoke-PublishCatalog {
     if (Test-Path $AtlasFile) {
         $atlasBytes = (Get-Item $AtlasFile).Length
         if ($atlasBytes -le $MaxAtlasBytes) {
-            Compress-Archive -Path $AtlasFile -DestinationPath $zip -Update
+            Add-FileDoZipEntry -Archive $zip -Source $AtlasFile -Replace
             $bundledAtlas = $true
             Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $AtlasFile), ($atlasBytes / 1KB)) -ForegroundColor DarkGray
         }
@@ -371,7 +372,7 @@ function Invoke-PublishCatalog {
     # which is what an app with no collections is specified to see.
     $bundledCollections = $false
     if (Test-Path $CollectionsFile) {
-        Compress-Archive -Path $CollectionsFile -DestinationPath $zip -Update
+        Add-FileDoZipEntry -Archive $zip -Source $CollectionsFile -Replace
         $bundledCollections = $true
         Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $CollectionsFile), ((Get-Item $CollectionsFile).Length / 1KB)) -ForegroundColor DarkGray
     }
@@ -986,7 +987,7 @@ if ($NormalizeFacets) {
     }
     $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
     $backup = Join-Path $OutDir ("streams.csv.{0}.bak" -f $stamp)
-    Copy-Item -LiteralPath $ExistingCsv -Destination $backup -Force
+    Copy-FileDoItem -Source $ExistingCsv -Destination $backup -Replace -Permanent
     if (-not (Test-Path -LiteralPath $backup)) { throw "Facet-normalization backup failed: $backup" }
     Write-CsvUtf8 -Rows $result.Rows -Path $ExistingCsv -Columns $Schema
     Write-Host ("Facets: rewrote {0}; moves -> {1}; backup -> {2}" -f $ExistingCsv, $mapReport, $backup) `

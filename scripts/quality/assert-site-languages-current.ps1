@@ -37,6 +37,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'site-languages'; files = '_data/languages.yml,app_v2/src/main/res/xml/locales_config.xml' })
 
 $generator = Join-Path $RepoRoot 'scripts/docs/generate-site-languages.ps1'
@@ -80,5 +81,5 @@ try {
     Write-Host 'assert-site-languages-current: PASS (_data/languages.yml matches locales_config.xml)' -ForegroundColor Green
     exit 0
 } finally {
-    Remove-Item -LiteralPath $fresh -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $fresh -Permanent -IgnoreErrors
 }

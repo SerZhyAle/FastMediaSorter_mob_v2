@@ -98,6 +98,7 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $repoRoot = (Resolve-Path "$PSScriptRoot/../..").Path
 $manifestPath = Join-Path $repoRoot 'docs/docs-screenshots-manifest.jsonl'
 if ([string]::IsNullOrWhiteSpace($OutRoot)) { $OutRoot = $repoRoot }
@@ -252,7 +253,7 @@ $scale = if ($Width -gt 0) { "scale=${Width}:-2:flags=lanczos," } else { '' }
 $filter = "${scale}split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"
 & $ffmpeg -loglevel error -y -i $raw -vf $filter $stagedTarget
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $stagedTarget)) {
-    Remove-Item -LiteralPath $stagedTarget -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $stagedTarget -Permanent -IgnoreErrors
     Write-Host "capture-docs-screenshots: ffmpeg encode failed for $ShotId" -ForegroundColor Red
     exit 1
 }
@@ -262,7 +263,7 @@ if (Test-Path -LiteralPath $cleanGate -PathType Leaf) {
     & pwsh -NoProfile -File $cleanGate -Files $stagedTarget -IgnoreBaseline -Quiet
     $cleanExit = $LASTEXITCODE
     if ($cleanExit -eq 1) {
-        Remove-Item -LiteralPath $stagedTarget -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $stagedTarget -Permanent -IgnoreErrors
         Write-Host "capture-docs-screenshots: REJECTED $ShotId - debug-build marks detected; recapture from standardRelease (com.sza.fastmediasorter)." -ForegroundColor Red
         exit 1
     } elseif ($cleanExit -eq 2) {
@@ -270,7 +271,7 @@ if (Test-Path -LiteralPath $cleanGate -PathType Leaf) {
     }
 }
 
-Move-Item -LiteralPath $stagedTarget -Destination $target -Force
+Move-FileDoItem -Source $stagedTarget -Destination $target -Replace -Permanent
 
 $kb = [int]((Get-Item $target).Length / 1KB)
 Write-Host "capture-docs-screenshots: CAPTURED $ShotId -> $($record.expected_path) ($kb KB, width $(if ($Width -gt 0) { $Width } else { 'native' }))" -ForegroundColor Green

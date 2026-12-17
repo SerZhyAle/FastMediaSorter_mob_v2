@@ -112,6 +112,10 @@ data class DeviceExchangeEnvelope(
         const val TYPE_COMMAND_REQUEST = "command-request"
         const val TYPE_COMMAND_RESULT = "command-result"
 
+        /** DEVICE-EXCHANGE 1.15 item FQ: a sealed remote-schedule request and its answer. */
+        const val TYPE_SCHEDULE_REQUEST = "schedule-request"
+        const val TYPE_SCHEDULE_RESULT = "schedule-result"
+
         // DEVICE-EXCHANGE 1.20 items GI-GO & 1.21 items GQ-GS: sealed ticket channel between phone and ticket-inbox.
         const val TYPE_TICKET_PUT = "ticket-put"
         const val TYPE_TICKET_READY = "ticket-ready"
@@ -189,6 +193,8 @@ data class DeviceExchangeEnvelope(
         const val REASON_NO_RECEIVER = "no-receiver"
         const val REASON_DUPLICATE = "duplicate"
         const val REASON_NOT_FOUND = "not-found"
+        const val REASON_INVALID_PAYLOAD = "invalid-payload"
+        const val REASON_PIN_REQUIRED = "pin-required"
 
         const val KEY_REASON = "reason"
 
@@ -208,6 +214,7 @@ data class DeviceExchangeEnvelope(
             TYPE_CLIPBOARD_STATE, TYPE_CLIPBOARD_GET, TYPE_CLIPBOARD_VALUE, TYPE_CLIPBOARD_EMPTY,
             TYPE_ADMIN_AUTH, TYPE_ADMIN_AUTH_OK, TYPE_ADMIN_REQUEST, TYPE_ADMIN_REPLY,
             TYPE_COMMAND_REQUEST, TYPE_COMMAND_RESULT,
+            TYPE_SCHEDULE_REQUEST, TYPE_SCHEDULE_RESULT,
             TYPE_TICKET_PUT, TYPE_TICKET_READY, TYPE_TICKET_STORED, TYPE_TICKET_ARRIVED,
             TYPE_TICKET_LIST, TYPE_TICKET_QUEUE, TYPE_TICKET_GET, TYPE_TICKET_DATA,
             TYPE_TICKET_ACK, TYPE_TICKET_RESULT, TYPE_TICKET_STATE, TYPE_TICKET_STATES,

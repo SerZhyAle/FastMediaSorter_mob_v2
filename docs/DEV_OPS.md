@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.15 10:54</sub>
+<sub class="doc-stamp">26.12.17 08:35</sub>
 
 # FastMediaSorter v2: OPS & Guidelines
 
@@ -2933,3 +2933,11 @@ Verbs, parameters and exit codes: `scripts/devtest/dynamic-audit/da.ps1` (its he
 - Owner order 2026-10-29: the full build and every check over 5 s run only before or during a release. Class of each check: `scripts/quality/gate-tiers.json`, generated from the gate journal by `generate-gate-tiers.ps1` (median 5 s or less over 5 executed runs in 30 days = fast; no record = release). Tier resolution and the fail-safe: `scripts/quality/lib/gate-tier.ps1`.
 - Fast command: `.\a.ps1 ff -Files "<paths>"`. A docs-only set measured 4.8-5.0 s on 2026-10-29; a script set 12.8-13.2 s, because the closure facade starts its gates in two waves and wave two waits for the Kotlin formatter - a correctness property, so the wave order was not touched.
 - The release run is `FMS_TIER=Release` (`a.ps1` targets) or `-Tier Release`; `assert-release-scope-gates.ps1` exports it and runs `assert-release-tier-closure.ps1` over every file changed since the last `v*` tag. Branch CI fires on the push to `main` and on the release's own dispatch against the DEBUG head before the tag (`/skill-release` Step 7b; `docs/BUILD_VS_RELEASE.md`).
+
+## Release pre-flight speedup and the nightly readiness pass (FMSAND-5698)
+
+- Measured on release 52 (2026-12-16): the sweep started 12:51 and its content half was still running at 14:35. Unit tests no longer compiled (about 20 files, 26 minutes of repair, found by step 0.7); 636 new strings waited about 40 minutes for translators because 0.8 ran after 0.4; the release-tier closure repeated whole-tree gates per chunk (neuroslop 4 runs 488 s, listener-symmetry 4 runs 183 s, detekt 4 runs 119 s) and spent 15+ minutes in the script suites of the whole release diff.
+- Replay ledger: `assert-release-tier-closure.ps1` opens `FMS_GATE_REPLAY_LEDGER` for its run, and `scripts/quality/lib/gate-pool.ps1` replays a verdict recorded for the same argv in an earlier chunk. Keying on argv keeps the whole-tree set without a list: a gate handed the chunk's files has a different key per chunk. A formatter rewrite clears the ledger; exit 2 and 4 are never recorded; a replayed pass is journalled as a skip so `gate-tiers.json` medians stay honest.
+- Script suites left the closure (`post-change.ps1 -SkipScriptSuites`) and run over the release diff in the nightly readiness pass.
+- `commands.compileCheck` compiles unit-test Kotlin too (`check-standard-fast.ps1 -Mode CodeAndUnitTests`, one task per module), so a test-compile break lands on the queue pass that caused it.
+- `/spec-prerelease` runs its content half in three waves; `assert-release-scope-gates.ps1 -Wave Detectors|Heavy` splits step 0.4 so the closure runs once, last.

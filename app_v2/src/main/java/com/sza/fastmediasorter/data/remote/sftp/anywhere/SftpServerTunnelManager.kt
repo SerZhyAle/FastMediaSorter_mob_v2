@@ -225,6 +225,10 @@ class SftpServerTunnelManager internal constructor(
     val liveCarriesCommands: Boolean
         get() = live.get()?.serverCommands == true
 
+    /** Whether the welcomed control stream may carry schedule frames (1.15 item FQ); false while none is. */
+    val liveCarriesSchedule: Boolean
+        get() = live.get()?.serverSchedule == true
+
     /** Epoch millis when the current control stream finished `welcome`; null while none is welcomed. */
     val liveConnectedSinceMillis: Long?
         get() = live.get()?.connectedSinceMillis
@@ -602,6 +606,7 @@ class SftpServerTunnelManager internal constructor(
             source.rememberWelcome(entry, session.welcome)
             control.serverSeals = session.welcome.features?.contains(DeviceExchangeAccountEntry.FEATURE_SEALED) == true
             control.serverCommands = DeviceExchangeAccountEntry.carriesCommands(session.welcome.features)
+            control.serverSchedule = DeviceExchangeAccountEntry.carriesSchedule(session.welcome.features)
             control.record = record
             control.entry = entry
             mutableGranted.value = emptySet()
@@ -1108,6 +1113,8 @@ private val FORWARDED_TYPES = setOf(
     ExchangeNotesEnvelopes.TYPE_NOTES_CHANGED,
     DeviceExchangeEnvelope.TYPE_COMMAND_REQUEST,
     DeviceExchangeEnvelope.TYPE_COMMAND_RESULT,
+    DeviceExchangeEnvelope.TYPE_SCHEDULE_REQUEST,
+    DeviceExchangeEnvelope.TYPE_SCHEDULE_RESULT,
     DeviceExchangeEnvelope.TYPE_FILE_ARRIVED,
 )
 private val KEEPALIVE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_KEEPALIVE)
@@ -1256,6 +1263,7 @@ private class LiveControl(
     /** The server listed `command` with `sealed` in this stream's welcome (1.18 item GC). */
     @Volatile
     var serverCommands: Boolean = false
+    var serverSchedule: Boolean = false
 
     val directoryLock = Mutex()
 

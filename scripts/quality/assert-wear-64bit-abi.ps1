@@ -53,7 +53,7 @@ function Stop-CouldNotVerify([string] $Why) {
 # scripts/quality -> scripts -> repo root
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+. (Join-Path $repoRoot 'scripts\utils\filedo-cli.ps1')
 
 # --- Resolve the threshold date from the shared catalog ----------------------
 $thresholds = Import-PowerShellDataFile (Join-Path $repoRoot 'scripts/quality/store-prepublish-thresholds.psd1')
@@ -92,20 +92,15 @@ else {
 
 # --- List lib/ ABIs from the zip central directory ---------------------------
 try {
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
+    $entries = @(Get-FileDoZipEntries -Archive $apk)
 }
 catch {
     Stop-CouldNotVerify "Usage error: cannot open $apk as a zip archive: $($_.Exception.Message)"
 }
-try {
-    $abis = $zip.Entries.FullName |
-        Where-Object { $_ -match '^lib/([^/]+)/' } |
-        ForEach-Object { $Matches[1] } |
-        Sort-Object -Unique
-}
-finally {
-    $zip.Dispose()
-}
+$abis = @($entries |
+    Where-Object { $_.FullName -match '^lib/([^/]+)/' } |
+    ForEach-Object { $Matches[1] } |
+    Sort-Object -Unique)
 
 if ($abis.Count -eq 0) {
     Write-FailLine "[wearabi] FAIL $apk carries no lib/<abi> entries at all - cannot prove 64-bit support."

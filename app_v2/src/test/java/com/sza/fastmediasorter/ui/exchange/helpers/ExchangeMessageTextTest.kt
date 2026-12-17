@@ -79,6 +79,8 @@ class ExchangeMessageTextTest {
             ExchangeMessage.TIMEOUT,
             ExchangeMessage.COMMAND_UNAVAILABLE,
             ExchangeMessage.COMMAND_TIMEOUT,
+            ExchangeMessage.SCHEDULE_UNAVAILABLE,
+            ExchangeMessage.SCHEDULE_TIMEOUT,
             ExchangeMessage.VERSION_UNSUPPORTED,
         )
         connectionFailures.forEach { message ->

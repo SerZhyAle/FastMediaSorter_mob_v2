@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Pure flow-selection functions of the Maestro runner (S4249): header markers, run order, shard
   partition, attempt records, the CLI start timings read from a run's maestro.log (S4413) and the
@@ -13,6 +13,23 @@
 
   Exit codes: none - a library defines functions and returns to its caller.
 #>
+
+# ---------- default suite flow discovery ----------
+# Single source of truth for `-Suite all` so run-tests.ps1 and prerelease-device-half.ps1
+# resolve the exact same emulator-default flow set (FMSAND-5703).
+function Get-DefaultSuiteFlowFiles {
+    param([Parameter(Mandatory)][string]$MaestroDir)
+    if (-not (Test-Path -LiteralPath $MaestroDir -PathType Container)) { return , @() }
+    $items = @(Get-ChildItem -Path $MaestroDir -Recurse -Filter '*.yaml' -File |
+        Where-Object {
+            $_.FullName -match '[\\/](smoke|critical|features)[\\/]' -and
+            $_.FullName -notmatch '[\\/]features[\\/]files[\\/]' -and
+            $_.FullName -notmatch '[\\/]critical[\\/]file_operations\.yaml$' -and
+            $_.FullName -notmatch '[\\/]features[\\/]resource[\\/]' -and
+            $_.FullName -notmatch '[\\/]features[\\/]player[\\/]player_(audio_lyrics|info_dialog)\.yaml$'
+        } | Sort-Object FullName)
+    return , $items
+}
 
 # ---------- header markers ----------
 # A flow declares a requirement in its own header, `# maestro-requires: home-role`, because the

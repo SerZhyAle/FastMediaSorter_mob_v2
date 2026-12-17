@@ -227,35 +227,42 @@ class StructuredMediaSnifferTest {
     }
 
     @Test
-    fun `sniffInstagramGraphqlResponse single image returns display url`() {
+    fun `sniffInstagramLoggedOutResponse single image returns the first candidate`() {
         val sniffer = StructuredMediaSniffer(fakeHttpClient("{}"))
         val json = """
-            { "data": { "xdt_shortcode_media": { "display_url": "https://cdninstagram.com/full.jpg" } } }
+            {
+              "data": {
+                "xig_polaris_media": {
+                  "if_not_gated_logged_out": {
+                    "image_versions2": {
+                      "candidates": [
+                        { "url": "https://cdninstagram.com/full.jpg", "width": 1080, "height": 1080 },
+                        { "url": "https://cdninstagram.com/thumb.jpg", "width": 150, "height": 150 }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
         """.trimIndent()
 
-        val out = sniffer.sniffInstagramGraphqlResponse(json, "https://www.instagram.com/p/ABC/")
+        val out = sniffer.sniffInstagramLoggedOutResponse(json, "https://www.instagram.com/p/ABC/")
 
         assertEquals(listOf("https://cdninstagram.com/full.jpg"), out.map { it.url })
         assertEquals(HtmlMediaCandidate.Source.EMBEDDED_JSON, out[0].source)
     }
 
     @Test
-    fun `sniffInstagramGraphqlResponse sidecar returns one candidate per slide with video over poster`() {
+    fun `sniffInstagramLoggedOutResponse carousel returns one candidate per slide`() {
         val sniffer = StructuredMediaSniffer(fakeHttpClient("{}"))
         val json = """
             {
               "data": {
-                "xdt_shortcode_media": {
-                  "display_url": "https://cdninstagram.com/cover.jpg",
-                  "edge_sidecar_to_children": {
-                    "edges": [
-                      { "node": { "display_url": "https://cdninstagram.com/slide-1.jpg" } },
-                      {
-                        "node": {
-                          "display_url": "https://cdninstagram.com/poster.jpg",
-                          "video_url": "https://cdninstagram.com/slide-2.mp4"
-                        }
-                      }
+                "xig_polaris_media": {
+                  "if_not_gated_logged_out": {
+                    "carousel_media": [
+                      { "image_versions2": { "candidates": [{ "url": "https://cdninstagram.com/slide-1.jpg" }] } },
+                      { "image_versions2": { "candidates": [{ "url": "https://cdninstagram.com/slide-2.jpg" }] } }
                     ]
                   }
                 }
@@ -263,23 +270,23 @@ class StructuredMediaSnifferTest {
             }
         """.trimIndent()
 
-        val out = sniffer.sniffInstagramGraphqlResponse(json, "https://www.instagram.com/p/ABC/")
+        val out = sniffer.sniffInstagramLoggedOutResponse(json, "https://www.instagram.com/p/ABC/")
 
         assertEquals(
-            listOf("https://cdninstagram.com/slide-1.jpg", "https://cdninstagram.com/slide-2.mp4"),
+            listOf("https://cdninstagram.com/slide-1.jpg", "https://cdninstagram.com/slide-2.jpg"),
             out.map { it.url },
         )
     }
 
     @Test
-    fun `sniffInstagramGraphqlResponse without media or with broken json returns empty`() {
+    fun `sniffInstagramLoggedOutResponse without media or with broken json returns empty`() {
         val sniffer = StructuredMediaSniffer(fakeHttpClient("{}"))
         val baseUri = "https://www.instagram.com/p/ABC/"
 
-        val noMedia = """{"data":{"xdt_shortcode_media":null}}"""
+        val gated = """{"data":{"xig_polaris_media":{"if_not_gated_logged_out":null}}}"""
 
-        assertTrue(sniffer.sniffInstagramGraphqlResponse(noMedia, baseUri).isEmpty())
-        assertTrue(sniffer.sniffInstagramGraphqlResponse("{broken", baseUri).isEmpty())
+        assertTrue(sniffer.sniffInstagramLoggedOutResponse(gated, baseUri).isEmpty())
+        assertTrue(sniffer.sniffInstagramLoggedOutResponse("{broken", baseUri).isEmpty())
     }
 
     // --- S0223: sniffInstagramApiResponse tests ---

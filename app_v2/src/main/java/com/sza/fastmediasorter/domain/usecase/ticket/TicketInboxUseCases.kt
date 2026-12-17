@@ -46,6 +46,8 @@ class ObserveTicketOutboxUseCase @Inject constructor(private val repository: Tic
 
     fun uploadProgress(): StateFlow<TicketUploadProgress?> = repository.uploadProgress
 
+    suspend fun discardAll(packetIds: List<String>) = repository.discardAll(packetIds)
+
     /** Re-read the outbox and ask for a delivery pass, which also reads the PC's verdicts. */
     suspend fun refresh() {
         repository.refreshOutbox()

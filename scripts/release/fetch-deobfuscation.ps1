@@ -93,6 +93,8 @@ if ($Help) {
     exit $LASTEXITCODE
 }
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 # Rule 7: under 'Stop' a bare Write-Error throws and swallows the exit code that
@@ -432,7 +434,7 @@ Write-Host "Release:      $($target.VersionCode) ($($target.VersionName)), varia
 Write-Host "Extracting:   $payloadPath" -ForegroundColor Cyan
 
 try {
-    [System.IO.Compression.ZipFile]::ExtractToDirectory($payloadPath, $outDir, $true)
+    Expand-FileDoZip -Archive $payloadPath -Destination $outDir -Force
 }
 catch {
     Exit-Fetch -Message "payload could not be extracted: $payloadPath ($_)" -Code 1

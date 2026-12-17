@@ -35,6 +35,7 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib/vectordrawable-svg.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 
 $mapPath     = Join-Path $RepoRoot 'docs/icons/doc-icon-map.json'
 $drawableDir = Join-Path $RepoRoot 'app_v2/src/main/res/drawable'
@@ -121,7 +122,7 @@ try {
         Write-Host "      $python -m pip install -r scripts/docs/lib/requirements.txt"
         exit 1
     }
-    Remove-Item -LiteralPath $jobsFile -Force -ErrorAction SilentlyContinue
+    Remove-FileDoItem -Path $jobsFile -Permanent -IgnoreErrors
 
     # A partial asset set is fatal (S1956): the SVG half is written before rasterization, so a
     # rasterizer that failed - or silently skipped a job - would leave the tree half-exported and
@@ -137,7 +138,7 @@ try {
 
     # Prune assets no longer backed by the map.
     Get-ChildItem -LiteralPath $outDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
-        Remove-Item -LiteralPath $_.FullName -Force
+        Remove-FileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
 }

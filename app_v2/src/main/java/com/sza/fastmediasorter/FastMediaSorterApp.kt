@@ -119,6 +119,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     lateinit var remoteCommandCoordinator:
         dagger.Lazy<com.sza.fastmediasorter.domain.exchange.RemoteCommandCoordinator>
 
+    /** FMSAND-5693: answers sealed schedule-v1 requests arriving on the exchange control streams. */
+    @Inject
+    lateinit var remoteScheduleCoordinator:
+        dagger.Lazy<com.sza.fastmediasorter.domain.exchange.RemoteScheduleCoordinator>
+
     /** S4572: syncs the notes when the notes entry connects and when the server pushes `notes_changed`. */
     @Inject
     lateinit var notesSyncTriggerManager:
@@ -380,6 +385,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         applicationScope.launch(Dispatchers.IO) {
             exchangeCastCoordinator.get().start()
             remoteCommandCoordinator.get().start()
+            remoteScheduleCoordinator.get().start()
         }
         applicationScope.launch(Dispatchers.IO) {
             notesSyncTriggerManager.get().start()

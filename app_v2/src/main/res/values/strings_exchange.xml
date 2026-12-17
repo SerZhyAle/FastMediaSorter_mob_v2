@@ -447,4 +447,12 @@
     <string name="streams_device_broadcast_mode_video_only">Video only</string>
     <string name="streams_device_broadcast_mode_video_audio">Video + audio</string>
     <string name="exchange_failure_reverify_sign_in">Confirm and sign in again</string>
+    <string name="exchange_failure_unavailable_schedule">The other device is not available right now. A schedule can be asked of it only while it is online.</string>
+    <string name="exchange_failure_not_permitted_schedule">The other device does not take schedules from other devices. Turn this on in its settings.</string>
+    <string name="exchange_failure_unsupported_schedule">The other device cannot do this: it takes no schedules from other devices, or it does not run this kind of schedule.</string>
+    <string name="exchange_failure_declined_schedule">The other device did not accept this request.</string>
+    <string name="exchange_failure_invalid_payload_schedule">The other device could not use this schedule: a part of it is missing, out of range or not understood.</string>
+    <string name="exchange_failure_not_found_schedule">The other device does not have this schedule or this folder.</string>
+    <string name="exchange_failure_pin_required_schedule">A folder of this schedule is locked with a PIN that the other device does not keep. Open the folder on that device once and enter the PIN there.</string>
+    <string name="exchange_failure_timeout_schedule">The other device did not answer in time. If it is waiting for a confirmation, confirm it on that device.</string>
 </resources>

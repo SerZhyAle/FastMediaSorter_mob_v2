@@ -439,6 +439,10 @@ class TicketComposerViewModel @Inject constructor(
         viewModelScope.launch { observeOutbox.discard(packetId) }
     }
 
+    fun discardAll(packetIds: List<String>) {
+        viewModelScope.launch { observeOutbox.discardAll(packetIds) }
+    }
+
     /** S5090: restage an existing outbox packet under a fresh packetId and queue delivery. */
     fun resend(packetId: String) {
         if (mutableState.value.busy || mutableState.value.buildingLogs) return

@@ -76,24 +76,18 @@ if (-not $WhatIf) {
 $stagingDir = Join-Path $projectRoot 'temp\S1971\payload'
 New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead($aar.FullName)
+$zipEntries = @(Get-FileDoZipEntries -Archive $aar.FullName)
 $extracted = [ordered]@{}
-try {
-    foreach ($soName in $expected.Keys) {
-        $entryPath = "jni/$Abi/$soName"
-        $entry = $zip.Entries | Where-Object { $_.FullName -eq $entryPath } | Select-Object -First 1
-        if (-not $entry) {
-            Write-Error "AAR has no entry $entryPath." -ErrorAction Continue
-            exit 2
-        }
-        $dest = Join-Path $stagingDir $soName
-        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dest, $true)
-        $extracted[$soName] = $dest
+foreach ($soName in $expected.Keys) {
+    $entryPath = "jni/$Abi/$soName"
+    $hit = $zipEntries | Where-Object { $_.Path -ceq $entryPath } | Select-Object -First 1
+    if (-not $hit) {
+        Write-Error "AAR has no entry $entryPath." -ErrorAction Continue
+        exit 2
     }
-}
-finally {
-    $zip.Dispose()
+    $dest = Join-Path $stagingDir $soName
+    Expand-FileDoZipEntry -Archive $aar.FullName -Entry $entryPath -Destination $dest -Replace
+    $extracted[$soName] = $dest
 }
 
 $mismatch = $false

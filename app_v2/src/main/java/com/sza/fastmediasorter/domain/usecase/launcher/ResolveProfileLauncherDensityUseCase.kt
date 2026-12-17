@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
+import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetCsvDataSource
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
@@ -26,8 +27,11 @@ class ResolveProfileLauncherDensityUseCase @Inject constructor(
     private val profileRepository: DeviceProfileRepository,
 ) {
 
-    suspend operator fun invoke(): Float {
-        val type = profileRepository.getCurrentProfile().first().type
+    suspend operator fun invoke(): Float =
+        forProfile(profileRepository.getCurrentProfile().first().type)
+
+    /** Resolves the snapped launcher density factor for an explicit [type] without saving it. */
+    suspend fun forProfile(type: DeviceProfileType): Float {
         val override = presetDataSource.load()[type]?.get(PRESET_FIELD)?.toFloatOrNull()
         return snapToOption(override ?: AppSettings().launcherDensityFactor)
     }

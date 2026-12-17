@@ -72,6 +72,7 @@ class TicketComposerActivity : AppCompatActivity() {
     private var voiceJob: Job? = null
     private var attachmentsAdapter: TicketRowAdapter? = null
     private var outboxAdapter: TicketRowAdapter? = null
+    private var finishedPacketIds: List<String> = emptyList()
     private var destinationPicker: TicketDestinationPickerManager? = null
     private var shownProjects: List<TicketProject>? = null
     private var projectsBound = false
@@ -122,6 +123,7 @@ class TicketComposerActivity : AppCompatActivity() {
         handledSends = viewModel.state.value.sentCount
         binding.btnTicketSend.setOnClickListener { sendDraft() }
         binding.outbox.btnTicketRefresh.setOnClickListener { viewModel.refresh() }
+        binding.outbox.btnTicketClearHistory.setOnClickListener { confirmClearHistory() }
         binding.outbox.btnTicketGrantDrive.setOnClickListener { viewModel.grantDriveAccess(this) }
         bindHelpEntry()
 
@@ -414,11 +416,27 @@ class TicketComposerActivity : AppCompatActivity() {
             .showBoundTo(this)
     }
 
+    private fun confirmClearHistory() {
+        val ids = finishedPacketIds
+        if (ids.isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ticket_inbox_clear_history_title)
+            .setMessage(getString(R.string.ticket_inbox_clear_history_message, ids.size))
+            .setPositiveButton(R.string.ticket_inbox_clear_history_action) { _, _ -> viewModel.discardAll(ids) }
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundTo(this)
+    }
+
     private fun renderOutbox(all: List<TicketOutboxEntry>) {
         // S4663: a feedback form's folder-bound packet stays that form's to show; whatever this
         // composer filed - Drive or a folder - is listed here with its state.
         val entries = all.filter { it.destination == TicketDestination.Drive || it.origin == TicketOrigin.TICKET }
         binding.outbox.tvTicketOutboxEmpty.isVisible = entries.isEmpty()
+        // Only finished packets are history; queued, waiting and in-flight ones still carry undelivered work.
+        finishedPacketIds = entries
+            .filter { it.state == TicketOutboxState.PROCESSED || it.state == TicketOutboxState.FAILED }
+            .map { it.packetId }
+        binding.outbox.btnTicketClearHistory.isVisible = finishedPacketIds.isNotEmpty()
         outboxAdapter?.submitList(
             entries.map { entry ->
                 val destination = when (val dest = entry.destination) {

@@ -24,12 +24,17 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -159,6 +164,225 @@ class BrowseSubfolderAndFilterBugfixTest {
                 manager.navigateToFolder(dirItem("tree-deep", deepPath))
                 advanceUntilIdle()
                 assertEquals(1, state.value.totalFileCount)
+            }
+        }
+
+    @Test
+    fun `quick navigation cancels previous slow listing and preserves active folder and loading state`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/LAB Evening"
+            val slowPath = "$rootPath/slow"
+            val fastPath = "$rootPath/fast"
+            val resource = createMediaResource(
+                name = "LAB Evening",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                scanSubdirectories = true,
+                showSubfoldersAsItems = true,
+            )
+            val slowGate = CompletableDeferred<List<MediaFile>>()
+            val fastGate = CompletableDeferred<List<MediaFile>>()
+            var slowCancelled = false
+            val scanner = mockk<MediaScanner>(relaxed = true)
+            coEvery {
+                scanner.listDirectoryContents(slowPath, any(), any(), any(), any())
+            } coAnswers {
+                try {
+                    slowGate.await()
+                } catch (e: CancellationException) {
+                    slowCancelled = true
+                    throw e
+                }
+            }
+            coEvery {
+                scanner.listDirectoryContents(fastPath, any(), any(), any(), any())
+            } coAnswers {
+                fastGate.await()
+            }
+            val scannerFactory = mockk<MediaScannerFactory>()
+            every { scannerFactory.getScanner(ResourceType.SFTP) } returns scanner
+
+            val state = MutableStateFlow(
+                BrowseState(
+                    resource = resource,
+                    isSubfolderMode = true,
+                    currentPath = rootPath,
+                )
+            )
+            var loading = false
+            val manager = BrowseNavigationManager(
+                context = context,
+                scope = TestScope(dispatcherRule.testDispatcher),
+                ioDispatcher = dispatcherRule.testDispatcher,
+                stateFlow = state,
+                updateState = { transform -> state.value = transform(state.value) },
+                sendEvent = {},
+                setLoading = { loading = it },
+                mediaScannerFactory = scannerFactory,
+                cancelLoad = {},
+                onLoadMediaFiles = {},
+                onLoadResource = {},
+            )
+
+            withPinnedPoolDispatchers(dispatcherRule.testDispatcher) {
+                manager.navigateToFolder(dirItem("slow", slowPath))
+                runCurrent()
+                assertTrue(loading)
+
+                manager.navigateToFolder(dirItem("fast", fastPath))
+                runCurrent()
+                assertTrue(slowCancelled)
+                assertTrue(loading)
+
+                val expected = listOf(fileItem("fast.jpg", "$fastPath/fast.jpg"))
+                fastGate.complete(expected)
+                advanceUntilIdle()
+
+                assertEquals(fastPath, state.value.currentPath)
+                assertEquals(expected, state.value.mediaFiles)
+                assertEquals(1, state.value.totalFileCount)
+                assertFalse(loading)
+            }
+        }
+
+    @Test
+    fun `late non-cancellable listing cannot overwrite newer folder`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/LAB Evening"
+            val slowPath = "$rootPath/slow"
+            val fastPath = "$rootPath/fast"
+            val resource = createMediaResource(
+                name = "LAB Evening",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                scanSubdirectories = true,
+                showSubfoldersAsItems = true,
+            )
+            val lateGate = CompletableDeferred<List<MediaFile>>()
+            val fastFiles = listOf(fileItem("fresh.jpg", "$fastPath/fresh.jpg"))
+            val staleFiles = listOf(
+                fileItem("stale1.jpg", "$slowPath/stale1.jpg"),
+                fileItem("stale2.jpg", "$slowPath/stale2.jpg"),
+            )
+            val scanner = mockk<MediaScanner>(relaxed = true)
+            coEvery {
+                scanner.listDirectoryContents(slowPath, any(), any(), any(), any())
+            } coAnswers {
+                withContext(NonCancellable) { lateGate.await() }
+            }
+            coEvery {
+                scanner.listDirectoryContents(fastPath, any(), any(), any(), any())
+            } returns fastFiles
+            val scannerFactory = mockk<MediaScannerFactory>()
+            every { scannerFactory.getScanner(ResourceType.SFTP) } returns scanner
+
+            val state = MutableStateFlow(
+                BrowseState(resource = resource, isSubfolderMode = true, currentPath = rootPath)
+            )
+            var loading = false
+            val manager = BrowseNavigationManager(
+                context = context,
+                scope = TestScope(dispatcherRule.testDispatcher),
+                ioDispatcher = dispatcherRule.testDispatcher,
+                stateFlow = state,
+                updateState = { transform -> state.value = transform(state.value) },
+                sendEvent = {},
+                setLoading = { loading = it },
+                mediaScannerFactory = scannerFactory,
+                cancelLoad = {},
+                onLoadMediaFiles = {},
+                onLoadResource = {},
+            )
+
+            withPinnedPoolDispatchers(dispatcherRule.testDispatcher) {
+                manager.navigateToFolder(dirItem("slow", slowPath))
+                runCurrent()
+                manager.navigateToFolder(dirItem("fast", fastPath))
+                runCurrent()
+                assertEquals(fastFiles, state.value.mediaFiles)
+                assertEquals(1, state.value.totalFileCount)
+                assertFalse(loading)
+
+                lateGate.complete(staleFiles)
+                advanceUntilIdle()
+                assertEquals(fastPath, state.value.currentPath)
+                assertEquals(fastFiles, state.value.mediaFiles)
+                assertEquals(1, state.value.totalFileCount)
+            }
+        }
+
+    @Test
+    fun `cancelDirectoryLoad and resetToRoot cancel in-flight listing and ignore late results`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/LAB Evening"
+            val slowPath = "$rootPath/slow"
+            val resource = createMediaResource(
+                name = "LAB Evening",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                scanSubdirectories = true,
+                showSubfoldersAsItems = true,
+            )
+            val staleFiles = listOf(
+                fileItem("stale1.jpg", "$slowPath/stale1.jpg"),
+                fileItem("stale2.jpg", "$slowPath/stale2.jpg"),
+            )
+            val scanner = mockk<MediaScanner>(relaxed = true)
+            val scannerFactory = mockk<MediaScannerFactory>()
+            every { scannerFactory.getScanner(ResourceType.SFTP) } returns scanner
+
+            val state = MutableStateFlow(
+                BrowseState(resource = resource, isSubfolderMode = true, currentPath = rootPath)
+            )
+            var loading = false
+            var rootReloads = 0
+            val manager = BrowseNavigationManager(
+                context = context,
+                scope = TestScope(dispatcherRule.testDispatcher),
+                ioDispatcher = dispatcherRule.testDispatcher,
+                stateFlow = state,
+                updateState = { transform -> state.value = transform(state.value) },
+                sendEvent = {},
+                setLoading = { loading = it },
+                mediaScannerFactory = scannerFactory,
+                cancelLoad = {},
+                onLoadMediaFiles = { rootReloads++ },
+                onLoadResource = {},
+            )
+
+            withPinnedPoolDispatchers(dispatcherRule.testDispatcher) {
+                val cancelGate = CompletableDeferred<List<MediaFile>>()
+                coEvery {
+                    scanner.listDirectoryContents(slowPath, any(), any(), any(), any())
+                } coAnswers {
+                    withContext(NonCancellable) { cancelGate.await() }
+                }
+                manager.navigateToFolder(slowPath)
+                runCurrent()
+                assertTrue(loading)
+
+                manager.cancelDirectoryLoad()
+                assertFalse(loading)
+                cancelGate.complete(staleFiles)
+                advanceUntilIdle()
+                assertTrue(state.value.mediaFiles.isEmpty())
+                assertNull(state.value.totalFileCount)
+
+                val resetGate = CompletableDeferred<List<MediaFile>>()
+                coEvery {
+                    scanner.listDirectoryContents(slowPath, any(), any(), any(), any())
+                } coAnswers {
+                    withContext(NonCancellable) { resetGate.await() }
+                }
+                manager.navigateToFolder(slowPath)
+                runCurrent()
+                manager.resetToRoot()
+                assertEquals(1, rootReloads)
+                assertFalse(state.value.isSubfolderMode)
+                resetGate.complete(staleFiles)
+                advanceUntilIdle()
+                assertTrue(state.value.mediaFiles.isEmpty())
+                assertNull(state.value.totalFileCount)
             }
         }
 

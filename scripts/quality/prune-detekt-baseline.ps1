@@ -119,6 +119,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 
 function Exit-CannotVerify([string]$Message) {
     Write-Error "prune-detekt-baseline: COULD NOT VERIFY - $Message" -ErrorAction Continue
@@ -315,14 +316,14 @@ if (-not $cli.Ok) { Exit-CannotVerify $cli.Reason }
 $workDir = Join-Path $RepoRoot 'temp/detekt-scoped'
 if (-not (Test-Path -LiteralPath $workDir)) { New-Item -ItemType Directory -Path $workDir -Force | Out-Null }
 $freshPath = Join-Path $workDir "prune-$Module-fresh.xml"
-if (Test-Path -LiteralPath $freshPath) { Remove-Item -LiteralPath $freshPath -Force }
+if (Test-Path -LiteralPath $freshPath) { Remove-FileDoItem -Path $freshPath -Permanent }
 # The report is the "did it run" observable, and it is load-bearing. detekt writes NO baseline file
 # at all when the input set has zero findings, so an absent baseline is ambiguous between "clean"
 # and "the analyser died in its rule-set wiring under the wrong Kotlin version" - and reading the
 # second as the first would delete every entry the baseline holds for these files. The Checkstyle
 # report is written either way, including as an empty <checkstyle/>, so its presence separates them.
 $freshReport = Join-Path $workDir "prune-$Module-report.xml"
-if (Test-Path -LiteralPath $freshReport) { Remove-Item -LiteralPath $freshReport -Force }
+if (Test-Path -LiteralPath $freshReport) { Remove-FileDoItem -Path $freshReport -Permanent }
 
 $argv = @(
     '--input', ($analysed -join ',')

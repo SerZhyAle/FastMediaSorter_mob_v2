@@ -38,6 +38,10 @@ data class SftpRendezvousDevice(
     /** Holds the capability `e2e-v1` and a key, the two things a recipient needs besides trust (item DP). */
     val canReceiveSealed: Boolean get() = CAPABILITY_E2E_V1 in capabilities && e2eKem != null
 
+    /** Declares `schedule-v1` and holds a usable E2E key (DEVICE-EXCHANGE 1.15 item FQ). */
+    val supportsRemoteSchedule: Boolean
+        get() = CAPABILITY_SCHEDULE_V1 in capabilities && canReceiveSealed
+
     /** Android paused this device's sharing; the consumer shows `share-paused` (26 item DD) instead of offline. */
     val isSharePaused: Boolean get() = !isOnline && offlineReason == OFFLINE_REASON_TIME_LIMIT
 
@@ -46,6 +50,9 @@ data class SftpRendezvousDevice(
 
         /** S5240 (DEVICE-EXCHANGE 1.30 item HI): this device takes commands over the Drive channel. */
         const val CAPABILITY_COMMAND_V1 = "command-v1"
+
+        /** DEVICE-EXCHANGE 1.15 item FQ: this device answers remote-schedule requests. */
+        const val CAPABILITY_SCHEDULE_V1 = "schedule-v1"
         const val OFFLINE_REASON_TIME_LIMIT = "time-limit"
         const val PRODUCT_FMS_ANDROID = "fms-android"
         const val PLATFORM_ANDROID = "android"

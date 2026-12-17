@@ -14,6 +14,8 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStrea
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealedContentOpener
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
+import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentPolicy
+import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeCastAction
 import com.sza.fastmediasorter.domain.model.ExchangeCastOffer
@@ -82,6 +84,7 @@ class ExchangeCastCoordinator internal constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val playbackActive: StateFlow<Boolean> = BackgroundPlaybackActivity.active,
     initialForeground: Boolean = false,
+    private val scheduleAccepting: Flow<Boolean> = MutableStateFlow(false),
 ) {
 
     @Inject
@@ -97,6 +100,7 @@ class ExchangeCastCoordinator internal constructor(
         sealed: ExchangeSealedContentOpener,
         receivers: ExchangeReceiverControlStreams,
         remoteControl: RemoteControlRepository,
+        scheduleConsent: RemoteScheduleConsentStore,
         @ApplicationScope scope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
@@ -115,6 +119,7 @@ class ExchangeCastCoordinator internal constructor(
         ioDispatcher = ioDispatcher,
         playbackActive = BackgroundPlaybackActivity.active,
         initialForeground = false,
+        scheduleAccepting = scheduleConsent.policy.map { it != RemoteScheduleConsentPolicy.NEVER },
     )
 
     private val started = AtomicBoolean(false)
@@ -144,9 +149,13 @@ class ExchangeCastCoordinator internal constructor(
         val streamsOn = settings.getSettings()
             .map { app -> app.enableStreams && capabilities.isStreamsAvailable() }
             .distinctUntilChanged()
-        // Listening for remote commands is one more reason to hold the receive-only streams, in this process only.
+        // Listening for remote commands or accepting schedule-v1 requests holds control streams while active.
         // Per DEVICE-EXCHANGE item BM, drop idle background streams unless playback, share, or broadcast holds them.
-        val wantStreams = combine(streamsOn, remoteControl.listening) { streams, listening -> streams || listening }
+        val wantStreams = combine(
+            streamsOn,
+            remoteControl.listening,
+            scheduleAccepting,
+        ) { streams, listening, schedules -> streams || listening || schedules }
         val canHoldStreams = combine(inForeground, playbackActive, tunnel.hasActiveProducer) { fg, playing, producing ->
             fg || playing || producing
         }

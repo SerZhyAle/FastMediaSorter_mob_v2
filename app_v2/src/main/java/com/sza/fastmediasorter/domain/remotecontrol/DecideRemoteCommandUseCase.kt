@@ -17,6 +17,8 @@ data class RemoteDecision(
     val replayed: Boolean = false,
     val afterAnswer: (suspend () -> Unit)? = null,
     val logReason: String? = answer.reason,
+    /** Non-null for a request that waits off the serial turn; [answer] is then only a placeholder. */
+    val pending: (suspend () -> RemoteCommandAnswer)? = null,
 )
 
 /**
@@ -42,7 +44,17 @@ class DecideRemoteCommandUseCase internal constructor(
     private val turn = Mutex()
 
     suspend operator fun invoke(request: RemoteCommandRequest, directory: RemoteControllerDirectory): RemoteDecision =
-        turn.withLock { decide(request, directory) }
+        if (passesTurn(request)) decide(request, directory) else turn.withLock { decide(request, directory) }
+
+    /** Whether [verb] may be routed around the serial queue before its box is judged (rule 12). */
+    fun isOutOfBand(verb: String): Boolean = handlers.any { it.spec.name == verb && it.spec.outOfBand }
+
+    // Rule 12: a withdrawal needing no consent prompt is not held behind another request's prompt.
+    private suspend fun passesTurn(request: RemoteCommandRequest): Boolean {
+        val handler = handlers.firstOrNull { it.spec.name == request.verb && it.spec.outOfBand } ?: return false
+        val grant = currentGrant(request.controllerKey)
+        return grant != null && grant.levelFor(handler.spec, allSpecs) == RemoteAccessLevel.ALWAYS
+    }
 
     private suspend fun decide(request: RemoteCommandRequest, directory: RemoteControllerDirectory): RemoteDecision {
         val grant = currentGrant(request.controllerKey)
@@ -52,12 +64,15 @@ class DecideRemoteCommandUseCase internal constructor(
         val decision = if (refusal != null || grant == null || handler == null) {
             RemoteDecision(refusal ?: RemoteCommandAnswer.notPermitted())
         } else {
-            stored(request) ?: answer(request, grant, handler)
+            stored(request) ?: answer(request, grant, handler, directory)
         }
-        if (!decision.replayed) {
-            repository.recordAnswered(request.fromDeviceId, request.requestId, decision.answer, keepUntil(request))
+        // A waiting request is recorded and logged by its pending half, once the answer is final.
+        if (decision.pending == null) {
+            if (!decision.replayed) {
+                repository.recordAnswered(request.fromDeviceId, request.requestId, decision.answer, keepUntil(request))
+            }
+            repository.appendLog(logEntry(request, grant, handler, decision.answer, decision.logReason))
         }
-        repository.appendLog(logEntry(request, grant, handler, decision.answer, decision.logReason))
         return decision
     }
 
@@ -108,14 +123,15 @@ class DecideRemoteCommandUseCase internal constructor(
         request: RemoteCommandRequest,
         grant: RemoteControllerGrant,
         handler: RemoteVerbHandler,
+        directory: RemoteControllerDirectory,
     ): RemoteDecision {
         val asks = grant.levelFor(handler.spec, allSpecs) != RemoteAccessLevel.ALWAYS ||
             handler.spec.confirm == RemoteConfirm.DEVICE
         return when {
             !argumentsValid(handler.spec.args, request.args) -> RemoteDecision(RemoteCommandAnswer.badArgument())
-            !asks -> execute(handler, request.args, grant)
+            !asks -> execute(handler, request, grant, directory)
             else -> when (prompter.askOutcome(grant.deviceName, handler, request.args)) {
-                RemoteConsentOutcome.ACCEPTED -> execute(handler, request.args, grant).also { prompter.ran() }
+                RemoteConsentOutcome.ACCEPTED -> execute(handler, request, grant, directory).also { prompter.ran() }
                 RemoteConsentOutcome.DECLINED -> RemoteDecision(RemoteCommandAnswer.declined())
                 RemoteConsentOutcome.NOT_SHOWN -> RemoteDecision(
                     RemoteCommandAnswer.declined(),
@@ -129,6 +145,54 @@ class DecideRemoteCommandUseCase internal constructor(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun execute(
         handler: RemoteVerbHandler,
+        request: RemoteCommandRequest,
+        grant: RemoteControllerGrant,
+        directory: RemoteControllerDirectory,
+    ): RemoteDecision {
+        val access = RemoteAccessCheck { stillPermitted(request, handler, directory) }
+        val admission = try {
+            handler.admit(request, grant, access)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.w(error, "Remote verb %s was not admitted", handler.spec.name)
+            RemoteAdmission.Now(failedOnTarget())
+        }
+        return when (admission) {
+            null -> run(handler, request.args, grant)
+            is RemoteAdmission.Now -> RemoteDecision(admission.answer)
+            is RemoteAdmission.Later -> waiting(request, grant, handler, admission)
+        }
+    }
+
+    private fun waiting(
+        request: RemoteCommandRequest,
+        grant: RemoteControllerGrant,
+        handler: RemoteVerbHandler,
+        admission: RemoteAdmission.Later,
+    ) = RemoteDecision(
+        answer = RemoteCommandAnswer(RemoteCommandAnswer.STATUS_ACCEPTED, RemoteCommandAnswer.EXIT_OK),
+        pending = {
+            val answer = admission.outcome.await()
+            repository.appendLog(logEntry(request, grant, handler, answer, answer.reason))
+            answer
+        },
+    )
+
+    /** Rule 12 during a wait: switch on, the command still above `no-access`, the key still the pinned one. */
+    private suspend fun stillPermitted(
+        request: RemoteCommandRequest,
+        handler: RemoteVerbHandler,
+        directory: RemoteControllerDirectory,
+    ): Boolean {
+        val grant = currentGrant(request.controllerKey)
+        return grant != null && grant.levelFor(handler.spec, allSpecs) != RemoteAccessLevel.NO_ACCESS &&
+            directory.membership(grant.deviceId) == RemoteControllerMembership.PRESENT
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun run(
+        handler: RemoteVerbHandler,
         args: JsonObject,
         grant: RemoteControllerGrant,
     ): RemoteDecision {
@@ -138,14 +202,16 @@ class DecideRemoteCommandUseCase internal constructor(
             throw cancelled
         } catch (error: Exception) {
             Timber.w(error, "Remote verb %s failed", handler.spec.name)
-            RemoteCommandAnswer(
-                RemoteCommandAnswer.STATUS_FAILED,
-                RemoteCommandAnswer.EXIT_FAILED,
-                message = "The verb failed on the target.",
-            )
+            failedOnTarget()
         }
         return RemoteDecision(answer, afterAnswer = { handler.afterAnswer(answer) })
     }
+
+    private fun failedOnTarget() = RemoteCommandAnswer(
+        RemoteCommandAnswer.STATUS_FAILED,
+        RemoteCommandAnswer.EXIT_FAILED,
+        message = "The verb failed on the target.",
+    )
 
     private fun isExpired(request: RemoteCommandRequest): Boolean {
         val clock = now()
@@ -185,13 +251,22 @@ class DecideRemoteCommandUseCase internal constructor(
             return known && declared.filter { it.required }.all { args.has(it.name) }
         }
 
-        private fun accepts(arg: RemoteVerbArg, value: JsonElement): Boolean {
+        private fun accepts(arg: RemoteVerbArg, value: JsonElement): Boolean = if (arg.kind == RemoteArgKind.ARRAY) {
+            value.isJsonArray && value.asJsonArray.all { element ->
+                arg.items?.let { item -> acceptsScalar(arg.copy(kind = item, items = null), element) } == true
+            }
+        } else {
+            acceptsScalar(arg, value)
+        }
+
+        private fun acceptsScalar(arg: RemoteVerbArg, value: JsonElement): Boolean {
             val primitive = value.takeIf { it.isJsonPrimitive }?.asJsonPrimitive ?: return false
             return when (arg.kind) {
                 RemoteArgKind.STRING -> primitive.isString
                 RemoteArgKind.INT -> primitive.isNumber && primitive.asDouble.let { it == floor(it) }
                 RemoteArgKind.BOOL -> primitive.isBoolean
                 RemoteArgKind.ENUM -> primitive.isString && primitive.asString in arg.values
+                RemoteArgKind.ARRAY -> false
             }
         }
     }

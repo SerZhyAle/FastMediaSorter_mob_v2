@@ -719,6 +719,7 @@ class BrowseViewModel @Inject constructor(
         loadFilesJob?.cancel()
         loadResourceJob?.cancel()
         reloadFilesJob?.cancel()
+        navigationManager.cancelDirectoryLoad()
         stopButtonTimerJob?.cancel()
         auxManager.cancelAll()
         shouldStopScan.set(true) // Graceful stop flag for any in-flight scanner
@@ -794,6 +795,7 @@ class BrowseViewModel @Inject constructor(
     fun cancelScan(forceCancel: Boolean = false) {
         shouldStopScan.set(true)
         reloadFilesJob?.cancel()
+        navigationManager.cancelDirectoryLoad()
         auxManager.cancelPlayerWarmup()
         
         // For network resources (or forced cancel e.g. onStop), kill the job
@@ -831,11 +833,13 @@ class BrowseViewModel @Inject constructor(
 
     private fun loadResource(forceRescan: Boolean = false) {
         loadResourceJob?.cancel()
+        navigationManager.cancelDirectoryLoad()
         resourceLoadManager.loadResource(forceRescan)
     }
 
     private fun loadMediaFiles() {
         loadFilesJob?.cancel()
+        navigationManager.cancelDirectoryLoad()
         resourceLoadManager.loadMediaFiles()
     }
 

@@ -186,6 +186,7 @@ if ($Help) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
+. (Join-Path $repoRoot 'scripts\utils\filedo-cli.ps1')
 $scanRoot = if ($Root) {
     if (-not (Test-Path -LiteralPath $Root)) {
         Write-Error "run-script-suites: COULD NOT VERIFY - discovery root not found: $Root" -ErrorAction Continue
@@ -460,6 +461,8 @@ function Get-SuiteFingerprint([object]$Descriptor) {
             elseif (Test-Path -LiteralPath $_ -PathType Container) { Get-ChildItem -LiteralPath $_ -Recurse -File }
         })
     $files = @(@($direct) + @($direct | ForEach-Object { Get-ReferencedScript $_ }) | Sort-Object FullName -Unique)
+    # In-process hash on purpose: it runs once per file of every selected suite's subject tree, and a FileDO
+    # process per file would spend the fast tier's 5 s budget on process starts alone.
     $lines = @($files | ForEach-Object {
             '{0}|{1}' -f (ConvertTo-RelPath $_.FullName), (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         })
@@ -479,7 +482,7 @@ function Save-PassCache([hashtable]$Cache, [string]$Path) {
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$Path.$PID.tmp"
     Set-Content -LiteralPath $tmp -Value ($Cache | ConvertTo-Json -Depth 4) -Encoding utf8NoBOM
-    Move-Item -LiteralPath $tmp -Destination $Path -Force
+    Move-FileDoItem -Source $tmp -Destination $Path -Replace -Permanent
 }
 
 function ConvertTo-RecordedAt([object]$Value) {

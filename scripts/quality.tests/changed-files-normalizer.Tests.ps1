@@ -69,5 +69,26 @@ Assert-Equal 'Measure CSV growth -> 3'        3 $gCsv
 Assert-Equal 'Measure CSV == array growth'    $gArr $gCsv
 Remove-Item -Recurse -Force $scratch
 
+# --- FMSAND-5704: per-path memoization must not serve a stale working copy or a stale HEAD ------
+$memoScratch = Join-Path $repoRoot 'temp/FMSAND-5704/memo'
+if (Test-Path $memoScratch) { Remove-Item -Recurse -Force $memoScratch }
+New-Item -ItemType Directory -Force $memoScratch | Out-Null
+$memoFile = Join-Path $memoScratch 'c.kt'
+Set-Content -LiteralPath $memoFile -Value 'GlobalScope' -NoNewline
+$first = (Measure-ChangedFileGrowth -ChangedFiles @($memoFile) -RepoRoot $repoRoot -Extensions @('.kt') -CountInText $countFn).Growth
+Set-Content -LiteralPath $memoFile -Value "GlobalScope`nGlobalScope`nGlobalScope" -NoNewline
+$second = (Measure-ChangedFileGrowth -ChangedFiles @($memoFile) -RepoRoot $repoRoot -Extensions @('.kt') -CountInText $countFn).Growth
+Assert-Equal 'Memo: first read of new file -> 1'            1 $first
+Assert-Equal 'Memo: edited file is re-read, not cached -> 3' 3 $second
+
+$headFile = 'scripts/quality/lib/changed-files.ps1'
+Clear-ChangedFileDeltaCache
+$headA = Get-GitHeadText -RepoRoot $repoRoot -RelPath $headFile
+$headB = Get-GitHeadText -RepoRoot $repoRoot -RelPath $headFile
+Assert-Equal 'Memo: tracked file HEAD text is non-empty'    $true ($headA.Length -gt 0)
+Assert-Equal 'Memo: repeated HEAD read returns same text'   $true ($headA -ceq $headB)
+Assert-Equal 'Memo: untracked path has empty HEAD'          '' (Get-GitHeadText -RepoRoot $repoRoot -RelPath 'temp/FMSAND-5704/memo/c.kt')
+Remove-Item -Recurse -Force $memoScratch
+
 Write-Host "changed-files-normalizer.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

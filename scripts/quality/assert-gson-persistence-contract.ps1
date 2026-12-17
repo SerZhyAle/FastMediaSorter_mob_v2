@@ -483,17 +483,18 @@ function Get-EnumConstant {
     return $constants
 }
 
-# A property with its own getter and no initializer has no backing field, so Gson never reads or writes
-# it. Reporting one as unannotated asks for a pin on a name that never reaches the JSON. The getter may
-# sit on the line below the declaration; an initializer on that line means the property is backed.
+# A property with its own getter and no initializer, or a `by lazy` delegated property, has no plain
+# serialized field that Gson writes. Reporting one as unannotated asks for a pin on a name that never
+# reaches the JSON. The getter or delegate may sit on the line below the declaration; an initializer on
+# that line means the property is backed.
 function Test-ComputedProperty {
     param([string]$Line, [int]$TailStart, [string]$NextLine)
 
     $tail = $Line.Substring($TailStart)
     $equals = $tail.IndexOf('=')
     $head = if ($equals -ge 0) { $tail.Substring(0, $equals) } else { $tail }
-    if ($head -match '\bget\s*\(\s*\)') { return $true }
-    return ($equals -lt 0 -and $NextLine -match '^\s*get\s*\(\s*\)')
+    if ($head -match '\bget\s*\(\s*\)' -or $head -match '\bby\s+lazy\b') { return $true }
+    return ($equals -lt 0 -and ($NextLine -match '^\s*get\s*\(\s*\)' -or $NextLine -match '^\s*by\s+lazy\b'))
 }
 
 function Get-ModelProperty {
@@ -504,10 +505,36 @@ function Get-ModelProperty {
     # models in this tree are written. Carrying it forward is what separates "unannotated" from "annotated
     # on the previous line" - reading only the property's own line reports a pinned model as broken.
     $pending = ''
+    $companionDepth = 0
+    $awaitingCompanionBrace = $false
     $block = @(Get-DeclarationBlock -Declaration $Declaration)
     for ($i = 0; $i -lt $block.Count; $i++) {
         $text = $block[$i]
         $nextLine = if ($i + 1 -lt $block.Count) { $block[$i + 1] } else { '' }
+        # Companion object members are static in JVM bytecode and never serialized by Gson.
+        if ($awaitingCompanionBrace -or $companionDepth -gt 0) {
+            $opens = ([regex]::Matches($text, '\{')).Count
+            $closes = ([regex]::Matches($text, '\}')).Count
+            if ($awaitingCompanionBrace -and $opens -gt 0) {
+                $awaitingCompanionBrace = $false
+            }
+            $companionDepth += $opens - $closes
+            if ($companionDepth -lt 0) { $companionDepth = 0 }
+            $pending = ''
+            continue
+        }
+        if ($text -match '^\s*(?:public |internal |private |protected )?companion\s+object\b') {
+            $opens = ([regex]::Matches($text, '\{')).Count
+            $closes = ([regex]::Matches($text, '\}')).Count
+            if ($opens -gt 0) {
+                $companionDepth = $opens - $closes
+                if ($companionDepth -lt 0) { $companionDepth = 0 }
+            } else {
+                $awaitingCompanionBrace = $true
+            }
+            $pending = ''
+            continue
+        }
         # A compact declaration puts several properties on one line, so every match on the line counts, and
         # each match carries its own annotations - reading them from the whole line would credit one
         # property's annotation to its neighbour.

@@ -21,6 +21,16 @@
             android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTicketClearHistory"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:nextFocusRight="@+id/btnTicketRefresh"
+            android:text="@string/ticket_inbox_clear_history"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketRefresh"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"

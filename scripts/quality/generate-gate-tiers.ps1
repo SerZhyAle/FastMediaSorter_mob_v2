@@ -18,6 +18,13 @@
     median is the same statistic measure-gate-frequency.ps1 -Placement uses, for the same reason: one stalled
     run must not be able to promote or demote a gate.
 
+    A post-change row carries scope 'set' (a -ScopeToFile closure) or 'tree' (a whole-tree run). Once a gate
+    has MinRuns 'set' rows, only those are its sample: the whole-tree rows of the release tier would
+    otherwise lift a per-ticket gate's median from seconds to minutes. Before that every row counts.
+
+    scripts/quality/gate-tier-pins.json seeds a gate whose only way to prove itself fast is to run between
+    releases, which its release tier forbids: a pin counts while the gate has fewer than MinRuns 'set' rows.
+
     The journal's elapsed time includes any wait for a build lock, so a gradle-backed gate reads slower than
     it computes. That error only ever pushes a gate towards 'release', which is the safe direction.
 
@@ -74,8 +81,13 @@ if (-not (Test-Path -LiteralPath $Telemetry)) {
 }
 
 $cutoff = (Get-Date).ToUniversalTime().AddDays(-1 * $WindowDays)
-$rx = [regex]'^\{"timestampUtc":"(?<t>[^"]+)","runner":"(?<r>[^"]+)"(?:,"runId":"[^"]*")?,"gate":"(?<g>[^"]*)","status":"(?<s>[A-Z]+)","exitCode":-?\d+,"elapsedMs":(?<ms>\d+)'
+$rx = [regex]'^\{"timestampUtc":"(?<t>[^"]+)","runner":"(?<r>[^"]+)"(?:,"runId":"[^"]*")?,"gate":"(?<g>[^"]*)","status":"(?<s>[A-Z]+)","exitCode":-?\d+,"elapsedMs":(?<ms>\d+)(?:,"scope":"(?<sc>[a-z-]+)")?'
 $samples = @{ 'post-change' = @{}; 'assert-fast-gates' = @{} }
+# FMSAND-5704: post-change rows written with scope 'set' are per-ticket (-ScopeToFile) runs; 'tree' rows are
+# the release tier's whole-tree runs; a row with no scope predates the marker. A gate's tier is judged on its
+# 'set' rows once it has MinRuns of them, because that is the cost the closure actually pays between
+# releases; until then every row counts as before, so no gate loses its tier while the marker accumulates.
+$scopedSamples = @{}
 $cutoffText = $cutoff.ToString('yyyy-MM-ddTHH:mm:ss')
 $counted = 0
 foreach ($line in [System.IO.File]::ReadLines($Telemetry)) {
@@ -89,7 +101,14 @@ foreach ($line in [System.IO.File]::ReadLines($Telemetry)) {
     $gate = $m.Groups['g'].Value
     if (-not $samples[$runner].ContainsKey($gate)) { $samples[$runner][$gate] = [System.Collections.Generic.List[int]]::new() }
     $samples[$runner][$gate].Add([int]$m.Groups['ms'].Value)
+    if ($runner -eq 'post-change' -and $m.Groups['sc'].Success -and $m.Groups['sc'].Value -eq 'set') {
+        if (-not $scopedSamples.ContainsKey($gate)) { $scopedSamples[$gate] = [System.Collections.Generic.List[int]]::new() }
+        $scopedSamples[$gate].Add([int]$m.Groups['ms'].Value)
+    }
     $counted++
+}
+foreach ($scopedGate in $scopedSamples.Keys) {
+    if ($scopedSamples[$scopedGate].Count -ge $MinRuns) { $samples['post-change'][$scopedGate] = $scopedSamples[$scopedGate] }
 }
 
 if ($counted -eq 0) {
@@ -144,6 +163,18 @@ foreach ($name in $targetRows.Keys) {
 }
 
 $gateTable = ConvertTo-TierTable $samples['post-change']
+
+# FMSAND-5704: pinned direct measurements (scripts/quality/gate-tier-pins.json). Applied only to a gate the
+# journal cannot yet judge by its own 'set' rows, and only when the pin itself is at or under the fast line.
+$pinsFile = Join-Path $PSScriptRoot 'gate-tier-pins.json'
+if (Test-Path -LiteralPath $pinsFile) {
+    foreach ($pin in @((Get-Content -LiteralPath $pinsFile -Raw | ConvertFrom-Json).pins)) {
+        $scopedRuns = if ($scopedSamples.ContainsKey($pin.gate)) { $scopedSamples[$pin.gate].Count } else { 0 }
+        if ($scopedRuns -ge $MinRuns -or [double]$pin.measuredSec -gt $FastSeconds) { continue }
+        $pinnedRuns = if ($gateTable.Contains($pin.gate)) { $gateTable[$pin.gate].runs } else { 0 }
+        $gateTable[$pin.gate] = [ordered]@{ tier = 'fast'; medianSec = [double]$pin.measuredSec; runs = $pinnedRuns; pinned = $pin.ticket }
+    }
+}
 $scriptTable = ConvertTo-TierTable $samples['assert-fast-gates']
 
 # post-change.ps1 starts its gate children speculatively (Start-PooledGate) before the call site that
@@ -168,7 +199,9 @@ foreach ($facadeFile in $facadeFiles) {
         }
     }
 }
-foreach ($var in $argvLabels.Keys) {
+# Sorted: hashtable key order varies per process, and the script rows this loop appends would otherwise
+# land in a different order each run, so -Check read an unchanged journal as a stale registry.
+foreach ($var in ($argvLabels.Keys | Sort-Object)) {
     if (-not $argvScript.ContainsKey($var)) { continue }
     $scriptName = $argvScript[$var]
     $labelRows = @($argvLabels[$var] | ForEach-Object { if ($gateTable.Contains($_)) { $gateTable[$_] } else { $null } })

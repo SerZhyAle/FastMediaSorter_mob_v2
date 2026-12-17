@@ -67,6 +67,13 @@ class SettingsProfileViewModel @Inject constructor(
 
     fun saveProfile(type: DeviceProfileType, ensureAllFilesResource: Boolean = false) {
         viewModelScope.launch {
+            saveProfileAndApply(type, ensureAllFilesResource)
+        }
+    }
+
+    /** Saves [type] as manual selection, applies its preset, and suspends until complete. */
+    suspend fun saveProfileAndApply(type: DeviceProfileType, ensureAllFilesResource: Boolean = false) {
+        viewModelScope.async {
             val profile = DeviceProfile(
                 type = type,
                 source = DeviceProfileSource.MANUAL_SELECTION,
@@ -87,7 +94,7 @@ class SettingsProfileViewModel @Inject constructor(
                     }
                 }
                 .onFailure { Timber.e(it, "SettingsProfileViewModel: failed to apply profile preset") }
-        }
+        }.await()
     }
 
     suspend fun shouldConfirmAllFilesProvision(type: DeviceProfileType): Boolean {

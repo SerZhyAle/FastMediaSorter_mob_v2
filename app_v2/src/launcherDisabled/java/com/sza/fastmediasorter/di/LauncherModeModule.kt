@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.di
 
 import com.sza.fastmediasorter.domain.launcher.ConfiguredWidgetInstanceCleaner
+import com.sza.fastmediasorter.domain.launcher.LauncherGadgetVisualProvider
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.launcher.LauncherModeContractImpl
 import dagger.Module
@@ -29,4 +30,9 @@ object LauncherModeModule {
     @Singleton
     fun provideConfiguredWidgetInstanceCleaner(): ConfiguredWidgetInstanceCleaner =
         ConfiguredWidgetInstanceCleaner { }
+
+    @Provides
+    @Singleton
+    fun provideLauncherGadgetVisualProvider(): LauncherGadgetVisualProvider =
+        LauncherGadgetVisualProvider { null }
 }

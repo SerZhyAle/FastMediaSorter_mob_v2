@@ -69,7 +69,7 @@ function Stop-CouldNotVerify([string] $Why) {
 # scripts/quality -> scripts -> repo root
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+. (Join-Path $repoRoot 'scripts\utils\filedo-cli.ps1')
 
 # --- Resolve thresholds from the shared catalog ------------------------------
 $thresholds = Import-PowerShellDataFile (Join-Path $repoRoot 'scripts/quality/store-prepublish-thresholds.psd1')
@@ -210,16 +210,11 @@ else {
 # --- Measurement 4: MetaRequiredAbi present under lib/ ------------------------
 $abis = $null
 try {
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
-    try {
-        $abis = $zip.Entries.FullName |
-            Where-Object { $_ -match '^lib/([^/]+)/' } |
-            ForEach-Object { $Matches[1] } |
-            Sort-Object -Unique
-    }
-    finally {
-        $zip.Dispose()
-    }
+    $entries = @(Get-FileDoZipEntries -Archive $apk)
+    $abis = @($entries |
+        Where-Object { $_.FullName -match '^lib/([^/]+)/' } |
+        ForEach-Object { $Matches[1] } |
+        Sort-Object -Unique)
 }
 catch {
     if ($failures -gt 0) {

@@ -654,7 +654,7 @@ try {
                     if ($unpublishable.Count -gt 0) {
                         $held = Invoke-AdbVerb @('shot')
                         if ($held -and $held.data.file -and (Test-Path ([string]$held.data.file))) {
-                            Copy-Item ([string]$held.data.file) (Join-Path $workDir "FAILED-$label.png") -Force
+                            Copy-FileDoItem -Source ([string]$held.data.file) -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
                         }
                         throw "frame is not publishable: $($unpublishable -join '; ')"
                     }
@@ -679,7 +679,7 @@ try {
                     }
                     if ($missing.Count -gt 0) {
                         # The frame that failed is kept: the list of missing ids alone does not say which screen was shot.
-                        Copy-Item $raw (Join-Path $workDir "FAILED-$label.png") -Force
+                        Copy-FileDoItem -Source $raw -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
                         throw "element(s) missing from the frame: $($missing -join ', ')"
                     }
                     if ($markers.Count -eq 0) { throw 'no listed element is on the frame' }

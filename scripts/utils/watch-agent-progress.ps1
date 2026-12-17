@@ -106,6 +106,7 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 . (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 $script:WatchTicketFragment = Get-TicketIdFragment -RepoRoot $RepoRoot
 $script:WatchTicketTokenRx = Get-TicketIdTokenRegex -RepoRoot $RepoRoot
 
@@ -282,10 +283,11 @@ function Find-RunnerChildTicket {
     # Only the live watch scans: -Once is the contract suite, and a bare watch has no runner of its own.
     if ($Once -or $ParentPid -le 0) { return $null }
     try {
-        $candidates = @(Get-CimInstance Win32_Process -Filter "CommandLine LIKE '%/spec-all%'" -ErrorAction Stop)
+        $allProcs = @(Get-FileDoProcesses -Details)
+        $candidates = @($allProcs | Where-Object { $_.CommandLine -like '*/spec-all*' })
         if ($candidates.Count -eq 0) { return $null }
         $parentOf = @{}
-        foreach ($p in @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction Stop)) {
+        foreach ($p in $allProcs) {
             $parentOf[[int]$p.ProcessId] = [int]$p.ParentProcessId
         }
         foreach ($c in @($candidates | Sort-Object CreationDate -Descending)) {

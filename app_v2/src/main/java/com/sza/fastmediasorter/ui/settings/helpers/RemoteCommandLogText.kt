@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.core.text.BidiFormatter
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionManager
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSentCommand
@@ -40,6 +41,8 @@ internal object RemoteCommandLogText {
         "device ring" to R.string.remote_command_verb_device_ring,
         "device notify" to R.string.remote_command_verb_device_notify,
         "device power-cancel" to R.string.remote_command_verb_device_power_cancel,
+        "device ask" to R.string.remote_command_verb_device_ask,
+        "device ask-cancel" to R.string.remote_command_verb_device_ask_cancel,
         "device screenshot" to R.string.remote_command_verb_device_screenshot,
         "device lock" to R.string.remote_command_verb_device_lock,
         "device screen-off" to R.string.remote_command_verb_device_screen_off,
@@ -156,6 +159,8 @@ internal object RemoteCommandLogText {
         status == RemoteSentCommand.STATUS_PENDING -> R.string.external_control_waiting
         reason == RemoteSentCommand.REASON_TIMEOUT -> R.string.external_control_outcome_timeout
         reason == REASON_POWER_CANCELLED -> R.string.external_control_outcome_power_cancelled
+        reason == DeviceQuestionManager.REASON_NO_REPLY -> R.string.external_control_outcome_no_reply
+        reason == DeviceQuestionManager.REASON_ASK_WITHDRAWN -> R.string.external_control_outcome_ask_withdrawn
         reason == RemoteCommandLogEntry.REASON_PROMPT_NOT_SHOWN -> R.string.external_control_outcome_prompt_not_shown
         reason == RemoteSentCommand.REASON_PROPOSAL_QUEUED -> R.string.external_control_outcome_proposal_queued
         reason == RemoteSentCommand.REASON_PROPOSAL_DUPLICATE -> R.string.external_control_outcome_proposal_duplicate

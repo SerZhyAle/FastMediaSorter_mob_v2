@@ -905,9 +905,9 @@
     "uk": "Показує технічні подробиці помилок (коди та контекст) разом із зрозумілим описом."
   },
   "rowDeviceProfile": {
-    "en": "Selects the device profile that adapts the interface and controls to your device type.",
-    "ru": "Выбирает профиль устройства, адаптирующий интерфейс и элементы управления под тип устройства.",
-    "uk": "Вибирає профіль пристрою, що адаптує інтерфейс та елементи керування під тип пристрою."
+    "en": "Selects the device profile that adapts the interface and controls to your device type. When the launcher desktop is active or already set up, changing the type also offers to rebuild the desktop for it.",
+    "ru": "Выбирает профиль устройства, адаптирующий интерфейс и элементы управления под тип устройства. Когда рабочий стол лаунчера включён или уже настроен, смена типа также предлагает пересобрать рабочий стол под него.",
+    "uk": "Вибирає профіль пристрою, що адаптує інтерфейс та елементи керування під тип пристрою. Коли робочий стіл лаунчера ввімкнено або вже налаштовано, зміна типу також пропонує перезібрати робочий стіл під нього."
   },
   "rowDimClockOverlay": {
     "en": "Draws the clock and status line over the dimmed player screen, so the time stays readable while the picture is blacked out.",
@@ -2248,6 +2248,11 @@
     "en": "Changes the same listening switch that appears under Exchange server.",
     "ru": "Изменяет тот же переключатель приёма команд, что и в настройках сервера обмена.",
     "uk": "Змінює той самий перемикач приймання команд, що й у налаштуваннях сервера обміну."
+  },
+  "rowExternalControlAskLockScreen": {
+    "en": "Lets you tap an answer to a question from another device without unlocking this one. Stays on this device only: not exported, not restored from a settings file and never changed remotely; account deletion and reset turn it off.",
+    "ru": "Позволяет выбрать ответ на вопрос с другого устройства, не разблокируя это. Хранится только на этом устройстве: не экспортируется, не восстанавливается из файла настроек и не меняется удалённо; удаление аккаунта и сброс выключают его.",
+    "uk": "Дозволяє вибрати відповідь на запитання з іншого пристрою, не розблоковуючи цей. Зберігається лише на цьому пристрої: не експортується, не відновлюється з файлу налаштувань і не змінюється віддалено; видалення облікового запису та скидання вимикають його."
   },
   "btnExternalControlStateAction": {
     "en": "Opens exchange settings or opens sign-in again, depending on what the connection needs.",

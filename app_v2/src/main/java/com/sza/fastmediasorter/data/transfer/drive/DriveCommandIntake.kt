@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.data.transfer.drive
 
 import com.google.gson.JsonParser
+import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
@@ -9,6 +11,7 @@ import com.sza.fastmediasorter.data.remotecontrol.DriveCommandTrustStore
 import com.sza.fastmediasorter.data.security.e2e.E2eSelf
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandAnswerManager
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandReply
+import com.sza.fastmediasorter.domain.exchange.RemoteCommandTurn
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketEntry
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketExpiry
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketManifest
@@ -19,6 +22,9 @@ import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
 import com.sza.fastmediasorter.domain.usecase.transfer.ReceiveCrossDevicePacketUseCase
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -36,6 +42,8 @@ class DriveCommandIntake @Inject constructor(
     private val answers: RemoteCommandAnswerManager,
     private val trustStore: DriveCommandTrustStore,
     private val keyStore: DeviceExchangeE2eKeyStore,
+    @ApplicationScope private val scope: CoroutineScope,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     // A request is handled once: an answered one is deleted, a sealed-failed one waits for its expiry.
@@ -62,9 +70,30 @@ class DriveCommandIntake @Inject constructor(
         manifest: CrossDevicePacketManifest,
         self: LocalDeviceIdentity
     ) {
-        val reply = answers.answer(requestEnvelope(manifest), RemoteTransport.VIA_GD) { driveSealing(self) }
+        val command = answers.open(requestEnvelope(manifest), RemoteTransport.VIA_GD) { driveSealing(self) }
             // sealed-failed is logged inside; the packet is never deleted by the target (item HH).
             ?: return
+        when (val turn = answers.take(command)) {
+            is RemoteCommandTurn.Ready -> deliver(entry, self, turn.reply)
+            // REMOTE-CONTROL rule 12: the poll goes on while a question waits for the person.
+            is RemoteCommandTurn.Waiting -> scope.launch(ioDispatcher) { deliverLater(entry, self, turn) }
+        }
+    }
+
+    private suspend fun deliverLater(
+        entry: CrossDevicePacketEntry,
+        self: LocalDeviceIdentity,
+        turn: RemoteCommandTurn.Waiting,
+    ) {
+        runCatching { deliver(entry, self, turn.reply()) }
+            .onFailure { error ->
+                error.rethrowIfCancellation()
+                handled.remove(entry.packetId)
+                Timber.w(error, "Drive command %s not answered after its wait", entry.packetId)
+            }
+    }
+
+    private suspend fun deliver(entry: CrossDevicePacketEntry, self: LocalDeviceIdentity, reply: RemoteCommandReply) {
         val controller = reply.envelope.string(RemoteCommandAnswerManager.KEY_TO_DEVICE_ID)
         val published = controller != null && publish(entry, self, controller, reply)
         if (published) reply.afterAnswer?.invoke()

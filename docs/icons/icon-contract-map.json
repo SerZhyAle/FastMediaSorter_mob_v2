@@ -101,6 +101,7 @@
     "wear:Icons.Filled.BatteryStd": "system.battery",
     "wear:Icons.Filled.CheckCircleOutline": "status.ok",
     "app_v2:ic_compare_photos": "action.compare",
+    "app_v2:ic_trim_clip": "media.trim",
     "Icons.Filled.Add": "action.add",
     "Icons.Filled.Apps": "content.apps",
     "Icons.Filled.ArrowBack": "nav.back",
@@ -256,7 +257,6 @@
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/resource_item_actions.xml|ic_open_in_browse|resource_menu_open", "why": "nav.open-external is named \"Open in new window\", which misnames opening a resource on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/resource_item_actions.xml|ic_vr_headset|action_open_in_vr_cinema", "why": "no \"play in VR\" meaning in the vocabulary; the headset picture stands in - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/resource_item_actions.xml|ic_widget_resource_launch|widget_add_to_home_screen", "why": "the widget preview picture of the resource shortcut - S3484" },
-    { "key": "accessible-name|wear|wear/src/main/java/com/sza/fastmediasorter/wear/ui/common/WearBackAffordance.kt|ic_double_arrow_down|wear_minimize_to_background", "why": "no \"minimise to background\" meaning in the vocabulary; the down arrow stands in - S3484" },
-    { "key": "unmapped|app_v2|ic_trim_clip", "why": "trimming a clip has no meaning in the vocabulary; media.trim is asked for and marked provisional here (ICON-SET section 15 step 5) - catalog proposal iconography/PROPOSAL-2026-12-16-fms-compare-and-trim-clip.md" }
+    { "key": "accessible-name|wear|wear/src/main/java/com/sza/fastmediasorter/wear/ui/common/WearBackAffordance.kt|ic_double_arrow_down|wear_minimize_to_background", "why": "no \"minimise to background\" meaning in the vocabulary; the down arrow stands in - S3484" }
   ]
 }

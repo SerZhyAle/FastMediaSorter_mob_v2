@@ -1,4 +1,4 @@
-# Maestro Stress Test Runner with Live Monitoring
+﻿# Maestro Stress Test Runner with Live Monitoring
 # FastMediaSorter v2
 # Usage: .\scripts\utils\run-maestro-stress.ps1 [-Suite monkey|navigation|lifecycle|all] [-Monitor] [-Report]
 
@@ -59,6 +59,8 @@ function Get-AdbPath {
     }
     return $null
 }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 function Get-MaestroCmd {
     # The caller reports a missing Maestro itself and exits, so the resolver's raise is
@@ -131,7 +133,7 @@ function Start-CrashMonitor {
     param([string]$AdbPath)
     
     # Clear previous crash log
-    if (Test-Path $CrashLog) { Remove-Item $CrashLog -Force }
+    if (Test-Path $CrashLog) { Remove-FileDoItem -Path $CrashLog -Permanent }
     
     # Clear logcat buffer
     & $AdbPath logcat -c 2>$null

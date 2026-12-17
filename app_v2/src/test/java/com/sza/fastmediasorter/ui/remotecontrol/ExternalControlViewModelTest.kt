@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.remotecontrol
 import android.content.Context
 import com.google.gson.JsonObject
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
@@ -47,6 +48,10 @@ import java.io.IOException
 class ExternalControlViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val questions = mockk<DeviceQuestionRepository>(relaxed = true) {
+        every { allowLockScreen } returns flowOf(false)
+        every { history } returns flowOf(emptyList())
+    }
 
     @Before
     fun setUp() {
@@ -84,6 +89,7 @@ class ExternalControlViewModelTest {
             directoryManager = directoryManager,
             consent = consent,
             handlers = setOf(alwaysAvailable, permissionGated),
+            questions = questions,
         )
 
         val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
@@ -127,7 +133,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet())
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet(), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertTrue(viewModel.state.value.showRefusalOffer)
@@ -160,7 +166,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet())
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, emptySet(), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertEquals("pc-2", viewModel.state.value.newDeviceOffer?.device?.deviceId)
@@ -196,7 +202,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertEquals(d2Key, viewModel.state.value.selectedControllerKey)
@@ -245,7 +251,7 @@ class ExternalControlViewModelTest {
         val consent = mockk<RemoteCommandConsentNotifier> {
             every { prompt } returns MutableStateFlow(null)
         }
-        val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+        val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
         val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         val row = RemoteCommandGrantTable.buildGroups(listOf(handler.spec)).single().rows.single()
@@ -318,7 +324,7 @@ class ExternalControlViewModelTest {
             val consent = mockk<RemoteCommandConsentNotifier> {
                 every { prompt } returns MutableStateFlow(null)
             }
-            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler))
+            val viewModel = ExternalControlViewModel(manage, directoryManager, consent, setOf(handler), questions)
             val collector = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
             assertEquals(

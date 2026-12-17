@@ -6,48 +6,163 @@
     Dot-source this file. One rule shared by the help page generator, the SVG exporter and the icon
     drift gate, so a page never asks for a glyph the exporter does not know about.
 
-    Read-ViewGlyphTable: viewId -> the one drawable its views show, read from every phone layout.
+    Read-ViewGlyphIndex: per-layout map of viewId -> drawables (including '' for iconless views) and
+    <include> links, plus a strict global table for fallback when a viewId is not in the screen's own layouts.
 
-    Get-HelpGlyphDrawables: the drawables named by the elements of docs/content/help/*.json (the
-    explicit `glyph`, else the viewId's glyph) that are exportable - an `ic_*` <vector> of
+    Resolve-HelpElementGlyph: resolves an element's drawable from explicit `glyph`, else from the documented
+    screen's own layouts (activity_/fragment_ matching `help` or `surface`, plus transitive <include>s),
+    else from the strict global table.
+
+    Read-ViewGlyphTable: strict global viewId -> the one drawable every view with that id shows across
+    all phone layouts (maps to nothing when any view with that id has a different drawable or no icon).
+
+    Get-HelpGlyphDrawables: the drawables named by the elements of docs/content/help/*.json (via
+    Resolve-HelpElementGlyph) that are exportable - an `ic_*` <vector> of
     app_v2/src/main/res/drawable that is neither private artwork of docs/icons/icon-contract-map.json
     nor the noLegal-only VR glyph. They are exported on top of the icon inventory, which is scanned
     from the app registries and so never lists a plain layout button. What each glyph means is
     ICON-SET's decision, held for every referenced icon by scripts/quality/assert-icon-contract.ps1.
 #>
 
-function Read-ViewGlyphTable {
-    # A viewId whose views show different drawables maps to nothing: a guessed glyph would teach the
-    # wrong meaning.
+function Read-ViewGlyphIndex {
+    # Builds a per-layout index of viewId -> drawables (recording '' when a view has no icon attribute)
+    # and <include> targets, plus a strict global fallback table where every occurrence of a viewId
+    # across all layouts must agree on the same non-empty drawable.
     param([Parameter(Mandatory)][string]$RepoRoot)
     $androidNs = 'http://schemas.android.com/apk/res/android'
     $iconAttrs = @('icon', 'src', 'srcCompat', 'drawableStart', 'drawableLeft', 'drawableTop', 'navigationIcon')
     # The settings row widgets take their glyph through custom attributes (app:str_icon, app:csh_icon, ..), all named *_icon.
     $customIconPattern = '_icon$'
-    $seen = @{}
+    $byLayout = @{}
+    $globalSeen = @{}
     $resRoot = Join-Path $RepoRoot 'app_v2/src/main/res'
     foreach ($dir in Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'layout*') {
         foreach ($file in Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.xml') {
             try { $doc = [xml][System.IO.File]::ReadAllText($file.FullName) }
             catch { [Console]::Error.WriteLine("ERROR: layout $($file.Name) is not XML: $($_.Exception.Message)"); continue }
+            $layoutName = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
+            if (-not $byLayout.ContainsKey($layoutName)) {
+                $byLayout[$layoutName] = @{
+                    Views    = @{}
+                    Includes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                }
+            }
+            $entry = $byLayout[$layoutName]
+            foreach ($inc in $doc.SelectNodes('//include')) {
+                $layoutAttr = $inc.Attributes.GetNamedItem('layout')
+                if ($null -ne $layoutAttr -and $layoutAttr.Value -match '^@layout/(.+)$') {
+                    $null = $entry.Includes.Add($Matches[1])
+                }
+            }
             foreach ($node in $doc.SelectNodes('//*')) {
                 $idAttr = $node.Attributes.GetNamedItem('id', $androidNs)
                 if ($null -eq $idAttr -or $idAttr.Value -notmatch '^@\+?id/(.+)$') { continue }
                 $viewId = $Matches[1]
+                if (-not $entry.Views.ContainsKey($viewId)) {
+                    $entry.Views[$viewId] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                }
+                if (-not $globalSeen.ContainsKey($viewId)) {
+                    $globalSeen[$viewId] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                }
+                $foundIcon = $false
                 foreach ($attr in $node.Attributes) {
                     $isIconAttr = $attr.LocalName -in $iconAttrs -or $attr.LocalName -match $customIconPattern
                     if (-not $isIconAttr -or $attr.Value -notmatch '^@drawable/(.+)$') { continue }
-                    if (-not $seen.ContainsKey($viewId)) { $seen[$viewId] = [System.Collections.Generic.HashSet[string]]::new() }
-                    $null = $seen[$viewId].Add($Matches[1])
+                    $null = $entry.Views[$viewId].Add($Matches[1])
+                    $null = $globalSeen[$viewId].Add($Matches[1])
+                    $foundIcon = $true
+                }
+                if (-not $foundIcon) {
+                    $null = $entry.Views[$viewId].Add('')
+                    $null = $globalSeen[$viewId].Add('')
                 }
             }
         }
     }
-    $table = @{}
-    foreach ($viewId in $seen.Keys) {
-        if ($seen[$viewId].Count -eq 1) { $table[$viewId] = @($seen[$viewId])[0] }
+    $strictGlobal = @{}
+    foreach ($viewId in $globalSeen.Keys) {
+        if ($globalSeen[$viewId].Count -eq 1) {
+            $only = @($globalSeen[$viewId])[0]
+            if ($only) { $strictGlobal[$viewId] = $only }
+        }
     }
-    return $table
+    return @{
+        ByLayout     = $byLayout
+        StrictGlobal = $strictGlobal
+    }
+}
+
+function Get-HelpSourceLayouts {
+    # Resolves the layout names belonging to a help source from its `help` slug and `surface` name,
+    # following <include layout="@layout/..." /> transitively.
+    param(
+        [Parameter(Mandatory)][hashtable]$Index,
+        $Source
+    )
+    $visited = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    if ($null -eq $Source) { return @() }
+    $byLayout = $Index.ByLayout
+    $candidates = [System.Collections.Generic.List[string]]::new()
+    if ($Source.PSObject.Properties['help'] -and $Source.help) {
+        $helpSlug = ([string]$Source.help) -replace '-', '_'
+        $candidates.Add("activity_$helpSlug")
+        $candidates.Add("fragment_$helpSlug")
+    }
+    if ($Source.PSObject.Properties['surface'] -and $Source.surface) {
+        $stem = ([string]$Source.surface) -replace '(Activity|Fragment)$', ''
+        $surfSnake = ([regex]::Replace($stem, '([a-z0-9])([A-Z])', '$1_$2')).ToLowerInvariant()
+        $candidates.Add("activity_$surfSnake")
+        $candidates.Add("fragment_$surfSnake")
+    }
+    $queue = [System.Collections.Generic.Queue[string]]::new()
+    foreach ($cand in $candidates) {
+        if ($cand -and $byLayout.ContainsKey($cand) -and $visited.Add($cand)) { $queue.Enqueue($cand) }
+    }
+    while ($queue.Count -gt 0) {
+        $cur = $queue.Dequeue()
+        foreach ($inc in $byLayout[$cur].Includes) {
+            if ($byLayout.ContainsKey($inc) -and $visited.Add($inc)) { $queue.Enqueue($inc) }
+        }
+    }
+    return @($visited)
+}
+
+function Resolve-HelpElementGlyph {
+    param(
+        [Parameter(Mandatory)][hashtable]$Index,
+        $Source,
+        $Element
+    )
+    if ($null -eq $Element) { return '' }
+    $explicit = if ($Element.PSObject.Properties['glyph']) { [string]$Element.glyph } else { '' }
+    if ($explicit -eq 'none') { return '' }
+    if ($explicit) { return $explicit }
+    if (-not $Element.PSObject.Properties['viewId'] -or -not $Element.viewId) { return '' }
+    $viewId = [string]$Element.viewId
+
+    $layouts = @(Get-HelpSourceLayouts -Index $Index -Source $Source)
+    if ($layouts.Count -gt 0) {
+        $localSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($layoutName in $layouts) {
+            $views = $Index.ByLayout[$layoutName].Views
+            if ($views.ContainsKey($viewId)) {
+                foreach ($g in $views[$viewId]) { $null = $localSet.Add($g) }
+            }
+        }
+        if ($localSet.Count -gt 0) {
+            if ($localSet.Count -eq 1) { return @($localSet)[0] }
+            return ''
+        }
+    }
+    if ($Index.StrictGlobal.ContainsKey($viewId)) { return [string]$Index.StrictGlobal[$viewId] }
+    return ''
+}
+
+function Read-ViewGlyphTable {
+    # A viewId whose views show different drawables (or none on some layouts) maps to nothing:
+    # a guessed glyph would teach the wrong meaning.
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    return (Read-ViewGlyphIndex -RepoRoot $RepoRoot).StrictGlobal
 }
 
 function Test-HelpGlyphExportable {
@@ -76,18 +191,13 @@ function Get-HelpGlyphDrawables {
         if ($map.PSObject.Properties['private']) { $privatePatterns = @($map.private | ForEach-Object { [string]$_.pattern }) }
     }
 
-    $viewGlyphs = Read-ViewGlyphTable -RepoRoot $RepoRoot
+    $viewGlyphIndex = Read-ViewGlyphIndex -RepoRoot $RepoRoot
     $names = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($file in Get-ChildItem -LiteralPath $sourceRoot -File -Filter '*.json') {
         $source = [System.IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
         if (-not $source.PSObject.Properties['elements']) { continue }
         foreach ($element in @($source.elements)) {
-            if ($null -eq $element) { continue }
-            $drawable = if ($element.PSObject.Properties['glyph']) { [string]$element.glyph } else { '' }
-            if ($drawable -eq 'none') { continue }
-            if (-not $drawable -and $element.PSObject.Properties['viewId']) {
-                $drawable = [string]$viewGlyphs[[string]$element.viewId]
-            }
+            $drawable = Resolve-HelpElementGlyph -Index $viewGlyphIndex -Source $source -Element $element
             if ($drawable) { $null = $names.Add($drawable) }
         }
     }

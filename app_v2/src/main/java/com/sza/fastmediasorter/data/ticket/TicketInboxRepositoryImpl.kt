@@ -269,6 +269,11 @@ class TicketInboxRepositoryImpl @Inject constructor(
         publish()
     }
 
+    override suspend fun discardAll(packetIds: List<String>) = withStoreLock {
+        packetIds.forEach { store.delete(it) }
+        publish()
+    }
+
     override suspend fun refreshOutbox() = withStoreLock { publish() }
 
     private suspend fun applyVerdict(packet: StagedTicketPacket, verdict: TicketInboxVerdict) {

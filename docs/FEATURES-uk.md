@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer - Повний список можливо
 description: "Головні можливості Fast Media Sorter & Organizer для Android і Wear OS: лаунчер, плеєр, трансляції, програми, годинник і файловий менеджер."
 permalink: /docs/FEATURES-uk.html
 ---
-<sub class="doc-stamp">26.12.16 16:58</sub>
+<sub class="doc-stamp">26.12.17 01:36</sub>
 
 <a id="fastmediasorter-v2---повний-список-можливостей"></a>
 
@@ -121,7 +121,7 @@ Fast Media Sorter & Organizer - повноцінна оболонка Android-п
 - **Фронтальний ліхтарик** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: Сам екран стає лампою - відкривається білим на повній яскравості, вертикальний свайп її змінює, кутова кнопка запам'ятовує інший колір, одне натискання закриває, а системна яскравість лишається незайманою. <!-- af: front_flashlight.screen_lamp -->
 - **Вбудований секундомір** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: відлік для кількох учасників на одному екрані та віджет секундоміра на домашньому екрані. Під час відкриття - на телефоні чи на годиннику - усі налаштовані учасники запускаються самі, а відновлені на годиннику виміри лишаються як були. <!-- af: stopwatch.built-in-stopwatch-tool-with-home-screen-widget, programs-tools.automatic-start-on-launch -->
 - **Дзеркало** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: фронтальна камера як звичайне дзеркало, один дотик у меню програм. <!-- af: mirror.front_camera_mirror -->
-- **Водний ліхтарик** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: екранне світло, яке не вимкнути мокрими руками випадково, на телефоні та на годиннику. <!-- af: water_flashlight.locked_light -->
+- **Водний ліхтарик** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: екранне світло, яке не вимкнути мокрими руками випадково, на телефоні. <!-- af: water_flashlight.locked_light -->
 - **Ліхтарик камери зі шторки сповіщень** `[Standard / Lite / Photos / Legacy / VR / noLegal]`: одна плитка вмикає і вимикає світло камери, нічого не відкриваючи. <!-- af: flashlight.notification-shade-shortcut -->
 - **Офлайн OCR і офлайн-переклад** `[Standard / VR]`: Дістає текст із зображень і PDF та перекладає його локально, без обов'язкової відправки даних у хмарний сервіс. <!-- af: ocr-translation.offline-ocr-engine-tesseract, ocr-translation.offline-ml-kit-translation -->
 - **Ланцюжок фото -> розпізнати -> перекласти -> зберегти текст** `[Standard / VR]`: Сфотографуйте, обріжте потрібну область, розпізнайте, перекладіть і збережіть результат у редагований текст одним потоком. <!-- af: ocr-translation.photo-ocr-capture-flow, ocr-translation.screenshot-into-crop-ocr-flow, ocr-translation.camera-ocr-result-save-as-text -->
@@ -145,7 +145,6 @@ Fast Media Sorter & Organizer - повноцінна оболонка Android-п
 - **Відео, аудіо та власні канали на годиннику** `[Wear OS]`: фільтр трансляцій на годиннику ділить канали на відео, аудіо та власні, а у власних лежить те, що надіслав телефон. <!-- af: wear-os.watch-streams-video-audio-and-own-categories -->
 - **Перемикач повороту екрана на Wear OS** `[Wear OS]`: У налаштуваннях застосунку на годиннику з'явився власний перемикач повороту екрана (він видимий на годинниках із датчиком повороту) - можна заборонити екрану обертатися вслід за зап'ястям, не змінюючи системних налаштувань годинника. <!-- af: wear-os.screen-rotation-toggle -->
 - **Міні-програми на годиннику** `[Wear OS]`: Калькулятор, мережевий монітор і міні-гра отримали власні екрани на годиннику, тож зап'ястя - не лише пульт. <!-- af: wear-os.mini-programs-suite -->
-- **Тиск, висота і трип на годиннику** `[Wear OS]`: Розділ «Турист» на годиннику тепер показує тиск із трендом, висоту за барометром поряд із висотою за GPS, набір висоти та спуск, час у дорозі, час у русі, середню швидкість і темп, каденс, точність GPS з оцінкою словом, курс, магнітне схилення, рівень, освітленість і магнітне поле з попередженням про перешкоди. Трип враховує лише надійні точки GPS, не зшиває розриви сигналу і переживає перезапуск застосунку. <!-- af: wear-os.barometer-trip-navigation-and-environment-readings-in-the -->
 - **Циферблат FastMediaSorter** `[Wear OS]`: Окремий застосунок-циферблат із великим часом, датою, живими хвилями, смугою заряду та кнопками для вибраних даних; телефон і застосунок на годиннику відкривають його сторінку в Google Play. <!-- af: wear.watch-face-store-links, wear.face-slots-from-phone -->
 - **Налаштування циферблата з телефона** `[Wear OS]`: Усі шість зон кнопок циферблата вибираються у вікні годинника на телефоні, і в кожної показано, що вона відображає та що робить натискання. <!-- af: wear.face-zones-app-config -->
 - **Годинник на вашому сервері обміну** `[Wear OS]`: відкривайте папки сервера через власну мережу годинника, дивіться трансляції облікового запису, зокрема захищені, користуйтеся спільним буфером обміну та надсилайте файли на мережеві ресурси. <!-- af: wear-os.exchange-server-folders-on-the-watch-over-its, wear-os.watch-plays-the-account-s-broadcast-list-through, wear-os.protected-broadcast-handed-to-the-watch-with-a-pass, wear-os.clipboard-on-the-exchange-server-from-the-watch, wear-os.send-to-network-resources-from-the-watch -->

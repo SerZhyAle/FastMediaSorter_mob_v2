@@ -142,6 +142,10 @@ class ExchangeReceiverControlStreams internal constructor(
     fun carriesCommands(identity: String): Boolean =
         DeviceExchangeAccountEntry.carriesCommands((lent[identity] ?: sessions[identity])?.welcome?.features)
 
+    /** Whether the stream [send] would use for [identity] was welcomed with `schedule` and `sealed` (item FQ). */
+    fun carriesSchedule(identity: String): Boolean =
+        DeviceExchangeAccountEntry.carriesSchedule((lent[identity] ?: sessions[identity])?.welcome?.features)
+
     /** Returns the live control stream or connecting state for [identity]. */
     fun lookupControl(identity: String): LiveControlLookup {
         (lentGates[identity] ?: sessionGates[identity])?.let { return LiveControlLookup.Live(it) }
@@ -489,6 +493,8 @@ class ExchangeReceiverControlStreams internal constructor(
             DeviceExchangeEnvelope.TYPE_WELCOME,
             DeviceExchangeEnvelope.TYPE_COMMAND_REQUEST,
             DeviceExchangeEnvelope.TYPE_COMMAND_RESULT,
+            DeviceExchangeEnvelope.TYPE_SCHEDULE_REQUEST,
+            DeviceExchangeEnvelope.TYPE_SCHEDULE_RESULT,
             DeviceExchangeEnvelope.TYPE_TICKET_ARRIVED,
             DeviceExchangeEnvelope.TYPE_FILE_ARRIVED,
         )

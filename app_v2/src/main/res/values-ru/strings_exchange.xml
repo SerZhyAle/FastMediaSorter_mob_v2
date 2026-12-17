@@ -451,4 +451,12 @@
     <string name="streams_device_broadcast_mode_video_only">Только видео</string>
     <string name="streams_device_broadcast_mode_video_audio">Видео + звук</string>
     <string name="exchange_failure_reverify_sign_in">Подтвердить и войти снова</string>
+    <string name="exchange_failure_unavailable_schedule">Другое устройство сейчас недоступно. Расписание можно запросить у него, только пока оно в сети.</string>
+    <string name="exchange_failure_not_permitted_schedule">Другое устройство не принимает расписания от других устройств. Включите это в его настройках.</string>
+    <string name="exchange_failure_unsupported_schedule">Другое устройство не может это сделать: оно не принимает расписания от других устройств или не выполняет такой вид расписания.</string>
+    <string name="exchange_failure_declined_schedule">Другое устройство не приняло этот запрос.</string>
+    <string name="exchange_failure_invalid_payload_schedule">Другое устройство не смогло использовать это расписание: какая-то его часть отсутствует, выходит за допустимые пределы или не понята.</string>
+    <string name="exchange_failure_not_found_schedule">У другого устройства нет этого расписания или этой папки.</string>
+    <string name="exchange_failure_pin_required_schedule">Папка из этого расписания закрыта PIN-кодом, которого нет у другого устройства. Откройте папку на том устройстве один раз и введите PIN-код там.</string>
+    <string name="exchange_failure_timeout_schedule">Другое устройство не ответило вовремя. Если оно ждёт подтверждения, подтвердите на том устройстве.</string>
 </resources>

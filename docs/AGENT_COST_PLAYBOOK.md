@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.15 16:18</sub>
+<sub class="doc-stamp">26.12.17 12:50</sub>
 
 # Agent Cost Playbook
 
@@ -172,7 +172,7 @@ Maestro MCP results stay sticky in context for the rest of the session, so every
 `model:` frontmatter is already honored and in active use, so cheaper tiers are a mechanical lever, not a wish:
 
 - Commands already on `sonnet`: `arc`, `catalog`, `log-reader`, `spec-arc`, `spec-check`, `spec-sweep`, `verify`.
-- Agents: `android-solution-researcher` + `friendly-android-doc-writer` = `sonnet`; `android-kotlin-developer` + `android-rd-specialist` = `inherit`.
+- Agents: `android-solution-researcher`, `friendly-android-doc-writer`, `android-device-operator`, `repo-mechanic` and, as a trial (FMSAND-5713), `android-kotlin-developer` = `sonnet`; `android-rd-specialist` = `opus`. A hard task names `opus` in the spawn call of `android-kotlin-developer`; one step back is `model: opus` in its frontmatter.
 
 Levers:
 

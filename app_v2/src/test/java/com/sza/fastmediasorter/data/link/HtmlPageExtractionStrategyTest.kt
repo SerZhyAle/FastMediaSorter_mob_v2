@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.link
 
+import com.sza.fastmediasorter.data.link.cookie.LinkDownloadSessionContext
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.link.StreamingManifest
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -32,6 +33,7 @@ class HtmlPageExtractionStrategyTest {
     private val direct: DirectFileExtractionStrategy = mockk()
     private val structuredMediaSniffer: StructuredMediaSniffer = mockk()
     private val settingsRepository: SettingsRepository = mockk()
+    private val sessionContext = LinkDownloadSessionContext()
 
     @Before
     fun setUp() {
@@ -87,6 +89,7 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
@@ -143,6 +146,7 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
@@ -160,12 +164,13 @@ class HtmlPageExtractionStrategyTest {
     }
 
     @Test
-    fun `instagram login page from media info falls through to the graphql query`() = runTest {
+    fun `instagram login page from media info falls through to the logged-out post query`() = runTest {
         val pageUrl = "https://www.instagram.com/p/ABC123/"
         val pageHtml = """
-            <html><head><meta property="og:image" content="https://preview.example.com/p.jpg" /></head></html>
+            <html><head><meta property="og:image" content="https://preview.example.com/p.jpg" /></head>
+            <body><script>$LSD_SCRIPT</script></body></html>
         """.trimIndent()
-        val graphqlJson = """{"data":{"xdt_shortcode_media":{"display_url":"https://cdninstagram.com/full.jpg"}}}"""
+        val graphqlJson = """{"data":{"xig_polaris_media":{"if_not_gated_logged_out":{"pk":"1"}}}}"""
         val requests = mutableListOf<Request>()
         val expected = OpenResult.Stream(
             body = ByteArrayInputStream("img".toByteArray()),
@@ -174,7 +179,7 @@ class HtmlPageExtractionStrategyTest {
             fileName = "full.jpg",
             close = {},
         )
-        every { structuredMediaSniffer.sniffInstagramGraphqlResponse(graphqlJson, pageUrl) } returns listOf(
+        every { structuredMediaSniffer.sniffInstagramLoggedOutResponse(graphqlJson, pageUrl) } returns listOf(
             embeddedCandidate("https://cdninstagram.com/full.jpg"),
         )
         coEvery { direct.open("https://cdninstagram.com/full.jpg", any()) } returns expected
@@ -191,15 +196,18 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
 
         assertTrue(out is OpenResult.Stream)
-        val graphqlRequest = requests.single { it.url.encodedPath == "/graphql/query/" }
+        val graphqlRequest = requests.single { it.url.encodedPath == "/api/graphql" }
+        assertEquals("POST", graphqlRequest.method)
         assertEquals("www.instagram.com", graphqlRequest.url.host)
         assertEquals("XMLHttpRequest", graphqlRequest.header("x-requested-with"))
-        assertTrue(graphqlRequest.url.queryParameter("variables").orEmpty().contains("\"shortcode\":\"ABC123\""))
+        assertEquals(LSD_TOKEN, graphqlRequest.header("x-fb-lsd"))
+        assertEquals("359341", graphqlRequest.header("x-asbd-id"))
         verify(exactly = 0) { structuredMediaSniffer.sniffInstagramApiResponse(any(), any()) }
     }
 
@@ -236,6 +244,7 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
@@ -250,7 +259,8 @@ class HtmlPageExtractionStrategyTest {
     fun `instagram post refused without cookies too is retried only once`() = runTest {
         val pageUrl = "https://www.instagram.com/p/ABC123/"
         val pageHtml = """
-            <html><head><meta property="og:image" content="https://preview.example.com/p.jpg" /></head></html>
+            <html><head><meta property="og:image" content="https://preview.example.com/p.jpg" /></head>
+            <body><script>$LSD_SCRIPT</script></body></html>
         """.trimIndent()
         val requests = mutableListOf<Request>()
 
@@ -267,15 +277,74 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
 
         assertTrue(out is OpenResult.SocialPreviewOnly)
         assertEquals(2, requests.count { it.url.encodedPath.startsWith("/api/v1/media/") })
-        assertEquals(2, requests.count { it.url.encodedPath == "/graphql/query/" })
+        assertEquals(2, requests.count { it.url.encodedPath == "/api/graphql" })
         verify(exactly = 0) { structuredMediaSniffer.sniffInstagramApiResponse(any(), any()) }
         coVerify(exactly = 0) { direct.open(any(), any()) }
+    }
+
+    @Test
+    fun `instagram post refused with no preview at all is reported as a refused session`() = runTest {
+        val pageUrl = "https://www.instagram.com/p/ABC123/"
+        val pageHtml = "<html><body><script>$LSD_SCRIPT</script></body></html>"
+
+        val strategy = HtmlPageExtractionStrategy(
+            httpClient = fakeHttpClient(
+                pageUrl = pageUrl,
+                pageHtml = pageHtml,
+                apiJson = "{}",
+                requests = mutableListOf(),
+                cookieJar = storedSessionJar,
+                loginRequired = { true },
+            ),
+            direct = direct,
+            streamingSniffer = StreamingManifestSniffer(),
+            structuredMediaSniffer = structuredMediaSniffer,
+            settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
+        )
+
+        val out = strategy.open(pageUrl) { _, _ -> }
+
+        assertTrue(out is OpenResult.SocialPreviewOnly)
+        assertTrue((out as OpenResult.SocialPreviewOnly).sessionRefused)
+    }
+
+    @Test
+    fun `instagram post without a lsd token skips the logged-out query`() = runTest {
+        val pageUrl = "https://www.instagram.com/p/ABC123/"
+        val requests = mutableListOf<Request>()
+
+        val strategy = HtmlPageExtractionStrategy(
+            httpClient = fakeHttpClient(
+                pageUrl = pageUrl,
+                pageHtml = "<html><body></body></html>",
+                apiJson = "{}",
+                requests = requests,
+            ),
+            direct = direct,
+            streamingSniffer = StreamingManifestSniffer(),
+            structuredMediaSniffer = structuredMediaSniffer,
+            settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
+        )
+        every { structuredMediaSniffer.sniffInstagramApiResponse(any(), any()) } returns emptyList()
+
+        val out = strategy.open(pageUrl) { _, _ -> }
+
+        assertTrue(out is OpenResult.NotFound)
+        assertEquals(0, requests.count { it.url.encodedPath == "/api/graphql" })
+    }
+
+    private companion object {
+        const val LSD_TOKEN = "lsd-token-1"
+        const val LSD_SCRIPT = "[\"LSD\",[],{\"token\":\"$LSD_TOKEN\"}]"
     }
 
     private val storedSessionJar = object : CookieJar {
@@ -309,6 +378,7 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
@@ -342,6 +412,7 @@ class HtmlPageExtractionStrategyTest {
             streamingSniffer = StreamingManifestSniffer(),
             structuredMediaSniffer = structuredMediaSniffer,
             settingsRepository = settingsRepository,
+            sessionContext = sessionContext,
         )
 
         val out = strategy.open(pageUrl) { _, _ -> }
@@ -378,7 +449,8 @@ class HtmlPageExtractionStrategyTest {
                         response(request, code, answer.toResponseBody(jsonType))
                     }
 
-                    request.url.host == "www.instagram.com" && request.url.encodedPath == "/graphql/query/" ->
+                    request.method == "POST" && request.url.host == "www.instagram.com" &&
+                        request.url.encodedPath == "/api/graphql" ->
                         if (loginRequired(request)) {
                             response(request, 401, loginWall.toResponseBody(jsonType))
                         } else {

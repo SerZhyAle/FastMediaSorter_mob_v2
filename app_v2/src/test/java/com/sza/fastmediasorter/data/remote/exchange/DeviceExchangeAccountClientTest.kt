@@ -96,7 +96,7 @@ class DeviceExchangeAccountClientTest {
         assertEquals("fms-android", enroll.string("product"))
         assertEquals("android", enroll.string("platform"))
         assertEquals(
-            listOf("pin-v1", "e2e-v1", "command-v1"),
+            listOf("pin-v1", "e2e-v1", "command-v1", "schedule-v1"),
             enroll.members.getAsJsonArray("capabilities").map { it.asString },
         )
         val declared = enroll.members.getAsJsonObject("e2eKey")
@@ -109,6 +109,31 @@ class DeviceExchangeAccountClientTest {
         assertEquals(TOKEN, tokens.token(entry))
         assertFalse(tokens.values.values.any { it.contains(PASSWORD) })
         assertEquals(listOf<ExchangeTrust>(ExchangeTrust.Verified(PIN)), trusts)
+    }
+
+    @Test
+    fun `enroll without e2e key omits e2e-v1, command-v1, and schedule-v1`() = runBlocking {
+        val keylessClient = DeviceExchangeAccountClient(
+            connector = connector,
+            tokens = tokens,
+            e2eKeys = object : DeviceExchangeE2eKeyStore {
+                override suspend fun keyFor(deviceId: String) = null
+                override suspend fun existing(deviceId: String) = null
+                override suspend fun forget(deviceId: String) = Unit
+            },
+            pins = pins,
+        )
+        val asked = serveOnce {
+            DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_ENROLLED) { addProperty("deviceToken", TOKEN) }
+        }
+
+        keylessClient.enroll(entry, DeviceExchangeCredential.Password(PASSWORD), enrollment)
+
+        val enroll = checkNotNull(asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(
+            listOf("pin-v1"),
+            enroll.members.getAsJsonArray("capabilities").map { it.asString },
+        )
     }
 
     @Test

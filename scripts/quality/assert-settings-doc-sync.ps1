@@ -64,6 +64,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
+. (Join-Path $RepoRoot "scripts/utils/filedo-cli.ps1")
 . (Join-Path $RepoRoot "scripts/builders/gradle-run-verdict.ps1")
 . (Join-Path $RepoRoot "scripts/utils/process-timeout.ps1")
 # S2604: which changed path feeds which stage is declared once, and post-change.ps1's trigger
@@ -120,10 +121,14 @@ if ($scoped.Count -gt 0 -and -not $referenceAffected) {
 }
 
 # Stage 1 - catalog completeness ------------------------------------------------
-$catalogOutput = & (Join-Path $PSScriptRoot 'assert-settings-catalog-complete.ps1') -RepoRoot $RepoRoot 2>&1 | Out-String
+$catalogArgs = @{ RepoRoot = $RepoRoot }
+if ($ChangedFiles -and $ChangedFiles.Count -gt 0) { $catalogArgs.ChangedFiles = $ChangedFiles }
+$catalogOutput = & (Join-Path $PSScriptRoot 'assert-settings-catalog-complete.ps1') @catalogArgs 2>&1 | Out-String
 $catalogExit = if ($LASTEXITCODE) { [int]$LASTEXITCODE } else { 0 }
 if (-not [string]::IsNullOrWhiteSpace($catalogOutput)) { Write-Host $catalogOutput.TrimEnd() }
-if ($catalogExit -ne 0) {
+if ($catalogExit -eq 3) {
+    $foreignStageFindings.Add("stage 'catalog-complete': foreign app_v2 settings layout(s) are unclassified (see the lines above)")
+} elseif ($catalogExit -ne 0) {
     # Exit 2 is "could not look" - a missing catalog file or unparsable JSON - and that is not a
     # finding anyone can own, so it stays fatal whoever ran it.
     if ($catalogExit -ne 1 -or $catalogAffected) {
@@ -234,7 +239,7 @@ if ($annotationsExit -ne 0) {
 
 # Stage 4 - reference freshness (re-render + diff) ------------------------------
 $tmp = Join-Path $RepoRoot 'temp/_settings_ref_gate'
-if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     & (Join-Path $RepoRoot 'scripts/docs/render-settings-reference.ps1') -RepoRoot $RepoRoot -OutDir $tmp | Out-Null
@@ -254,7 +259,7 @@ try {
         }
     }
 } finally {
-    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
 }
 
 # Stage 5 - HOW_TO settings-path freshness (S0558) ------------------------------

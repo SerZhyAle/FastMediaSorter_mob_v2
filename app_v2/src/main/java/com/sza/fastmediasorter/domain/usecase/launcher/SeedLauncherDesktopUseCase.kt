@@ -81,8 +81,8 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         SEEDED_FROM_EMPTY,
     }
 
-    private data class SeedInputs(
-        val profile: DeviceProfileType,
+    /** Device facts and installed targets needed to compose or preview a starter desktop. */
+    data class StarterSeedInputs(
         val starterResources: LauncherStarterSets.StarterResources,
         val routeLaunchable: Map<String, Boolean>,
         val installedPackages: Set<String>,
@@ -90,6 +90,11 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         val importedShortcuts: List<LauncherStarterSets.StarterItem>,
         val thirdPartyApps: List<String>,
         val resolvableOsShortcuts: Set<String>,
+    )
+
+    private data class SeedInputs(
+        val profile: DeviceProfileType,
+        val base: StarterSeedInputs,
     )
 
     /**
@@ -110,13 +115,13 @@ class SeedLauncherDesktopUseCase @Inject constructor(
                 val inputs = loadSeedInputs()
                 val plan = LauncherStarterSets.composeForGrid(
                     profile = inputs.profile,
-                    resources = inputs.starterResources,
-                    routeLaunchable = inputs.routeLaunchable,
-                    installedPackages = inputs.installedPackages,
-                    googleServicesAvailable = inputs.googleServicesAvailable,
-                    importedShortcuts = inputs.importedShortcuts,
-                    thirdPartyApps = inputs.thirdPartyApps,
-                    resolvableOsShortcuts = inputs.resolvableOsShortcuts,
+                    resources = inputs.base.starterResources,
+                    routeLaunchable = inputs.base.routeLaunchable,
+                    installedPackages = inputs.base.installedPackages,
+                    googleServicesAvailable = inputs.base.googleServicesAvailable,
+                    importedShortcuts = inputs.base.importedShortcuts,
+                    thirdPartyApps = inputs.base.thirdPartyApps,
+                    resolvableOsShortcuts = inputs.base.resolvableOsShortcuts,
                     grid = grid,
                 )
                 if (wasCompletelyEmpty) {
@@ -169,13 +174,13 @@ class SeedLauncherDesktopUseCase @Inject constructor(
 
             val items = LauncherStarterSets.itemsFor(
                 inputs.profile,
-                inputs.starterResources,
-                inputs.routeLaunchable,
-                inputs.installedPackages,
-                googleServicesAvailable = inputs.googleServicesAvailable,
-                importedShortcuts = inputs.importedShortcuts,
-                thirdPartyApps = inputs.thirdPartyApps,
-                resolvableOsShortcuts = inputs.resolvableOsShortcuts,
+                inputs.base.starterResources,
+                inputs.base.routeLaunchable,
+                inputs.base.installedPackages,
+                googleServicesAvailable = inputs.base.googleServicesAvailable,
+                importedShortcuts = inputs.base.importedShortcuts,
+                thirdPartyApps = inputs.base.thirdPartyApps,
+                resolvableOsShortcuts = inputs.base.resolvableOsShortcuts,
                 screenClass = screenClass,
             )
             val wasCompletelyEmpty = !state.seededPortrait && !state.seededLandscape
@@ -204,10 +209,17 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         // A device that becomes Home without ever opening MainActivity has not provisioned its
         // virtual resources yet; do it here (idempotent per slot) so the seed can include them.
         provisionDefaultResources()
+        val profile = profiles.getCurrentProfile().first().type
+        return SeedInputs(
+            profile = profile,
+            base = loadReadOnlyInputs(),
+        )
+    }
 
+    /** Reads starter inputs without mutating resources or desktop state, safe for live previews. */
+    suspend fun loadReadOnlyInputs(): StarterSeedInputs = withContext(ioDispatcher) {
         val allResources = resources.getAllResourcesSync()
         val resourceIds = allResources.mapTo(mutableSetOf()) { it.id }
-        val profile = profiles.getCurrentProfile().first().type
         // Only seed resource-backed cells for ids that still exist, so a stale last-used id (its
         // resource since deleted) never becomes a permanently-dead tile.
         val lastResourceId = settings.getLastUsedResourceId().takeIf { it > 0L && it in resourceIds }
@@ -251,8 +263,7 @@ class SeedLauncherDesktopUseCase @Inject constructor(
         // pays for it. A target that does not resolve is a cell that leads nowhere (strategic §3.2).
         val resolvableOsShortcuts =
             OsShortcutCatalog.available(context).mapTo(mutableSetOf()) { it.key }
-        return SeedInputs(
-            profile = profile,
+        StarterSeedInputs(
             starterResources = starterResources,
             routeLaunchable = routeLaunchable,
             installedPackages = installedPackages,

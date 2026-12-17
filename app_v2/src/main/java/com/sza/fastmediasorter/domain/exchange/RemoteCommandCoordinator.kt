@@ -24,6 +24,9 @@ import javax.inject.Singleton
 /** A `command-request` as read, with the receive-only entry it came on; null [origin] is the outgoing tunnel. */
 private class IncomingCommand(val origin: DeviceExchangeAccountEntry?, val envelope: DeviceExchangeEnvelope)
 
+/** A request whose box is already open, waiting for its turn. */
+private class OpenedIncoming(val incoming: IncomingCommand, val command: RemoteOpenedCommand)
+
 /**
  * The target half of REMOTE-CONTROL on the wire (DEVICE-EXCHANGE 1.18 item GC). Requests arrive on the outgoing
  * entry's tunnel and on every receive-only stream; each is copied at once into its own queue, so a consent prompt
@@ -45,6 +48,7 @@ class RemoteCommandCoordinator @Inject constructor(
 
     private val started = AtomicBoolean(false)
     private val queue = Channel<IncomingCommand>(QUEUE_CAPACITY)
+    private val turns = Channel<OpenedIncoming>(QUEUE_CAPACITY)
 
     /** Idempotent: a second call adds no second collector. */
     fun start() {
@@ -71,7 +75,10 @@ class RemoteCommandCoordinator @Inject constructor(
             }
         }
         scope.launch(ioDispatcher) {
-            for (incoming in queue) serve(incoming)
+            for (incoming in queue) intake(incoming)
+        }
+        scope.launch(ioDispatcher) {
+            for (opened in turns) serve(opened)
         }
     }
 
@@ -91,13 +98,31 @@ class RemoteCommandCoordinator @Inject constructor(
         }
     }
 
-    private suspend fun serve(incoming: IncomingCommand) {
+    // Boxes are opened on arrival, so a withdrawal is not held behind a consent prompt (REMOTE-CONTROL rule 12).
+    private suspend fun intake(incoming: IncomingCommand) {
         val entry = incoming.origin ?: tunnel.liveEntry
         if (entry == null || !entry.mayProduce) {
             Timber.i("RemoteCommandCoordinator: command-request with no member entry to open it")
             return
         }
-        val reply = answers.answer(incoming.envelope, RemoteTransport.SERVER) { e2e.trustedSealing(entry) } ?: return
+        val command = answers.open(incoming.envelope, RemoteTransport.SERVER) { e2e.trustedSealing(entry) } ?: return
+        val opened = OpenedIncoming(incoming, command)
+        if (command.outOfBand) {
+            scope.launch(ioDispatcher) { serve(opened) }
+        } else if (turns.trySend(opened).isFailure) {
+            Timber.w("RemoteCommandCoordinator: turn queue full, a command-request was dropped")
+        }
+    }
+
+    private suspend fun serve(opened: OpenedIncoming) {
+        when (val turn = answers.take(opened.command)) {
+            is RemoteCommandTurn.Ready -> deliver(opened.incoming, turn.reply)
+            // A question waiting for the person must not stall the requests behind it.
+            is RemoteCommandTurn.Waiting -> scope.launch(ioDispatcher) { deliver(opened.incoming, turn.reply()) }
+        }
+    }
+
+    private suspend fun deliver(incoming: IncomingCommand, reply: RemoteCommandReply) {
         val carries = incoming.origin?.let { receivers.carriesCommands(it.identity) } ?: tunnel.liveCarriesCommands
         val sent = carries && if (incoming.origin != null) {
             receivers.send(incoming.origin.identity, reply.envelope)

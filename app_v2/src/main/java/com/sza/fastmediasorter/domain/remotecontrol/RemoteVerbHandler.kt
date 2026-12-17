@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.remotecontrol
 
 import android.content.Context
 import com.google.gson.JsonObject
+import kotlinx.coroutines.Deferred
 
 /** Argument kinds of a remote verb; `path` of APP-COMMANDS rule 18 is left out by REMOTE-CONTROL rule 6. */
 enum class RemoteArgKind(val wire: String) {
@@ -9,6 +10,9 @@ enum class RemoteArgKind(val wire: String) {
     INT("int"),
     BOOL("bool"),
     ENUM("enum"),
+
+    /** REMOTE-CONTROL 0.25 rule 7: the remote-only array descriptor; its element kind is [RemoteVerbArg.items]. */
+    ARRAY("array"),
 }
 
 data class RemoteVerbArg(
@@ -18,6 +22,7 @@ data class RemoteVerbArg(
     val required: Boolean = false,
     val values: List<String> = emptyList(),
     val title: String? = null,
+    val items: RemoteArgKind? = null,
 )
 
 data class RemoteVerbReturn(val name: String, val kind: RemoteArgKind, val description: String)
@@ -38,6 +43,8 @@ data class RemoteVerbSpec(
     val exitCodes: List<RemoteVerbExit> = listOf(RemoteVerbExit(RemoteCommandAnswer.EXIT_OK, "done")),
     val since: String = DEFAULT_SINCE,
     val title: String? = null,
+    /** REMOTE-CONTROL rule 12: admitted without waiting for the serial turn when no consent prompt is needed. */
+    val outOfBand: Boolean = false,
 ) {
     companion object {
         const val COLD_START_REFUSE = "refuse"
@@ -45,6 +52,18 @@ data class RemoteVerbSpec(
         const val DEFAULT_TIMEOUT_MS = 5_000
         const val DEFAULT_SINCE = "1.0"
     }
+}
+
+/** What [RemoteVerbHandler.admit] decided: an answer now, or a wait the serial turn does not hold (rule 12). */
+sealed interface RemoteAdmission {
+    data class Now(val answer: RemoteCommandAnswer) : RemoteAdmission
+
+    class Later(val outcome: Deferred<RemoteCommandAnswer>) : RemoteAdmission
+}
+
+/** Re-reads the switch, the grant and the pinned key of the controller behind an admitted request. */
+fun interface RemoteAccessCheck {
+    suspend fun permitted(): Boolean
 }
 
 /**
@@ -76,6 +95,16 @@ interface RemoteVerbHandler {
 
     /** Runs with the verified controller grant when the handler needs per-controller context (e.g. `commands`). */
     suspend fun run(args: JsonObject, grant: RemoteControllerGrant): RemoteCommandAnswer = run(args)
+
+    /**
+     * REMOTE-CONTROL rule 12 pending slots: a verb that waits for a person answers here and is never [run];
+     * null keeps the ordinary path. [access] re-judges the controller while the wait lasts.
+     */
+    suspend fun admit(
+        request: RemoteCommandRequest,
+        grant: RemoteControllerGrant,
+        access: RemoteAccessCheck,
+    ): RemoteAdmission? = null
 
     /** Work that must wait until [answer] is on the wire, such as ending the process for `quit`. */
     suspend fun afterAnswer(answer: RemoteCommandAnswer) = Unit

@@ -17,6 +17,10 @@
     fails; a caller maps that to its own "could not verify".
 #>
 
+if (-not (Get-Command Remove-FileDoItem -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+}
+
 $script:StyleMargin = 1.0
 $script:StyleCentre = 1.0
 $script:StyleWeight = 1.3
@@ -88,7 +92,7 @@ function Invoke-GlyphMeasure([string] $repoRoot, $jobs) {
         foreach ($m in (Get-Content -LiteralPath $outPath -Raw | ConvertFrom-Json)) { $map[$m.name] = $m }
         return $map
     }
-    finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FileDoItem -Path $work -Permanent -IgnoreErrors }
 }
 
 function Test-GlyphStyle($structure, $metric) {

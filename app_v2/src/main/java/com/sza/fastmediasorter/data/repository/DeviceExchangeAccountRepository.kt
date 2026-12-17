@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
 import com.sza.fastmediasorter.domain.model.SftpShareId
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,6 +50,7 @@ class DeviceExchangeAccountRepository @Inject constructor(
     private val resourceDao: ResourceDao,
     private val e2eKeys: DeviceExchangeE2eKeyStore,
     private val remoteControl: RemoteControlRepository,
+    private val deviceQuestions: DeviceQuestionRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
@@ -259,6 +261,8 @@ class DeviceExchangeAccountRepository @Inject constructor(
         e2eKeys.forget(entry.deviceId)
         store.remove(entry.identity)
         revokeServerGrantsIfNoCommandAccount()
+        // REMOTE-CONTROL rule 30: questions answered under the deleted account leave with it.
+        deviceQuestions.clear()
     }
 
     private suspend fun revokeServerGrantsIfNoCommandAccount() {

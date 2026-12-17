@@ -66,6 +66,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $modulePath = Join-Path $repoRoot $Module
@@ -160,7 +161,7 @@ if (-not $Quiet) {
 
 if ($Fix) {
     foreach ($orphan in $orphans) {
-        Remove-Item -LiteralPath $orphan.Path -Force -ErrorAction SilentlyContinue
+        Remove-FileDoItem -Path $orphan.Path -Permanent -IgnoreErrors
     }
     # The merge state lists the artifacts it wrote, so it goes with them - a state that still names a
     # deleted artifact is what makes the next incremental merge inconsistent rather than corrective.
@@ -172,7 +173,7 @@ if ($Fix) {
         $packageTask = $orphan.MergeTask -replace '^merge', 'package'
         foreach ($task in @($orphan.MergeTask, $packageTask)) {
             $stateDir = Join-Path $incremental (Join-Path $orphan.Variant $task)
-            Remove-Item -LiteralPath $stateDir -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FileDoItem -Path $stateDir -Permanent -IgnoreErrors
         }
     }
     Write-Host "assert-no-orphan-merged-resources: removed $($orphans.Count) artifact(s) and the incremental merge state - rebuild to re-merge." -ForegroundColor Yellow

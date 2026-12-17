@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S1886: content view of the launcher-reset confirmation dialog. An AlertDialog shows either a
-     message or a list in its content area, so carrying both the warning and the density selector
-     requires this custom view.
-     No layout-land counterpart exists: the content is a single column inside an alert dialog, and the
-     ScrollView is what handles a short landscape window. -->
+<!-- S1886 / FMSAND-5685: content view of the launcher-reset confirmation dialog.
+     No layout-land counterpart exists: the content is a single column inside an alert dialog,
+     and the ScrollView handles short landscape windows. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -23,6 +21,44 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?android:attr/textColorPrimary" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_normal"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/textResetDeviceType"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?android:attr/textColorPrimary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetChangeDeviceType"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/margin_normal"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="48dp"
+                android:text="@string/launcher_reset_change_device_type" />
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/textResetProfileChangeNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:text="@string/launcher_reset_device_type_settings_note"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?android:attr/textColorSecondary"
+            android:visibility="gone" />
+
         <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
             android:id="@+id/rowResetDensity"
             android:layout_width="match_parent"
@@ -30,6 +66,30 @@
             android:layout_marginTop="@dimen/margin_normal"
             app:sdr_inline="true"
             app:sdr_title="@string/launcher_settings_density_title" />
+
+        <LinearLayout
+            android:id="@+id/containerResetPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_normal"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/textResetPreviewCaption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/launcher_reset_preview_caption"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?android:attr/textColorSecondary" />
+
+            <com.sza.fastmediasorter.ui.settings.views.LauncherStarterPreviewView
+                android:id="@+id/viewLauncherStarterPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

@@ -65,6 +65,10 @@ internal object ExternalControlElementIds {
     const val CANCEL = "cancel"
 
     const val T5_EMPTY = "t5-empty"
+    const val ASK_LOCK_SCREEN = "ask-lock-screen"
+    const val ASK_LOCK_SCREEN_NOTE = "ask-lock-screen-note"
+    const val T5_ASKS = "t5-asks"
+    const val T5_ASKS_EMPTY = "t5-asks-empty"
     const val OPEN_LOG = "open-log"
     const val C1_EMPTY = "c1-empty"
     const val C3_EMPTY = "c3-empty"

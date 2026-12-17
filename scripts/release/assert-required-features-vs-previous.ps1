@@ -294,14 +294,11 @@ function Resolve-Bundletool {
 function Get-BundleModules {
     <# Returns Problem and Modules: the top folders of the bundle that hold a manifest. #>
     param([string] $BundlePath)
-    try { $zip = [System.IO.Compression.ZipFile]::OpenRead($BundlePath) }
+    try { $entries = @(Get-FileDoZipEntries -Archive $BundlePath) }
     catch { return [pscustomobject]@{ Problem = "not a readable bundle: $BundlePath ($($_.Exception.Message))"; Modules = @() } }
-    try {
-        $modules = @(foreach ($entry in $zip.Entries) {
-                if ($entry.FullName -match '^([^/]+)/manifest/AndroidManifest\.xml$') { $Matches[1] }
-            })
-    }
-    finally { $zip.Dispose() }
+    $modules = @(foreach ($entry in $entries) {
+            if ($entry.FullName -match '^([^/]+)/manifest/AndroidManifest\.xml$') { $Matches[1] }
+        })
     $problem = if ($modules.Count -eq 0) { "no <module>/manifest/AndroidManifest.xml inside $BundlePath" } else { '' }
     return [pscustomobject]@{ Problem = $problem; Modules = @($modules | Sort-Object) }
 }
@@ -386,13 +383,10 @@ function Get-BundleBadging {
             $out.Problem = "bundletool build-apks failed for $Label bundle (exit $LASTEXITCODE): $($btLog.Trim())"
             return $out
         }
-        $zip = [System.IO.Compression.ZipFile]::OpenRead($apks)
-        try {
-            $entry = $zip.Entries | Where-Object { $_.FullName -eq 'universal.apk' } | Select-Object -First 1
-            if (-not $entry) { $out.Problem = "no universal.apk inside $apks"; return $out }
-            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $apk, $true)
-        }
-        finally { $zip.Dispose() }
+        $apksEntries = @(Get-FileDoZipEntries -Archive $apks)
+        $hasUniversal = @($apksEntries | Where-Object { $_.FullName -eq 'universal.apk' }).Count -gt 0
+        if (-not $hasUniversal) { $out.Problem = "no universal.apk inside $apks"; return $out }
+        Expand-FileDoZipEntry -Archive $apks -Entry 'universal.apk' -Destination $apk -Replace
     }
 
     $text = & $aapt.Path 'dump' 'badging' $apk 2>&1 | Out-String

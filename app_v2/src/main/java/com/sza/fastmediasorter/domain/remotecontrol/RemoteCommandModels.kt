@@ -89,6 +89,8 @@ data class RemoteCommandRequest(
     val issuedAtMillis: Long,
     val ttlSeconds: Int,
     val transport: RemoteTransport = RemoteTransport.SERVER,
+    /** The asker's program name from this device's own directory record, never from the request (rule 4). */
+    val senderProduct: String? = null,
 ) {
     val controllerKey: RemoteControllerKey get() = RemoteControllerKey(fromDeviceId, transport)
 }

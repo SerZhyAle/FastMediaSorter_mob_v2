@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.15 11:58</sub>
+<sub class="doc-stamp">26.12.17 08:41</sub>
 
 # scripts/release - Operator Handbook
 
@@ -13,7 +13,7 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | `assert-sweep-verdicts.ps1` | Checks the phone and watch sweep verdicts at the release decision. |
 | `report-derived-port-drift.ps1` | `/spec-prerelease` step 0.11: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
 | `release-campaign.ps1` | Open, mark, report and close a release campaign - the record and phase journal under `temp/metrics/` that every gate and sweep step writes its duration to (S4413). |
-| `run-ci-parity.ps1` | `/skill-release` Step 6b: runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
+| `run-ci-parity.ps1` | Manual pre-push diagnosis, not a release step (FMSAND-5702; CI Step 7b is authoritative): runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
 | `assert-ci-verdict.ps1` | `/skill-release` Step 7b: dispatches the release workflows on the pushed DEBUG head and reads GitHub CI's verdict - every run green and the Quality Gate present, or the release stops before the merge and the tag. |
 | `assert-fgs-types-vs-previous.ps1` | Release assessment check: the merged standard-release manifest's foreground-service types against the newest confirmed `fgs-types.json` snapshot, or the registry's standard rows until one exists; unconfirmed `fgs-types.pending.json` files are never a baseline (S4413, S4499). |
 | `assert-play-target-api-floor.ps1` | Release assessment check: the targetSdk of the phone app, the watch app and the watch face against the Play floors in `play-target-api-floors.json`, printed with the date they were read; stale floors are an advisory (S4668, contract `GOOGLE-PLAY` rule 8). |
@@ -29,6 +29,8 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | `read-play-vitals.ps1` | Read-only: Android vitals from the Play Developer Reporting API (S2917) - user-perceived crash, ANR and low-memory-kill rates over 28 days by versionCode and device model, both February-2027 memory sets, the top grouped error issues with their console links and Google's own anomalies. A separate Google service from the publishing API: it needs enabling on the service account's Cloud project and a Play Console permission, and its exit 2 names whichever is missing. |
 | `watch-play-vitals.ps1` | The Play vitals watch (`.\a.ps1 pv`, S2917): read -> judge against Google's published bands -> rewrite block 4 of `docs/PLAY_PUBLISHING_STATE.md` and section 3.2 of `dev/PLAY_QUALITY_THRESHOLDS_2027.md` -> file one Draft ticket per red finding through the catalog CLI. No model takes part. `-Check` writes nothing (exit 1 = out of date); a failed read writes nothing. |
 | `register-play-vitals-task.ps1` | Register, remove or inspect the daily Windows scheduled task that runs the watch with no session open. Not registered by default; `-WhatIf` prints the definition. Logs and `last-exit.json` land in `temp/play-vitals/`. |
+| `run-readiness-pass.ps1` | The nightly readiness pass (FMSAND-5698): brings the tree to the release green between releases and files a Draft for what it cannot fix. Report in `temp/readiness/last.json`. |
+| `register-readiness-task.ps1` | Register, remove or inspect the nightly Windows scheduled task that runs the readiness pass. |
 | `read-play-public-serve.ps1` | Read-only: what the store actually **serves** - the anonymous listing page's `Updated on` stamp (to the second) and, while the page carries one, its version. Needs no credentials at all. The two readers answer different questions and disagree in practice, which is why both exist (S1256, S2272); `-RequireUpdatedAfter` turns the stamp into a one-command release check, `-RequireVersionAbove` does the same for a version (S4463: the page carries none since 2026-10-27). |
 | `derive-watchface-graphics.ps1` | Cuts `watchface` picker preview, five launcher mipmaps, three Play `icon.png` files and the `featureGraphic.png` icon tiles from one 480x480 emulator capture (`PRODUCT-IDENTITY` 0.13 section 14, `GOOGLE-PLAY` rule 25). |
 | `extract-release-notes.ps1` | Helper used by `publish-github-release.ps1`. Emits the section from `docs/WHATS_NEW.md` for a given `-Version`. Exit 0 on match, 2 if not found. |

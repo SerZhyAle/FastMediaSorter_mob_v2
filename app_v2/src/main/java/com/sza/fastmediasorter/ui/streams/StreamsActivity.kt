@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
@@ -42,6 +43,7 @@ import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSession
 import com.sza.fastmediasorter.domain.streams.StreamFrameIngestor
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.PinnedStreamMove
+import com.sza.fastmediasorter.ui.broadcast.BroadcastEntryActivity
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
@@ -157,6 +159,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     // S4444: an inline broadcast's stop - ended, reconnect or lost connection (LIVE-BROADCAST item T).
     @Inject
     lateinit var broadcastEnd: com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndManager
+
+    // FMSAND-5692: gates the toolbar Start Broadcast action on build-level broadcast source capability (Rule 14).
+    @Inject
+    lateinit var broadcastSourceController: BroadcastSourceController
 
     private val broadcastEndHost = object : com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndManager.Host {
         override fun stopAudio() = inlineAudio.stop()
@@ -713,6 +719,11 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     broadcastImportManager.showImportChoice()
                     true
                 }
+                R.id.action_stream_start_broadcast -> {
+                    cancelHealthProbe()
+                    BroadcastEntryActivity.launch(this)
+                    true
+                }
                 R.id.action_stream_display_toggle -> {
                     cancelHealthProbe()
                     viewModel.onToggleDisplayMode()
@@ -801,6 +812,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 val mode = appliedDisplayMode
                 if (mode != null) updateDisplayToggleIcon(mode) else tintToolbarMenuIcons()
                 updateHiddenChannelsMenuItem(viewModel.hiddenSources.value)
+                updateStartBroadcastMenuItem(viewModel.settings.value.enableBroadcasting)
             },
         )
         val launchLandscape =
@@ -1031,6 +1043,9 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         }
         collectOnLifecycle(viewModel.hiddenSources) { hidden ->
             updateHiddenChannelsMenuItem(hidden)
+        }
+        collectOnLifecycle(viewModel.settings) { settings ->
+            updateStartBroadcastMenuItem(settings.enableBroadcasting)
         }
         observeStreamEvents()
     }
@@ -1555,6 +1570,11 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         if (hidden.isNotEmpty()) {
             item.title = getString(R.string.streams_hidden_channels_menu, hidden.size)
         }
+    }
+
+    private fun updateStartBroadcastMenuItem(enabledInSettings: Boolean) {
+        val item = binding.toolbar.menu.findItem(R.id.action_stream_start_broadcast) ?: return
+        item.isVisible = broadcastSourceController.isAvailable && enabledInSettings
     }
 
     private fun showHiddenChannelsDialog() {

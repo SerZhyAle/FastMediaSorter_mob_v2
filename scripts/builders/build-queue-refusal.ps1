@@ -53,7 +53,7 @@ $script:BuildQueueForegroundBudgetSeconds = 60
 # the filter's breadth is unknown at this point, and a hold that ends sooner than advertised costs a
 # waiter nothing while a "seconds" promise that runs 40 minutes is the failure this classification
 # exists to prevent (S2580).
-$script:BuildLongHoldModes = @('Unit', 'ConnectedAndroidTest', 'Assemble')
+$script:BuildLongHoldModes = @('Unit', 'CodeAndUnitTests', 'ConnectedAndroidTest', 'Assemble')
 
 function Get-BuildHoldClass {
     <#

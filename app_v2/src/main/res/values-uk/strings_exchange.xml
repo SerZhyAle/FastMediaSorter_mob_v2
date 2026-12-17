@@ -451,4 +451,12 @@
     <string name="streams_device_broadcast_mode_video_only">Тільки відео</string>
     <string name="streams_device_broadcast_mode_video_audio">Відео + звук</string>
     <string name="exchange_failure_reverify_sign_in">Підтвердити й увійти знову</string>
+    <string name="exchange_failure_unavailable_schedule">Інший пристрій зараз недоступний. Розклад можна запросити в нього, лише поки він у мережі.</string>
+    <string name="exchange_failure_not_permitted_schedule">Інший пристрій не приймає розклади від інших пристроїв. Увімкніть це в його налаштуваннях.</string>
+    <string name="exchange_failure_unsupported_schedule">Інший пристрій не може цього зробити: він не приймає розклади від інших пристроїв або не виконує такого виду розкладу.</string>
+    <string name="exchange_failure_declined_schedule">Інший пристрій не прийняв цей запит.</string>
+    <string name="exchange_failure_invalid_payload_schedule">Інший пристрій не зміг використати цей розклад: якась його частина відсутня, виходить за допустимі межі або незрозуміла.</string>
+    <string name="exchange_failure_not_found_schedule">В іншого пристрою немає цього розкладу або цієї папки.</string>
+    <string name="exchange_failure_pin_required_schedule">Папка з цього розкладу закрита PIN-кодом, якого немає в іншого пристрою. Відкрийте папку на тому пристрої один раз і введіть PIN-код там.</string>
+    <string name="exchange_failure_timeout_schedule">Інший пристрій не відповів вчасно. Якщо він чекає підтвердження, підтвердіть на том пристрої.</string>
 </resources>

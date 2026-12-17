@@ -89,6 +89,7 @@ class DeviceProfilePresetApplier @Inject constructor(
             "isCacheSizeUserModified" -> settings.copy(isCacheSizeUserModified = raw.toBool())
             "enableBackgroundSync" -> settings.copy(enableBackgroundSync = raw.toBool())
             "enableStreams" -> settings.copy(enableStreams = raw.toBool())
+            "enableBroadcasting" -> settings.copy(enableBroadcasting = raw.toBool())
             "streamsSmartBuffering" -> {
                 settings.copy(streamsSmartBuffering = raw.toBool())
             }

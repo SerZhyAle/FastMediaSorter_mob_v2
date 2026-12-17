@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "product": "FastMediaSorter",
-  "cliVersion": "1.2",
+  "cliVersion": "1.3",
   "commands": [
     {
       "name": "broadcast list",
@@ -210,6 +210,106 @@
       "remote": {
         "confirm": "grant",
         "since": "1.0"
+      }
+    },
+    {
+      "name": "device ask",
+      "aliases": [],
+      "summary": "Show a short multiple-choice question on this phone and answer with the option the person taps.",
+      "synopsis": "device ask --question-id <string> --question <string> --options <array> [--timeout-seconds]",
+      "args": [],
+      "returns": [
+        {
+          "name": "questionId",
+          "kind": "string",
+          "description": "the question-id of the request"
+        },
+        {
+          "name": "outcome",
+          "kind": "string",
+          "description": "answered, no-reply or withdrawn"
+        },
+        {
+          "name": "answer",
+          "kind": "string",
+          "description": "the exact text of the tapped option"
+        },
+        {
+          "name": "index",
+          "kind": "int",
+          "description": "zero-based position of the tapped option"
+        },
+        {
+          "name": "answeredAt",
+          "kind": "string",
+          "description": "RFC 3339 UTC time of the tap"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 3600000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "answered"
+        },
+        {
+          "code": 2,
+          "meaning": "no-reply"
+        },
+        {
+          "code": 11,
+          "meaning": "busy"
+        },
+        {
+          "code": 12,
+          "meaning": "not-permitted"
+        },
+        {
+          "code": 16,
+          "meaning": "ask-withdrawn"
+        }
+      ],
+      "examples": [],
+      "since": "1.3",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.3"
+      }
+    },
+    {
+      "name": "device ask-cancel",
+      "aliases": [],
+      "summary": "Withdraw a question this controller asked on this phone.",
+      "synopsis": "device ask-cancel --question-id <string>",
+      "args": [],
+      "returns": [
+        {
+          "name": "cancelled",
+          "kind": "bool",
+          "description": "true when a waiting question was withdrawn"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.3",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.3"
       }
     },
     {

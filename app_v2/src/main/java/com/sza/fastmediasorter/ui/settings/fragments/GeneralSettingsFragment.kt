@@ -43,6 +43,7 @@ import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.exchange.MyDevicesActivity
 import com.sza.fastmediasorter.ui.settings.BackupRestoreViewModel
 import com.sza.fastmediasorter.ui.settings.DataTransferDialogFragment
+import com.sza.fastmediasorter.ui.settings.LauncherSettingsViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsProfileViewModel
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
@@ -129,6 +130,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
     // S0200 Phase 06: ViewModel for the new "Google Account" Settings card.
     private val googleAccountViewModel: com.sza.fastmediasorter.ui.settings.GoogleAccountSettingsViewModel by viewModels()
     private val profileViewModel: SettingsProfileViewModel by viewModels()
+    private val launcherViewModel: LauncherSettingsViewModel by viewModels()
 
     @Inject lateinit var cctChecker: com.sza.fastmediasorter.data.browser.CctAvailabilityChecker
 
@@ -334,7 +336,15 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         )
     }
     private val profileHelper by viewScoped {
-        GeneralSettingsProfileHelper(binding, profileViewModel, this)
+        GeneralSettingsProfileHelper(
+            binding = binding,
+            viewModel = profileViewModel,
+            launcherViewModel = launcherViewModel,
+            launcherModeContract = launcherModeContract,
+            launcherPrimaryWindowManager = launcherPrimaryWindowManager,
+            launcherRoleManager = launcherRoleManager,
+            fragment = this,
+        )
     }
     private val launcherHelper by viewScoped {
         GeneralSettingsLauncherHelper(
@@ -460,6 +470,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
     }
 
     override fun onDestroyView() {
+        profileHelper.release()
         observersHelper.dismissManualSyncProgressDialog()
         sectionsManager.clear()
         super.onDestroyView()

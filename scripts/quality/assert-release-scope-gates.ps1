@@ -1,4 +1,4 @@
-﻿#requires -Version 7.0
+#requires -Version 7.0
 <#
 .SYNOPSIS
     S1939: run the RELEASE-SCOPE quality gates in ONE process over the whole tree.
@@ -92,6 +92,12 @@
     unchanged, because a gate wrongly skipped certifies a release scope nobody judged. This does not
     scope any gate's own subject - each one still measures the whole tree when it runs (Rule 33).
 
+.PARAMETER Wave
+    FMSAND-5698. All (the default) runs every member. Detectors runs every member except the heavy
+    ones named in $heavyGates (today assert-release-tier-closure.ps1), so the sweep's cheap findings
+    arrive first; Heavy runs only those. A member outside the wave reports SKIPPED, and a partial wave
+    posts no "release scope clean" finding: only the two waves together judge the release scope.
+
 .PARAMETER Help
     Show help documentation and usage.
 
@@ -124,7 +130,10 @@ param(
     # S3010. Run only the gates that read at least one of these input groups, as named by
     # scripts/quality/release-scope-fingerprint.ps1. Omitted - the default and the only shape any
     # existing call site uses - runs every gate exactly as before.
-    [string[]]$OnlyGroups = @()
+    [string[]]$OnlyGroups = @(),
+
+    [ValidateSet('All', 'Detectors', 'Heavy')]
+    [string]$Wave = 'All'
 )
 
 Set-StrictMode -Version Latest
@@ -512,6 +521,19 @@ if ($OnlyGroups.Count -gt 0) {
     }
 }
 
+# FMSAND-5698: the members too slow for the sweep's first wave. Release 52's closure ran here before
+# the content gates, so 636 untranslated strings surfaced about 40 minutes into the sweep.
+$heavyGates = @('assert-release-tier-closure.ps1')
+
+function Test-GateInWave {
+    param([string]$GateName)
+    switch ($Wave) {
+        'Detectors' { return $heavyGates -notcontains $GateName }
+        'Heavy' { return $heavyGates -contains $GateName }
+        default { return $true }
+    }
+}
+
 function Test-GateSelected {
     param([string]$GateName)
     if ($OnlyGroups.Count -eq 0) { return $true }
@@ -534,8 +556,14 @@ if ($walk) {
 $results = [System.Collections.Generic.List[object]]::new()
 $missing = 0
 $skipped = 0
+$waveSkipped = 0
 $notApplicable = 0
 foreach ($entry in $gates.GetEnumerator()) {
+    if (-not (Test-GateInWave -GateName $entry.Key)) {
+        $results.Add([pscustomobject]@{ Gate = $entry.Key; Status = 'SKIPPED'; Ms = 0 })
+        $waveSkipped++
+        continue
+    }
     if (-not (Test-GateSelected -GateName $entry.Key)) {
         $results.Add([pscustomobject]@{ Gate = $entry.Key; Status = 'SKIPPED'; Ms = 0 })
         $skipped++
@@ -592,6 +620,9 @@ else {
     }
     if ($skipped -gt 0) {
         Write-Host ("  {0} gate(s) skipped - none of their input groups moved (-OnlyGroups {1})" -f $skipped, ($OnlyGroups -join ', ')) -ForegroundColor DarkGray
+    }
+    if ($waveSkipped -gt 0) {
+        Write-Host ("  {0} gate(s) outside -Wave {1}" -f $waveSkipped, $Wave) -ForegroundColor DarkGray
     }
 }
 
@@ -663,6 +694,7 @@ if ($failed -gt 0) {
 }
 
 $passedRun = @($results | Where-Object { $_.Status -eq 'PASS' }).Count
+$skipped += $waveSkipped
 # S4130: CHECK-VERDICT 0.12 rule 2.14 - every gate that ran answered NOT APPLICABLE, so the release
 # scope was not inspected: exit 0 under that word, never PASS, and no "scope clean" finding posted.
 if ($notApplicable -gt 0 -and $passedRun -eq 0) {
@@ -671,6 +703,12 @@ if ($notApplicable -gt 0 -and $passedRun -eq 0) {
     exit 0
 }
 
+# A partial wave judged part of the scope only, so it posts no "release scope clean" finding.
+if ($Wave -ne 'All') {
+    Write-GateBatchTelemetryRecord -Runner 'assert-release-scope-gates' -ExitCode 0 -ElapsedMs $batchMs
+    Write-Host "assert-release-scope-gates: PASS (-Wave $Wave only: $passedRun passed, $notApplicable not applicable, $waveSkipped outside the wave)." -ForegroundColor Green
+    exit 0
+}
 # S2409: post a best-effort finding on a clean run.
 try {
     $chatStore = Join-Path $PSScriptRoot '../utils/agent-chat-store.ps1'

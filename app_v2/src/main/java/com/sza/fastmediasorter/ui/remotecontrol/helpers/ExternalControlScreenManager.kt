@@ -231,6 +231,8 @@ internal class ExternalControlScreenManager(
 
     private fun bindActions() {
         sections.rowExternalControlListening.setOnCheckedChangeListener(viewModel::setListening)
+        sections.rowExternalControlAskLockScreen.setOnCheckedChangeListener(viewModel::setAskLockScreen)
+        ViewCompat.setAccessibilityHeading(sections.textExternalControlAsksTitle, true)
         sections.btnExternalControlDecline.setOnClickListener { answer(accepted = false) }
         sections.btnExternalControlAllow.setOnClickListener { answer(accepted = true) }
         sections.btnExternalControlFullLog.setOnClickListener { setFullLog(true) }
@@ -297,6 +299,9 @@ internal class ExternalControlScreenManager(
             entries = it
             renderLog()
         }
+        val askToggle = sections.rowExternalControlAskLockScreen
+        activity.collectOnLifecycle(viewModel.askLockScreen, block = askToggle::setCheckedSilently)
+        activity.collectOnLifecycle(viewModel.askHistory, block = infoSection::renderAsks)
         activity.collectOnLifecycle(viewModel.lastView) { savedView ->
             if (!openControllers && !userSwitchedView) {
                 applyView(savedView, persist = false)
@@ -323,7 +328,13 @@ internal class ExternalControlScreenManager(
         } else {
             sections.rowExternalControlListening.setSubtitle(R.string.external_control_switch_note)
         }
-        sections.textExternalControlWriteError.isVisible = ExternalControlViewModel.LISTENING in state.failedRows
+        val askWriteFailed = ExternalControlViewModel.ASK_LOCK_SCREEN in state.failedRows
+        sections.textExternalControlWriteError.isVisible =
+            askWriteFailed || ExternalControlViewModel.LISTENING in state.failedRows
+        // A failed save leaves the stored value unchanged, so its flow never re-emits to undo the tap.
+        if (askWriteFailed) {
+            sections.rowExternalControlAskLockScreen.setCheckedSilently(viewModel.askLockScreen.value)
+        }
         sections.layoutExternalControlRefusalOffer.isVisible = state.showRefusalOffer
         currentNewDeviceOffer = state.newDeviceOffer
         sections.layoutExternalControlNewDeviceOffer.isVisible = state.newDeviceOffer != null

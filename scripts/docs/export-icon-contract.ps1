@@ -77,6 +77,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 function Stop-Verdict([int] $code, [string] $word, [string[]] $reasons) {
@@ -571,10 +572,10 @@ foreach ($k in $files.Keys) {
 }
 $pruned = 0
 foreach ($f in Get-ChildItem -LiteralPath $glyphDir -File) {
-    if (-not $files.Contains($f.Name)) { Remove-Item -LiteralPath $f.FullName -Force; $pruned++ }
+    if (-not $files.Contains($f.Name)) { Remove-FileDoItem -Path $f.FullName -Permanent; $pruned++ }
 }
 foreach ($f in Get-ChildItem -LiteralPath $looksDir -File) {
-    if (-not $files.Contains('::looks/' + $f.Name)) { Remove-Item -LiteralPath $f.FullName -Force; $pruned++ }
+    if (-not $files.Contains('::looks/' + $f.Name)) { Remove-FileDoItem -Path $f.FullName -Permanent; $pruned++ }
 }
 $flattened = @($notesOf.Keys | Sort-Object)
 if ($flattened.Count) { Write-Host ('  note: gradient flattened to one colour in ' + ($flattened -join ', ')) }

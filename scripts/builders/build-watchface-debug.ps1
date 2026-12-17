@@ -42,6 +42,7 @@ param(
 )
 
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..\").Path
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if (-not $NoBuild) {
     . "$PSScriptRoot\..\utils\gradle-modules.ps1"
@@ -105,21 +106,23 @@ Write-Host "versionName=$versionName" -ForegroundColor Green
 Write-Host "versionCode=$versionCode" -ForegroundColor Green
 
 # Verify res/raw/watchface.xml packaged in the APK
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead($apkPath)
-$entry = $zip.GetEntry('res/raw/watchface.xml')
-if (-not $entry) {
-    $zip.Dispose()
+$entries = @(Get-FileDoZipEntries -Archive $apkPath)
+$hasEntry = @($entries | Where-Object { $_.Path -ceq 'res/raw/watchface.xml' }).Count -gt 0
+if (-not $hasEntry) {
     Write-Host "Error: res/raw/watchface.xml not found inside $apkPath." -ForegroundColor Red
     exit 1
 }
 
-$stream = $entry.Open()
-$reader = [System.IO.StreamReader]::new($stream)
-$apkXml = $reader.ReadToEnd()
-$reader.Dispose()
-$stream.Dispose()
-$zip.Dispose()
+$tmpWatchfaceXml = Join-Path $projectRoot ("temp\watchface-verify-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + ".xml")
+try {
+    Expand-FileDoZipEntry -Archive $apkPath -Entry 'res/raw/watchface.xml' -Destination $tmpWatchfaceXml -Replace
+    $apkXml = [System.IO.File]::ReadAllText($tmpWatchfaceXml)
+}
+finally {
+    if (Test-Path -LiteralPath $tmpWatchfaceXml) {
+        Remove-FileDoItem -Path $tmpWatchfaceXml -Permanent -IgnoreErrors
+    }
+}
 
 $sourceXmlPath = Join-Path $projectRoot 'watchface\src\main\res\raw\watchface.xml'
 if (-not (Test-Path -LiteralPath $sourceXmlPath)) {

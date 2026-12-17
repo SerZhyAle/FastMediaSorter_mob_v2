@@ -15,8 +15,10 @@
     one declared command: a pass that only touched the watch would otherwise write "compiled" about a
     module that never built, and a pass may not invent a second command.
 
-    It runs the Kotlin compile of `app_v2` (Standard) and then of `wear`, through
-    check-standard-fast.ps1 -Mode Code, and stops at the first failing module. `a.ps1 fk` is not used
+    It compiles main and unit-test Kotlin of `app_v2` (Standard) and then of `wear`, one Gradle task per
+    module, through check-standard-fast.ps1 -Mode CodeAndUnitTests, and stops at the first failing module.
+    FMSAND-5698 (owner's choice 2026-12-17) added the unit-test source set: on releases 51 and 52 about 20
+    test files no longer compiled and nothing noticed until the pre-release sweep. `a.ps1 fk` is not used
     on purpose: in an agent shell a.ps1 refuses it with exit 6 (CLAUDE.md Rule 37), and this command is
     the one named exception. -BlockThrough makes a busy build domain a wait instead of exit 4, because
     a headless pass cannot wait in the background; the caller sets the foreground timeout to its maximum.
@@ -53,11 +55,11 @@ $check = Join-Path $PSScriptRoot 'check-standard-fast.ps1'
 $pwshExe = (Get-Process -Id $PID).Path
 
 $modules = @(
-    [pscustomobject]@{ Name = 'app_v2'; Args = @('-Mode', 'Code', '-BlockThrough') },
-    [pscustomobject]@{ Name = 'wear'; Args = @('-Mode', 'Code', '-Module', 'wear', '-BlockThrough') }
+    [pscustomobject]@{ Name = 'app_v2'; Args = @('-Mode', 'CodeAndUnitTests', '-BlockThrough') },
+    [pscustomobject]@{ Name = 'wear'; Args = @('-Mode', 'CodeAndUnitTests', '-Module', 'wear', '-BlockThrough') }
 )
 
-Write-CheckSubject -Axes ([ordered]@{ module = (($modules | ForEach-Object { $_.Name }) -join ','); mode = 'Code'; scope = 'compile-only' })
+Write-CheckSubject -Axes ([ordered]@{ module = (($modules | ForEach-Object { $_.Name }) -join ','); mode = 'CodeAndUnitTests'; scope = 'compile-only' })
 
 foreach ($module in $modules) {
     Write-Host "check-unattended-compile: [$($module.Name)] pwsh -NoProfile -File scripts/builders/check-standard-fast.ps1 $($module.Args -join ' ')"
@@ -75,6 +77,6 @@ if ($DryRun) {
     Write-Host 'check-unattended-compile: -DryRun - nothing ran.' -ForegroundColor Yellow
 }
 else {
-    Write-Host "check-unattended-compile: PASS - $(($modules | ForEach-Object { $_.Name }) -join ', ') compiled, not tested." -ForegroundColor Green
+    Write-Host "check-unattended-compile: PASS - $(($modules | ForEach-Object { $_.Name }) -join ', ') compiled (main and unit-test Kotlin), not tested." -ForegroundColor Green
 }
 exit 0

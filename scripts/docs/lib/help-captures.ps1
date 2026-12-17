@@ -43,6 +43,9 @@
 #>
 
 $script:HelpCaptureFileName = 'captures.json'
+if (-not (Get-Command Get-FileDoSha256 -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+}
 $script:HelpVersionPattern = '^\d+\.\d+\.\d+\.\d+$'
 $script:HelpDatePattern = '^\d{4}-\d{2}-\d{2}$'
 $script:HelpSha256Pattern = '^[0-9a-f]{64}$'
@@ -273,7 +276,7 @@ function Set-HelpCaptureRecord {
     $records[$ImageName] = [pscustomobject]@{
         version    = $Version
         date       = $Date
-        sha256     = (Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash.ToLowerInvariant()
+        sha256     = Get-FileDoSha256 -Path $image
         inputsHash = $InputsHash
     }
     [string[]]$names = @($records.Keys)
@@ -322,7 +325,7 @@ function Get-HelpPageCapture {
         if (-not $Records.ContainsKey($name)) { return }
         $path = Join-Path $ImageRoot $name
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
-        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $Records[$name].sha256) { return }
+        if ((Get-FileDoSha256 -Path $path -Upper) -ne $Records[$name].sha256.ToUpperInvariant()) { return }
         $entries.Add($Records[$name])
     }
     return @($entries | Sort-Object -Property date, @{ Expression = { [version]$_.version } })[0]
@@ -347,6 +350,7 @@ function Test-HelpCaptureFreshness {
     $checked = 0
     $carried = 0
 
+    $imageHashes = Get-FileDoDirSha256Map -Path $ImageRoot
     $images = @(Get-ChildItem -LiteralPath $ImageRoot -Filter '*.webp' -File -ErrorAction SilentlyContinue | Sort-Object Name)
     foreach ($img in $images) {
         if ($img.Name -notmatch '^(?<help>.+)-(?<locale>[a-z]{2}(?:-[A-Za-z]+)?)-(?<theme>light|dark)\.webp$') { continue }
@@ -360,7 +364,7 @@ function Test-HelpCaptureFreshness {
             continue
         }
         $entry = $records[$name]
-        $actualSha = (Get-FileHash -LiteralPath $img.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $actualSha = if ($imageHashes.ContainsKey($name)) { $imageHashes[$name] } else { Get-FileDoSha256 -Path $img.FullName }
         if ($actualSha -cne $entry.sha256) {
             $findings.Add("IMAGE-HASH-MISMATCH $name (recorded $($entry.sha256), disk $actualSha)")
             continue

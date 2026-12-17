@@ -45,6 +45,13 @@ if (Test-Path -LiteralPath $grammarLib) {
     . $grammarLib
 }
 $hasGrammarHelper = [bool](Get-Command Test-TicketId -ErrorAction SilentlyContinue)
+# Loaded unconditionally and tolerated when absent: the remover also runs from a copy in a scratch tree that
+# carries no sibling utils, and the backup copy must still work there.
+$filedoLib = Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1'
+if (Test-Path -LiteralPath $filedoLib) {
+    . $filedoLib
+}
+$hasFileDo = [bool](Get-Command Copy-FileDoItem -ErrorAction SilentlyContinue)
 $inlineIdPatterns = @('^S\d{4}$')
 if (-not $hasGrammarHelper) {
     $profilePath = Join-Path $repoRoot '.sza-profile.json'
@@ -225,7 +232,12 @@ foreach ($sourceRoot in @('app_v2/src', 'wear/src')) {
             $backupRoot = Join-Path $repoRoot $BackupDirectory
             New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
             $backupName = ($relative -replace '[\\/]', '__') + '.backup'
-            Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $backupRoot $backupName) -Force
+            $backupPath = Join-Path $backupRoot $backupName
+            if ($hasFileDo) {
+                Copy-FileDoItem -Source $file.FullName -Destination $backupPath -Replace -Permanent
+            } else {
+                Copy-Item -LiteralPath $file.FullName -Destination $backupPath -Force
+            }
             [System.IO.File]::WriteAllText($file.FullName, $after, [System.Text.UTF8Encoding]::new($false))
         }
         $changed.Add($relative)

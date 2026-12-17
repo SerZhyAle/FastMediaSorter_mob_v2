@@ -89,6 +89,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'a.ps1'))) {
     [Console]::Error.WriteLine("agent-watchdog: cannot resolve the repository root from $PSScriptRoot.")
     exit 2
 }
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 # `pwsh -File` hands every argument through as one literal token, so `-Instances a,b` arrives as a
 # single element named "a,b" and the supervisor would keep starting a runner by that name forever.
@@ -119,7 +120,7 @@ function Write-WatchdogLine {
 # or more workers, and judging the wrapper alone reports "idle" for a tree that is compiling hard.
 function Get-DescendantIds {
     param([int] $RootId)
-    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, CommandLine)
+    $all = @(Get-FileDoProcesses -Details)
     $byParent = @{}
     foreach ($p in $all) {
         $key = [int]$p.ParentProcessId
@@ -194,7 +195,7 @@ function Stop-Candidate {
 # build costs a ticket's work.
 function Test-AnyGradleDaemonBusy {
     param([int] $Seconds, [double] $BusyFloor)
-    $daemons = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" -Property ProcessId, CommandLine |
+    $daemons = @(Get-FileDoProcesses -Name 'java.exe' -Details |
         Where-Object { $_.CommandLine -match 'GradleDaemon|gradle-launcher' -and $_.CommandLine -notmatch '-Xmx64m' })
     if ($daemons.Count -eq 0) { return $false }
     $delta = Measure-CpuDelta -Ids @($daemons.ProcessId) -Seconds $Seconds
@@ -225,7 +226,7 @@ function Invoke-StalledHolderReaper {
 
         Write-WatchdogLine "STALL $domain held $ageMin min by pid $($lock.pid), tree of $($tree.Count) burned ${delta}s CPU in ${SampleSeconds}s, no gradle daemon busy - reaping"
         foreach ($id in ($tree | Sort-Object -Descending)) {
-            $info = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+            $info = Get-FileDoProcesses -ProcessId $id -Details | Select-Object -First 1
             if ($id -eq $lock.pid -or ($info -and (Test-IsBuildMachinery $info.CommandLine))) {
                 if (Stop-Candidate -Id $id -Why "stalled $domain tree, ${delta}s CPU in ${SampleSeconds}s over $ageMin min") { $reaped++ }
             }
@@ -236,7 +237,7 @@ function Invoke-StalledHolderReaper {
 
 function Invoke-OrphanAndRunawayReaper {
     $reaped = 0
-    $procs = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" -Property ProcessId, ParentProcessId, CommandLine)
+    $procs = @(Get-FileDoProcesses -Name 'java.exe' -Details)
     foreach ($p in $procs) {
         if (-not (Test-IsBuildMachinery $p.CommandLine)) { continue }
         $live = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue
@@ -283,7 +284,7 @@ function Invoke-DeadTicketReaper {
             if (-not $ticket.pid) { continue }
             if (Get-Process -Id $ticket.pid -ErrorAction SilentlyContinue) { continue }
             if ($WhatIf) { Write-WatchdogLine "WOULD DROP $($dir.Name)/$($file.Name) - pid $($ticket.pid) gone"; continue }
-            Remove-Item -LiteralPath $file.FullName -Force
+            Remove-FileDoItem -Path $file.FullName -Permanent
             Write-WatchdogLine "DROPPED $($dir.Name)/$($file.Name) - enqueuing pid $($ticket.pid) no longer exists"
             $reaped++
         }
@@ -329,7 +330,7 @@ function Get-InstanceModelPolicy {
 function Invoke-RunnerSupervisor {
     $started = 0
     foreach ($instance in $Instances) {
-        $running = @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" -Property ProcessId, CommandLine |
+        $running = @(Get-FileDoProcesses -Name 'pwsh.exe' -Details |
             Where-Object { $_.CommandLine -match 'run-spec-queue' -and $_.CommandLine -match "-Instance\s+$instance\b" })
         if ($running.Count -gt 0) { continue }
         $policy = Get-InstanceModelPolicy -Instance $instance

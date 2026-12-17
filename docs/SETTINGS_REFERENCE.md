@@ -111,7 +111,7 @@ _Generated from the app. Do not edit by hand._
 | Import and export data | Opens the import and export menu for settings, favorites, pinned streams and resources. |
 | Mirror log to opened folder | Copies the debug log into the folder currently open in the viewer, so a reproduction can be picked up without digging into the app sandbox. Off by default; debug builds only. |
 | Open browse in grid view | Opens the file browser in grid view by default instead of list view. |
-| Device profile | Selects the device profile that adapts the interface and controls to your device type. |
+| Device profile | Selects the device profile that adapts the interface and controls to your device type. When the launcher desktop is active or already set up, changing the type also offers to rebuild the desktop for it. |
 | Disable animations | Disables screen transitions, group expanding and collapsing, settings-tab effects, decorative animations, and image crossfades. Audio visualizers, the camera focus ring, and filename auto-hide still run because they convey state. |
 | Check via Google Drive in the background | Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default. |
 | Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files, open each other's shared folders, announce broadcasts, and accept External control commands through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |

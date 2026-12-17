@@ -109,21 +109,20 @@ function Fail {
 }
 
 # Try to open $Path as a zip and confirm it carries at least one *.log entry.
-# Returns the opened ZipArchive on success (caller must Dispose), $null on any failure -
+# Returns an archive metadata object on success, $null on any failure -
 # a failure here just means "not our archive", not a hard error.
 function Test-LogArchive {
     param([string]$Path)
     try {
-        $zipArchive = [System.IO.Compression.ZipFile]::OpenRead($Path)
+        $entries = @(Get-FileDoZipEntries -Archive $Path)
     } catch {
         return $null
     }
-    $hasLog = $zipArchive.Entries | Where-Object { $_.Name -like '*.log' } | Select-Object -First 1
+    $hasLog = $entries | Where-Object { $_.Name -like '*.log' } | Select-Object -First 1
     if (-not $hasLog) {
-        $zipArchive.Dispose()
         return $null
     }
-    return $zipArchive
+    return [pscustomobject]@{ ArchivePath = $Path; Entries = $entries }
 }
 
 function Get-Sha256FromStream {
@@ -214,11 +213,16 @@ $newFiles = @()
 $updatedFiles = @()
 $unchangedFiles = @()
 
+$logStaging = Join-Path $destFull ('.import-staging-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+[void][IO.Directory]::CreateDirectory($logStaging)
 try {
     foreach ($entry in $zip.Entries) {
         if ($entry.Name -notlike '*.log') { continue }
-        $entryHash = Get-ZipEntrySha256 -Entry $entry
+        $stagedFile = Join-Path $logStaging $entry.Name
+        Expand-FileDoZipEntry -Archive $zip.ArchivePath -Entry $entry.FullName -Destination $stagedFile -Replace
+        $entryHash = Get-FileDoSha256 -Path $stagedFile
         if ($knownContent.ContainsKey($entryHash)) {
+            Remove-FileDoItem -Path $stagedFile -Permanent -IgnoreErrors
             $unchangedFiles += $knownContent[$entryHash]
             continue
         }
@@ -230,15 +234,15 @@ try {
             $destPath = Join-Path $destFull $destName
         }
 
-        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destPath, $true)
+        Move-FileDoItem -Source $stagedFile -Destination $destPath -Replace -Permanent
         $knownContent[$entryHash] = $destName
         $newFiles += $destName
     }
 } catch {
-    $zip.Dispose()
     Fail 3 "Extraction failed: $($_.Exception.Message)"
+} finally {
+    Remove-FileDoItem -Path $logStaging -Permanent -IgnoreErrors
 }
-$zip.Dispose()
 
 $script:result.newFiles = $newFiles
 $script:result.updatedFiles = $updatedFiles

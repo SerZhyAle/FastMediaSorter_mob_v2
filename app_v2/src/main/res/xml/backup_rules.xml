@@ -36,4 +36,6 @@
     <exclude domain="sharedpref" path="tourist_saved_spots.xml" />
     <!-- FMSAND-5666: the Hike Log stays on this device -->
     <exclude domain="sharedpref" path="tourist_hike_log.xml" />
+    <!-- FMSAND-5622: the lock-screen answering toggle and question history stay on this device -->
+    <exclude domain="sharedpref" path="device_questions_v1.xml" />
 </full-backup-content>

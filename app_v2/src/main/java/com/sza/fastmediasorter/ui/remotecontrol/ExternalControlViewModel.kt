@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.ui.remotecontrol
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentNotifier
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRecord
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.ManageRemoteControlUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
@@ -17,8 +19,10 @@ import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectory
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlDirectoryManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteControlController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
@@ -55,6 +59,7 @@ internal class ExternalControlViewModel @Inject constructor(
     directoryManager: ExternalControlDirectoryManager,
     private val consent: RemoteCommandConsentNotifier,
     private val handlers: Set<@JvmSuppressWildcards RemoteVerbHandler>,
+    private val questions: DeviceQuestionRepository,
 ) : ViewModel() {
     private val writes = Mutex()
     private val failedRows = MutableStateFlow<Set<String>>(emptySet())
@@ -120,6 +125,11 @@ internal class ExternalControlViewModel @Inject constructor(
     val request = consent.prompt
     val log = manage.recentLog
     val lastView = manage.lastView
+    val askLockScreen: StateFlow<Boolean> =
+        questions.allowLockScreen.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+    val askHistory: Flow<List<DeviceQuestionRecord>> = questions.history
+
+    fun setAskLockScreen(allowed: Boolean) = write(ASK_LOCK_SCREEN) { questions.setAllowLockScreen(allowed) }
 
     fun setLastView(view: String) {
         viewModelScope.launch {
@@ -290,5 +300,6 @@ internal class ExternalControlViewModel @Inject constructor(
 
     companion object {
         const val LISTENING = "listening"
+        const val ASK_LOCK_SCREEN = "ask-lock-screen"
     }
 }

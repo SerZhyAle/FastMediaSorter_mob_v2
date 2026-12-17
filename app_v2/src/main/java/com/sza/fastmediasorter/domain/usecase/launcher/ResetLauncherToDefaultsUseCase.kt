@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.launcher.LauncherDesktopStores
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.InstalledAppsRepository
@@ -87,11 +88,21 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
 ) {
 
     /** Returns whether the reset completed, so the caller can tell the user it did not happen. */
-    suspend operator fun invoke(densityFactor: Float): Boolean = withContext(Dispatchers.IO) {
+    suspend operator fun invoke(
+        densityFactor: Float,
+        targetProfileType: DeviceProfileType? = null,
+    ): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             // FMSAND-5678: resolved before anything is cleared, so a preset that cannot be read stops the
             // reset while the launcher is still whole.
-            val freshInstall = profilePreset.freshInstallSettingsForCurrentProfile()
+            val freshInstall = if (targetProfileType != null) {
+                profilePreset.freshInstallSettingsFor(targetProfileType)
+            } else {
+                profilePreset.freshInstallSettingsForCurrentProfile()
+            }
+            if (targetProfileType != null && targetProfileType != profilePreset.currentProfile().type) {
+                profilePreset.switchToManualProfileAndApply(targetProfileType).getOrThrow()
+            }
             // FMSAND-5683: capture launch frequency before clearing stats so an unpinned user receives
             // starter pins completed with their most-launched apps from recent weeks.
             val launchStatsBeforeClear = installedApps.observeLaunchStats().first()

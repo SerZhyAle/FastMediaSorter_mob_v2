@@ -91,6 +91,16 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     COMMAND_EXPIRED("expired", Kind.COMMAND, null),
     COMMAND_TIMEOUT("timeout", Kind.COMMAND, null),
 
+    /** 1.15 item FU: why a remote-schedule request did not apply, reached through [ofSchedule] only. */
+    SCHEDULE_UNAVAILABLE("unavailable", Kind.SCHEDULE, ExchangeCheckStep.PC_ASLEEP),
+    SCHEDULE_NOT_PERMITTED("not-permitted", Kind.SCHEDULE, null),
+    SCHEDULE_UNSUPPORTED("unsupported", Kind.SCHEDULE, null),
+    SCHEDULE_DECLINED("declined", Kind.SCHEDULE, null),
+    SCHEDULE_INVALID_PAYLOAD("invalid-payload", Kind.SCHEDULE, null),
+    SCHEDULE_NOT_FOUND("not-found", Kind.SCHEDULE, null),
+    SCHEDULE_PIN_REQUIRED("pin-required", Kind.SCHEDULE, null),
+    SCHEDULE_TIMEOUT("timeout", Kind.SCHEDULE, null),
+
     /** 1.36 item HY: why a file transfer did not start or could not be stored, reached through [ofFile] only. */
     NO_RECEIVER_FILE("no-receiver", Kind.FILE, null),
     LIMIT_REACHED_FILE("limit-reached", Kind.FILE, null),
@@ -107,7 +117,7 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
      * result. [BINDING] is a row a binding document of the contract adds to item CZ (`WEB-BINDING.md`), not the
      * README table.
      */
-    enum class Kind { WIRE, CAST, COMMAND, FILE, LOCAL, STATE, RESULT, PRODUCT, BINDING }
+    enum class Kind { WIRE, CAST, COMMAND, SCHEDULE, FILE, LOCAL, STATE, RESULT, PRODUCT, BINDING }
 
     /** A failure with no reason of its own on the wire is walked along the ladder (item CY), not shown at once. */
     val walked: Boolean get() = code in WALKED_CODES
@@ -160,6 +170,16 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
         /** The row for a reason of a command request (1.18 item GE); any other reason is the generic refusal. */
         fun ofCommand(reason: String?): ExchangeMessage =
             entries.firstOrNull { it.kind == Kind.COMMAND && it.code == reason } ?: REFUSED
+
+        /**
+         * The row for a reason of a `schedule-result` (1.15 item FU). A clear `not-permitted` from the server
+         * belongs to a guest account and maps to [NOT_PERMITTED]; a sealed one maps to [SCHEDULE_NOT_PERMITTED].
+         * Any unknown reason is the generic refusal.
+         */
+        fun ofSchedule(reason: String?, clearServerRefusal: Boolean = false): ExchangeMessage = when {
+            clearServerRefusal && reason == NOT_PERMITTED.code -> NOT_PERMITTED
+            else -> entries.firstOrNull { it.kind == Kind.SCHEDULE && it.code == reason } ?: REFUSED
+        }
 
         /** The row for a refusal of a settings frame (1.12 item EP); any other reason reads as [ofWire] reads it. */
         fun ofSettings(reason: String): ExchangeMessage =

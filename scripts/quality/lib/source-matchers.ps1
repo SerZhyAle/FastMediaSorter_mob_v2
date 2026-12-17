@@ -873,7 +873,8 @@ function Get-SourceRules {
             CountInText = {
                 param($t)
                 $n = 0
-                foreach ($ln in ($t -split "`r?`n")) { if (Test-TrivialCommentLine $ln) { $n++ } }
+                # A line without '//' cannot match the leading-comment pattern, so skip the function call for it.
+                foreach ($ln in ($t -split "`r?`n")) { if ($ln.Contains('//') -and (Test-TrivialCommentLine $ln)) { $n++ } }
                 $n
             }
             FailMessage = 'new trivial comment introduced. Explain WHY, or delete the comment (CLAUDE.md Rule 9).'

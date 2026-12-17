@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import io.mockk.coEvery
@@ -58,6 +59,7 @@ class DeviceExchangeAccountRepositoryTest {
             resourceDao,
             InMemoryE2eKeyStore(),
             remoteControl,
+            mockk<DeviceQuestionRepository>(relaxed = true),
             StandardTestDispatcher(testScheduler),
         )
 

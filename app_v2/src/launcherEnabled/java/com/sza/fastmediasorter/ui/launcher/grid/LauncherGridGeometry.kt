@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.launcher.grid
 
+import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCell
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
@@ -18,10 +19,10 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherSectionMembership
 object LauncherGridGeometry {
 
     /** Nominal cell edge at density factor 1.0 - a comfortable touch target with room for a label. */
-    const val BASE_CELL_DP = 96f
+    const val BASE_CELL_DP = LauncherMeasuredGrid.BASE_CELL_DP
 
-    const val MIN_COLUMNS = 3
-    const val MAX_COLUMNS = 12
+    const val MIN_COLUMNS = LauncherMeasuredGrid.MIN_COLUMNS
+    const val MAX_COLUMNS = LauncherMeasuredGrid.MAX_COLUMNS
 
     private const val STANDARD_DENSITY_FACTOR = 1f
 
@@ -85,11 +86,8 @@ object LauncherGridGeometry {
     private const val TV_MAX_PAGE_DOT_MARGIN_DP = 8f
 
     /** Higher [densityFactor] shrinks cells, so more of them fit across. */
-    fun columns(availableWidthDp: Float, densityFactor: Float): Int {
-        val cellDp = BASE_CELL_DP / densityFactor
-        if (cellDp <= 0f) return MIN_COLUMNS
-        return (availableWidthDp / cellDp).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
-    }
+    fun columns(availableWidthDp: Float, densityFactor: Float): Int =
+        LauncherMeasuredGrid.columnsFor(availableWidthDp, densityFactor)
 
     /**
      * S5193: whether a cell's edit controls take the compact floor of docs/ui/PHONE_SIZE_PROFILE.md. Past
@@ -337,11 +335,7 @@ object LauncherGridGeometry {
 
     /** FMSAND-5682: dp counterpart of [wholeRowsForViewport] for measured viewport dimensions. */
     fun wholeRowsForViewportDp(availableHeightDp: Float, cellSizeDp: Float): Int =
-        if (availableHeightDp <= 0f || cellSizeDp <= 0f) {
-            0
-        } else {
-            (availableHeightDp / cellSizeDp).toInt().coerceAtLeast(1)
-        }
+        LauncherMeasuredGrid.wholeRowsFor(availableHeightDp, cellSizeDp)
 
     /** The squares a cell occupies once clamped to the grid it is being drawn on. */
     data class CellFootprint(val row: Int, val col: Int, val spanW: Int, val spanH: Int) {

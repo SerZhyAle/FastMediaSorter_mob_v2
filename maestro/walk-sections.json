@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "globalPaths": [
+    "maestro/_shared",
+    "maestro/config.yaml",
+    "app_v2/src/main/java/com/sza/fastmediasorter/FastMediaSorterApp.kt"
+  ],
+  "sections": [
+    {
+      "id": "core-launch",
+      "description": "App launch, main tabs, welcome flow, and primary screen back navigation.",
+      "flows": [
+        "maestro/smoke/app_launch.yaml",
+        "maestro/smoke/screen_tour.yaml",
+        "maestro/features/edge/back_from_every_screen.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/main",
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/welcome",
+        "app_v2/src/main/res/layout*/activity_main*.xml",
+        "app_v2/src/main/res/layout*/view_main*.xml",
+        "app_v2/src/main/res/layout*/item_resource*.xml",
+        "app_v2/src/main/res/layout*/page_welcome*.xml"
+      ]
+    },
+    {
+      "id": "add-resource",
+      "description": "Add-resource and resource-editor screens.",
+      "flows": [
+        "maestro/smoke/add_resource_forms.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/addresource",
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/resourceeditor",
+        "app_v2/src/main/res/layout*/*add_resource*.xml",
+        "app_v2/src/main/res/layout*/*resource_editor*.xml"
+      ]
+    },
+    {
+      "id": "browse",
+      "description": "Local browse, All Images virtual resource, filter, and sort.",
+      "flows": [
+        "maestro/smoke/local_browse.yaml",
+        "maestro/features/browse/browse_all_images.yaml",
+        "maestro/features/browse/browse_filter.yaml",
+        "maestro/features/browse/browse_sort_empty.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/browse",
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/search",
+        "app_v2/src/main/res/layout*/*browse*.xml",
+        "app_v2/src/main/res/layout*/item_media*.xml"
+      ]
+    },
+    {
+      "id": "settings",
+      "description": "Settings tabs, dropdowns, toggle sweeps, and settings search.",
+      "flows": [
+        "maestro/critical/settings.yaml",
+        "maestro/smoke/settings_dropdown_select.yaml",
+        "maestro/smoke/settings_toggle_sweep.yaml",
+        "maestro/features/settings/settings_search.yaml",
+        "maestro/features/settings/settings_search_navigates.yaml",
+        "maestro/features/settings/settings_search_navigates_other_tab.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/settings",
+        "app_v2/src/main/res/layout*/*settings*.xml",
+        "app_v2/src/main/res/values*/strings_settings.xml"
+      ]
+    },
+    {
+      "id": "launcher",
+      "description": "Launcher mode controls, start menu, and launcher settings.",
+      "flows": [
+        "maestro/features/launcher/launcher_home_smoke.yaml",
+        "maestro/features/launcher/launcher_settings_open.yaml",
+        "maestro/features/launcher/launcher_start_menu.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/launcher",
+        "app_v2/src/main/java/com/sza/fastmediasorter/core/launcher",
+        "app_v2/src/launcherEnabled/java",
+        "app_v2/src/main/res/layout*/*launcher*.xml"
+      ]
+    },
+    {
+      "id": "player",
+      "description": "Image, video, document playback, resume, and large-media edge cases.",
+      "flows": [
+        "maestro/features/player/player_image.yaml",
+        "maestro/features/player/player_video.yaml",
+        "maestro/features/player/player_documents.yaml",
+        "maestro/features/player/player_resume.yaml",
+        "maestro/features/edge/edge_cases.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/player",
+        "app_v2/src/main/java/com/sza/fastmediasorter/domain/player",
+        "app_v2/src/main/res/layout*/*player*.xml"
+      ]
+    },
+    {
+      "id": "slideshow",
+      "description": "Slideshow controls and settings.",
+      "flows": [
+        "maestro/features/slideshow/slideshow_basic.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/player/*Slideshow*.kt",
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/player/helpers/*Slideshow*.kt",
+        "app_v2/src/main/java/com/sza/fastmediasorter/data/repository/settings/SlideshowSettingsStore.kt",
+        "app_v2/src/main/res/layout*/*slideshow*.xml"
+      ]
+    },
+    {
+      "id": "text-viewer",
+      "description": "Standalone and embedded text viewer rendering.",
+      "flows": [
+        "maestro/features/text/text_viewer_renders.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/player/helpers/*TextViewer*.kt",
+        "app_v2/src/main/res/layout*/*text_viewer*.xml",
+        "app_v2/src/main/res/layout*/activity_standalone_text*.xml"
+      ]
+    },
+    {
+      "id": "statistics",
+      "description": "Usage statistics dashboard and opt-in metrics views.",
+      "flows": [
+        "maestro/features/statistics/statistics_open.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/statistics",
+        "app_v2/src/main/res/layout*/activity_statistics*.xml",
+        "app_v2/src/main/res/layout*/*stats*.xml"
+      ]
+    },
+    {
+      "id": "streams",
+      "description": "Live streams catalog and HLS stream playback.",
+      "flows": [
+        "maestro/smoke/stream_playback.yaml"
+      ],
+      "paths": [
+        "app_v2/src/main/java/com/sza/fastmediasorter/ui/streams",
+        "app_v2/src/main/res/layout*/*stream*.xml"
+      ]
+    }
+  ]
+}

@@ -69,6 +69,14 @@ object ExchangeMessageText {
         ExchangeMessage.COMMAND_DECLINED to R.string.exchange_failure_declined_command,
         ExchangeMessage.COMMAND_EXPIRED to R.string.exchange_failure_expired_command,
         ExchangeMessage.COMMAND_TIMEOUT to R.string.exchange_failure_timeout_command,
+        ExchangeMessage.SCHEDULE_UNAVAILABLE to R.string.exchange_failure_unavailable_schedule,
+        ExchangeMessage.SCHEDULE_NOT_PERMITTED to R.string.exchange_failure_not_permitted_schedule,
+        ExchangeMessage.SCHEDULE_UNSUPPORTED to R.string.exchange_failure_unsupported_schedule,
+        ExchangeMessage.SCHEDULE_DECLINED to R.string.exchange_failure_declined_schedule,
+        ExchangeMessage.SCHEDULE_INVALID_PAYLOAD to R.string.exchange_failure_invalid_payload_schedule,
+        ExchangeMessage.SCHEDULE_NOT_FOUND to R.string.exchange_failure_not_found_schedule,
+        ExchangeMessage.SCHEDULE_PIN_REQUIRED to R.string.exchange_failure_pin_required_schedule,
+        ExchangeMessage.SCHEDULE_TIMEOUT to R.string.exchange_failure_timeout_schedule,
         ExchangeMessage.NO_RECEIVER_FILE to R.string.exchange_failure_no_receiver_file,
         ExchangeMessage.LIMIT_REACHED_FILE to R.string.exchange_failure_limit_reached_file,
         ExchangeMessage.CAPACITY_FILE to R.string.exchange_failure_capacity_file,
@@ -120,6 +128,8 @@ object ExchangeMessageText {
         ExchangeMessage.TIMEOUT,
         ExchangeMessage.COMMAND_UNAVAILABLE,
         ExchangeMessage.COMMAND_TIMEOUT,
+        ExchangeMessage.SCHEDULE_UNAVAILABLE,
+        ExchangeMessage.SCHEDULE_TIMEOUT,
         ExchangeMessage.VERSION_UNSUPPORTED,
     )
 

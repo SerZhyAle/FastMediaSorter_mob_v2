@@ -321,22 +321,23 @@ Combined post-change runner.
 scripts/post-change.ps1
   Combined post-change runner.
   Params:
-    -File                [String]
-    -Files               [String[]]
-    -Deleted             [String[]]
-    -Target              [String]
-    -Description         [String]
-    -ChangeType          [String]  {Doc|Script|Config|Tooling|Kotlin|Xml|Mixed}
-    -Module              [String] = "app_v2"
-    -KeyPrefix           [String]
-    -SkipScan            [SwitchParameter]
-    -ScopeToFile         [SwitchParameter]
-    -RegistryAck         [String[]]
-    -ShowSkips           [SwitchParameter]
-    -ShowPasses          [SwitchParameter]
-    -NoReuse             [SwitchParameter]
-    -Tier                [String]  {Fast|Release}
-    -GatesOnly           [SwitchParameter]
+    -File                     [String]
+    -Files                    [String[]]
+    -Deleted                  [String[]]
+    -Target                   [String]
+    -Description              [String]
+    -ChangeType               [String]  {Doc|Script|Config|Tooling|Kotlin|Xml|Mixed}
+    -Module                   [String] = "app_v2"
+    -KeyPrefix                [String]
+    -SkipScan                 [SwitchParameter]
+    -ScopeToFile              [SwitchParameter]
+    -RegistryAck              [String[]]
+    -ShowSkips                [SwitchParameter]
+    -ShowPasses               [SwitchParameter]
+    -NoReuse                  [SwitchParameter]
+    -Tier                     [String]  {Fast|Release}
+    -GatesOnly                [SwitchParameter]
+    -SkipScriptSuites         [SwitchParameter]
   Exit: 0 every gate that ran passed. The verdict line reads either
 ```
 
@@ -929,7 +930,7 @@ Fast per-module, per-flavor Gradle check - compile, resources, unit tests, instr
 scripts/builders/check-standard-fast.ps1
   Fast per-module, per-flavor Gradle check - compile, resources, unit tests, instrumented tests on a connected device (-Mode ConnectedAndroidTest, the only mode needing one) or assemble. Defaults to app_v2. Every module in scripts/utils/gradle-modules.ps1 is accepted, including one with no flavor dimension, whose task names carry no variant segment (:watchface:processDebugResources).
   Params:
-    -Mode                    [String] = "CodeAndResources"  {Code|Resources|CodeAndResources|Unit|AndroidTest|ConnectedAndroidTest|Assemble}
+    -Mode                    [String] = "CodeAndResources"  {Code|CodeAndUnitTests|Resources|CodeAndResources|Unit|AndroidTest|ConnectedAndroidTest|Assemble}
     -Flavor                  [String]
     -Module                  [String] = "app_v2"
     -BuildType               [String]
@@ -1698,14 +1699,18 @@ S4249 pre-release sweep - the phone's device half on several emulators at once.
 scripts/devtest/prerelease-device-half.ps1
   S4249 pre-release sweep - the phone's device half on several emulators at once.
   Params:
-    -DeviceIds         (req)  [String[]]
-    -SelfTestDeviceId  (req)  [String]
-    -Suite                    [String] = 'all'
-    -OutDir                   [String]
-    -Stamp                    [String]
-    -SetupOnly                [SwitchParameter]
-    -SkipSetup                [SwitchParameter]
-    -Json                     [SwitchParameter]
+    -DeviceIds          (req)  [String[]]
+    -SelfTestDeviceId   (req)  [String]
+    -Suite                     [String] = 'all'
+    -OutDir                    [String]
+    -Stamp                     [String]
+    -SetupOnly                 [SwitchParameter]
+    -SkipSetup                 [SwitchParameter]
+    -Json                      [SwitchParameter]
+    -FullWalk                  [SwitchParameter]
+    -PlanOnly                  [SwitchParameter]
+    -WalkSectionsPath          [String]
+    -LastValidPassPath         [String]
   Exit: 0 - every shard flow passed (advisory and flaky outcomes are the verdict's business), the
 ```
 
@@ -2765,6 +2770,18 @@ S4249 contract suite for the Maestro runner's pure half: header markers, run ord
 ```
 scripts/devtest/maestro-run-tests.tests/Run-Tests.ps1
   S4249 contract suite for the Maestro runner's pure half: header markers, run order, shard partition, attempt records, the S4413 CLI start timings and the shard-result merge. # Subject: maestro/run-tests.ps1, maestro/lib/flow-selection.ps1, maestro/merge-shard-results.ps1
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
+## scripts\devtest\maestro-walk-sections.tests
+
+### Run-Tests.ps1
+FMSAND-5703 contract suite for change-based Maestro walk section selection and carry-forward. # Subject: maestro/lib/walk-sections.ps1, maestro/walk-sections.json, maestro/run-tests.ps1, scripts/devtest/prerelease-device-half.ps1
+
+```
+scripts/devtest/maestro-walk-sections.tests/Run-Tests.ps1
+  FMSAND-5703 contract suite for change-based Maestro walk section selection and carry-forward. # Subject: maestro/lib/walk-sections.ps1, maestro/walk-sections.json, maestro/run-tests.ps1, scripts/devtest/prerelease-device-half.ps1
   (no param block)
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
@@ -5791,19 +5808,27 @@ scripts/quality/assert-release-scope-gates.ps1
     -Help                 [SwitchParameter]
     -ReuseFinding         [SwitchParameter]
     -OnlyGroups           [String[]] = @()
+    -Wave                 [String] = 'All'  {All|Detectors|Heavy}
   Exit: 0 every gate passed (or reused this session's own green run under -ReuseFinding). (S4130,
 ```
 
 ### assert-release-tier-closure.ps1
-S4488: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release.
+S4488 / FMSAND-5701: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release, with per-file pass reuse.
 
 ```
 scripts/quality/assert-release-tier-closure.ps1
-  S4488: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release.
+  S4488 / FMSAND-5701: the release pre-flight half of the closure battery - every per-ticket gate, at the release tier, over everything that changed since the last release, with per-file pass reuse.
   Params:
-    -Gate            [SwitchParameter]
-    -Quiet           [SwitchParameter]
-    -BaseRef         [String]
+    -Gate                     [SwitchParameter]
+    -Quiet                    [SwitchParameter]
+    -BaseRef                  [String]
+    -NoCache                  [SwitchParameter]
+    -CachePath                [String]
+    -RepoRoot                 [String]
+    -PostChangeScript         [String]
+    -ChunkBudget              [Int32] = 24000  {range 256..30000}
+    -CampaignId               [String]
+  Exit: 0 every release-tier gate that applies to the set passed (or was validly cached).; 1 a gate failed in at least one chunk.; 2 could not verify (no release tag/BaseRef, no changed files, missing closure script, or a chunk could not verify).
 ```
 
 ### assert-release-tree-binding.ps1
@@ -6008,7 +6033,8 @@ S0440 Phase 04 (widened by S1313) - assert every settings-row layout is classifi
 scripts/quality/assert-settings-catalog-complete.ps1
   S0440 Phase 04 (widened by S1313) - assert every settings-row layout is classified.
   Params:
-    -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -RepoRoot             [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -ChangedFiles         [String[]]
   Exit: 0 - every discovered layout is classified; every exclusion entry matches a real layout.; 1 - at least one discovered layout is unclassified, or an exclusion entry is stale.; 2 - cannot verify: a required file (either catalog `.kt`, or the exclusions `.json`) is
 ```
 
@@ -7743,6 +7769,18 @@ scripts/quality/assert-positioning-consistency.tests/Run-Tests.ps1
   Exit: 0 every case passed; 1 at least one case failed
 ```
 
+## scripts\quality\assert-release-tier-closure.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/quality/assert-release-tier-closure.ps1 (FMSAND-5701).
+
+```
+scripts/quality/assert-release-tier-closure.tests/Run-Tests.ps1
+  Contract tests for scripts/quality/assert-release-tier-closure.ps1 (FMSAND-5701).
+  (no param block)
+  Exit: 0 every case passed.; 1 at least one case failed.
+```
+
 ## scripts\quality\assert-release-tree-binding.tests
 
 ### Run-Tests.ps1
@@ -8446,6 +8484,15 @@ scripts/quality/lib/post-change-register-new-files.ps1
   (no param block)
 ```
 
+### post-change-script-suite-applicability.ps1
+post-change.ps1's script-suite applicability block, dot-sourced in place (FMSAND-5698 moved it out to keep the facade under the 2000-line ceiling of CLAUDE.md Rule 2).
+
+```
+scripts/quality/lib/post-change-script-suite-applicability.ps1
+  post-change.ps1's script-suite applicability block, dot-sourced in place (FMSAND-5698 moved it out to keep the facade under the 2000-line ceiling of CLAUDE.md Rule 2).
+  (no param block)
+```
+
 ### post-change-step-runners.ps1
 S3150: the step and gate execution surface of scripts/post-change.ps1 - run state, the protocol
 
@@ -9084,6 +9131,20 @@ scripts/release/register-play-vitals-task.ps1
   Exit: 0 - done: registered, removed, or the Status of a registered task printed; 1 - Status or Unregister found no task of that name; 2 - could not act: the ScheduledTasks module is unavailable, -At is not a time, or the scheduler refused
 ```
 
+### register-readiness-task.ps1
+Register, remove or inspect the nightly Windows scheduled task that runs the readiness pass (FMSAND-5698).
+
+```
+scripts/release/register-readiness-task.ps1
+  Register, remove or inspect the nightly Windows scheduled task that runs the readiness pass (FMSAND-5698).
+  Params:
+    -Action           [String] = 'Status'  {Register|Unregister|Status}
+    -TaskName         [String] = 'FastMediaSorter-ReadinessPass'
+    -At               [String] = '03:00'
+    -WhatIf           [SwitchParameter]
+  Exit: 0 - done: registered, removed, or the Status of a registered task printed; 1 - Status or Unregister found no task of that name; 2 - could not act: the ScheduledTasks module is unavailable, -At is not a time, or the scheduler refused
+```
+
 ### release-campaign.ps1
 Open, mark, report and close a release campaign (S4413).
 
@@ -9152,6 +9213,23 @@ scripts/release/run-ci-parity.ps1
     -PlanPath         [String]
     -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
   Exit: 0 - every selected step exited 0; 1 - at least one selected step failed (it exited non-zero other than 2); 2 - could not verify: an unknown step name, an unreadable plan, or a step that itself
+```
+
+### run-readiness-pass.ps1
+The nightly readiness pass: bring the tree to the release green between releases (FMSAND-5698).
+
+```
+scripts/release/run-readiness-pass.ps1
+  The nightly readiness pass: bring the tree to the release green between releases (FMSAND-5698).
+  Params:
+    -DryRun                          [SwitchParameter]
+    -SkipTranslate                   [SwitchParameter]
+    -Workers                         [Int32] = 4  {range 1..16}
+    -TranslateCommand                [String]
+    -TranslateModel                  [String]
+    -TranslatePermissionMode         [String] = 'bypassPermissions'
+    -RepoRoot                        [String]
+  Exit: 0 every step green, or green after the pass's own fix; -DryRun printed the plan.; 1 a step left a finding; a Draft ticket names each.; 2 a step could not run to a verdict, and no step found a defect.; 3 skipped - a release freeze is held or another readiness pass is alive.
 ```
 
 ### seed-store-shot-media.ps1
@@ -9489,6 +9567,18 @@ scripts/release/run-ci-parity.tests/Run-Tests.ps1
   Contract suite for run-ci-parity.ps1: step selection, every step running after a red, exit mapping.
   (no param block)
   Exit: 0 - every assertion passed; 1 - an assertion failed; 2 - the script under test is missing
+```
+
+## scripts\release\run-readiness-pass.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/release/run-readiness-pass.ps1 (FMSAND-5698).
+
+```
+scripts/release/run-readiness-pass.tests/Run-Tests.ps1
+  Contract tests for scripts/release/run-readiness-pass.ps1 (FMSAND-5698).
+  (no param block)
+  Exit: 0 every case passed.; 1 at least one case failed.
 ```
 
 ## scripts\release\watch-play-vitals.tests

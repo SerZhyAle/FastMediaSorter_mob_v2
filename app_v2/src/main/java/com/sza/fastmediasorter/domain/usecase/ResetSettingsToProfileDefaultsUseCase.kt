@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -28,11 +29,14 @@ class ResetSettingsToProfileDefaultsUseCase @Inject constructor(
     private val rawSettingsRepository: RawSettingsRepository,
     private val profileRepository: DeviceProfileRepository,
     private val applyProfilePresetUseCase: ApplyProfilePresetUseCase,
+    private val deviceQuestions: DeviceQuestionRepository,
 ) {
     suspend operator fun invoke() = rawSettingsRepository.withSettingsRollback { reset() }
 
     private suspend fun reset() {
         settingsRepository.resetToDefaults()
+        // REMOTE-CONTROL rule 30: lock-screen answering is off again after every reset.
+        deviceQuestions.clear()
         val profileType = profileRepository.getCurrentProfile().first().type
         if (profileType == DeviceProfileType.OTHER) return
         // applySettingsOnly, not apply: the bookkeeping half records that a preset was applied AT

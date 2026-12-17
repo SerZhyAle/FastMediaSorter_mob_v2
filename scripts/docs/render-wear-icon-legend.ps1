@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3442 - render the watch icon legend: every glyph the watch draws, beside its ICON-SET name.
@@ -40,6 +40,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 . (Join-Path $PSScriptRoot 'lib/vectordrawable-svg.ps1')
 
 if (-not $CatalogRoot) { $CatalogRoot = $env:FMS_CONTRACTS_ROOT }
@@ -178,7 +179,7 @@ try {
     foreach ($name in $svgs.Keys) { [IO.File]::WriteAllText((Join-Path $svgDir ($name + '.svg')), $svgs[$name], $utf8) }
     $pruned = 0
     Get-ChildItem -LiteralPath $svgDir -File | Where-Object { -not $svgs.ContainsKey($_.BaseName) -or $_.Extension -ne '.svg' } | ForEach-Object {
-        Remove-Item -LiteralPath $_.FullName -Force
+        Remove-FileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
     foreach ($loc in 'en', 'ru', 'uk') { [IO.File]::WriteAllText((Join-Path $outDir $fileName[$loc]), $pages[$loc], $utf8) }

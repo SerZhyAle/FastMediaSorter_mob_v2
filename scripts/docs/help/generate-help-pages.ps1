@@ -725,9 +725,9 @@ function New-ProductMarkHtml {
         "<img class=`"product-mark`" src=`"$href`" width=`"48`" height=`"48`" alt=`"$(ConvertTo-HtmlText $ProductName)`"></picture>"
 }
 
-function Get-ViewGlyphTable {
+function Get-ViewGlyphIndex {
     # Read once per run; the rule itself is shared with the SVG exporter (lib/help-glyphs.ps1).
-    if ($null -eq $script:ViewGlyphs) { $script:ViewGlyphs = Read-ViewGlyphTable -RepoRoot $script:Cfg.Root }
+    if ($null -eq $script:ViewGlyphs) { $script:ViewGlyphs = Read-ViewGlyphIndex -RepoRoot $script:Cfg.Root }
     return $script:ViewGlyphs
 }
 
@@ -735,15 +735,10 @@ function Get-GlyphSvg {
     # CONTEXT-HELP 0.6 item R: the glyph is the SVG export of the drawable the product ships (docs/icons/svg/),
     # inlined so it takes the page's text colour in both themes. A drawable with no export, or one the icon
     # declaration marks private identity artwork, has no glyph.
-    param($Element)
+    param($Element, $Source = $null)
     $explicit = [string](Get-Prop $Element 'glyph')
     if ($explicit -eq 'none') { return '' }
-    $drawable = $explicit
-    if (-not $drawable) {
-        $viewId = [string](Get-Prop $Element 'viewId')
-        if (-not $viewId) { return '' }
-        $drawable = (Get-ViewGlyphTable)[$viewId]
-    }
+    $drawable = Resolve-HelpElementGlyph -Index (Get-ViewGlyphIndex) -Source $Source -Element $Element
     if (-not $drawable) { return '' }
     if ($null -eq $script:GlyphCache) { $script:GlyphCache = @{} }
     if ($script:GlyphCache.ContainsKey($drawable)) { return $script:GlyphCache[$drawable] }
@@ -817,7 +812,7 @@ function New-HelpPageBody {
             if ($null -eq $entry) { continue }
             $number = [array]::IndexOf($markerIds, $id) + 1
             $name = Resolve-ElementName -Element $root -HelpId $HelpId -Locale $Locale -Entry $entry
-            $rendered[$id] = New-ElementHtml -Id $id -Number $number -Name $name -Entry $entry -Ui $ui -Glyph (Get-GlyphSvg $root)
+            $rendered[$id] = New-ElementHtml -Id $id -Number $number -Name $name -Entry $entry -Ui $ui -Glyph (Get-GlyphSvg -Element $root -Source $Source)
         }
         $groups = @(Get-Prop $block 'groups')
         if ($groups.Count -gt 0) {

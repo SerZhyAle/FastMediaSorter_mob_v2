@@ -38,6 +38,7 @@ import com.sza.fastmediasorter.ui.exchange.ExchangeSignInState
 import com.sza.fastmediasorter.ui.exchange.MyDevicesMessage
 import com.sza.fastmediasorter.ui.exchange.MyDevicesMessageAction
 import com.sza.fastmediasorter.ui.exchange.MyDevicesViewModel
+import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
@@ -345,7 +346,7 @@ class MyDevicesDialogManager(
         binding.rvExchangeDevices.adapter = ExchangeDeviceAdapter(
             context = activity,
             ownDeviceId = entry.deviceId,
-            onDeviceClick = ::showDeviceFoldersHint,
+            onDeviceClick = { device -> showDeviceFoldersHint(entry, device) },
             onRevoke = { device, revokeLabel ->
                 confirmRevoke(revokeLabel) { viewModel.revokeDevice(entry, device) }
             },
@@ -433,8 +434,8 @@ class MyDevicesDialogManager(
         pairingRefreshRunnable = null
     }
 
-    private fun showDeviceFoldersHint(device: SftpRendezvousDevice) {
-        MaterialAlertDialogBuilder(activity)
+    private fun showDeviceFoldersHint(entry: DeviceExchangeAccountEntry, device: SftpRendezvousDevice) {
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(device.deviceName)
             .setMessage(R.string.exchange_devices_device_folders_hint)
             .setPositiveButton(R.string.exchange_devices_open_from_my_devices) { _, _ ->
@@ -442,7 +443,15 @@ class MyDevicesDialogManager(
                 activity.startActivity(AddResourceActivity.createIntent(activity, openMyDevicesDirectory = true))
             }
             .setNegativeButton(R.string.close, null)
-            .showBoundTo(activity)
+        if (entry.takesPartInSchedule && device.supportsRemoteSchedule) {
+            builder.setNeutralButton(R.string.remote_schedule_open_action) { _, _ ->
+                devicesDialog?.dismiss()
+                activity.startActivity(
+                    ScheduledOperationsActivity.createRemoteIntent(activity, entry.identity, device.deviceId),
+                )
+            }
+        }
+        builder.showBoundTo(activity)
     }
 
     private fun confirmRevoke(name: String, onConfirm: () -> Unit) {

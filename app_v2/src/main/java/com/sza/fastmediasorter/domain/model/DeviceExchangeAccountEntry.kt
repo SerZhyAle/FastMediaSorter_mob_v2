@@ -87,6 +87,13 @@ data class DeviceExchangeAccountEntry(
     val acceptsCommands: Boolean
         get() = accountKind != ACCOUNT_KIND_GUEST && carriesCommands(features)
 
+    /**
+     * Whether remote schedule requests may use this entry (DEVICE-EXCHANGE 1.15 item FQ): never a `guest`
+     * account, and only a server that lists `schedule` together with `sealed`.
+     */
+    val takesPartInSchedule: Boolean
+        get() = accountKind != ACCOUNT_KIND_GUEST && carriesSchedule(features)
+
     /** Whether the server keeps a settings standard (1.12 item EO): the actions are shown only when it says so. */
     val offersSettings: Boolean
         get() = features?.contains(FEATURE_SETTINGS) == true
@@ -131,6 +138,7 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_SETTINGS = "settings"
         const val FEATURE_SETTINGS_SEALED = "settings-sealed"
         const val FEATURE_COMMAND = "command"
+        const val FEATURE_SCHEDULE = "schedule"
         const val ACCOUNT_KIND_MEMBER = "member"
         const val ACCOUNT_KIND_GUEST = "guest"
 
@@ -139,6 +147,10 @@ data class DeviceExchangeAccountEntry(
         /** A stream may carry command frames only when its `welcome` lists `command` and `sealed` (item GC). */
         fun carriesCommands(features: Collection<String>?): Boolean =
             features?.let { FEATURE_COMMAND in it && FEATURE_SEALED in it } == true
+
+        /** A stream may carry schedule frames only when its `welcome` lists `schedule` and `sealed` (1.15 item FQ). */
+        fun carriesSchedule(features: Collection<String>?): Boolean =
+            features?.let { FEATURE_SCHEDULE in it && FEATURE_SEALED in it } == true
 
         /** The login form of 5.1: 3 to 64 characters of `[a-z0-9._-]`, compared case-insensitively. */
         fun isValidLogin(login: String?): Boolean = login != null && LOGIN.matches(login)

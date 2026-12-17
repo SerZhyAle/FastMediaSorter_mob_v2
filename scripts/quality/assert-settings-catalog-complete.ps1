@@ -26,15 +26,25 @@
     row now forces a classification decision at gate time, instead of silently landing in no
     catalog at all.
 
+.PARAMETER RepoRoot
+    Repository root path.
+
+.PARAMETER ChangedFiles
+    Optional changed paths (or comma-joined entries). When supplied and none touches
+    SettingsSearchLayoutCatalog.kt, SettingsDocScopeCatalog.kt, or settings-scope-exclusions.json,
+    findings solely outside the changed layouts downgrade to advisory exit 3.
+
 .OUTPUTS
     Exit codes:
       0 - every discovered layout is classified; every exclusion entry matches a real layout.
       1 - at least one discovered layout is unclassified, or an exclusion entry is stale.
       2 - cannot verify: a required file (either catalog `.kt`, or the exclusions `.json`) is
           missing or the exclusions file does not parse as JSON.
+      3 - scoped run only: unclassified or stale findings belong solely to layouts outside ChangedFiles.
 #>
 param(
-    [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
+    [string[]] $ChangedFiles
 )
 
 $ErrorActionPreference = 'Stop'
@@ -89,6 +99,36 @@ $unclassified = @($discovered | Where-Object {
 $staleExclusions = @($excludedNames | Where-Object { $_ -notin $discovered })
 
 if ($unclassified.Count -or $staleExclusions.Count) {
+    $scopedNormalized = @()
+    foreach ($entry in ($ChangedFiles | Where-Object { $_ })) {
+        $scopedNormalized += ($entry -split ',') |
+            ForEach-Object { $_.Trim().Replace('\', '/') -replace '^\./', '' } |
+            Where-Object { $_ }
+    }
+    $catalogFilesChanged = @($scopedNormalized | Where-Object {
+        $_ -match '(?:SettingsSearchLayoutCatalog|SettingsDocScopeCatalog)\.kt$' -or
+            $_ -match 'docs/settings/settings-scope-exclusions\.json$'
+    }).Count -gt 0
+
+    if ($scopedNormalized.Count -gt 0 -and -not $catalogFilesChanged) {
+        $changedLayoutNames = @($scopedNormalized | ForEach-Object {
+            if ($_ -match 'res/layout[^/]*/([^/]+)\.xml$') { $Matches[1] }
+        } | Sort-Object -Unique)
+        $ownUnclassified = @($unclassified | Where-Object { $_ -in $changedLayoutNames })
+        $foreignUnclassified = @($unclassified | Where-Object { $_ -notin $changedLayoutNames })
+        if ($ownUnclassified.Count -eq 0 -and ($foreignUnclassified.Count -gt 0 -or $staleExclusions.Count -gt 0)) {
+            if ($foreignUnclassified.Count) {
+                Write-Host "assert-settings-catalog-complete: ADVISORY - $($foreignUnclassified.Count) foreign layout(s) with settings rows are unclassified (not attributed to this change):" -ForegroundColor Yellow
+                $foreignUnclassified | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+            }
+            if ($staleExclusions.Count) {
+                Write-Host "assert-settings-catalog-complete: ADVISORY - $($staleExclusions.Count) stale exclusion(s) (not attributed to this change):" -ForegroundColor Yellow
+                $staleExclusions | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+            }
+            exit 3
+        }
+    }
+
     if ($unclassified.Count) {
         Write-Host "settings catalog INCOMPLETE - $($unclassified.Count) layout(s) with settings rows are unclassified:" -ForegroundColor Red
         $unclassified | ForEach-Object {

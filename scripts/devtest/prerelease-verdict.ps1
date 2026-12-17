@@ -250,14 +250,20 @@ $maestroSkipped = @()
 # is listed as flaky so a retry no longer passes for a clean result.
 $maestroAdvisory = @()
 $maestroFlaky = @()
+$maestroCarried = 0
+$maestroWalkSelection = $null
 $maestroTotal = 0
 $maestroPass = $true
 if ($MaestroResults -and (Test-Path $MaestroResults)) {
     $suite = Get-Content -Raw -Path $MaestroResults | ConvertFrom-Json
+    if ($suite.PSObject.Properties.Name -contains 'walkSelection' -and $null -ne $suite.walkSelection) {
+        $maestroWalkSelection = $suite.walkSelection
+    }
     $flows = @($suite.flows)
     $maestroTotal = $flows.Count
     foreach ($flow in $flows) {
         $fields = $flow.PSObject.Properties.Name
+        if ($fields -contains 'carried' -and $flow.carried) { $maestroCarried++ }
         if ($fields -contains 'flaky' -and $flow.flaky) { $maestroFlaky += "$($flow.flow)" }
         if ($flow.pass) { continue }
         $status = if ($fields -contains 'status') { "$($flow.status)" } else { 'fail' }
@@ -274,9 +280,11 @@ if ($MaestroResults -and (Test-Path $MaestroResults)) {
         }
     }
 }
-$maestroBreakdown = [ordered]@{ pass = [bool]$maestroPass; total = $maestroTotal; failures = $maestroFailures
-                                infra = $maestroInfra; skipped = $maestroSkipped
-                                advisoryFailures = $maestroAdvisory; flaky = $maestroFlaky }
+$maestroFresh = [Math]::Max(0, $maestroTotal - $maestroSkipped.Count - $maestroCarried)
+$maestroBreakdown = [ordered]@{ pass = [bool]$maestroPass; total = $maestroTotal; fresh = $maestroFresh; carried = $maestroCarried
+                                failures = $maestroFailures; infra = $maestroInfra; skipped = $maestroSkipped
+                                advisoryFailures = $maestroAdvisory; flaky = $maestroFlaky
+                                walkSelection = $maestroWalkSelection }
 
 # screenshot: evidence only. A present ScreensDir reports the number of captured screenshots
 # but does not contribute to PASS/FAIL.
@@ -430,6 +438,22 @@ else {
     }
     if ($shapeUncheckedOpen -gt 0) {
         Write-Host ("  walk shape unchecked on {0} screen(s) (clip-check could not run, glass never judged): not a defect and not a pass" -f $shapeUncheckedOpen)
+    }
+    if ($maestroCarried -gt 0 -or $null -ne $maestroWalkSelection) {
+        $freshIds = @()
+        $carriedIds = @()
+        if ($null -ne $maestroWalkSelection) {
+            if ($maestroWalkSelection.PSObject.Properties.Name -contains 'selectedSections') {
+                $freshIds = @($maestroWalkSelection.selectedSections | ForEach-Object { $_.id })
+            }
+            if ($maestroWalkSelection.PSObject.Properties.Name -contains 'carriedSections') {
+                $carriedIds = @($maestroWalkSelection.carriedSections | ForEach-Object { $_.id })
+            }
+        }
+        $freshLabel = if ($freshIds.Count -gt 0) { $freshIds -join ', ' } else { 'none' }
+        $carriedLabel = if ($carriedIds.Count -gt 0) { $carriedIds -join ', ' } else { 'none' }
+        Write-Host ("  maestro walk scope: {0} fresh flow(s), {1} carried from last valid pass (fresh: {2}; carried: {3})" -f `
+            $maestroFresh, $maestroCarried, $freshLabel, $carriedLabel)
     }
     if ($maestroInfra.Count -gt 0) {
         Write-Host ("  maestro infra (not counted as a defect, flow not judged): {0}" -f ($maestroInfra -join ', '))

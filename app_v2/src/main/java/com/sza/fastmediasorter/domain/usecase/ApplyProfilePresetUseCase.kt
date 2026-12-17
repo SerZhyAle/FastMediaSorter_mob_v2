@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.xr.VrProfileSettingsSync
+import com.sza.fastmediasorter.data.model.DetectionConfidence
+import com.sza.fastmediasorter.data.model.DeviceProfile
+import com.sza.fastmediasorter.data.model.DeviceProfileSource
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetApplier
 import com.sza.fastmediasorter.data.preset.DeviceProfilePresetCsvDataSource
@@ -88,16 +91,40 @@ class ApplyProfilePresetUseCase @Inject constructor(
         }
     }
 
+    /** Returns the currently stored device profile. */
+    suspend fun currentProfile(): DeviceProfile =
+        profileRepository.getCurrentProfile().first()
+
     /**
      * FMSAND-5678: the settings a fresh install holds once Welcome applied the current profile - factory
      * defaults with the profile's overrides folded in and the VR alignment on top. Computed, never
      * written: the launcher reset takes its own settings group from here and leaves every other field
      * as the user has it.
      */
-    suspend fun freshInstallSettingsForCurrentProfile(): AppSettings {
-        val profileType = profileRepository.getCurrentProfile().first().type
+    suspend fun freshInstallSettingsForCurrentProfile(): AppSettings =
+        freshInstallSettingsFor(profileRepository.getCurrentProfile().first().type)
+
+    /** Computes fresh-install settings for an explicit [profileType] without persisting anything. */
+    suspend fun freshInstallSettingsFor(profileType: DeviceProfileType): AppSettings {
         val overrides = presetDataSource.load()[profileType].orEmpty()
         return vrProfileSettingsSync.align(profileType, foldOverrides(AppSettings(), overrides))
+    }
+
+    /** Saves [profileType] as a manual selection and applies its preset settings. */
+    suspend fun switchToManualProfileAndApply(
+        profileType: DeviceProfileType,
+        presetVersion: Int = 1,
+    ): Result<Unit> {
+        val profile = DeviceProfile(
+            type = profileType,
+            source = DeviceProfileSource.MANUAL_SELECTION,
+            confidence = DetectionConfidence.NONE,
+            presetVersion = 0,
+            appliedAtInstallTime = profileType != DeviceProfileType.OTHER,
+            lastModified = System.currentTimeMillis(),
+        )
+        profileRepository.saveProfile(profile)
+        return apply(profileType, presetVersion)
     }
 
     /** Records that [presetVersion] was applied to the currently-saved device profile. */

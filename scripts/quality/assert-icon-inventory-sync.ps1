@@ -77,6 +77,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $RepoRoot "scripts/utils/code-lock-scope.ps1")
+. (Join-Path $RepoRoot "scripts/utils/filedo-cli.ps1")
 . (Join-Path $RepoRoot "scripts/utils/process-timeout.ps1")
 . (Join-Path $RepoRoot "scripts/builders/gradle-run-verdict.ps1")
 . (Join-Path $PSScriptRoot "../docs/lib/help-glyphs.ps1")
@@ -240,7 +241,7 @@ foreach ($s in $onDiskSvg) {
 
 # --- Check 4: legend freshness (re-render to temp + byte-diff) -----------------
 $tmp = Join-Path $RepoRoot 'temp/_icon_legend_gate'
-if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     $renderExit = 1
@@ -273,7 +274,7 @@ try {
     }
 }
 finally {
-    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
 }
 
 # --- Check 5: cross-locale parity (positional signature compare) --------------

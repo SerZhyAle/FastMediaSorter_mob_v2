@@ -323,7 +323,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:nextFocusUp="@id/rowExternalControlListening"
-                    android:nextFocusDown="@id/headerExternalControlControllers"
+                    android:nextFocusDown="@id/rowExternalControlAskLockScreen"
                     android:text="@string/external_control_open_exchange" />
 
                 <TextView
@@ -392,6 +392,19 @@
                     </LinearLayout>
 
                 </LinearLayout>
+
+                <!-- REMOTE-CONTROL rule 30: local-only, never imported or changed remotely. -->
+                <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                    android:id="@+id/rowExternalControlAskLockScreen"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusDown="@id/headerExternalControlControllers"
+                    app:str_icon="@drawable/ic_lock"
+                    app:str_subtitle="@string/external_control_ask_lock_screen_note"
+                    app:str_title="@string/external_control_ask_lock_screen" />
 
             </LinearLayout>
 
@@ -574,6 +587,21 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:text="@string/external_control_open_log" />
+
+                <TextView
+                    android:id="@+id/textExternalControlAsksTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_medium"
+                    android:text="@string/external_control_t5_asks"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                    android:textColor="?attr/colorPrimary" />
+
+                <LinearLayout
+                    android:id="@+id/externalControlAskRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
 
             </LinearLayout>
 

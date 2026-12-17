@@ -39,7 +39,10 @@
              to block instead where there is no 120 s ceiling.
 #>
 param(
-    [ValidateSet("Code", "Resources", "CodeAndResources", "Unit", "AndroidTest", "ConnectedAndroidTest", "Assemble")]
+    # FMSAND-5698: CodeAndUnitTests compiles main and unit-test Kotlin in one task
+    # (compile<Variant><BuildType>UnitTestKotlin depends on the main compile) and runs no test - the
+    # unattended compile check's mode, because unit tests stopped compiling unnoticed twice in a row.
+    [ValidateSet("Code", "CodeAndUnitTests", "Resources", "CodeAndResources", "Unit", "AndroidTest", "ConnectedAndroidTest", "Assemble")]
     [string]$Mode = "CodeAndResources",
     # S0826: per-flavor fast compile check. Standard is the default; NoLegal needs its own
     # path because it bundles Python via Chaquopy (see flag handling below).
@@ -412,6 +415,7 @@ if ($Mode -ne 'Code') {
 function Get-GradleTaskList {
     switch ($Mode) {
         "Code" { return @(":${Module}:compile${variant}${BuildType}Kotlin") }
+        "CodeAndUnitTests" { return @(":${Module}:compile${variant}${BuildType}UnitTestKotlin") }
         "Resources" { return @(":${Module}:process${variant}${BuildType}Resources") }
         "CodeAndResources" { return @(":${Module}:compile${variant}${BuildType}Kotlin", ":${Module}:process${variant}${BuildType}Resources") }
         "Unit" { return @(":${Module}:test${variant}${BuildType}UnitTest") }

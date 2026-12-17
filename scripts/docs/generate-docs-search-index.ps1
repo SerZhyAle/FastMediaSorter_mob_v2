@@ -9,6 +9,7 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $docsDir = Join-Path $repoRoot 'docs'
 $docRoot = Join-Path $repoRoot 'documentation'
@@ -212,7 +213,7 @@ foreach ($name in $expectedFiles.Keys) {
 }
 # Remove only stale files owned by this generator, not arbitrary assets.
 $names = @($chunkManifest | ForEach-Object { $_.file })
-Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' | Where-Object { $_.Name -notin $names } | Remove-Item
+Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' | Where-Object { $_.Name -notin $names } | ForEach-Object { Remove-FileDoItem -Path $_.FullName -Permanent }
 [System.IO.File]::WriteAllText($targetOut, $json, [Text.UTF8Encoding]::new($false))
 Write-Host "generate-docs-search-index: Written search index ($($indexedPages.Count) pages) to $targetOut" -ForegroundColor Green
 exit 0

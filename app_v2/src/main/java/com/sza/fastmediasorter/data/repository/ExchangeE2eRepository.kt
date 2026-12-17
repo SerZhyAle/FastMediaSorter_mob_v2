@@ -45,7 +45,14 @@ class ExchangeE2eRepository @Inject constructor(
         }
         val recipients = if (self == null) emptyList() else E2eRecipients.recipients(entry.deviceId, peers, trusted)
         val selfListed = self != null && devices.any { it.deviceId == entry.deviceId && it.e2eKem != null }
-        return ExchangeSealing(self, recipients, states, trusted, selfListed)
+        return ExchangeSealing(
+            self,
+            recipients,
+            states,
+            trusted,
+            selfListed,
+            devices.associate { it.deviceId to it.product }
+        )
     }
 
     suspend fun grantSenders(entry: DeviceExchangeAccountEntry): Map<String, String> =

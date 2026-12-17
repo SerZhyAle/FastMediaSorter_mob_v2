@@ -14,15 +14,12 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.launcher.LauncherRoleManager
 import com.sza.fastmediasorter.core.screencapture.ScreenVideoRecordingController
 import com.sza.fastmediasorter.core.screencapture.gesture.GestureAccessibilityActions
-import com.sza.fastmediasorter.databinding.DialogLauncherResetConfirmBinding
 import com.sza.fastmediasorter.databinding.DialogLauncherSettingsBinding
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.domain.model.AppSettings
@@ -35,17 +32,16 @@ import com.sza.fastmediasorter.ui.settings.helpers.LauncherAllAppsSwipeActionPic
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherAllAppsSwipeSettingsManager
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherDesktopSwipeActionPickerManager
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherDesktopSwipeSettingsManager
+import com.sza.fastmediasorter.ui.settings.helpers.LauncherResetDialogManager
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherScreenTimeoutSettingsManager
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherSwipePayloadPickerManager
 import com.sza.fastmediasorter.ui.settings.helpers.ScreenshotGestureActionPickerManager
-import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.getEnumByName
 import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import com.sza.fastmediasorter.utils.putEnumName
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -103,6 +99,7 @@ class LauncherSettingsDialogFragment : DialogFragment() {
     private var desktopSwipeSettingsManager: LauncherDesktopSwipeSettingsManager? = null
     private var allAppsSwipeSettingsManager: LauncherAllAppsSwipeSettingsManager? = null
     private var screenTimeoutSettingsManager: LauncherScreenTimeoutSettingsManager? = null
+    private var resetDialogManager: LauncherResetDialogManager? = null
 
     // S2256: the direction the swipe app picker is currently choosing for. Held here rather than in
     // LauncherSwipePayloadPickerManager, which is rebuilt on every re-inflate, and saved because losing it
@@ -190,6 +187,9 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         )
         desktopSwipeSettingsManager?.registerAppPickerListener()
         allAppsSwipeSettingsManager?.registerAppPickerListener()
+        resetDialogManager = LauncherResetDialogManager(this, launcherViewModel).also {
+            it.registerPickerListener()
+        }
         val sectionsManager = CollapsibleSectionsManager(requireContext())
         this.sectionsManager = sectionsManager
         setupCollapsibleSections(sectionsManager)
@@ -297,7 +297,7 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         binding.btnImportSystemShortcuts.setOnClickListener {
             launcherViewModel.importSystemShortcuts()
         }
-        binding.btnResetLauncher.setOnClickListener { confirmReset() }
+        binding.btnResetLauncher.setOnClickListener { resetDialogManager?.show() }
     }
 
     /**
@@ -437,48 +437,6 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             viewModel.updateSettings { it.withLauncher { copy(trayShowSpeed = isChecked) } }
         }
     }
-
-    /**
-     * S1400: every other control here applies immediately, so the one destructive action is the only
-     * one that asks first.
-     *
-     * S1886: the preselected density is a one-shot suspend read of the device profile preset, so the
-     * dialog is built inside a coroutine rather than collected - there is no stream to observe.
-     */
-    private fun confirmReset() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val presetIndex = densityIndexOf(launcherViewModel.presetDensityFactor())
-            val content = DialogLauncherResetConfirmBinding.inflate(layoutInflater)
-            content.rowResetDensity.setEntries(
-                listOf(
-                    getText(R.string.launcher_settings_density_sparse),
-                    getText(R.string.launcher_settings_density_default),
-                    getText(R.string.launcher_settings_density_dense),
-                    getText(R.string.launcher_settings_density_densest),
-                ),
-            )
-            content.rowResetDensity.setSelection(presetIndex)
-            MaterialAlertDialogBuilder(
-                requireContext(),
-                R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive,
-            )
-                .setTitle(R.string.launcher_settings_reset_title)
-                .setView(content.root)
-                .setPositiveButton(R.string.ok) { _, _ ->
-                    val index = densityIndexOrDefault(content.rowResetDensity.getSelectedIndex())
-                    launcherViewModel.resetToDefaults(AppSettings.LAUNCHER_DENSITY_OPTIONS[index])
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .showBoundTo(this@LauncherSettingsDialogFragment)
-        }
-    }
-
-    /** S1886: a preset factor outside the four-step scale falls back to the standard step. */
-    private fun densityIndexOf(factor: Float): Int =
-        densityIndexOrDefault(AppSettings.LAUNCHER_DENSITY_OPTIONS.indexOf(factor))
-
-    private fun densityIndexOrDefault(index: Int): Int =
-        if (index in AppSettings.LAUNCHER_DENSITY_OPTIONS.indices) index else DENSITY_DEFAULT_INDEX
 
     private fun observeSettings() {
         collectOnLifecycle(viewModel.settings) { settings ->
@@ -674,6 +632,8 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         desktopSwipeSettingsManager = null
         allAppsSwipeSettingsManager = null
         screenTimeoutSettingsManager = null
+        resetDialogManager?.release()
+        resetDialogManager = null
         // S3792: released with the view like the row managers - the manager holds every header
         // registered into it, and a lazy instance would keep the last dialog's hierarchy alive.
         sectionsManager = null

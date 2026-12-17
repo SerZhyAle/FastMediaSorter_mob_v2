@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.SosMode
@@ -160,6 +161,7 @@ private fun SosArmingContent(soundAvailable: Boolean, onSelect: (SosMode) -> Uni
                 textAlign = TextAlign.Center,
             )
         }
+        PositionIndicator(scrollState = scrollState)
     }
 }
 

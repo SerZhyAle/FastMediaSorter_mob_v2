@@ -463,9 +463,15 @@ class DeviceExchangeAccountClient @Inject constructor(
         addProperty(KEY_PRODUCT_VERSION, enrollment.productVersion)
         addProperty(KEY_PLATFORM, SftpRendezvousDevice.PLATFORM_ANDROID)
         add(KEY_ROLES, JsonArray().apply { enrollment.roles.forEach(::add) })
-        // DEVICE-EXCHANGE 1.18 item GC: `command-v1` only beside `e2e-v1`, so a keyless device is never asked.
-        val capabilities = enrollment.capabilities +
-            (key?.let { listOf(E2eDeviceKey.CAPABILITY, "command-v1") } ?: emptyList())
+        // DEVICE-EXCHANGE 1.18 item GC & 1.15 item FQ: command-v1 and schedule-v1 only beside e2e-v1.
+        val e2eCapabilities = key?.let {
+            listOf(
+                E2eDeviceKey.CAPABILITY,
+                SftpRendezvousDevice.CAPABILITY_COMMAND_V1,
+                SftpRendezvousDevice.CAPABILITY_SCHEDULE_V1,
+            )
+        }.orEmpty()
+        val capabilities = enrollment.capabilities + e2eCapabilities
         if (capabilities.isNotEmpty()) {
             add(KEY_CAPABILITIES, JsonArray().apply { capabilities.distinct().forEach(::add) })
         }

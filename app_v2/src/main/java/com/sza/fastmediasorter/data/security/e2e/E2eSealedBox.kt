@@ -50,6 +50,10 @@ object E2eSealedBox {
 
     fun commandResultContext(requestId: String): String = "command-result:$requestId"
 
+    fun scheduleContext(requestId: String): String = "schedule:$requestId"
+
+    fun scheduleResultContext(requestId: String): String = "schedule-result:$requestId"
+
     fun settingsContext(appId: String): String = "settings:$appId"
 
     fun ticketContext(packetId: String): String = "ticket:$packetId"

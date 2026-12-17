@@ -106,6 +106,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Exit-CannotVerify([string] $Message) {
     Write-Error "detekt-scoped: COULD NOT VERIFY - $Message" -ErrorAction Continue
@@ -260,7 +261,7 @@ function Invoke-DetektPass {
             $baseline = Join-Path $RepoRoot "config/detekt/baseline-$module.xml"
             if (-not (Test-Path -LiteralPath $baseline)) { Exit-CannotVerify "baseline for $module not found at $baseline." }
             $report = Join-Path $reportDir "$module.xml"
-            if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report -Force }
+            if (Test-Path -LiteralPath $report) { Remove-FileDoItem -Path $report -Permanent }
 
             $argv = @(
                 '--input', ($inputs -join ',')

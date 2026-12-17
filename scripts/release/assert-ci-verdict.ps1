@@ -9,7 +9,7 @@
     the tag. Since S4488 only a push to `main` (or a manual dispatch) starts the full CI: the Android
     build with lint and the unit suite, the emulator E2E, the static gates. A DEBUG push starts none
     of it, so a red CI used to surface after the tag, one round per burned version, AAB build and
-    flavor spectrum (release 48: three rounds). run-ci-parity.ps1 (Step 6b) narrows what CI can find
+    flavor spectrum (release 48: three rounds). run-ci-parity.ps1 (manual, optional) narrows what CI can find
     but, by its own header, cannot see Linux / JDK 21 behaviour, so CI stays the verdict.
 
     -Dispatch starts the release workflows on the pushed branch head through `workflow_dispatch`;

@@ -57,6 +57,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 # A command line names a repository script either absolutely, or relatively because the runtime set
 # the working directory to the repo root. The relative form is what the abandoned calls actually
@@ -78,7 +79,7 @@ $neverReapPatterns = @(
 )
 
 try {
-    $allProcesses = @(Get-CimInstance Win32_Process -ErrorAction Stop)
+    $allProcesses = @(Get-FileDoProcesses -Details)
 }
 catch {
     Write-Host "reap-abandoned-script-processes: cannot enumerate the process table - $($_.Exception.Message)" -ForegroundColor Red
