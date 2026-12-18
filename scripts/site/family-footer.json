@@ -1,6 +1,6 @@
 {
   "_comment": "The footer tools grid of every product landing page (contract SITE-FAMILY-MAP). The one copy: edit here, then run scripts/site/render-family-footer.ps1. scripts/quality/assert-site-family-map.ps1 holds the pages to this file and this file to the catalog map. Each caption carries the locales of the pages that render it.",
-  "self": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+  "self": "https://fastmediasorter.sza.od.ua/",
   "tools": [
     {
       "url": "https://serzhyale.github.io/FastMediaSorter_Lite/",

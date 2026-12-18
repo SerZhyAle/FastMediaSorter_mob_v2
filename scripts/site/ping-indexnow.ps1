@@ -12,7 +12,7 @@
     instead of the whole sitemap.
 
     The key file must stay reachable at the site root, otherwise every submission is rejected:
-    https://serzhyale.github.io/FastMediaSorter_mob_v2/16c034b6579b4e3eb8cecedb80f9ac79.txt
+    https://fastmediasorter.sza.od.ua/16c034b6579b4e3eb8cecedb80f9ac79.txt
 
 .PARAMETER Url
     One or more URLs to submit instead of the full sitemap. Must be inside the site host.
@@ -23,7 +23,7 @@
 .EXAMPLE
     pwsh -NoProfile -File scripts/site/ping-indexnow.ps1
 .EXAMPLE
-    pwsh -NoProfile -File scripts/site/ping-indexnow.ps1 -Url https://serzhyale.github.io/FastMediaSorter_mob_v2/
+    pwsh -NoProfile -File scripts/site/ping-indexnow.ps1 -Url https://fastmediasorter.sza.od.ua/
 
 .NOTES
     Exit codes: 0 = accepted (HTTP 200/202) or -WhatIf, 1 = endpoint rejected the submission,
@@ -36,8 +36,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$SiteHost   = 'serzhyale.github.io'
-$SiteRoot   = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
+. (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
+$SiteRoot   = (Get-SiteBaseUrl) + '/'
+$SiteHost   = ([uri]$SiteRoot).Host
 $IndexNowKey = '16c034b6579b4e3eb8cecedb80f9ac79'
 $Endpoint   = 'https://api.indexnow.org/IndexNow'
 

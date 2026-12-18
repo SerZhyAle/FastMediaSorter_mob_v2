@@ -64,7 +64,7 @@ param(
     # No ValidateSet: `pwsh -File` hands "landing,portal" over as one string, split below.
     [string[]]$Scope = @('landing', 'portal', 'docs'),
     [string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path,
-    [string]$BaseUrl = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/',
+    [string]$BaseUrl,
     [int]$MaxLines = 80
 )
 $ErrorActionPreference = 'Stop'
@@ -81,7 +81,9 @@ if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
     exit 2
 }
 $Root = (Resolve-Path -LiteralPath $Root).Path
-if (-not $BaseUrl.EndsWith('/')) { $BaseUrl += '/' }
+. (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
+if (-not $BaseUrl) { $BaseUrl = Get-SiteBaseUrl -RepoRoot $Root }
+$BaseUrl = $BaseUrl.TrimEnd('/') + '/'
 
 $script:violations = [System.Collections.Generic.List[object]]::new()
 $script:pageCache = @{}

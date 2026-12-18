@@ -13,7 +13,8 @@ Set-StrictMode -Version Latest
 $script:SiteAddressesRepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 . (Join-Path $script:SiteAddressesRepoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
-$script:SiteBaseUrl = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
+. (Join-Path $PSScriptRoot 'site-base.ps1')
+$script:SiteBaseUrl = Get-SiteBaseUrl
 $script:ForwarderMarkerRegex = '<meta\s+name="fms-forwarder"\s+content="(moved|retired)"'
 # Hubs and indexes written by their own generators or by hand, not by generate-docs-pages.ps1.
 # documentation/help/ is written by scripts/docs/help/generate-help-pages.ps1 (CONTEXT-HELP, S4288).

@@ -19,9 +19,9 @@ permalink: /docs/README-ru.html
 
 Устанавливаете APK напрямую? Android предупреждает о пакете, который видит впервые, - [почему появляется предупреждение и что нажимать](INSTALL_TRUST-ru.md).
 
-**📘 Документация пользователя (на английском):** [пошаговые инструкции ко всем функциям, с поиском](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 Документация пользователя (на английском):** [пошаговые инструкции ко всем функциям, с поиском](https://fastmediasorter.sza.od.ua/documentation/)
 
-**🔁 Портал обмена медиа:** [какой способ подходит, чтобы переносить и открывать медиа между своими телефоном, часами, ТВ, VR-шлемом и ПК с Windows](https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/media-exchange-portal/index-ru.html)
+**🔁 Портал обмена медиа:** [какой способ подходит, чтобы переносить и открывать медиа между своими телефоном, часами, ТВ, VR-шлемом и ПК с Windows](https://fastmediasorter.sza.od.ua/docs/media-exchange-portal/index-ru.html)
 
 ## О проекте
 
@@ -356,7 +356,7 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 
 **🗺️ Карта документации:** [Все документы](DOCS_MAP.md)
 
-**🌐 Официальный сайт:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 Официальный сайт:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### Канонические источники (Single Source of Truth)
 
@@ -556,7 +556,7 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 ## Контакты 📧
 
 - **Разработчик**: <sza@ukr.net>
-- **Сайт**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **Сайт**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## Лицензия 📄

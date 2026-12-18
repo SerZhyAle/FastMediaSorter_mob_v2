@@ -419,7 +419,7 @@ WorkManager 不是精确闹钟；电池、网络和设备限制可能延迟超�
 - 🌐 **作者主页：** [sza.od.ua](https://sza.od.ua)
 - 🐛 **Bug 报告：** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - 适用于可复现的 Bug；请附上 Android 版本和你当时在做什么
 
-- 📖 **完整文档：** [Documentation Portal](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **完整文档：** [Documentation Portal](https://fastmediasorter.sza.od.ua/)
 
 > **想要一个还没有的功能？** 写信告诉我们 - 应用中的许多功能都是因为有人提出才被加进来的。如果这个用例说得通，它就会被实现。
 

@@ -20,7 +20,7 @@ permalink: /docs/README-ar.html
 
 هل تُثبّت ملف APK مباشرة؟ يُحذّرك Android من حزمة لم يسبق له رؤيتها من قبل - [لماذا يظهر التحذير، وماذا تنقر](INSTALL_TRUST.md).
 
-**📘 وثائق المستخدم:** [أدلة خطوة بخطوة لكل ميزة، مع بحث](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 وثائق المستخدم:** [أدلة خطوة بخطوة لكل ميزة، مع بحث](https://fastmediasorter.sza.od.ua/documentation/)
 
 ## نبذة عن المشروع
 
@@ -247,7 +247,7 @@ permalink: /docs/README-ar.html
 
 **🗺️ خريطة الوثائق:** [عرض كل الوثائق](DOCS_MAP.md)
 
-**🌐 الموقع الرسمي:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 الموقع الرسمي:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### المصادر المرجعية (المصدر الوحيد للحقيقة)
 
@@ -473,7 +473,7 @@ Remove-Item install.ps1  # External: Maestro installer
 ## التواصل 📧
 
 - **المطوّر**: <sza@ukr.net>
-- **الموقع**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **الموقع**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **تذاكر GitHub**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## الترخيص 📄

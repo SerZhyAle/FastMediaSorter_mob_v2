@@ -23,6 +23,7 @@ assert-ui-sweep-catalog | single-input | One declared input with its own advisor
 assert-bridge-scenario-coverage | whole-tree | Whole-tree analysis whose standing findings are charged by file
 assert-gson-persistence-contract | whole-tree | Whole-tree analysis whose standing findings are charged by file
 assert-icon-contract | whole-tree | Whole-tree analysis whose standing findings are charged by file
+assert-settings-catalog-complete | whole-tree | Whole-tree analysis whose standing findings are charged by file
 assert-wear-walk-contract | whole-tree | Whole-tree analysis whose standing findings are charged by file
 assert-fast-gates | aggregator | Aggregators of other checks, judged by rule 14
 assert-settings-doc-sync | aggregator | Aggregators of other checks, judged by rule 14

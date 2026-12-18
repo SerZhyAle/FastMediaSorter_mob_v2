@@ -7,7 +7,7 @@ permalink: /docs/wear/index-ru.html
 
 # <img src="../icons/doc/ic_watch.png" alt="" width="24" height="24" style="vertical-align:text-bottom"> Веб-портал FastMedia Wear OS
 
-[📱 Главный сайт приложения](../README-ru.md) | [📖 Все руководства](../howto/index-ru.md) | [📘 Документация по часам (EN)](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/#wear) | [English](index.md) | [Українська](index-uk.md)
+[📱 Главный сайт приложения](../README-ru.md) | [📖 Все руководства](../howto/index-ru.md) | [📘 Документация по часам (EN)](https://fastmediasorter.sza.od.ua/documentation/#wear) | [English](index.md) | [Українська](index-uk.md)
 
 Добро пожаловать на **веб-портал FastMedia Wear OS** - полный справочник по автономному медиаплееру, сетевому браузеру и компаньону для умных часов на базе Wear OS. FastMedia Wear работает в тесной интеграции с [основным приложением Fast Media Sorter & Organizer](../README-ru.md) для смартфонов и планшетов.
 

@@ -69,7 +69,7 @@ $touched = @(Expand-ChangedFiles -ChangedFiles $ChangedFiles | ForEach-Object {
         if ($p.StartsWith($rootNorm, [System.StringComparison]::OrdinalIgnoreCase)) { $p.Substring($rootNorm.Length) } else { $p }
     })
 if ($touched -notcontains $target) {
-    Write-Host "${gateName}: PASS (not applicable - $target is not among the changed files)"
+    Write-Host "assert-new-string-keys: PASS (0 file(s) inspected - $target is not among the changed files)"
     exit 0
 }
 Assert-GitHeadResolvable -GateName $gateName -RepoRoot $repoRoot
@@ -108,7 +108,7 @@ for ($start = 0; $start -lt $addedNames.Count; $start += 100) {
     $alternation = ($chunk | ForEach-Object { [regex]::Escape($_) }) -join '|'
     $found = @(& git -C $repoRoot grep --untracked -I -o -h -E "(R\.($kinds)\.|@($kinds)/)($alternation)([^A-Za-z0-9_]|$)" -- @pathspecs 2>$null)
     if ($LASTEXITCODE -gt 1) {
-        Write-Host "${gateName}: COULD NOT VERIFY (git grep failed)"
+        Write-Host 'assert-new-string-keys: COULD NOT VERIFY (git grep failed)'
         exit 2
     }
     foreach ($f in $found) { $hits.Add($f) }
@@ -125,6 +125,7 @@ if (-not $Quiet) {
 }
 if ($unreferenced.Count -gt 0 -and $Gate) {
     Write-Error "${gateName}: FAIL - $($unreferenced.Count) newly added name(s) in $target are unreferenced. Reference them in this ticket, or add them to $baselineFile with a reason." -ErrorAction Continue
+    Write-Host "assert-new-string-keys: FAIL ($($unreferenced.Count) unreferenced new name(s))"
     exit 1
 }
 Write-Host "${gateName}: expected: 0 | actual: $($unreferenced.Count) unreferenced new name(s) of $($added.Count) added"

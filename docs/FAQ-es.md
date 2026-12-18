@@ -414,7 +414,7 @@ El **bloque del tiempo** usa el lugar introducido, sin seguimiento GPS, y lo env
 - 📧 **Correo:** [sza@ukr.net](mailto:sza@ukr.net) - para cualquier cosa: ayuda de configuración, descripciones de errores, sugerencias de funciones
 - 🌐 **Página del autor:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **Reportar un error:** [Issues de GitHub](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - preferido para errores reproducibles; incluye la versión de Android y qué estabas haciendo
-- 📖 **Documentación completa:** [Portal de documentación](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **Documentación completa:** [Portal de documentación](https://fastmediasorter.sza.od.ua/)
 
 > **¿Quieres una función que todavía no existe?** Escríbenos - muchas funciones de la app se añadieron porque alguien las pidió. Si tiene sentido para el caso de uso, se construye.
 

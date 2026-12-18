@@ -49,7 +49,9 @@ function Write-Text([string]$Root, [string]$Relative, [string]$Text) {
     [IO.File]::WriteAllText($path, $Text, [Text.UTF8Encoding]::new($false))
 }
 
-$base = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
+. (Join-Path $RepoRoot 'scripts/docs/lib/site-base.ps1')
+$base = $script:LegacySiteBaseUrl
+$canonical = Get-SiteBaseUrl -RepoRoot $RepoRoot
 
 function New-Site {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("site-held-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -62,6 +64,7 @@ function New-Site {
     Write-Text $root 'app/Links.kt' ("const val DOCS = `"$base/documentation`"`n" +
         "val home = `"`$DOCS/index.html`"`n" +
         "val page = `"$base/documentation/demo/page.html#intro`"`n" +
+        "val current = `"$canonical/documentation/demo/page.html?from=help`"`n" +
         "val sib = `"https://serzhyale.github.io/Other/x.html`"`n")
     Write-Text $root 'app/Resolver.kt' ("val TRANSLATED_LANGUAGES: Set<String> = setOf(`"ru`", `"uk`")`n" +
         "val p = page(`"demo.page`", `"demo/page`")`n")
@@ -110,6 +113,12 @@ try {
     Add-Content -LiteralPath (Join-Path $site 'app/Links.kt') "val more = `"$base/documentation/new.html`""
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/new\.html' is held by app/Links\.kt but is not in docs/site-held-addresses\.jsonl") 'gate refuses an address the list lacks'
+
+    Write-Host 'case: new canonical URL the list lacks'
+    $site = New-Site; $sites.Add($site)
+    Add-Content -LiteralPath (Join-Path $site 'app/Links.kt') "val more = `"$canonical/documentation/new.html`""
+    $r = Invoke-Gate $site
+    Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/new\.html' is held by app/Links\.kt") 'gate checks the custom-host URL'
 
     Write-Host 'case: listed address nobody holds'
     $site = New-Site; $sites.Add($site)

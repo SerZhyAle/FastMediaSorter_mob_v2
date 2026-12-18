@@ -19,9 +19,9 @@ permalink: /docs/README.html
 
 Installing the APK directly? Android warns about a package it has not seen before - [why the warning appears, and what to tap](INSTALL_TRUST.md).
 
-**📘 User documentation:** [step-by-step guides for every feature, with search](https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/)
+**📘 User documentation:** [step-by-step guides for every feature, with search](https://fastmediasorter.sza.od.ua/documentation/)
 
-**🔁 Media exchange portal:** [which way fits you to move and open media between your own phone, watch, TV, VR headset and Windows PC](https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/media-exchange-portal/)
+**🔁 Media exchange portal:** [which way fits you to move and open media between your own phone, watch, TV, VR headset and Windows PC](https://fastmediasorter.sza.od.ua/docs/media-exchange-portal/)
 
 ## About the Project
 
@@ -250,7 +250,7 @@ Install Fast Media Sorter & Organizer on any Android TV box (Xiaomi Mi Box, Nvid
 
 **🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](DOCS_MAP.md)
 
-**🌐 Official Website:** [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+**🌐 Official Website:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
 ### Canonical Sources (Single Source of Truth)
 
@@ -476,7 +476,7 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 ## Contact 📧
 
 - **Developer**: <sza@ukr.net>
-- **Website**: [https://serzhyale.github.io/FastMediaSorter_mob_v2/](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- **Website**: [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 - **GitHub Issues**: [https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues)
 
 ## License 📄

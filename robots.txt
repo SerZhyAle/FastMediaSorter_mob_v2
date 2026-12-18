@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://serzhyale.github.io/FastMediaSorter_mob_v2/sitemap.xml
+Sitemap: https://fastmediasorter.sza.od.ua/sitemap.xml

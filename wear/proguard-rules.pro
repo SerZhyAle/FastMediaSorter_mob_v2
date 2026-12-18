@@ -237,3 +237,7 @@
 -keepclassmembernames enum com.sza.fastmediasorter.wear.domain.tourist.WearSpotOrigin {
     <fields>;
 }
+# FMSAND-5714: the watch hiking reading is persisted by member name.
+-keepclassmembernames enum com.sza.fastmediasorter.wear.domain.model.WearHikingReading {
+    <fields>;
+}

@@ -62,7 +62,8 @@ function Read-Record([string]$Root) {
     return $map
 }
 
-$base = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
+. (Join-Path $RepoRoot 'scripts/docs/lib/site-base.ps1')
+$base = Get-SiteBaseUrl -RepoRoot $RepoRoot
 $page = "---`nlayout: doc`npermalink: /docs/portal/home.html`n---`n# Home network`n`n## Who shares`n`ntext`n`n## Step by step`n`n## Step by step`n`n## Кто открывает`n`n``````text`n## not a heading`n```````n"
 $html = "<html><body><main id=`"main-content`"><button id=`"themeBtn`">t</button><h2 id=`"why`">Why</h2><div id=`"dropbox`">x</div><a name=`"legacy-spot`"></a></main></body></html>`n"
 

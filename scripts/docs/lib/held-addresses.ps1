@@ -7,15 +7,16 @@
     list of held addresses is docs/site-held-addresses.jsonl; this file finds what the holders actually carry
     so the gate can compare the two. Returns values and never exits.
 
-    An address is the part of a https://serzhyale.github.io/FastMediaSorter_mob_v2/ URL after the base,
-    fragment and query removed; the site root is written '/'. A URL of another serzhyale.github.io site is a
-    sibling address and is kept whole.
+    Absolute URLs on the canonical and former site both resolve to site-relative addresses.
+    Queries and fragments are removed, and the root is written '/'. URLs of sibling GitHub Pages
+    sites retain their full address.
 #>
 Set-StrictMode -Version Latest
 
-$script:HeldOrigin = 'https://serzhyale.github.io/'
-$script:HeldSiteBase = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
-$script:HeldUrlRegex = 'https://serzhyale\.github\.io/[A-Za-z0-9_.~%/#?=&:+-]*'
+$script:HeldGitHubOrigin = 'https://serzhyale.github.io'
+$script:HeldSiteBases = @($script:SiteBaseUrl, $script:LegacySiteBaseUrl)
+$script:HeldUrlPattern = '(?:' + [regex]::Escape($script:HeldGitHubOrigin) + '/|' +
+    [regex]::Escape($script:SiteBaseUrl) + '(?=/|[?#]|[^A-Za-z0-9.-]|$))[A-Za-z0-9_.~%/#?=&:+-]*'
 
 function ConvertTo-GlobRegex {
     param([Parameter(Mandatory)][string]$Glob)
@@ -54,15 +55,17 @@ function Resolve-HolderFiles {
 function ConvertTo-HeldAddress {
     param([Parameter(Mandatory)][string]$Url)
     $clean = ($Url -split '[#?]')[0].TrimEnd('.', ',', ';', ')', ']', '>')
-    if ($clean -eq $script:HeldSiteBase -or $clean -eq "$script:HeldSiteBase/") { return @{ Kind = 'site'; Address = '/' } }
-    if ($clean.StartsWith("$script:HeldSiteBase/")) {
-        return @{ Kind = 'site'; Address = $clean.Substring($script:HeldSiteBase.Length + 1) }
+    foreach ($base in $script:HeldSiteBases) {
+        if ($clean -eq $base -or $clean -eq "$base/") { return @{ Kind = 'site'; Address = '/' } }
+        if ($clean.StartsWith("$base/", [StringComparison]::Ordinal)) {
+            return @{ Kind = 'site'; Address = $clean.Substring($base.Length + 1) }
+        }
     }
     return @{ Kind = 'sibling'; Address = $clean }
 }
 
 # Literals the holder files carry, as @{ Site = address -> files; Sibling = url -> files }. A Kotlin
-# `val NAME = "https://serzhyale.github.io/.."` that the same file interpolates as $NAME or ${NAME} is a
+# A URL constant referenced by interpolation in the same file is treated as a
 # prefix, not an address: its uses are expanded and its own definition line is not counted.
 function Get-HeldAddressLiterals {
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Files)
@@ -71,9 +74,9 @@ function Get-HeldAddressLiterals {
     $sibling = @{}
     foreach ($rel in $Files) {
         $text = [IO.File]::ReadAllText((Join-Path $root $rel))
-        if (-not $text.Contains('serzhyale.github.io')) { continue }
+        if (-not ($text.Contains($script:HeldGitHubOrigin) -or $text.Contains($script:SiteBaseUrl))) { continue }
         $consts = @{}
-        foreach ($m in [regex]::Matches($text, '(?m)\bval\s+(\w+)\s*=\s*"(https://serzhyale\.github\.io/[^"]*)"')) {
+        foreach ($m in [regex]::Matches($text, ('(?m)\bval\s+(\w+)\s*=\s*"(' + $script:HeldUrlPattern + ')"'))) {
             $consts[$m.Groups[1].Value] = $m.Groups[2].Value
         }
         $prefixes = @{}
@@ -90,7 +93,7 @@ function Get-HeldAddressLiterals {
                     param($m)
                     if ($consts.ContainsKey($m.Groups[1].Value)) { $consts[$m.Groups[1].Value] } else { $m.Value }
                 })
-            foreach ($m in [regex]::Matches($expanded, $script:HeldUrlRegex)) {
+            foreach ($m in [regex]::Matches($expanded, $script:HeldUrlPattern)) {
                 $held = ConvertTo-HeldAddress -Url $m.Value
                 $target = if ($held.Kind -eq 'site') { $site } else { $sibling }
                 if (-not $target.ContainsKey($held.Address)) {

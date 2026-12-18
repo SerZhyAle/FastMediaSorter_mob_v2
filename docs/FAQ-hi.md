@@ -418,7 +418,7 @@ WorkManager सटीक अलार्म नहीं है। बैटर�
 - 📧 **ईमेल:** [sza@ukr.net](mailto:sza@ukr.net) - किसी भी बात के लिए: सेटअप मदद, बग विवरण, फ़ीचर की इच्छाएँ
 - 🌐 **लेखक का पेज:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **बग रिपोर्ट:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - पुनरुत्पादन योग्य बग के लिए पसंदीदा; Android संस्करण और आप क्या कर रहे थे यह शामिल करें
-- 📖 **पूरा दस्तावेज़ीकरण:** [Documentation Portal](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **पूरा दस्तावेज़ीकरण:** [Documentation Portal](https://fastmediasorter.sza.od.ua/)
 
 > **कोई ऐसी सुविधा चाहिए जो अभी वहाँ नहीं है?** लिखें - ऐप में कई सुविधाएँ इसलिए जोड़ी गईं क्योंकि किसी ने माँगा था. अगर यह उपयोग के मामले के लिए सही बैठती है, तो इसे बनाया जाता है.
 

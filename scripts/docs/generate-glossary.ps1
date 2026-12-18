@@ -34,17 +34,8 @@ if (-not (Test-Path $termbaseFile)) {
     exit 1
 }
 
-# Load SiteBase from .sza-profile.json
-$siteBase = "https://serzhyale.github.io/FastMediaSorter_mob_v2"
-$profilePath = Join-Path $repoRoot '.sza-profile.json'
-if (Test-Path $profilePath) {
-    try {
-        $prof = Get-Content $profilePath -Raw -Encoding utf8 | ConvertFrom-Json
-        if ($prof.site.baseUrl) {
-            $siteBase = ([string]$prof.site.baseUrl).TrimEnd('/')
-        }
-    } catch { }
-}
+. (Join-Path $PSScriptRoot 'lib/site-base.ps1')
+$siteBase = Get-SiteBaseUrl
 
 # Parse termbase JSONL
 $rawLines = Get-Content $termbaseFile -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }

@@ -224,6 +224,6 @@ finally {
 }
 
 Write-Host ""
-Write-Host "android-device.tests: $(if ($script:failed -gt 0) { 'FAIL' } else { 'PASS' }) (passed=$($script:passed) failed=$($script:failed))"
+Write-Host "android-device.tests: $(if ($script:failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:passed + $script:failed) skipped=0)"
 if ($script:failed -gt 0) { exit 1 }
 exit 0

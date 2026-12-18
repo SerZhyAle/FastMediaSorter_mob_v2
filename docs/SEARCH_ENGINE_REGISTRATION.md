@@ -4,7 +4,7 @@
 
 How the project site gets into Google, Bing and Yandex, and how the engines are told about every change. Every service here is free. Ticket: **S1268**.
 
-Site under registration: `https://serzhyale.github.io/FastMediaSorter_mob_v2/`
+Site under registration: `https://fastmediasorter.sza.od.ua/`
 
 ---
 
@@ -53,7 +53,7 @@ The URL-prefix property for `https://serzhyale.github.io/FastMediaSorter_mob_v2/
 
 IndexNow is a free open protocol: one HTTP request tells Bing, Yandex, Seznam and Naver that a URL changed, instead of waiting for a crawl. Google does not take part, which is why section 2 still matters.
 
-- Key file: `16c034b6579b4e3eb8cecedb80f9ac79.txt` in the repository root, served as `https://serzhyale.github.io/FastMediaSorter_mob_v2/16c034b6579b4e3eb8cecedb80f9ac79.txt`.
+- Key file: `16c034b6579b4e3eb8cecedb80f9ac79.txt` in the repository root, served as `https://fastmediasorter.sza.od.ua/16c034b6579b4e3eb8cecedb80f9ac79.txt`.
 - Its content is the key itself and nothing else - no newline, no quotes. The key is public by design.
 - **Live check before any ping:** the key URL must answer 200. While it answers 404 every submission is rejected with HTTP 403, and IndexNow is recorded as "not live".
 

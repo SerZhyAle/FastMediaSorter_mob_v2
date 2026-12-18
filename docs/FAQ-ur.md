@@ -418,7 +418,7 @@ WorkManager درست وقت کا الارم نہیں۔ بیٹری، نیٹ ور�
 - 📧 **ای میل:** [sza@ukr.net](mailto:sza@ukr.net) - کسی بھی چیز کے لیے: سیٹ اپ میں مدد، بگ کی تفصیلات، خصوصیت کی خواہشات
 - 🌐 **مصنف کا صفحہ:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **بگ رپورٹ:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - قابلِ تولید بگز کے لیے ترجیحی؛ Android ورژن اور آپ کیا کر رہے تھے شامل کریں
-- 📖 **مکمل دستاویزات:** [Documentation Portal](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **مکمل دستاویزات:** [Documentation Portal](https://fastmediasorter.sza.od.ua/)
 
 > **کوئی ایسی خصوصیت چاہیے جو ابھی موجود نہیں؟** لکھیں - ایپ میں بہت سی خصوصیات اس لیے شامل ہوئیں کیونکہ کسی نے پوچھا تھا۔ اگر یہ استعمال کے کیس کے لیے مناسب ہو، تو یہ بن جاتی ہے۔
 

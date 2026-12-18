@@ -1,3 +1,11 @@
+<#
+.SYNOPSIS
+    Pester suite for StreamPublisher.Discovery: the whole-index pass, run offline against planted index rows.
+
+.NOTES
+    Exit codes:
+      none of its own - Invoke-Pester reports the result to the caller.
+#>
 $ua = 'FastMediaSorter-test/1.0'
 $PerQuery = 20
 . (Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1')

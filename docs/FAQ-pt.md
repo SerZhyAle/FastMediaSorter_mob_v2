@@ -416,7 +416,7 @@ Não encontrou uma resposta acima, ou algo não está funcionando como descrito?
 - 📧 **E-mail:** [sza@ukr.net](mailto:sza@ukr.net) - para qualquer coisa: ajuda com configuração, descrições de bugs, sugestões de funcionalidades
 - 🌐 **Página do autor:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **Reportar bug:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - preferido para bugs reproduzíveis; inclua a versão do Android e o que você estava fazendo
-- 📖 **Documentação completa:** [Portal de Documentação](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **Documentação completa:** [Portal de Documentação](https://fastmediasorter.sza.od.ua/)
 
 > **Quer uma funcionalidade que ainda não existe?** Escreva - muitas funcionalidades do app foram adicionadas porque alguém pediu. Se fizer sentido para o caso de uso, ela é construída.
 

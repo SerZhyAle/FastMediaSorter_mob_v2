@@ -125,6 +125,7 @@ if ($unclassified.Count -or $staleExclusions.Count) {
                 Write-Host "assert-settings-catalog-complete: ADVISORY - $($staleExclusions.Count) stale exclusion(s) (not attributed to this change):" -ForegroundColor Yellow
                 $staleExclusions | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
             }
+            Write-Host 'assert-settings-catalog-complete: PASS WITH ADVISORIES (findings belong to layouts outside the changed set)'
             exit 3
         }
     }

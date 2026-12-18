@@ -81,7 +81,8 @@ if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) 
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotRun "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
-$siteUrl = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
+. (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
+$siteUrl = (Get-SiteBaseUrl -RepoRoot $Root) + '/'
 # Hand-maintained pages and the lang-row label each carries in its own language.
 $handPages = [ordered]@{ en = 'Languages'; ru = 'Языки'; uk = 'Мови' }
 $utf8 = [System.Text.UTF8Encoding]::new($false)

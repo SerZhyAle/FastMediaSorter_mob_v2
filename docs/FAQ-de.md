@@ -412,7 +412,7 @@ Keine Antwort oben gefunden, oder funktioniert etwas nicht wie beschrieben? **Bi
 - 📧 **E-Mail:** [sza@ukr.net](mailto:sza@ukr.net) - für alles: Einrichtungshilfe, Fehlerbeschreibungen, Funktionswünsche
 - 🌐 **Seite des Autors:** [sza.od.ua](https://sza.od.ua)
 - 🐛 **Fehlerbericht:** [GitHub Issues](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues) - bevorzugt für reproduzierbare Fehler; gib die Android-Version an und was du getan hast
-- 📖 **Vollständige Dokumentation:** [Dokumentationsportal](https://serzhyale.github.io/FastMediaSorter_mob_v2/)
+- 📖 **Vollständige Dokumentation:** [Dokumentationsportal](https://fastmediasorter.sza.od.ua/)
 
 > **Vermisst du eine Funktion?** Schreib uns - viele Funktionen der App wurden hinzugefügt, weil jemand danach gefragt hat. Wenn es für den Anwendungsfall sinnvoll ist, wird es gebaut.
 

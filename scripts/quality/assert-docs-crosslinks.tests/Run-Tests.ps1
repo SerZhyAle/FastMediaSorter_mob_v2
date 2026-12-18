@@ -42,7 +42,7 @@ function Write-TreeFile([string]$root, [string]$rel, [string]$text) {
 
 function New-Tree([hashtable]$pages, [string[]]$baseline) {
     $root = Join-Path $repoRoot ("temp/scratch/crosslinks-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    Write-TreeFile $root '_config.yml' "baseurl: `"/FastMediaSorter_mob_v2`"`nexclude:`n  - PLAN/`n"
+    Write-TreeFile $root '_config.yml' "url: https://fastmediasorter.sza.od.ua`nbaseurl: `"`"`nexclude:`n  - PLAN/`n"
     Write-TreeFile $root 'docs/docs-pages-manifest.jsonl' '{"page_id":"planned.page","canonical_path":"documentation/planned.html","ticket":"S0001","title":"Planned"}'
     Write-TreeFile $root 'docs/PRIVACY_POLICY.md' "---`npermalink: /docs/PRIVACY_POLICY.html`n---`n# Privacy`n"
     Write-TreeFile $root 'docs/PRIVACY_POLICY_RU.md' "---`npermalink: /docs/PRIVACY_POLICY.ru.html`n---`n# Privacy`n"
@@ -94,8 +94,16 @@ $moved['documentation/sec/other.html'] = New-Page '/documentation/elsewhere/othe
 Test-Case 'a relative link resolves from the permalink, not the file directory' $moved @() 0 'PASS'
 
 $absolute = $clean.Clone()
-$absolute['documentation/sec/other.html'] = New-Page '/documentation/sec/other.html' '<a href="/FastMediaSorter_mob_v2/docs/missing.html">m</a>'
+$absolute['documentation/sec/other.html'] = New-Page '/documentation/sec/other.html' '<a href="/docs/missing.html">m</a>'
 Test-Case 'a root-relative site link is checked' $absolute @() 1 'docs/missing.html'
+
+$customDomain = $clean.Clone()
+$customDomain['index.html'] = New-Page $null '<a href="https://fastmediasorter.sza.od.ua/docs/missing.html">m</a>'
+Test-Case 'an absolute custom-domain link is checked' $customDomain @() 1 'docs/missing.html'
+
+$siblingDomain = $clean.Clone()
+$siblingDomain['index.html'] = New-Page $null '<a href="https://fastmediasorter.sza.od.ua.example/docs/missing.html">m</a>'
+Test-Case 'a hostname with the same prefix is external' $siblingDomain @() 0 'PASS'
 
 $excluded = $clean.Clone()
 $excluded['documentation/sec/other.html'] = New-Page '/documentation/sec/other.html' '<a href="../../PLAN/excluded.html">x</a>'

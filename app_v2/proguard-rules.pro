@@ -832,3 +832,19 @@
 -keepclassmembernames enum com.sza.fastmediasorter.ui.player.VideoPosterExtractor$Source {
     <fields>;
 }
+# FMSAND-5714: auto-sort rules, clip kinds and the hike source are persisted by member name.
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.autosort.AutoSortAction {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.autosort.AutoSortNameMatchMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.autosort.AutoSortSubfolderMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.ClipMediaKind {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.TouristHikeSource {
+    <fields>;
+}

@@ -81,8 +81,9 @@ function Get-SitemapAddresses {
     $set = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($m in [regex]::Matches([IO.File]::ReadAllText($path), '<loc>\s*([^<\s]+)\s*</loc>')) {
         $loc = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
-        if (-not $loc.StartsWith($script:SiteBaseUrl, [StringComparison]::Ordinal)) { continue }
-        $address = $loc.Substring($script:SiteBaseUrl.Length).TrimStart('/')
+        $prefix = "$script:SiteBaseUrl/"
+        if (-not $loc.StartsWith($prefix, [StringComparison]::Ordinal)) { continue }
+        $address = $loc.Substring($prefix.Length)
         if ($address -eq '' -or $address.EndsWith('/')) { $address += 'index.html' }
         [void]$set.Add([Uri]::UnescapeDataString($address))
     }

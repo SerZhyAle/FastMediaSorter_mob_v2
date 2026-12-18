@@ -235,7 +235,7 @@ $settings = Invoke-ReadinessStep -Name 'settings' -Script 'scripts/quality/reind
 if ([int]$settings.exitCode -eq 1) { $unverified = $true }
 else {
     Register-Outcome $settings @(0, 2) 'nightly-readiness-settings-index' 'the settings index has an inconsistency regeneration cannot fix' `
-        'see /spec-prerelease step 0.7 exit 3: append the layout, annotate the key or sync the HOW_TO path'
+        'see /spec-prerelease step 0.7 exit code 3: append the layout, annotate the key or sync the HOW_TO path'
 }
 
 $content = Invoke-ReadinessStep -Name 'content' -Script 'scripts/quality/assert-prerelease-content-gates.ps1'
@@ -247,7 +247,7 @@ if ([int]$content.exitCode -eq 1) {
     if ($pending.Count -gt 0 -and -not $SkipTranslate) {
         $files = ($pending | ForEach-Object { "temp/S1627/$_/new_lexemes_en.txt (module $_)" }) -join '; '
         $prompt = "Nightly readiness pass, unattended. Translate the new lexemes and import them, exactly as " +
-            "/spec-prerelease step 0.8 describes for exit 1: $files. For each file, translate every line into " +
+            "/spec-prerelease step 0.8 describes for exit code 1: $files. For each file, translate every line into " +
             "each machine-translated interface locale, writing all_texts_<tag>.txt in the format the header of " +
             "scripts/utils/locale-bulk-import.ps1 describes (same line count and order, placeholders unchanged), " +
             "then run pwsh -NoProfile -File scripts/utils/locale-bulk-import.ps1 -TextPath <file> (add -Module wear " +
