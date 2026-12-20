@@ -51,7 +51,7 @@ steps:
       shot_id: general.backup-settings-search
       device_profile: phone
       screen_state: settings-search-overlay-backup-query
-      alt: The Settings search overlay with the word backup typed in and the matching backup row highlighted inside its unfolded group
+      alt: The Settings search overlay with the word backup typed in and the matching backup rows listed with their General section label
       caption: "Searching for backup jumps straight to the card."
       title: "Screenshot: Searching Settings for backup"
       desc: Settings with the search overlay open, the query backup typed, and the backup card unfolded with the matching row highlighted.
@@ -142,6 +142,6 @@ next_recipes:
     description: Moving around the app without touching the screen.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.20 04:25</sub>
 
 Your settings, Favorites and resources can all go into a backup and come back again. This page is about the backup itself: where its buttons are, what it carries, what it leaves behind on purpose, and how an old backup restores.

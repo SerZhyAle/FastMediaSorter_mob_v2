@@ -98,12 +98,12 @@ steps:
     text: |
       *Standard, noLegal, Photos, Legacy and VR.*
 
-      Sending a file straight from a [network folder](term:network-folder) or [cloud storage](term:cloud-storage) works the same as sending a local one - the app just needs a local copy first. You see "Downloading file.." with a progress bar for a network folder, or a spinner for a server that does not report progress, and the receiver opens as soon as the copy is ready. Pressing back cancels the download; a failure shows "Could not prepare the file for sharing." and nothing is sent.
+      Sending a file straight from a [network folder](term:network-folder) or [cloud storage](term:cloud-storage) works the same as sending a local one - the app just needs a local copy first. You see a short "Downloading file for sharing.." message and a "Copying.." window with a progress bar (or a spinner for a server that does not report progress) and a Cancel button, and the receiver opens as soon as the copy is ready. Cancelling stops the download; a failure shows "Could not prepare the file for sharing." and nothing is sent.
     image_bookmark:
       shot_id: tools.send-to-network-download
       device_profile: phone
       screen_state: send-to-network-file-downloading
-      alt: The Downloading file.. window with a progress bar, shown while a file from a network folder is copied to the phone before it is sent
+      alt: The Copying.. progress window with a progress bar and Cancel button, shown while a file from a network folder is copied to the phone before it is sent
       caption: "A network file is copied to the phone first."
       title: "Screenshot: Preparing a network file"
       desc: Browse on an SMB resource, a video sent through Send to.., download about 40 percent done.
@@ -172,6 +172,6 @@ next_recipes:
     description: What a bigger copy, move or download looks like while it runs.
 ---
 
-<sub class="doc-stamp">26.12.16 15:21</sub>
+<sub class="doc-stamp">26.12.20 04:25</sub>
 
 One Send to.. menu reaches every receiver the app knows - messengers, Google Keep, Lens, Print, your paired watch and your own [resources](term:resource) - with a switch for each one, honest progress for network and cloud files, a shortcut to download by link, and a QR code to hand an SFTP server to another phone.
