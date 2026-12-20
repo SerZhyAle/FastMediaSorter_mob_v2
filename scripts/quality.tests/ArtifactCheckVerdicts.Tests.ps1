@@ -67,12 +67,13 @@ function Invoke-Check([string]$Script, [string[]]$Arguments = @()) {
     return [pscustomobject]@{ Exit = [int]$LASTEXITCODE; Lines = $lines }
 }
 
-New-Item -ItemType Directory -Path (Join-Path $sandbox 'scripts/quality') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $sandbox 'scripts/quality'), (Join-Path $sandbox 'scripts/utils') -Force | Out-Null
 $savedSecretsRoot = [Environment]::GetEnvironmentVariable('SZA_SECRETS_ROOT')
 try {
     foreach ($name in 'assert-16kb-alignment.ps1', 'assert-meta-packaging-limits.ps1', 'assert-wear-64bit-abi.ps1', 'store-prepublish-thresholds.psd1') {
         Copy-Item -LiteralPath (Join-Path $repoRoot "scripts/quality/$name") -Destination (Join-Path $sandbox 'scripts/quality') -Force
     }
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Force
     $align = Join-Path $sandbox 'scripts/quality/assert-16kb-alignment.ps1'
     $meta = Join-Path $sandbox 'scripts/quality/assert-meta-packaging-limits.ps1'
     $wear = Join-Path $sandbox 'scripts/quality/assert-wear-64bit-abi.ps1'

@@ -434,4 +434,12 @@
     <string name="streams_device_broadcast_mode_video_only">Nur Video</string>
     <string name="streams_device_broadcast_mode_video_audio">Video + Audio</string>
     <string name="exchange_failure_reverify_sign_in">Bestätigen und erneut anmelden</string>
+    <string name="exchange_failure_unavailable_schedule">Das andere Gerät ist gerade nicht erreichbar. Ein Zeitplan kann dort nur abgefragt werden, während es online ist.</string>
+    <string name="exchange_failure_not_permitted_schedule">Das andere Gerät nimmt keine Zeitpläne von anderen Geräten an. Aktiviere dies in seinen Einstellungen.</string>
+    <string name="exchange_failure_unsupported_schedule">Das andere Gerät kann das nicht: Es nimmt keine Zeitpläne von anderen Geräten an oder führt diese Art von Zeitplan nicht aus.</string>
+    <string name="exchange_failure_declined_schedule">Das andere Gerät hat diese Anfrage nicht angenommen.</string>
+    <string name="exchange_failure_invalid_payload_schedule">Das andere Gerät konnte diesen Zeitplan nicht verwenden: Ein Teil davon fehlt, liegt außerhalb des gültigen Bereichs oder wird nicht verstanden.</string>
+    <string name="exchange_failure_not_found_schedule">Das andere Gerät hat diesen Zeitplan oder diesen Ordner nicht.</string>
+    <string name="exchange_failure_pin_required_schedule">Ein Ordner dieses Zeitplans ist mit einer PIN gesperrt, die das andere Gerät nicht gespeichert hat. Öffne den Ordner einmal auf jenem Gerät und gib dort die PIN ein.</string>
+    <string name="exchange_failure_timeout_schedule">Das andere Gerät hat nicht rechtzeitig geantwortet. Falls es auf eine Bestätigung wartet, bestätige sie auf jenem Gerät.</string>
 </resources>

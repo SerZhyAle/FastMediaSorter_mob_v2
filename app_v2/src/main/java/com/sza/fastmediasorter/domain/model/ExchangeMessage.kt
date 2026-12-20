@@ -44,6 +44,7 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     CERTIFICATE_NOT_NAMED("certificate-not-named", Kind.LOCAL, ExchangeCheckStep.INVITATION),
     EMPTY_CREDENTIAL("empty-credential", Kind.LOCAL, null),
     SERVER_OFFLINE("server-offline", Kind.STATE, ExchangeCheckStep.PC_ASLEEP),
+    SESSION_REPLACED("session-replaced", Kind.STATE, null),
     RESOURCE_LOCKED("resource-locked", Kind.STATE, null),
     CLIPBOARD_EMPTY("clipboard-empty", Kind.RESULT, null),
 

@@ -30,7 +30,8 @@ class XrEnvironmentDetectorImpl @Inject constructor(
             ) -> XrEnvironment.ANDROID_XR
             hasAnyFeature(
                 pm,
-                PackageManager.FEATURE_VR_MODE_HIGH_PERFORMANCE,
+                // Standalone VR headtracking only: Daydream-ready phones also declare
+                // android.hardware.vr.high_performance and must not be classified as headsets.
                 FEATURE_QUEST_HEADTRACKING,
                 FEATURE_OCULUS_STANDALONE_VR,
                 FEATURE_OCULUS_SOFTWARE_SPATIAL,

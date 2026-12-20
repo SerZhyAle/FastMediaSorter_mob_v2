@@ -167,7 +167,8 @@ class RemoteCommandGrantTableTest {
         )
 
         assertTrue(plan.undoable)
-        assertEquals(listOf(RemoteRiskClass.READS_USER_DATA, RemoteRiskClass.LEAVES_MACHINE), plan.raisedNonSafeClasses)
+        // share add is confirm: device, capped at ask: it never runs unasked, so it is not named (WINDOW T3).
+        assertEquals(listOf(RemoteRiskClass.READS_USER_DATA), plan.raisedNonSafeClasses)
         val d1Update = plan.updates.first { it.key == d1Key }
         assertEquals(RemoteAccessLevel.ASK, d1Update.changes["share add"])
         assertEquals(RemoteAccessLevel.ALWAYS, d1Update.changes["device screenshot"])

@@ -109,15 +109,18 @@ class GeneralSettingsLauncherHelper(
     /**
      * S2381 / S3024: Re-reads the home role holding state and primary window selection.
      * Call from onResume and the role-request result callback.
-     * When a role request is not pending, if the role is not held by this app, resets the component state
-     * via [LauncherRoleManager.disableMode] and updates the selection so the user can re-attempt.
+     * When a direct role request is supported and no request is pending, if the role is not held
+     * by this app, resets the component state via [LauncherRoleManager.disableModeForBackgroundRefresh]
+     * and updates the selection so the user can re-attempt. Below API 29 (or when no role dialog is
+     * available) the HOME component stays enabled so the system chooser can appear on next Home press.
      */
     fun refreshState() {
         if (!launcherModeContract.isAvailableInBuild) return
         coroutineScope.launch {
             val choice = withContext(ioDispatcher) {
                 val state = launcherRoleManager.readState()
-                if (!state.roleRequestPending && !state.homeRoleHeld && state.modeEnabled) {
+                val canAutoDisable = state.supportsDirectRoleRequest && state.modeEnabled
+                if (canAutoDisable && !state.roleRequestPending && !state.homeRoleHeld) {
                     launcherRoleManager.disableModeForBackgroundRefresh()
                 }
                 launcherPrimaryWindowManager.getCurrentChoice()

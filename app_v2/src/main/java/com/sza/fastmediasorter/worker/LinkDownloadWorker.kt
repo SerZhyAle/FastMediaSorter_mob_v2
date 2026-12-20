@@ -440,11 +440,11 @@ class LinkDownloadWorker @AssistedInject constructor(
                     .addAction(buildOpenUrlAction(originalUrl))
             }
             is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly ->
-                applySocialPreviewOnly(builder, result, isDismissedHost, hasMultipleAccounts)
+                applySocialPreviewOnly(builder, result, isDismissedHost)
             is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired ->
                 applyAuthRequired(builder, result, isDismissedHost, hasMultipleAccounts)
             LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound ->
-                applyNoMediaFound(builder, originalUrl, isDismissedHost, hasMultipleAccounts)
+                applyNoMediaFound(builder, originalUrl, isDismissedHost)
             is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused -> {
                 builder
                     .setContentTitle(context.getString(R.string.link_download_notif_title_done))
@@ -494,8 +494,8 @@ class LinkDownloadWorker @AssistedInject constructor(
 
     /**
      * S0211: worker cannot show dialogs. Three branches:
-     * - extractor already ran with a valid stored session (hadExistingSession) - honest notice,
-     *   no Sign-In CTA. Mirrors `LinkAutoDownloadResultPresenter.presentSocialPreviewOnly`.
+     * - extractor already ran with a valid stored session (hadExistingSession) and host is not
+     *   dismissed - offer account picker so the user can retry or add another account (FMSAND-5730).
      * - "don't ask" recorded for this host - quiet failure notification.
      * - no session yet - heads-up sign-in notification with re-auth CTA.
      */
@@ -503,10 +503,9 @@ class LinkDownloadWorker @AssistedInject constructor(
         builder: NotificationCompat.Builder,
         result: LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly,
         isDismissedHost: Boolean,
-        hasMultipleAccounts: Boolean,
     ) {
         when {
-            result.hadExistingSession && hasMultipleAccounts && !isDismissedHost -> {
+            result.hadExistingSession && !isDismissedHost -> {
                 builder
                     .setContentTitle(context.getString(R.string.link_download_notif_title_done))
                     .setContentText(context.getString(R.string.link_download_notif_text_try_another_account))
@@ -561,10 +560,9 @@ class LinkDownloadWorker @AssistedInject constructor(
         builder: NotificationCompat.Builder,
         originalUrl: String,
         isDismissedHost: Boolean,
-        hasMultipleAccounts: Boolean,
     ) {
         builder.setContentTitle(context.getString(R.string.link_download_notif_title_done))
-        if (hasMultipleAccounts && !isDismissedHost && originalUrl.isNotBlank()) {
+        if (!isDismissedHost && originalUrl.isNotBlank()) {
             builder
                 .setContentText(context.getString(R.string.link_download_notif_text_try_another_account))
                 .addAction(buildChooseAccountAction(originalUrl))

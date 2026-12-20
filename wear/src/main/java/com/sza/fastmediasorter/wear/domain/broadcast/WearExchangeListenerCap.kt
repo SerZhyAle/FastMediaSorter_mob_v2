@@ -15,4 +15,8 @@ object WearExchangeListenerCap {
 
     fun maxListeners(humanLanListeners: Int): Int =
         (WATCH_LISTENER_CAP - humanLanListeners.coerceAtLeast(0)).coerceAtLeast(MIN_RELAY_LISTENERS)
+
+    // Item IF (DEVICE-EXCHANGE 1.38): signal when LAN listeners fill the cap while keeping maxListeners >= 1.
+    fun isListenersFull(humanLanListeners: Int): Boolean =
+        humanLanListeners.coerceAtLeast(0) >= WATCH_LISTENER_CAP
 }

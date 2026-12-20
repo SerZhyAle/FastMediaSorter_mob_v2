@@ -226,6 +226,26 @@ class GeneralSettingsLauncherHelperTest {
     }
 
     @Test
+    fun `refreshState keeps mode enabled when direct role request is not supported`() = runTest(
+        dispatcherRule.testDispatcher
+    ) {
+        every { launcherRoleManager.readState() } returns LauncherRoleManager.LauncherModeState(
+            roleRequestPending = false,
+            homeRoleHeld = false,
+            modeEnabled = true,
+            supportsDirectRoleRequest = false,
+        )
+        every { launcherPrimaryWindowManager.getCurrentChoice() } returns LauncherPrimaryWindow.HOME_SCREEN
+
+        helper.refreshState()
+        advanceUntilIdle()
+
+        verify(exactly = 0) { launcherRoleManager.disableModeForBackgroundRefresh() }
+        verify { rowLauncherPrimaryWindow.setSelection(LauncherPrimaryWindow.HOME_SCREEN.ordinal) }
+        verify { rowLauncherSettings.isEnabled = true }
+    }
+
+    @Test
     fun `refreshState selects Main screen when role is not held and mode was disabled`() = runTest(
         dispatcherRule.testDispatcher
     ) {

@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.16 10:58</sub>
+<sub class="doc-stamp">26.12.20 01:20</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -1489,7 +1489,7 @@ The programs menu also keeps fixed entries at the top (**Streams**, **VR Cinema*
 - **Record watch audio** - record audio from the paired watch (follows the Wear Companion switch).
 - **Send the clipboard to the server** - send your current clipboard to your connected exchange server.
 - **Get the clipboard from the server** - pull the latest clipboard item from your connected exchange server.
-- **Storage filler** - fills the free space of a chosen folder on built-in storage or a memory card with temporary files, keeps the part reserved for the system free (1 GB by default; a slider above **Start filling** lowers it down to 10 MB for the next run only, and the start confirmation names it), and deletes the files when it stops; **Delete remaining files** clears what a stop or a removed card left behind. Its row in the additional-programs card of the Operations settings switches the program on or off; while files of an interrupted run remain, it stays in the list.
+- **Storage filler** - fills the free space of a chosen folder on built-in storage or a memory card with temporary files, keeps the part reserved for the system free (1 GB by default; a slider above **Start filling** lowers it down to 10 MB for the next run only, and the start confirmation names it), and deletes the files when it stops; **Delete remaining files** clears what a stop or a removed card left behind. Its row in the additional-programs card of the Operations settings switches the program on or off; while files of an interrupted run remain, it stays in the list. A separate app of the same family, [Filler for Android](https://play.google.com/store/apps/details?id=com.sza.filler) ([landing page](https://serzhyale.github.io/Filler_Android/)), fills free storage without the launcher and the file manager.
 - **Front flashlight** - turns the screen itself into a lamp: it opens white at full window brightness, a vertical swipe changes the brightness, a small top-left button picks and remembers another colour, and a single tap closes it. Only the window brightness is touched, so your device setting is unchanged afterwards.
 - **Camera flashlight** - switches the rear camera LED torch on and off.
 - **Water flashlight** - the same light for wet hands. It lights the camera flash and the screen together, then locks the screen: the time and a short reminder are all you see, and touching the glass does nothing at all - a volume button closes it. The system bars go too, so a wet hand does not meet a navigation button; a deliberate swipe can still bring them back. Made for rain and for the shower - the two places where the glass reacts to water rather than to you. Leaving through a system gesture turns the light off as well, so it never stays burning in a pocket. On the watch there is no flash, so the display alone is the light. It does not replace the water-lock mode built into a watch or a phone; no app can switch that one on.

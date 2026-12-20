@@ -446,4 +446,12 @@
     <string name="streams_device_broadcast_mode_video_only">仅视频</string>
     <string name="streams_device_broadcast_mode_video_audio">视频 + 音频</string>
     <string name="exchange_failure_reverify_sign_in">确认并重新登录</string>
+    <string name="exchange_failure_unavailable_schedule">对方设备当前不可用。只有当它在线时，才能向它请求计划。</string>
+    <string name="exchange_failure_not_permitted_schedule">对方设备不接受来自其他设备的计划。请在该设备的设置中开启此功能。</string>
+    <string name="exchange_failure_unsupported_schedule">对方设备无法执行此操作：它不接受来自其他设备的计划，或不能运行此类计划。</string>
+    <string name="exchange_failure_declined_schedule">对方设备未接受此请求。</string>
+    <string name="exchange_failure_invalid_payload_schedule">对方设备无法使用此计划：其中有部分内容缺失、超出范围或无法识别。</string>
+    <string name="exchange_failure_not_found_schedule">对方设备上没有此计划或此文件夹。</string>
+    <string name="exchange_failure_pin_required_schedule">此计划中有一个文件夹已用 PIN 码锁定，而对方设备没有保存该 PIN 码。请在那台设备上打开一次该文件夹并输入 PIN 码。</string>
+    <string name="exchange_failure_timeout_schedule">对方设备未及时响应。如果它正在等待确认，请在那台设备上确认。</string>
 </resources>

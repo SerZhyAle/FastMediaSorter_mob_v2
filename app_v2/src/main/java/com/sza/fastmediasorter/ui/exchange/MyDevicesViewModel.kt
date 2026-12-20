@@ -821,6 +821,10 @@ private fun seedOrRefreshStatus(
             val failed = ExchangeServerStatus.Failed(ExchangeMessage.ofWire(health.reason))
             statuses.update { it + (entry.identity to failed) }
         }
+        ExchangeStreamHealth.SessionReplaced -> {
+            val failed = ExchangeServerStatus.Failed(ExchangeMessage.SESSION_REPLACED)
+            statuses.update { it + (entry.identity to failed) }
+        }
         ExchangeStreamHealth.Connected, null -> refresh(entry)
     }
 }
@@ -856,6 +860,12 @@ private suspend fun applyLiveSnapshotToStatuses(
                 refreshJobs.remove(identity)?.cancel()
                 offlineFailures.remove(identity)
                 val failed = ExchangeServerStatus.Failed(ExchangeMessage.ofWire(health.reason))
+                statuses.update { it + (identity to failed) }
+            }
+            ExchangeStreamHealth.SessionReplaced -> {
+                refreshJobs.remove(identity)?.cancel()
+                offlineFailures.remove(identity)
+                val failed = ExchangeServerStatus.Failed(ExchangeMessage.SESSION_REPLACED)
                 statuses.update { it + (identity to failed) }
             }
             ExchangeStreamHealth.Connected -> {

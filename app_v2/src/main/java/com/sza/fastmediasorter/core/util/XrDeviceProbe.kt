@@ -1,7 +1,7 @@
 package com.sza.fastmediasorter.core.util
 
 import android.content.Context
-import android.content.pm.PackageManager
+import timber.log.Timber
 
 /**
  * Runtime detector for "this device is an XR / VR headset" (Meta Quest family, Android XR
@@ -12,7 +12,7 @@ import android.content.pm.PackageManager
  *   same guard. The flavor-only XR detector at
  *   `src/vr/java/com/sza/fastmediasorter/core/xr/XrEnvironmentDetectorImpl.kt` is not
  *   available in `standard`/`lite`/`photos`/`legacy`, so a small mirror is required in `main`.
- * - This probe only reads [PackageManager.hasSystemFeature]; it does NOT touch any Oculus /
+ * - This probe only reads [android.content.pm.PackageManager.hasSystemFeature]; it does NOT touch any Oculus /
  *   Meta SDK class. There is no `BuildConfig` flavor guard and no compile-time dependency on
  *   any flavor-specific code. Strict Rule 14 (no `BuildConfig.IS_*` / `SUPPORT_*` gates in
  *   `src/main/`) is satisfied - system-feature checks are pure runtime.
@@ -25,20 +25,22 @@ object XrDeviceProbe {
 
     /**
      * Returns true when the current device exposes any known XR / VR system feature.
-     * Cheap call (one [PackageManager.hasSystemFeature] hop per probed feature), but the
+     * Cheap call (one [android.content.pm.PackageManager.hasSystemFeature] hop per probed feature), but the
      * caller should still cache the answer if it is queried more than a few times per second.
      */
     fun isXrDevice(context: Context): Boolean {
         val pm = context.packageManager
-        return XR_SYSTEM_FEATURES.any(pm::hasSystemFeature)
+        val isXr = XR_SYSTEM_FEATURES.any(pm::hasSystemFeature)
+        Timber.d("FMSAND-5725: isXrDevice=$isXr")
+        return isXr
     }
 
     private val XR_SYSTEM_FEATURES = arrayOf(
         // Android XR (spatial OS, Samsung / Google reference devices).
         "android.software.xr.api.openxr",
         "android.software.xr.api.spatial",
-        // Generic Android VR mode.
-        PackageManager.FEATURE_VR_MODE_HIGH_PERFORMANCE,
+        // Standalone VR headtracking only: Daydream-ready phones also declare
+        // android.hardware.vr.high_performance and must not be classified as headsets.
         "android.hardware.vr.headtracking",
         // Meta Quest (Horizon OS) - features exposed to ordinary Android apps on retail Quest 3.
         "oculus.hardware.standalone_vr",

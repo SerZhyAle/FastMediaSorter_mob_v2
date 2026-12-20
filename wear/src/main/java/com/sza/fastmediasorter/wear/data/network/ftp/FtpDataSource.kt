@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.data.network.ftp
 
 import android.net.Network
 import android.net.Uri
+import androidx.annotation.WorkerThread
 import com.sza.fastmediasorter.wear.data.network.RemoteFileStream
 import com.sza.fastmediasorter.wear.data.network.WearEndpointResolver
 import com.sza.fastmediasorter.wear.domain.files.WearFileNameConflictResolver
@@ -123,10 +124,12 @@ class FtpDataSource @Inject constructor(
             }
         }
 
+    @WorkerThread
     private fun retrieve(client: FTPClient, path: String): InputStream =
         client.retrieveFileStream(path)
             ?: error("FTP retrieveFileStream returned null for path=$path (code=${client.replyCode})")
 
+    @WorkerThread
     private suspend fun <T : InputStream> openForReading(
         source: NetworkSource,
         path: String,

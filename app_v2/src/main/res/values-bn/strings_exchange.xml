@@ -446,4 +446,12 @@
     <string name="streams_device_broadcast_mode_video_only">শুধু ভিডিও</string>
     <string name="streams_device_broadcast_mode_video_audio">ভিডিও + অডিও</string>
     <string name="exchange_failure_reverify_sign_in">নিশ্চিত করে আবার সাইন ইন করুন</string>
+    <string name="exchange_failure_unavailable_schedule">অন্য ডিভাইসটি এখন পাওয়া যাচ্ছে না। সেটি অনলাইনে থাকলেই কেবল তার কাছে শিডিউল চাওয়া যায়।</string>
+    <string name="exchange_failure_not_permitted_schedule">অন্য ডিভাইসটি অন্য ডিভাইস থেকে শিডিউল নেয় না। তার সেটিংসে এটি চালু করুন।</string>
+    <string name="exchange_failure_unsupported_schedule">অন্য ডিভাইসটি এটি করতে পারে না: এটি অন্য ডিভাইস থেকে কোনো শিডিউল নেয় না, অথবা এই ধরনের শিডিউল চালায় না।</string>
+    <string name="exchange_failure_declined_schedule">অন্য ডিভাইসটি এই অনুরোধ গ্রহণ করেনি।</string>
+    <string name="exchange_failure_invalid_payload_schedule">অন্য ডিভাইসটি এই শিডিউল ব্যবহার করতে পারেনি: এর কোনো অংশ নেই, সীমার বাইরে অথবা বোঝা যায়নি।</string>
+    <string name="exchange_failure_not_found_schedule">অন্য ডিভাইসে এই শিডিউল বা এই ফোল্ডার নেই।</string>
+    <string name="exchange_failure_pin_required_schedule">এই শিডিউলের একটি ফোল্ডার এমন PIN দিয়ে লক করা যা অন্য ডিভাইসটি সংরক্ষণ করে না। সেই ডিভাইসে ফোল্ডারটি একবার খুলে সেখানে PIN লিখুন।</string>
+    <string name="exchange_failure_timeout_schedule">অন্য ডিভাইসটি সময়মতো সাড়া দেয়নি। এটি নিশ্চিতকরণের অপেক্ষায় থাকলে সেই ডিভাইসে নিশ্চিত করুন।</string>
 </resources>

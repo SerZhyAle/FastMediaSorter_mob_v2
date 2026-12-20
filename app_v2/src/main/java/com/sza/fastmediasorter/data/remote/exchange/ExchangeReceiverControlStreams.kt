@@ -212,7 +212,7 @@ class ExchangeReceiverControlStreams internal constructor(
     }
 
     private suspend fun loop(entry: DeviceExchangeAccountEntry) {
-        var backoffMs = INITIAL_BACKOFF_MS
+        val backoff = ExchangeReconnectBackoff()
         var outcome = Outcome.RETRY
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
             lentIds.first { entry.identity !in it }
@@ -226,32 +226,45 @@ class ExchangeReceiverControlStreams internal constructor(
                 }
                 Timber.i("ExchangeReceiverControlStreams: offline, pausing reconnect until network returns")
                 internetAvailable.first { it }
-                backoffMs = INITIAL_BACKOFF_MS
+                backoff.reset()
                 Timber.i("ExchangeReceiverControlStreams: network restored, resuming control stream")
             } else {
                 val wakeBefore = wakeToken()
                 outcome = attempt(entry)
                 // A lent entry is not a failure: the wait above resumes the moment the lender gives the stream back.
                 if (outcome != Outcome.TERMINAL && outcome != Outcome.LENT && internetAvailable.value) {
-                    backoffMs = pauseBeforeRetry(outcome, backoffMs, wakeBefore)
+                    pauseBeforeRetry(outcome, backoff, wakeBefore)
                 }
             }
         }
     }
 
-    private suspend fun pauseBeforeRetry(outcome: Outcome, currentBackoffMs: Long, wakeBefore: Long): Long = when {
-        outcome == Outcome.WELCOMED -> {
-            val woken = awaitBackoffOrWake(INITIAL_BACKOFF_MS, wakeToken())
-            if (woken) INITIAL_BACKOFF_MS else (INITIAL_BACKOFF_MS * 2).coerceAtMost(MAX_BACKOFF_MS)
-        }
-        outcome == Outcome.RETRY && wakeToken() != wakeBefore -> {
-            Timber.i("ExchangeReceiverControlStreams: control stream woken during failed attempt, retrying now")
-            INITIAL_BACKOFF_MS
-        }
-        else -> {
-            val sinceToken = if (outcome == Outcome.SHORT_WELCOMED) wakeToken() else wakeBefore
-            val woken = awaitBackoffOrWake(currentBackoffMs, sinceToken)
-            if (woken) INITIAL_BACKOFF_MS else (currentBackoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+    private suspend fun pauseBeforeRetry(
+        outcome: Outcome,
+        backoff: ExchangeReconnectBackoff,
+        wakeBefore: Long,
+    ) {
+        when {
+            outcome == Outcome.SESSION_REPLACED -> {
+                val delayMs = backoff.onSessionReplaced()
+                val woken = awaitBackoffOrWake(delayMs, wakeToken())
+                if (woken) backoff.reset()
+            }
+            outcome == Outcome.WELCOMED -> {
+                val delayMs = backoff.onDisconnect(ExchangeKeepalivePacer.STABLE_SESSION_MS, null)
+                val woken = awaitBackoffOrWake(delayMs, wakeToken())
+                if (woken) backoff.reset()
+            }
+            outcome == Outcome.RETRY && wakeToken() != wakeBefore -> {
+                Timber.i("ExchangeReceiverControlStreams: control stream woken during failed attempt, retrying now")
+                backoff.reset()
+            }
+            else -> {
+                val delayMs = backoff.onDisconnect(0L, null)
+                val sinceToken = if (outcome == Outcome.SHORT_WELCOMED) wakeToken() else wakeBefore
+                val woken = awaitBackoffOrWake(delayMs, sinceToken)
+                if (woken) backoff.reset()
+            }
         }
     }
 
@@ -377,7 +390,11 @@ class ExchangeReceiverControlStreams internal constructor(
                         )
                 }
             }
-            if (outcome == Outcome.WELCOMED && !pacer.isStableSession()) Outcome.SHORT_WELCOMED else outcome
+            if (outcome == Outcome.WELCOMED && !pacer.isStableSession(session.welcome.keepaliveSeconds)) {
+                Outcome.SHORT_WELCOMED
+            } else {
+                outcome
+            }
         }
 
     // Blocking reads; closing the session from release(), lend() or the keepalive is what ends this loop.
@@ -392,6 +409,12 @@ class ExchangeReceiverControlStreams internal constructor(
             var envelope = session.receive()
             while (envelope != null) {
                 pacer.heard()
+                if (envelope.type == DeviceExchangeEnvelope.TYPE_SESSION_REPLACED) {
+                    Timber.i("ExchangeReceiverControlStreams: session replaced by another copy")
+                    mutableStreamHealth.update { it + (entry.identity to ExchangeStreamHealth.SessionReplaced) }
+                    outcome = Outcome.SESSION_REPLACED
+                    break
+                }
                 val refusedOutcome = if (envelope.type == DeviceExchangeEnvelope.TYPE_REFUSED) {
                     onRefused(entry, envelope, gate)
                 } else {
@@ -475,7 +498,7 @@ class ExchangeReceiverControlStreams internal constructor(
         constructor(entry: DeviceExchangeAccountEntry) : this(entry.identity, entry.deviceId, entry.pinnedCertificate)
     }
 
-    private enum class Outcome { WELCOMED, SHORT_WELCOMED, RETRY, TERMINAL, LENT }
+    private enum class Outcome { WELCOMED, SHORT_WELCOMED, SESSION_REPLACED, RETRY, TERMINAL, LENT }
 
     private companion object {
         private val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)

@@ -23,6 +23,7 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeGrantAudiences
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeKeepalivePacer
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeLocalFailureClassifier
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeNotesEnvelopes
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeReconnectBackoff
 import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
 import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -452,7 +453,7 @@ class SftpServerTunnelManager internal constructor(
     // keeps the live tunnels, which are separate data streams on the server too.
     private suspend fun run() = coroutineScope {
         onLoopStart()
-        var backoffMs = INITIAL_BACKOFF_MS
+        val backoff = ExchangeReconnectBackoff()
         var terminal: SftpTunnelState? = null
         while (currentCoroutineContext().isActive && terminal == null) {
             if (!internetAvailable.value) {
@@ -464,39 +465,22 @@ class SftpServerTunnelManager internal constructor(
                 }
                 Timber.i("SftpServerTunnelManager: offline, pausing control stream reconnect until network returns")
                 internetAvailable.first { it }
-                backoffMs = INITIAL_BACKOFF_MS
+                backoff.reset()
                 Timber.i("SftpServerTunnelManager: network restored, resuming control stream")
             } else {
                 val wakeBefore = wakeToken()
                 val outcome = attempt(this)
                 terminal = outcome.terminalState
                 if (terminal == null && internetAvailable.value) {
-                    if (outcome.wasWelcomed && outcome.stableSession) {
-                        backoffMs = INITIAL_BACKOFF_MS
-                        Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
-                        val woken = awaitTunnelBackoffOrWake(
-                            backoffMs,
-                            wakeToken(),
-                            internetAvailable,
-                            manualWake,
-                            networkReconnectSignal,
-                        )
-                        backoffMs = if (woken) INITIAL_BACKOFF_MS else (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
-                    } else if (!outcome.wasWelcomed && wakeToken() != wakeBefore) {
-                        backoffMs = INITIAL_BACKOFF_MS
-                        Timber.i("SftpServerTunnelManager: control stream woken during failed attempt, retrying now")
-                    } else {
-                        val sinceToken = if (outcome.wasWelcomed) wakeToken() else wakeBefore
-                        Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", backoffMs)
-                        val woken = awaitTunnelBackoffOrWake(
-                            backoffMs,
-                            sinceToken,
-                            internetAvailable,
-                            manualWake,
-                            networkReconnectSignal,
-                        )
-                        backoffMs = if (woken) INITIAL_BACKOFF_MS else (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
-                    }
+                    awaitTunnelReconnect(
+                        outcome = outcome,
+                        backoff = backoff,
+                        wakeBefore = wakeBefore,
+                        wakeNow = wakeToken(),
+                        internetAvailable = internetAvailable,
+                        manualWake = manualWake,
+                        networkReconnectSignal = networkReconnectSignal,
+                    )
                 }
             }
         }
@@ -666,7 +650,7 @@ class SftpServerTunnelManager internal constructor(
                 mutableState = mutableState,
             )
         }
-        return outcome.copy(stableSession = pacer.isStableSession())
+        return outcome.copy(stableSession = pacer.isStableSession(session.welcome.keepaliveSeconds))
     }
 
     /** Acts on one control-stream envelope; a non-null outcome ends the session. */
@@ -849,12 +833,44 @@ class SftpServerTunnelManager internal constructor(
 private val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
 private val NO_SIGNAL: StateFlow<Long> = MutableStateFlow(0L)
 
+private suspend fun awaitTunnelReconnect(
+    outcome: SessionOutcome,
+    backoff: ExchangeReconnectBackoff,
+    wakeBefore: Long,
+    wakeNow: Long,
+    internetAvailable: StateFlow<Boolean>,
+    manualWake: StateFlow<Long>,
+    networkReconnectSignal: StateFlow<Long>,
+) {
+    if (!outcome.wasWelcomed && wakeNow != wakeBefore) {
+        backoff.reset()
+        Timber.i("SftpServerTunnelManager: control stream woken during failed attempt, retrying now")
+        return
+    }
+    val delayMs = when {
+        outcome.sessionReplaced -> backoff.onSessionReplaced()
+        outcome.wasWelcomed && outcome.stableSession ->
+            backoff.onDisconnect(ExchangeKeepalivePacer.STABLE_SESSION_MS, null)
+        else -> backoff.onDisconnect(0L, null)
+    }
+    val sinceToken = if (outcome.wasWelcomed) wakeNow else wakeBefore
+    Timber.i("SftpServerTunnelManager: control stream reopens in %d ms", delayMs)
+    val woken = awaitTunnelBackoffOrWake(
+        delayMs,
+        sinceToken,
+        internetAvailable,
+        manualWake,
+        networkReconnectSignal,
+    )
+    if (woken) backoff.reset()
+}
+
 // End backoff early if connectivity drops or a foreground/network wake arrives.
 private suspend fun awaitTunnelBackoffOrWake(
     backoffMs: Long,
     sinceToken: Long,
     internetAvailable: StateFlow<Boolean>,
-    manualWake: MutableStateFlow<Long>,
+    manualWake: StateFlow<Long>,
     networkReconnectSignal: StateFlow<Long>,
 ): Boolean {
     val woken = withTimeoutOrNull(backoffMs) {
@@ -1099,8 +1115,6 @@ private const val KEY_MAX_LISTENERS = "maxListeners"
 private const val KEY_VERIFIERS = "verifiers"
 private const val KEY_PUBLIC_PORT = "publicPort"
 private const val KEY_OFFLINE_REASON = "offlineReason"
-private const val INITIAL_BACKOFF_MS = 2_000L
-private const val MAX_BACKOFF_MS = 120_000L
 private const val MILLIS_PER_SECOND = 1_000L
 private const val BUFFER_SIZE = 32 * 1024
 private const val EVENT_BUFFER = 16
@@ -1332,6 +1346,8 @@ private data class SessionOutcome(
     val wasWelcomed: Boolean = false,
     /** The stream lived long enough to reset reconnect backoff to its initial step. */
     val stableSession: Boolean = false,
+    /** Server sent `session-replaced`; switch to slow backoff. */
+    val sessionReplaced: Boolean = false,
     /** Non-null when retrying cannot help; the manager stops in this state. */
     val terminalState: SftpTunnelState? = null,
 )

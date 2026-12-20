@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.data.local.db
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,12 +20,10 @@ class Migration66To67SqlTest {
 
         val db = mockk<SupportSQLiteDatabase>(relaxed = true)
         val sqlStatements = mutableListOf<String>()
-        val sqlSlot = slot<String>()
 
         MIGRATION_66_67.migrate(db)
 
-        verify(exactly = EXPECTED_SQL_COUNT) { db.execSQL(capture(sqlSlot)) }
-        sqlStatements.addAll(listOf(sqlSlot.captured))
+        verify(exactly = EXPECTED_SQL_COUNT) { db.execSQL(capture(sqlStatements)) }
 
         verify {
             db.execSQL(

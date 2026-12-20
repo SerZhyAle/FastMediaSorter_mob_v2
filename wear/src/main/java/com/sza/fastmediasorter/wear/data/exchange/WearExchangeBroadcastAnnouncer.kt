@@ -127,10 +127,11 @@ class WearExchangeBroadcastAnnouncer @Inject constructor(
         val stream = snapshot.streams[announced.entry.identity] ?: return
         val relay = snapshot.accepted == announced.broadcastId
         val cap = WearExchangeListenerCap.maxListeners(snapshot.humans)
+        val listenersFull = WearExchangeListenerCap.isListenersFull(snapshot.humans)
         val isStart = announced.sentGeneration != stream.generation
         snapshot.devices?.let { reseal(announced, it) }
-        val changed = announced.sentCap != cap || announced.sentRelay != relay ||
-            announced.sentBoxKey != announced.boxKey
+        val changed = announced.sentCap != cap || announced.sentListenersFull != listenersFull ||
+            announced.sentRelay != relay || announced.sentBoxKey != announced.boxKey
         if (isStart || changed) {
             val publication = WearExchangeBroadcastPublication(
                 broadcastId = announced.broadcastId,
@@ -154,15 +155,25 @@ class WearExchangeBroadcastAnnouncer @Inject constructor(
             val envelope = WearExchangeEnvelope.of(type) {
                 add(KEY_BROADCAST, record)
                 addProperty(KEY_MAX_LISTENERS, cap)
+                if (listenersFull) {
+                    addProperty(KEY_LISTENERS_FULL, true)
+                }
             }
             if (streams.send(announced.entry.identity, envelope)) {
-                Timber.i("WearExchangeBroadcastAnnouncer: %s, cap %d, relay %b", type, cap, relay)
+                Timber.i(
+                    "WearExchangeBroadcastAnnouncer: %s, cap %d, full %b, relay %b",
+                    type,
+                    cap,
+                    listenersFull,
+                    relay,
+                )
                 if (isStart) {
                     announced.started = false
                     announced.refused = false
                 }
                 announced.sentGeneration = stream.generation
                 announced.sentCap = cap
+                announced.sentListenersFull = listenersFull
                 announced.sentRelay = relay
                 announced.sentBoxKey = announced.boxKey
             }
@@ -224,6 +235,7 @@ class WearExchangeBroadcastAnnouncer @Inject constructor(
     ) {
         var sentGeneration: Long? = null
         var sentCap: Int? = null
+        var sentListenersFull: Boolean? = null
         var sentRelay: Boolean? = null
         var box: JsonObject? = null
         var boxKey: String? = null
@@ -236,6 +248,7 @@ class WearExchangeBroadcastAnnouncer @Inject constructor(
         const val KEY_BROADCAST = "broadcast"
         const val KEY_BROADCAST_ID = "broadcastId"
         const val KEY_MAX_LISTENERS = "maxListeners"
+        const val KEY_LISTENERS_FULL = "listenersFull"
 
         // A live broadcast whose descriptor cannot be announced never leaves this network.
         private fun publishStateOf(snapshot: Snapshot?, running: Announced?): WearBroadcastPublishState {

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase.streams
 
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointDto
+import com.sza.fastmediasorter.data.broadcast.BroadcastSealDto
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastLoopbackBridges
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
@@ -44,6 +45,8 @@ class RemoveStreamSourceUseCaseTest {
                 BroadcastEndpointDto(
                     url = "https://exchange.example.org:24500/v2/b/$BROADCAST_ID/stream",
                     transport = "RELAY",
+                    // S4912 reads the broadcast id from sealed exchange endpoints only.
+                    seal = BroadcastSealDto(),
                 ),
             ),
         )

@@ -22,11 +22,16 @@ import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
 import com.sza.fastmediasorter.domain.repository.TicketChannelResultOutcome
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.usecase.ticket.DeliverQueuedTicketsUseCase
+import com.sza.fastmediasorter.worker.TicketInboxDeliveryWorker
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.runs
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -34,9 +39,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -54,6 +61,18 @@ class TicketInboxRepositoryImplTest {
 
     @get:Rule
     val temp = TemporaryFolder()
+
+    // A staged packet schedules delivery through WorkManager, which a plain JVM test never initializes.
+    @Before
+    fun stubDeliveryWorker() {
+        mockkObject(TicketInboxDeliveryWorker.Companion)
+        every { TicketInboxDeliveryWorker.enqueue(any()) } just runs
+    }
+
+    @After
+    fun releaseDeliveryWorker() {
+        unmockkObject(TicketInboxDeliveryWorker.Companion)
+    }
 
     private val context = mockk<Context>(relaxed = true)
     private val store = mockk<TicketOutboxStore>()

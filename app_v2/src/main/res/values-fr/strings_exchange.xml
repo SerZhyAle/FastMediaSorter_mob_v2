@@ -443,4 +443,12 @@
     <string name="streams_device_broadcast_mode_video_only">Vidéo seule</string>
     <string name="streams_device_broadcast_mode_video_audio">Vidéo + audio</string>
     <string name="exchange_failure_reverify_sign_in">Confirmer et se reconnecter</string>
+    <string name="exchange_failure_unavailable_schedule">L\'autre appareil n\'est pas disponible pour le moment. On ne peut lui demander une planification que lorsqu\'il est en ligne.</string>
+    <string name="exchange_failure_not_permitted_schedule">L\'autre appareil n\'accepte pas les planifications d\'autres appareils. Activez cette option dans ses paramètres.</string>
+    <string name="exchange_failure_unsupported_schedule">L\'autre appareil ne peut pas faire cela : il n\'accepte pas les planifications d\'autres appareils ou n\'exécute pas ce type de planification.</string>
+    <string name="exchange_failure_declined_schedule">L\'autre appareil n\'a pas accepté cette demande.</string>
+    <string name="exchange_failure_invalid_payload_schedule">L\'autre appareil n\'a pas pu utiliser cette planification : un élément manque, est hors limites ou n\'est pas compris.</string>
+    <string name="exchange_failure_not_found_schedule">L\'autre appareil ne possède pas cette planification ou ce dossier.</string>
+    <string name="exchange_failure_pin_required_schedule">Un dossier de cette planification est verrouillé par un code PIN que l\'autre appareil ne conserve pas. Ouvrez une fois le dossier sur cet appareil et saisissez-y le code PIN.</string>
+    <string name="exchange_failure_timeout_schedule">L\'autre appareil n\'a pas répondu à temps. S\'il attend une confirmation, confirmez-la sur cet appareil.</string>
 </resources>

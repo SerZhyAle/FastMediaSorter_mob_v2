@@ -83,7 +83,7 @@ class AutoSortEngineUseCaseTest {
         coEvery { ruleRepo.getEnabledBySourceResourceSync(1L) } returns listOf(screenshotRule, fallbackPhotoRule)
         coEvery { gateway.isResourceReachable(any()) } returns true
         coEvery { gateway.isResourceWritable(any()) } returns true
-        coEvery { getMediaFiles.invoke(any(), any(), any(), any()) } returns flowOf(files)
+        coEvery { getMediaFiles.invoke(any(), any(), any(), any(), forceFullScan = true) } returns flowOf(files)
         coEvery { gateway.listExistingNames("${target.path}/Screenshots") } returns Result.success(
             setOf("Screenshot_1.png"),
         )
@@ -138,7 +138,8 @@ class AutoSortEngineUseCaseTest {
         coEvery { gateway.ensureDirectoryChain(target.path, listOf("Screenshots")) } returns Result.success(
             "${target.path}/Screenshots",
         )
-        coEvery { gateway.findFreeName(any(), any()) } answers { Result.success(secondArg()) }
+        // The write-time re-resolve finds a.png taken; a Result-returning answers{} lambda is not unboxed by mockk.
+        coEvery { gateway.findFreeName("${target.path}/Screenshots", "a.png") } returns Result.success("a (2).png")
         coEvery { gateway.moveFileToPath(any(), any()) } returns Result.success("${target.path}/Screenshots/a (2).png")
         coEvery { gateway.deleteFile(any()) } returns Result.success(Unit)
 

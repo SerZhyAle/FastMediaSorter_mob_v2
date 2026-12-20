@@ -8,6 +8,7 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.MediaItem
@@ -192,6 +193,8 @@ class Media3ClipTrimmer @Inject constructor(
         if (bucketCount <= 0) return@withContext FloatArray(0)
         val extractor = MediaExtractor()
         val buckets = LongArray(bucketCount)
+        // Only read on API 26-27, where MediaExtractor has no sampleSize and the sample must be copied out.
+        val sampleBuffer by lazy { ByteBuffer.allocate(DEFAULT_BUFFER_SIZE_BYTES) }
         try {
             extractor.setDataSource(localFile.absolutePath)
             val audioIndex = findFirstTrackIndex(extractor, MIME_PREFIX_AUDIO)
@@ -208,7 +211,11 @@ class Media3ClipTrimmer @Inject constructor(
             for (bucket in 0 until bucketCount) {
                 currentCoroutineContext().ensureActive()
                 extractor.seekTo(bucket * stepUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
-                val size = extractor.sampleSize
+                val size = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    extractor.sampleSize
+                } else {
+                    extractor.readSampleData(sampleBuffer, 0).toLong()
+                }
                 if (size > 0L) buckets[bucket] = size
             }
             normalizeBuckets(buckets)
@@ -309,7 +316,13 @@ class Media3ClipTrimmer @Inject constructor(
                     bufferInfo.offset = 0
                     bufferInfo.size = size
                     bufferInfo.presentationTimeUs = (sampleTimeUs - firstWrittenPtsUs).coerceAtLeast(0L)
-                    bufferInfo.flags = extractor.sampleFlags
+                    // Extractor and codec flag sets differ: extractor ENCRYPTED/PARTIAL_FRAME read as
+                    // CODEC_CONFIG/END_OF_STREAM to the muxer, so only the sync bit is carried over.
+                    bufferInfo.flags = if ((extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
                     muxer.writeSampleData(mappedTrack, buffer, bufferInfo)
                     val pct = (((sampleTimeUs - firstWrittenPtsUs).coerceAtLeast(0L) * PERCENT_SCALE) / spanUs)
                         .toInt()

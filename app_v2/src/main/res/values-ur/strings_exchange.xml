@@ -446,4 +446,12 @@
     <string name="streams_device_broadcast_mode_video_only">صرف ویڈیو</string>
     <string name="streams_device_broadcast_mode_video_audio">ویڈیو + آڈیو</string>
     <string name="exchange_failure_reverify_sign_in">تصدیق کریں اور دوبارہ سائن ان کریں</string>
+    <string name="exchange_failure_unavailable_schedule">دوسرا آلہ اس وقت دستیاب نہیں ہے۔ اس سے شیڈول صرف تب مانگا جا سکتا ہے جب وہ آن لائن ہو۔</string>
+    <string name="exchange_failure_not_permitted_schedule">دوسرا آلہ دیگر آلات سے شیڈول قبول نہیں کرتا۔ اسے اس کی ترتیبات میں آن کریں۔</string>
+    <string name="exchange_failure_unsupported_schedule">دوسرا آلہ یہ نہیں کر سکتا: وہ دیگر آلات سے شیڈول نہیں لیتا، یا اس قسم کا شیڈول نہیں چلاتا۔</string>
+    <string name="exchange_failure_declined_schedule">دوسرے آلے نے یہ درخواست قبول نہیں کی۔</string>
+    <string name="exchange_failure_invalid_payload_schedule">دوسرا آلہ یہ شیڈول استعمال نہ کر سکا: اس کا کوئی حصہ غائب ہے، حد سے باہر ہے یا سمجھ نہیں آیا۔</string>
+    <string name="exchange_failure_not_found_schedule">دوسرے آلے میں یہ شیڈول یا یہ فولڈر موجود نہیں ہے۔</string>
+    <string name="exchange_failure_pin_required_schedule">اس شیڈول کا ایک فولڈر ایسے PIN سے مقفل ہے جسے دوسرا آلہ محفوظ نہیں رکھتا۔ اس آلے پر فولڈر ایک بار کھولیں اور وہیں PIN درج کریں۔</string>
+    <string name="exchange_failure_timeout_schedule">دوسرے آلے نے وقت پر جواب نہیں دیا۔ اگر وہ تصدیق کا انتظار کر رہا ہے تو اس آلے پر تصدیق کریں۔</string>
 </resources>

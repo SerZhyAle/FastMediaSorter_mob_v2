@@ -446,4 +446,12 @@
     <string name="streams_device_broadcast_mode_video_only">Solo vídeo</string>
     <string name="streams_device_broadcast_mode_video_audio">Vídeo + audio</string>
     <string name="exchange_failure_reverify_sign_in">Confirmar e iniciar sesión de nuevo</string>
+    <string name="exchange_failure_unavailable_schedule">El otro dispositivo no está disponible ahora mismo. Solo se le puede pedir una programación mientras está en línea.</string>
+    <string name="exchange_failure_not_permitted_schedule">El otro dispositivo no acepta programaciones de otros dispositivos. Actívalo en sus ajustes.</string>
+    <string name="exchange_failure_unsupported_schedule">El otro dispositivo no puede hacer esto: no acepta programaciones de otros dispositivos o no ejecuta este tipo de programación.</string>
+    <string name="exchange_failure_declined_schedule">El otro dispositivo no aceptó esta solicitud.</string>
+    <string name="exchange_failure_invalid_payload_schedule">El otro dispositivo no pudo usar esta programación: le falta una parte, está fuera de rango o no se entiende.</string>
+    <string name="exchange_failure_not_found_schedule">El otro dispositivo no tiene esta programación o esta carpeta.</string>
+    <string name="exchange_failure_pin_required_schedule">Una carpeta de esta programación está bloqueada con un PIN que el otro dispositivo no guarda. Abre la carpeta una vez en ese dispositivo e introduce allí el PIN.</string>
+    <string name="exchange_failure_timeout_schedule">El otro dispositivo no respondió a tiempo. Si está esperando una confirmación, confírmala en ese dispositivo.</string>
 </resources>

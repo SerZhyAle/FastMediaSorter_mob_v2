@@ -5366,4 +5366,6 @@
     <string name="device_question_title">Вопрос от %1$s</string>
     <string name="device_question_public_title">Вопрос с вашего устройства</string>
     <string name="device_question_public_text">Разблокируйте телефон, чтобы увидеть вопрос и ответить.</string>
+    <string name="launcher_cell_caption_auto_sort_rules">Авто-сортировка</string>
+    <string name="exchange_session_replaced">Это устройство подключено из другой копии программы. Закройте другую копию, чтобы восстановить связь здесь.</string>
 </resources>

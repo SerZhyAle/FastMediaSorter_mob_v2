@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
 import com.sza.fastmediasorter.ui.browse.loading.BrowseLoadingManager
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import dagger.Lazy
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -257,7 +258,10 @@ class BrowseResourceLoadManager(
             )) {
                 is BrowseCacheManager.CacheCheckResult.UseCache -> {
                     if (cacheResult.files.isNotEmpty()) {
-                        var filteredFiles = if (resource.scanSubdirectories) {
+                        // Virtual resources hold real file paths whose parent never equals virtual://...
+                        var filteredFiles = if (
+                            resource.scanSubdirectories || VirtualPathUtils.isVirtualPath(resource.path)
+                        ) {
                             cacheResult.files
                         } else {
                             val rootPath = resource.path.trimEnd('/')

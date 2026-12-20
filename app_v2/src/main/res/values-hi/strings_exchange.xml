@@ -446,4 +446,12 @@
     <string name="streams_device_broadcast_mode_video_only">केवल वीडियो</string>
     <string name="streams_device_broadcast_mode_video_audio">वीडियो + ऑडियो</string>
     <string name="exchange_failure_reverify_sign_in">पुष्टि करें और फिर साइन इन करें</string>
+    <string name="exchange_failure_unavailable_schedule">दूसरा डिवाइस अभी उपलब्ध नहीं है। उससे शेड्यूल तभी माँगा जा सकता है जब वह ऑनलाइन हो।</string>
+    <string name="exchange_failure_not_permitted_schedule">दूसरा डिवाइस अन्य डिवाइस से शेड्यूल स्वीकार नहीं करता। इसे उसकी सेटिंग में चालू करें।</string>
+    <string name="exchange_failure_unsupported_schedule">दूसरा डिवाइस यह नहीं कर सकता: वह अन्य डिवाइस से शेड्यूल नहीं लेता, या इस तरह का शेड्यूल नहीं चलाता।</string>
+    <string name="exchange_failure_declined_schedule">दूसरे डिवाइस ने यह अनुरोध स्वीकार नहीं किया।</string>
+    <string name="exchange_failure_invalid_payload_schedule">दूसरा डिवाइस इस शेड्यूल का इस्तेमाल नहीं कर सका: इसका कोई हिस्सा गायब है, सीमा से बाहर है या समझ में नहीं आया।</string>
+    <string name="exchange_failure_not_found_schedule">दूसरे डिवाइस पर यह शेड्यूल या यह फ़ोल्डर नहीं है।</string>
+    <string name="exchange_failure_pin_required_schedule">इस शेड्यूल का एक फ़ोल्डर ऐसे PIN से लॉक है जिसे दूसरा डिवाइस सहेजकर नहीं रखता। उस डिवाइस पर फ़ोल्डर एक बार खोलें और वहीं PIN डालें।</string>
+    <string name="exchange_failure_timeout_schedule">दूसरे डिवाइस ने समय पर जवाब नहीं दिया। अगर वह पुष्टि की प्रतीक्षा में है, तो उस डिवाइस पर पुष्टि करें।</string>
 </resources>

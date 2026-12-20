@@ -46,7 +46,11 @@
     <string name="exchange_devices_pairing_issue">إصدار رمز إقران</string>
     <string name="exchange_devices_pairing_code">رمز الإقران: %1$s\nصالح حتى %2$s. أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</string>
     <plurals name="exchange_devices_pairing_code_minutes">
+        <item quantity="zero">رمز الإقران: %1$s\nيعمل حتى %3$s (الدقائق المتبقية: %2$d). أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</item>
         <item quantity="one">رمز الإقران: %1$s\nيعمل حتى %3$s (الدقائق المتبقية: %2$d). أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</item>
+        <item quantity="two">رمز الإقران: %1$s\nيعمل حتى %3$s (الدقائق المتبقية: %2$d). أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</item>
+        <item quantity="few">رمز الإقران: %1$s\nيعمل حتى %3$s (الدقائق المتبقية: %2$d). أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</item>
+        <item quantity="many">رمز الإقران: %1$s\nيعمل حتى %3$s (الدقائق المتبقية: %2$d). أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</item>
         <item quantity="other">رمز الإقران: %1$s\nيعمل حتى %3$s (الدقائق المتبقية: %2$d). أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</item>
     </plurals>
     <string name="exchange_devices_pairing_code_under_minute">رمز الإقران: %1$s\nيعمل لأقل من دقيقة، حتى %2$s. أدخله على الجهاز الآخر بدل كلمة المرور؛ يعمل مرة واحدة فقط.</string>
@@ -450,4 +454,12 @@
     <string name="streams_device_broadcast_mode_video_only">الفيديو فقط</string>
     <string name="streams_device_broadcast_mode_video_audio">فيديو + صوت</string>
     <string name="exchange_failure_reverify_sign_in">تأكيد وتسجيل الدخول مجددًا</string>
+    <string name="exchange_failure_unavailable_schedule">الجهاز الآخر غير متاح حاليًا. لا يمكن طلب جدول منه إلا وهو متصل بالإنترنت.</string>
+    <string name="exchange_failure_not_permitted_schedule">الجهاز الآخر لا يقبل الجداول من الأجهزة الأخرى. فعّل ذلك في إعداداته.</string>
+    <string name="exchange_failure_unsupported_schedule">لا يستطيع الجهاز الآخر فعل هذا: إنه لا يقبل جداول من أجهزة أخرى، أو لا يشغّل هذا النوع من الجداول.</string>
+    <string name="exchange_failure_declined_schedule">لم يقبل الجهاز الآخر هذا الطلب.</string>
+    <string name="exchange_failure_invalid_payload_schedule">تعذّر على الجهاز الآخر استخدام هذا الجدول: جزء منه مفقود أو خارج النطاق أو غير مفهوم.</string>
+    <string name="exchange_failure_not_found_schedule">لا يوجد لدى الجهاز الآخر هذا الجدول أو هذا المجلد.</string>
+    <string name="exchange_failure_pin_required_schedule">أحد مجلدات هذا الجدول مقفل برمز PIN لا يحتفظ به الجهاز الآخر. افتح المجلد على ذلك الجهاز مرة واحدة وأدخل رمز PIN هناك.</string>
+    <string name="exchange_failure_timeout_schedule">لم يستجب الجهاز الآخر في الوقت المناسب. إذا كان ينتظر تأكيدًا، فأكّده على ذلك الجهاز.</string>
 </resources>

@@ -45,6 +45,7 @@ object ExchangeMessageText {
         ExchangeMessage.CERTIFICATE_NOT_NAMED to R.string.exchange_failure_certificate_not_named,
         ExchangeMessage.EMPTY_CREDENTIAL to R.string.exchange_failure_empty_credential,
         ExchangeMessage.SERVER_OFFLINE to R.string.exchange_failure_server_offline,
+        ExchangeMessage.SESSION_REPLACED to R.string.exchange_session_replaced,
         ExchangeMessage.RESOURCE_LOCKED to R.string.exchange_failure_resource_locked,
         ExchangeMessage.CLIPBOARD_EMPTY to R.string.exchange_failure_clipboard_empty,
         ExchangeMessage.E2E_MISSING to R.string.exchange_failure_e2e_missing,

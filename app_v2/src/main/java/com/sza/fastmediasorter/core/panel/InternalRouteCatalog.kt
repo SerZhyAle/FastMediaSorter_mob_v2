@@ -419,6 +419,7 @@ object InternalRouteCatalog {
             labelRes = R.string.auto_sort_rules_title,
             iconRes = R.drawable.ic_sort,
             intent = AppLaunchPanelRouteIntents::autoSortRules,
+            captionRes = R.string.launcher_cell_caption_auto_sort_rules,
         ),
     )
 

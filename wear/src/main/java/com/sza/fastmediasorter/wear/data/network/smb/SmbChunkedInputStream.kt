@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.wear.data.network.smb
 
+import androidx.annotation.WorkerThread
 import com.hierynomus.smbj.share.File
 import java.io.InputStream
 
@@ -20,6 +21,7 @@ internal class SmbChunkedInputStream(private val file: File) : InputStream() {
         return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and BYTE_MASK
     }
 
+    @WorkerThread
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         if (len == 0) return 0
         val count = file.read(b, position, off, len)
@@ -27,5 +29,6 @@ internal class SmbChunkedInputStream(private val file: File) : InputStream() {
         return count
     }
 
+    @WorkerThread
     override fun close() = file.close()
 }

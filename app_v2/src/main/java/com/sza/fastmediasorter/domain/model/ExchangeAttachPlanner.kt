@@ -100,7 +100,7 @@ object ExchangeAttachPlanner {
         val proofRoot: String? = null,
     ) {
         val credentialHosts: List<HostPort>
-            get() = listOfNotNull(SftpPathUtils.parseSftpPath(path)?.let { HostPort(it.host, it.port) }) + altPaths
+            get() = listOfNotNull(endpointOf(path)) + altPaths
 
         override fun toString(): String = "Access(hosts=${payload.hosts.size}, altPaths=${altPaths.size})"
     }
@@ -206,7 +206,7 @@ object ExchangeAttachPlanner {
         } else {
             access.credentialHosts.filter { SftpTunnelAddress.isTunnel(it.host) }
         }
-        val primary = SftpPathUtils.parseSftpPath(existing.path)?.let { HostPort(it.host, it.port) }
+        val primary = endpointOf(existing.path)
         val updated = existing.copy(
             altAccessPaths = (existing.altAccessPaths + offered).distinct().filterNot { it == primary },
             exchangeAccount = if (unbound) item.sourceKey else existing.exchangeAccount,
@@ -220,6 +220,20 @@ object ExchangeAttachPlanner {
         return HostPort(SftpTunnelAddress.host(shareId, entryEndpoint.host), entryEndpoint.port)
     }
 
+    /**
+     * The host and port [path] connects to. A tunnel host is `<shareId>@<exchange>`, which the generic SFTP
+     * path parser reads as user info and cuts down to the exchange server alone.
+     */
+    private fun endpointOf(path: String): HostPort? {
+        val authority = path.removePrefix(SCHEME).substringBefore(PATH_SEPARATOR)
+        val host = authority.substringBeforeLast(PORT_SEPARATOR)
+        if (SftpTunnelAddress.isTunnel(host)) {
+            return authority.substringAfterLast(PORT_SEPARATOR, "").toIntOrNull()?.let { HostPort(host, it) }
+        }
+        return SftpPathUtils.parseSftpPath(path)?.let { HostPort(it.host, it.port) }
+    }
+
     private const val SCHEME = "sftp://"
     private const val PATH_SEPARATOR = "/"
+    private const val PORT_SEPARATOR = ':'
 }

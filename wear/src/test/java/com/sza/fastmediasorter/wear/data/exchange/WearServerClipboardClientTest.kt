@@ -170,7 +170,7 @@ class WearServerClipboardClientTest {
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NOT_PERMITTED), result)
-        assertEquals(listOf(CLOSED), firstEnvelopes.toList())
+        assertEquals(listOf(CLOSED), awaitFirstEnvelopes(firstEnvelopes))
     }
 
     @Test
@@ -180,7 +180,7 @@ class WearServerClipboardClientTest {
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NO_CLIPBOARD_FEATURE), result)
-        assertEquals(listOf(CLOSED), firstEnvelopes.toList())
+        assertEquals(listOf(CLOSED), awaitFirstEnvelopes(firstEnvelopes))
     }
 
     @Test
@@ -190,7 +190,7 @@ class WearServerClipboardClientTest {
         val result = runBlocking { client.put(entry, offer, sha256Of(content), ByteArrayInputStream(content), null) {} }
 
         assertEquals(WearServerClipboardPut.Failed(WearServerClipboardFailure.NO_SEALED_FEATURE), result)
-        assertEquals(listOf(CLOSED), firstEnvelopes.toList())
+        assertEquals(listOf(CLOSED), awaitFirstEnvelopes(firstEnvelopes))
     }
 
     @Test
@@ -427,6 +427,13 @@ class WearServerClipboardClientTest {
         return firstEnvelopes
     }
 
+    // The client returns as soon as it has closed; the fake server records that close on its own thread.
+    private fun awaitFirstEnvelopes(firstEnvelopes: CopyOnWriteArrayList<String>): List<String> {
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (firstEnvelopes.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(POLL_MS)
+        return firstEnvelopes.toList()
+    }
+
     private fun serveStream(
         socket: Socket,
         welcomeEnvelope: WearExchangeEnvelope,
@@ -537,6 +544,7 @@ class WearServerClipboardClientTest {
         const val CLOSED = "closed"
         const val WAIT_SECONDS = 5L
         const val WAIT_MS = 5_000L
+        const val POLL_MS = 10L
         const val EXPECTED_CONTROL_LISTS = 2
         val DATA_ENVELOPES = setOf(
             WearExchangeEnvelope.TYPE_CLIPBOARD_PUT,

@@ -27,4 +27,13 @@ class WearExchangeListenerCapTest {
     fun `a negative count is read as none`() {
         assertEquals(4, WearExchangeListenerCap.maxListeners(-1))
     }
+
+    @Test
+    fun `listenersFull is true only when LAN listeners reach the cap`() {
+        assertEquals(false, WearExchangeListenerCap.isListenersFull(-1))
+        assertEquals(false, WearExchangeListenerCap.isListenersFull(0))
+        assertEquals(false, WearExchangeListenerCap.isListenersFull(3))
+        assertEquals(true, WearExchangeListenerCap.isListenersFull(4))
+        assertEquals(true, WearExchangeListenerCap.isListenersFull(5))
+    }
 }

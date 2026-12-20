@@ -436,4 +436,12 @@
     <string name="streams_device_broadcast_keep">Salva come canale</string>
     <string name="streams_device_broadcast_mode_video_only">Solo video</string>
     <string name="exchange_failure_reverify_sign_in">Conferma e accedi di nuovo</string>
+    <string name="exchange_failure_unavailable_schedule">L\'altro dispositivo non è disponibile al momento. Gli si può chiedere una pianificazione solo mentre è online.</string>
+    <string name="exchange_failure_not_permitted_schedule">L\'altro dispositivo non accetta pianificazioni da altri dispositivi. Attiva questa opzione nelle sue impostazioni.</string>
+    <string name="exchange_failure_unsupported_schedule">L\'altro dispositivo non può farlo: non accetta pianificazioni da altri dispositivi o non esegue questo tipo di pianificazione.</string>
+    <string name="exchange_failure_declined_schedule">L\'altro dispositivo non ha accettato questa richiesta.</string>
+    <string name="exchange_failure_invalid_payload_schedule">L\'altro dispositivo non ha potuto usare questa pianificazione: una parte manca, è fuori intervallo o non viene compresa.</string>
+    <string name="exchange_failure_not_found_schedule">L\'altro dispositivo non ha questa pianificazione o questa cartella.</string>
+    <string name="exchange_failure_pin_required_schedule">Una cartella di questa pianificazione è bloccata con un PIN che l\'altro dispositivo non conserva. Apri la cartella una volta su quel dispositivo e inserisci lì il PIN.</string>
+    <string name="exchange_failure_timeout_schedule">L\'altro dispositivo non ha risposto in tempo. Se è in attesa di una conferma, confermala su quel dispositivo.</string>
 </resources>

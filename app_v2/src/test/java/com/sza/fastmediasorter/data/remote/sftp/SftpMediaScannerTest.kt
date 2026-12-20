@@ -170,6 +170,9 @@ class SftpMediaScannerTest {
     fun `scanFolder propagates list failure as IOException`() = runTest {
         coEvery { sftpClient.listFiles(any(), any(), any(), any()) } returns
             Result.failure(RuntimeException("connection refused"))
+        // A refused connection is retryable, so the scan first asks the resolver for another endpoint.
+        coEvery { endpointResolver.resolveAfterFailure(any(), any(), any()) } returns null
+        every { endpointResolver.annotateFailure(any(), any(), any()) } answers { thirdArg() }
         var thrown: Throwable? = null
         try {
             scanner.scanFolder("sftp://host:22/dir", imageTypes, null, "cred", true, false, null)

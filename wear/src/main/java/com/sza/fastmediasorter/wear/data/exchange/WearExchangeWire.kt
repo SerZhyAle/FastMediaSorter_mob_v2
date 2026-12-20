@@ -60,6 +60,7 @@ data class WearExchangeEnvelope(
         const val TYPE_WELCOME = "welcome"
         const val TYPE_REFUSED = "refused"
         const val TYPE_BYE = "bye"
+        const val TYPE_SESSION_REPLACED = "session-replaced"
         const val TYPE_REVOKE = "revoke"
         const val TYPE_KEEPALIVE = "keepalive"
         const val TYPE_BROADCAST_START = "broadcast-start"

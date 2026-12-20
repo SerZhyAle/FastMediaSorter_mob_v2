@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -227,7 +228,7 @@ private fun TouristHikeDialogs(
     onResetWithoutSaving: () -> Unit,
 ) {
     if (state.isScreenLocked) return
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val dateFormatter = LocalWearDateTimeFormatter.current
     val unitSystem = LocalWearUnitSystem.current
     if (showResetDialog) {
@@ -235,7 +236,7 @@ private fun TouristHikeDialogs(
             onSaveAndReset = {
                 onDismissReset()
                 val date = dateFormatter.formatDate(System.currentTimeMillis(), unitSystem)
-                onSaveAndReset(context.getString(R.string.wear_tourist_hike_default_title, date))
+                onSaveAndReset(resources.getString(R.string.wear_tourist_hike_default_title, date))
             },
             onResetWithoutSaving = {
                 onDismissReset()
@@ -360,6 +361,7 @@ private fun TouristDashboardContent(
 @Composable
 private fun rememberSaveSpotAction(viewModel: TouristViewModel): () -> Unit {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val timeFormatter = LocalWearDateTimeFormatter.current
     val unitSystem = LocalWearUnitSystem.current
     LaunchedEffect(viewModel) {
@@ -369,7 +371,7 @@ private fun rememberSaveSpotAction(viewModel: TouristViewModel): () -> Unit {
     }
     return {
         val time = timeFormatter.formatTime(System.currentTimeMillis(), unitSystem)
-        viewModel.saveSpot(context.getString(R.string.wear_tourist_spot_label_time, time))
+        viewModel.saveSpot(resources.getString(R.string.wear_tourist_spot_label_time, time))
     }
 }
 

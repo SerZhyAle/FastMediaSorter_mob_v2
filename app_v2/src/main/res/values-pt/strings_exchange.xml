@@ -442,4 +442,12 @@
     <string name="streams_device_broadcast_mode_video_only">Só vídeo</string>
     <string name="streams_device_broadcast_mode_video_audio">Vídeo + áudio</string>
     <string name="exchange_failure_reverify_sign_in">Confirmar e entrar novamente</string>
+    <string name="exchange_failure_unavailable_schedule">O outro dispositivo não está disponível no momento. Só é possível pedir um agendamento a ele enquanto está online.</string>
+    <string name="exchange_failure_not_permitted_schedule">O outro dispositivo não aceita agendamentos de outros dispositivos. Ative isso nas configurações dele.</string>
+    <string name="exchange_failure_unsupported_schedule">O outro dispositivo não pode fazer isto: ele não aceita agendamentos de outros dispositivos ou não executa este tipo de agendamento.</string>
+    <string name="exchange_failure_declined_schedule">O outro dispositivo não aceitou esta solicitação.</string>
+    <string name="exchange_failure_invalid_payload_schedule">O outro dispositivo não pôde usar este agendamento: uma parte dele está faltando, está fora do intervalo ou não é compreendida.</string>
+    <string name="exchange_failure_not_found_schedule">O outro dispositivo não tem este agendamento ou esta pasta.</string>
+    <string name="exchange_failure_pin_required_schedule">Uma pasta deste agendamento está bloqueada com um PIN que o outro dispositivo não guarda. Abra a pasta uma vez naquele dispositivo e digite o PIN lá.</string>
+    <string name="exchange_failure_timeout_schedule">O outro dispositivo não respondeu a tempo. Se ele estiver aguardando uma confirmação, confirme naquele dispositivo.</string>
 </resources>

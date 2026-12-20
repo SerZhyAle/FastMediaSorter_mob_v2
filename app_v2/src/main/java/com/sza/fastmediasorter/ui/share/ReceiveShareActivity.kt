@@ -218,7 +218,7 @@ class ReceiveShareActivity : AppCompatActivity() {
             if (reAuthUrl != null) {
                 handleReAuthFromNotification(reAuthUrl)
             } else if (pickAccountUrl != null) {
-                maybeOfferAuthThenDownload(pickAccountUrl, isAuthRetry = true)
+                maybeOfferAuthThenDownload(pickAccountUrl, isAuthRetry = true, forcePicker = true)
             }
             return
         }
@@ -332,7 +332,11 @@ class ReceiveShareActivity : AppCompatActivity() {
      * (0 and not dismissed → offer auth; 0 but dismissed → proceed without auth;
      * 1 → use silently; ≥2 → show picker) then start the download.
      */
-    private fun maybeOfferAuthThenDownload(url: String, isAuthRetry: Boolean = false) {
+    private fun maybeOfferAuthThenDownload(
+        url: String,
+        isAuthRetry: Boolean = false,
+        forcePicker: Boolean = false,
+    ) {
         val host = Uri.parse(url).host.orEmpty()
         if (host.isBlank()) {
             processLinkAutoDownload(url, accountId = null)
@@ -371,6 +375,7 @@ class ReceiveShareActivity : AppCompatActivity() {
                     Timber.i("add account requested from picker: host=%s", host)
                     startAccountLogin(url, resource?.loginUrl ?: url)
                 },
+                forcePicker = forcePicker,
             )
         }
     }

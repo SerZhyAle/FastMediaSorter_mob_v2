@@ -28,8 +28,8 @@ class CloudMediaScannerAccountLocationTest {
     private val driveAlice = googleDriveAccount()
     private val driveBob = googleDriveAccount()
     private val defaultDriveClient = googleDriveAccount()
-    private val oneDriveCarol = oneDriveAccount()
-    private val defaultOneDriveClient = oneDriveAccount()
+    private val oneDriveCarol = oneDriveAccount("carol@example.com")
+    private val defaultOneDriveClient = oneDriveAccount(null)
     private val queue = ArrayDeque(listOf(clientOne, clientTwo))
 
     private val factory = object : CloudAccountClientFactory {
@@ -100,8 +100,10 @@ class CloudMediaScannerAccountLocationTest {
         coEvery { tryRestoreForAccount(any()) } returns true
     }
 
-    private fun oneDriveAccount(): OneDriveRestClient = mockk(relaxed = true) {
+    // FMSAND-5674: a OneDrive client serves a resource only while its live session is that account.
+    private fun oneDriveAccount(email: String?): OneDriveRestClient = mockk(relaxed = true) {
         every { isAuthenticated() } returns true
+        every { getAccountEmail() } returns email
         coEvery { tryRestoreForAccount(any()) } returns true
     }
 

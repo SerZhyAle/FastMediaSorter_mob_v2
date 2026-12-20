@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.data.model.DetectionConfidence
 import com.sza.fastmediasorter.data.model.DeviceProfile
 import com.sza.fastmediasorter.data.model.DeviceProfileSource
 import com.sza.fastmediasorter.data.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -21,12 +22,14 @@ class ResetSettingsToProfileDefaultsUseCaseTest {
     private val rawSettingsRepository = mockk<RawSettingsRepository>(relaxed = true)
     private val profileRepository = mockk<DeviceProfileRepository>()
     private val applyProfilePresetUseCase = mockk<ApplyProfilePresetUseCase>()
+    private val deviceQuestions = mockk<DeviceQuestionRepository>(relaxed = true)
 
     private fun useCase() = ResetSettingsToProfileDefaultsUseCase(
         settingsRepository,
         rawSettingsRepository,
         profileRepository,
         applyProfilePresetUseCase,
+        deviceQuestions,
     )
 
     private fun storedProfile(type: DeviceProfileType) {
@@ -50,6 +53,7 @@ class ResetSettingsToProfileDefaultsUseCaseTest {
         useCase()()
 
         coVerify(exactly = 1) { settingsRepository.resetToDefaults() }
+        coVerify(exactly = 1) { deviceQuestions.clear() }
         coVerify(exactly = 1) { applyProfilePresetUseCase.applySettingsOnly(DeviceProfileType.CAR_HEAD_UNIT) }
     }
 

@@ -304,7 +304,7 @@ class CommandPanelLayoutPlannerTest {
             allowVrLaunch = true,
         )
 
-        // Sorted by priority: SEND_TO(25), FULLSCREEN(50), EDIT(210), CAST(230), SAVE_FRAME(235),
+        // Sorted by priority: SEND_TO(25), FULLSCREEN(50), EDIT(210), CAST(230), SAVE_FRAME(235), TRIM_CLIP(236),
         // ROTATION_TOGGLE(490), INFO(495), STREAM_INFO(496), HELP(680). CAST present because
         // testMediaCapabilities().supportsCast is true and Wi-Fi is connected; ROTATION_TOGGLE
         // present because showRotationToggle is on.
@@ -314,6 +314,7 @@ class CommandPanelLayoutPlannerTest {
             CommandPanelLayoutPlanner.PlayerCommand.EDIT,
             CommandPanelLayoutPlanner.PlayerCommand.CAST,
             CommandPanelLayoutPlanner.PlayerCommand.SAVE_FRAME,
+            CommandPanelLayoutPlanner.PlayerCommand.TRIM_CLIP,
             CommandPanelLayoutPlanner.PlayerCommand.ROTATION_TOGGLE,
             CommandPanelLayoutPlanner.PlayerCommand.INFO,
             CommandPanelLayoutPlanner.PlayerCommand.STREAM_INFO,
@@ -344,6 +345,7 @@ class CommandPanelLayoutPlannerTest {
             CommandPanelLayoutPlanner.PlayerCommand.FULLSCREEN,
             CommandPanelLayoutPlanner.PlayerCommand.EDIT,
             CommandPanelLayoutPlanner.PlayerCommand.SAVE_FRAME,
+            CommandPanelLayoutPlanner.PlayerCommand.TRIM_CLIP,
             CommandPanelLayoutPlanner.PlayerCommand.INFO,
             CommandPanelLayoutPlanner.PlayerCommand.STREAM_INFO,
             CommandPanelLayoutPlanner.PlayerCommand.HELP,

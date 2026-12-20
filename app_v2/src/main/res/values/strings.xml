@@ -5425,4 +5425,6 @@
     <string name="device_question_title">Question from %1$s</string>
     <string name="device_question_public_title">A question from your device</string>
     <string name="device_question_public_text">Unlock the phone to see and answer it.</string>
+    <string name="launcher_cell_caption_auto_sort_rules">Auto-sort rules</string>
+    <string name="exchange_session_replaced">This device is connected from another copy of the program. Close the other copy to restore the connection here.</string>
 </resources>

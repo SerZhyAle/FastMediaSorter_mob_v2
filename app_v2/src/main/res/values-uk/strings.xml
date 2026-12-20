@@ -5351,4 +5351,6 @@
     <string name="device_question_title">Запитання від %1$s</string>
     <string name="device_question_public_title">Запитання з вашого пристрою</string>
     <string name="device_question_public_text">Розблокуйте телефон, щоб побачити запитання й відповісти.</string>
+    <string name="launcher_cell_caption_auto_sort_rules">Авто-сортування</string>
+    <string name="exchange_session_replaced">Цей пристрій підключено з іншої копії програми. Закрийте іншу копію, щоб відновити зв\'язок тут.</string>
 </resources>

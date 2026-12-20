@@ -132,14 +132,18 @@ class WearExchangeControlStreams internal constructor(
     }
 
     private suspend fun loop(entry: WearExchangeEntry, restartToken: Long) {
-        var backoffMs = WearExchangeKeepalive.INITIAL_BACKOFF_MS
+        val backoff = WearExchangeReconnectBackoff()
         var outcome = Outcome.RETRY
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
             outcome = attempt(entry, restartToken)
             if (outcome != Outcome.TERMINAL) {
-                if (outcome == Outcome.WELCOMED) backoffMs = WearExchangeKeepalive.INITIAL_BACKOFF_MS
-                delay(backoffMs)
-                backoffMs = WearExchangeKeepalive.nextBackoffMs(backoffMs)
+                val delayMs = when (outcome) {
+                    Outcome.SESSION_REPLACED -> backoff.onSessionReplaced()
+                    Outcome.WELCOMED -> backoff.onDisconnect(WearExchangeKeepalive.STABLE_SESSION_MS, null)
+                    Outcome.SHORT_WELCOMED, Outcome.RETRY -> backoff.onDisconnect(0L, null)
+                    Outcome.TERMINAL -> 0L
+                }
+                if (delayMs > 0L) delay(delayMs)
             }
         }
     }
@@ -192,6 +196,7 @@ class WearExchangeControlStreams internal constructor(
         val generation = generations.incrementAndGet()
         sessions[identity] = session
         var keepalive: Job? = null
+        var sessionReplaced = false
         try {
             // Server enforces FirstFrameTimeout after welcome and counts a device online from the first envelope.
             if (sendQuietly(session, KEEPALIVE)) {
@@ -200,7 +205,7 @@ class WearExchangeControlStreams internal constructor(
                 mutableLive.update { it + (identity to stream) }
                 mutableFailures.update { it - identity }
                 keepalive = launch { keepalive(session, intervalMs, lastHeard) }
-                receiveAll(identity, session, lastHeard)
+                sessionReplaced = receiveAll(identity, session, lastHeard)
             }
         } finally {
             keepalive?.cancel()
@@ -211,15 +216,25 @@ class WearExchangeControlStreams internal constructor(
             session.close()
         }
         val livedMs = clock() - startedAt
-        if (WearExchangeKeepalive.isStableSession(livedMs)) Outcome.WELCOMED else Outcome.SHORT_WELCOMED
+        when {
+            sessionReplaced -> Outcome.SESSION_REPLACED
+            WearExchangeKeepalive.isStableSession(livedMs, session.welcome.keepaliveSeconds) -> Outcome.WELCOMED
+            else -> Outcome.SHORT_WELCOMED
+        }
     }
 
     // Blocking reads; closing the session from release() or the keepalive is what ends this loop.
-    private fun receiveAll(identity: String, session: WearExchangeSession, lastHeard: AtomicLong) {
+    private fun receiveAll(identity: String, session: WearExchangeSession, lastHeard: AtomicLong): Boolean {
+        var sessionReplaced = false
         try {
             var envelope = session.receive()
             while (envelope != null) {
                 lastHeard.set(clock())
+                if (envelope.type == WearExchangeEnvelope.TYPE_SESSION_REPLACED) {
+                    Timber.i("WearExchangeControlStreams: session replaced by another copy")
+                    sessionReplaced = true
+                    break
+                }
                 if (envelope.type != WearExchangeEnvelope.TYPE_KEEPALIVE) {
                     mutableEvents.tryEmit(WearExchangeControlEvent(identity, envelope))
                 }
@@ -228,6 +243,7 @@ class WearExchangeControlStreams internal constructor(
         } catch (e: IOException) {
             Timber.i(e, "WearExchangeControlStreams: control stream ended")
         }
+        return sessionReplaced
     }
 
     private suspend fun keepalive(session: WearExchangeSession, intervalMs: Long, lastHeard: AtomicLong) {
@@ -263,7 +279,7 @@ class WearExchangeControlStreams internal constructor(
         val restartTokens: Map<String, Long>,
     )
 
-    private enum class Outcome { WELCOMED, SHORT_WELCOMED, RETRY, TERMINAL }
+    private enum class Outcome { WELCOMED, SHORT_WELCOMED, SESSION_REPLACED, RETRY, TERMINAL }
 
     private companion object {
         const val EVENT_BUFFER = 16

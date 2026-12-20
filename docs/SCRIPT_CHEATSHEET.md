@@ -3824,7 +3824,7 @@ scripts/document_registry/query.ps1
     -ListVocabulary         [SwitchParameter]
     -RepoRoot               [String] = ''
     -Help                   [SwitchParameter]
-  Exit: 2 = invalid invocation / registry unreadable.
+  Exit: 2 = invalid invocation / registry unreadable, or no record of it in either shape.
 ```
 
 ### suggest_localized_urls.ps1
@@ -10053,7 +10053,7 @@ scripts/spec_catalog/plan-tick.ps1
     -Json              [SwitchParameter]
     -Reconcile         [SwitchParameter]
     -Help       (req)  [SwitchParameter]
-  Exit: 0 - every listed step was rewritten.; 1 - a listed step was not found, or a file could not be written.; 2 - usage error, or neither layout holds the requested phase.; 3 - INDEX.md and the phase file disagreed before the write; nothing was written at all.; 4 - a -Checkbox fragment matched no bullet, or matched more than one.
+  Exit: 0 - every listed step was rewritten.; 1 - a listed step was not found, a step's **Check:** failed or timed out, or a file could not be written.; 2 - usage error, or neither layout holds the requested phase.; 3 - INDEX.md and the phase file disagreed before the write; nothing was written at all.; 4 - a -Checkbox fragment matched no bullet, or matched more than one.
 ```
 
 ### preview.ps1
@@ -10731,9 +10731,11 @@ scripts/streams.tests/StreamPublisher.Delivery.Tests.ps1
 ```
 
 ### StreamPublisher.Discovery.Tests.ps1
+Pester suite for StreamPublisher.Discovery: the whole-index pass, run offline against planted index rows.
 
 ```
 scripts/streams.tests/StreamPublisher.Discovery.Tests.ps1
+  Pester suite for StreamPublisher.Discovery: the whole-index pass, run offline against planted index rows.
   (no param block)
 ```
 

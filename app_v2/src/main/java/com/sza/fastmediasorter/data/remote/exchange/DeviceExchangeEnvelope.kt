@@ -57,6 +57,7 @@ data class DeviceExchangeEnvelope(
         const val TYPE_REFUSED = "refused"
         const val TYPE_KEEPALIVE = "keepalive"
         const val TYPE_BYE = "bye"
+        const val TYPE_SESSION_REPLACED = "session-replaced"
         const val TYPE_LIST = "list"
         const val TYPE_DIRECTORY = "directory"
         const val TYPE_SUBSCRIBE = "subscribe"
